@@ -5,6 +5,7 @@ node_modules/
 **/.vitepress/cache
 # Raw downloads from eibispace.de (re-fetched by `vp run data`)
 data/raw/
-# The owner's radio files
-backup-radio/
+# Radio backups: dated snapshots of your receiver's files (personal data).
+# Layout: radio-backups/<receiver-id>/<YYYY-MM-DD>[-HHMM]/ + manifest.json
+radio-backups/
 .claude/settings.local.json

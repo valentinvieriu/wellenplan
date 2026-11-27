@@ -1,4 +1,5 @@
 import { defineConfig } from "vitepress";
+import wellenplan from "../wellenplan.config.ts";
 
 // GitHub Pages serves a project site under /<repo>/; the workflow sets BASE_PATH
 // from actions/configure-pages. Locally it is "/".
@@ -15,9 +16,8 @@ export default defineConfig({
   srcDir: "docs",
   base,
   lang: "en-US",
-  title: "EiBi Explorer",
-  description:
-    "What can I hear on my radio this evening? Shortwave and mediumwave schedules from EiBi, ranked for your location, time, and conditions.",
+  title: wellenplan.site.title,
+  description: wellenplan.site.description,
   cleanUrls: true,
   lastUpdated: true,
   head: [["link", { rel: "icon", type: "image/svg+xml", href: `${base}icon.svg` }]],

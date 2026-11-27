@@ -1,0 +1,29 @@
+// Wellenplan runtime config: the one file a fork edits (plus regions/<name>/).
+// Bundled into the browser and read by .vitepress/config.ts, so it must not
+// import node:*, the DOM, or .vue files.
+
+import { defineConfig } from "./src/ports/index.ts";
+import { bavaria } from "./regions/bavaria/region.ts";
+import { atsMiniBerndt } from "./src/adapters/receivers/ats-mini-berndt/index.ts";
+import { openMeteo } from "./src/adapters/live/open-meteo-dwd.ts";
+import { noaaSwpc } from "./src/adapters/live/noaa-swpc.ts";
+import { heuristicIonosphere } from "./src/adapters/live/heuristic-ionosphere.ts";
+
+export default defineConfig({
+  site: {
+    name: "Wellenplan",
+    title: "Wellenplan",
+    description:
+      "What can I hear on my radio this evening? Shortwave, mediumwave and FM for Bavaria, ranked for your place, time and conditions.",
+  },
+  region: bavaria,
+  receiver: atsMiniBerndt(),
+  live: {
+    weather: openMeteo({ model: "dwd-icon" }),
+    spaceWeather: noaaSwpc(),
+    ionosphere: heuristicIonosphere(),
+  },
+  // Filled by the assistant refactor (src/adapters/llm/).
+  assistant: { providers: [] },
+  storagePrefix: "wellenplan",
+});

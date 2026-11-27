@@ -1,6 +1,15 @@
 // Calendar lanes and unscheduled activity (amateur voice, weather RTTY).
 
-import type { Activity, Band, Conditions, Mode, Place, PredictionSample, Window } from "./types.ts";
+import type {
+  Activity,
+  ActivityDef,
+  Band,
+  Conditions,
+  Mode,
+  Place,
+  PredictionSample,
+  Window,
+} from "./types.ts";
 import { destinationPoint } from "./geo.ts";
 import { predictPath } from "./propagation.ts";
 
@@ -65,74 +74,9 @@ export function bandFor(khz: number): Band | undefined {
   return undefined;
 }
 
-interface ActivityDef {
-  id: string;
-  band: Band;
-  label: string;
-  fromKhz: number;
-  toKhz: number;
-  mode: Mode;
-  note: string;
-  /** Typical path used for scoring. */
-  path: { km: number } | { lat: number; lon: number };
-  /** Frequency used for scoring, kHz. */
-  scoreKhz: number;
-}
-
-const PINNEBERG = { lat: 53.67, lon: 9.8 };
-
-function defs(): ActivityDef[] {
-  const NOTE = "Activity, not a schedule: stations come and go.";
-  return [
-    {
-      id: "act-ham-80",
-      band: byId("ham-80"),
-      label: "Amateur voice (evening, regional)",
-      fromKhz: 3650,
-      toKhz: 3750,
-      mode: "LSB",
-      note: `${NOTE} Regional chats on 80 m, scored for a typical path of about 800 km.`,
-      path: { km: 800 },
-      scoreKhz: 3700,
-    },
-    {
-      id: "act-ham-40",
-      band: byId("ham-40"),
-      label: "Amateur voice",
-      fromKhz: 7100,
-      toKhz: 7200,
-      mode: "LSB",
-      note: `${NOTE} 40 m voice, scored for a typical path of about 800 km.`,
-      path: { km: 800 },
-      scoreKhz: 7150,
-    },
-    {
-      id: "act-ham-20",
-      band: byId("ham-20"),
-      label: "Amateur voice/SSTV 14230",
-      fromKhz: 14150,
-      toKhz: 14350,
-      mode: "USB",
-      note: `${NOTE} 20 m is a daytime and evening DX band; SSTV is usually around 14230 kHz. Scored for about 2500 km.`,
-      path: { km: 2500 },
-      scoreKhz: 14250,
-    },
-    ...[4583, 7646, 10100.8].map((khz): ActivityDef => ({
-      id: `act-dwd-${khz}`,
-      band: bandFor(khz) ?? byId("sw-other"),
-      label: "DWD weather RTTY",
-      fromKhz: khz,
-      toKhz: khz,
-      mode: "USB",
-      note: `${NOTE} Deutscher Wetterdienst, Pinneberg. Radioteletype weather charts and reports. The radio's RTTY decoder needs a tuning offset: the firmware refers to 4581.82 kHz USB for the 4583 kHz channel.`,
-      path: PINNEBERG,
-      scoreKhz: khz,
-    })),
-  ];
-}
-
 /** Activity blocks spanning the window, with a prediction every stepMin minutes. */
 export function buildActivities(
+  defs: readonly ActivityDef[],
   rx: Place,
   window: Window,
   conditions: Conditions,
@@ -141,7 +85,7 @@ export function buildActivities(
   const step = Math.max(1, stepMin) * 60000;
   const from = window.from.getTime();
   const to = window.to.getTime();
-  return defs().map((a) => {
+  return defs.map((a) => {
     const tx = "km" in a.path ? destinationPoint(rx, 45, a.path.km) : a.path;
     const samples: PredictionSample[] = [];
     for (let t = from; t <= to; t += step) {
@@ -153,7 +97,7 @@ export function buildActivities(
     }
     return {
       id: a.id,
-      band: a.band,
+      band: BANDS.find((b) => b.id === a.bandId) ?? byId("sw-other"),
       label: a.label,
       fromKhz: a.fromKhz,
       toKhz: a.toKhz,

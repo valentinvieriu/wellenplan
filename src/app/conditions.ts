@@ -3,102 +3,33 @@
 
 import type { Conditions, Window, WeatherHour, Place } from "../domain/types.ts";
 
-const TIMEOUT_MS = 8000;
+import type { SpaceWeatherPort, WeatherPort } from "../ports/index.ts";
+import { errorText } from "../adapters/live/http.ts";
 
-async function getJson(fetchImpl: typeof fetch, url: string): Promise<unknown> {
-  const ctl = new AbortController();
-  const timer = setTimeout(() => ctl.abort(), TIMEOUT_MS);
-  try {
-    const res = await fetchImpl(url, { signal: ctl.signal });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    return await res.json();
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
-const msg = (e: unknown) =>
-  e instanceof Error ? (e.name === "AbortError" ? "timed out" : e.message) : String(e);
-
-async function fetchSfi(f: typeof fetch): Promise<number> {
-  const rows = (await getJson(f, "https://services.swpc.noaa.gov/json/f107_cm_flux.json")) as {
-    time_tag?: string;
-    flux?: number;
-  }[];
-  let best: { t: string; v: number } | undefined;
-  for (const r of rows) {
-    if (typeof r.flux !== "number" || !r.time_tag) continue;
-    if (!best || r.time_tag > best.t) best = { t: r.time_tag, v: r.flux };
-  }
-  if (!best) throw new Error("no data");
-  return best.v;
-}
-
-async function fetchKp(f: typeof fetch): Promise<number> {
-  const rows = (await getJson(
-    f,
-    "https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json",
-  )) as unknown[];
-  for (let i = rows.length - 1; i >= 0; i--) {
-    const r = rows[i];
-    // New format: objects with Kp. Old format: arrays [time, Kp, ...] under a header row.
-    const raw = Array.isArray(r)
-      ? r[1]
-      : ((r as { Kp?: unknown; kp_index?: unknown })?.Kp ??
-        (r as { kp_index?: unknown })?.kp_index);
-    const v = Number(raw);
-    if (raw !== undefined && raw !== null && raw !== "" && Number.isFinite(v)) return v;
-  }
-  throw new Error("no data");
-}
-
-async function fetchWeather(f: typeof fetch, place: Place, window: Window): Promise<WeatherHour[]> {
-  const day = (d: Date) => d.toISOString().slice(0, 10);
-  const url =
-    "https://api.open-meteo.com/v1/forecast" +
-    `?latitude=${place.lat.toFixed(3)}&longitude=${place.lon.toFixed(3)}` +
-    "&hourly=weather_code,cape,precipitation,temperature_2m&timezone=UTC" +
-    `&start_date=${day(window.from)}&end_date=${day(window.to)}`;
-  const j = (await getJson(f, url)) as {
-    hourly?: {
-      time: string[];
-      weather_code: (number | null)[];
-      cape?: (number | null)[];
-      precipitation?: (number | null)[];
-      temperature_2m?: (number | null)[];
-    };
-  };
-  const h = j.hourly;
-  if (!h?.time) throw new Error("no data");
-  return h.time.map((t, i) => ({
-    time: t.endsWith("Z") ? t : `${t}:00Z`,
-    code: h.weather_code[i] ?? 0,
-    cape: h.cape?.[i] ?? undefined,
-    precipitationMm: h.precipitation?.[i] ?? undefined,
-    temperatureC: h.temperature_2m?.[i] ?? undefined,
-  }));
-}
-
+/**
+ * Live conditions for a place and window, from the configured ports. Each port
+ * may fail; failures become strings in `errors`, never exceptions. Both the
+ * planner and the assistant use this one path.
+ */
 export async function fetchConditions(
   place: Place,
   window: Window,
-  fetchImpl: typeof fetch = fetch,
+  live: { weather: WeatherPort; spaceWeather: SpaceWeatherPort },
+  signal?: AbortSignal,
 ): Promise<Conditions> {
   const errors: string[] = [];
-  const run = async <T>(name: string, p: () => Promise<T>): Promise<T | undefined> => {
-    try {
-      return await p();
-    } catch (e) {
-      errors.push(`${name}: ${msg(e)}`);
+  type Space = { sfi?: number; kp?: number };
+  const [space, weather]: [Space, WeatherHour[] | undefined] = await Promise.all([
+    live.spaceWeather.current(signal).catch((e: unknown) => {
+      errors.push(`Space weather (${live.spaceWeather.meta.name}): ${errorText(e)}`);
+      return {};
+    }),
+    live.weather.hourly(place, window, signal).catch((e: unknown): WeatherHour[] | undefined => {
+      errors.push(`Weather (${live.weather.meta.name}): ${errorText(e)}`);
       return undefined;
-    }
-  };
-  const [sfi, kp, weather] = await Promise.all([
-    run("Solar flux", () => fetchSfi(fetchImpl)),
-    run("Kp index", () => fetchKp(fetchImpl)),
-    run("Weather", () => fetchWeather(fetchImpl, place, window)),
+    }),
   ]);
-  return { sfi, kp, weather, fetched: new Date().toISOString(), errors };
+  return { sfi: space.sfi, kp: space.kp, weather, fetched: new Date().toISOString(), errors };
 }
 
 const hhmm = (ms: number) => new Date(ms).toISOString().slice(11, 16);

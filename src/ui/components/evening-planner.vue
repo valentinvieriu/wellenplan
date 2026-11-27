@@ -1,29 +1,14 @@
 <script setup lang="ts">
-import {
-  computed,
-  defineAsyncComponent,
-  onBeforeUnmount,
-  onMounted,
-  ref,
-  shallowRef,
-  watch,
-} from "vue";
+import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { withBase } from "vitepress";
-import type {
-  Activity,
-  AssistantContext,
-  Conditions,
-  EibiDataset,
-  FmStation,
-  Place,
-  Slot,
-} from "../../domain/types.ts";
-import { buildSlots, codeName, loadDataset } from "../../domain/schedule.ts";
-import { predict } from "../../domain/propagation.ts";
-import { buildActivities } from "../../domain/bands.ts";
-import { fmFor } from "../../../regions/bavaria/fm.ts";
-import { fetchConditions, summarizeConditions } from "../../app/conditions.ts";
-import { sunTimes } from "../../domain/sun.ts";
+import type { AssistantContext, FmEntry, Slot } from "../../domain/types.ts";
+import { codeName } from "../../domain/schedule.ts";
+import config from "../../../wellenplan.config.ts";
+import { createStore } from "../../app/storage.ts";
+import { usePlace } from "../composables/use-place.ts";
+import { useConditions } from "../composables/use-conditions.ts";
+import { usePlan } from "../composables/use-plan.ts";
+import { useList } from "../composables/use-list.ts";
 import BandCalendar from "./band-calendar.vue";
 import FilterBar from "./filter-bar.vue";
 import SlotDrawer from "./slot-drawer.vue";
@@ -36,25 +21,16 @@ import {
   fmtLocal,
   isBeamedHere,
   LEVEL_RANK,
-  loadJson,
   makeWindow,
   modeGroup,
   PRESETS,
   regionFor,
-  saveJson,
   type Filters,
-  type ListItem,
   type Selection,
 } from "../helpers.ts";
 
-const PLACE_KEY = "eibi-explorer:place";
-const LIST_KEY = "eibi-explorer:list";
-const DEFAULT_PLACE: Place = {
-  lat: 48.1372,
-  lon: 11.5756,
-  label: "Munich (default)",
-  source: "default",
-};
+const store = createStore(config.storagePrefix);
+const DEFAULT_PLACE = config.region.defaultPlace;
 
 // The assistant code loads only when opened. import.meta.glob keeps the build
 // working even if the panel file is not there yet.
@@ -69,58 +45,57 @@ const AssistantPanel = panelLoader
   : undefined;
 
 // --------------------------------------------------------------- state
-const place = ref<Place>(DEFAULT_PLACE);
 const dateStr = ref(dateInputValue(new Date()));
 const presetId = ref("evening");
 const filters = ref<Filters>(defaultFilters());
 const now = ref(new Date());
-
-const dataset = shallowRef<EibiDataset>();
-const loadError = ref("");
-const conditions = shallowRef<Conditions>({ fetched: "", errors: [] });
-const condLoading = ref(false);
-const slots = shallowRef<readonly Slot[]>([]);
-const activities = shallowRef<readonly Activity[]>([]);
-const computing = ref(false);
-const computeError = ref("");
-
 const selection = ref<Selection>();
 const assistantOpen = ref(false);
 const assistantEver = ref(false);
 const assistantFocus = ref<Slot>();
 const listOpen = ref(false);
-const list = ref<ListItem[]>([]);
-const geoMsg = ref("");
-const geoBusy = ref(false);
-const placeOpen = ref(false);
-const manual = ref({ lat: "", lon: "", label: "" });
+/** Stations imported from the receiver's own scans (filled by the receiver UI). */
+const measuredFm = ref<readonly FmEntry[]>([]);
 
 const win = computed(() =>
   makeWindow(dateStr.value, PRESETS.find((p) => p.id === presetId.value) ?? PRESETS[0]),
 );
-const winKey = computed(() => `${win.value.from.getTime()}-${win.value.to.getTime()}`);
-const fm = computed<FmStation[]>(() => fmFor(place.value));
+
+const {
+  place,
+  geoMsg,
+  geoBusy,
+  placeOpen,
+  manual,
+  restore: restorePlace,
+  setPlace,
+  useMyLocation,
+  applyManual,
+  openPlace,
+} = usePlace(DEFAULT_PLACE, store, () => (selection.value = undefined));
+const { conditions, condLoading, condLines, sunText: sun } = useConditions(place, win, config.live);
+const { dataset, loadError, slots, activities, computing, computeError, fm, ready } = usePlan(
+  place,
+  win,
+  conditions,
+  config,
+  measuredFm,
+);
+const { list, restore: restoreList, addToList, removeFromList, clearList } = useList(store);
 
 // ------------------------------------------------------------ lifecycle
 let tick: ReturnType<typeof setInterval> | undefined;
-onMounted(async () => {
-  const saved = loadJson<Place>(PLACE_KEY);
-  if (saved && Number.isFinite(saved.lat) && Number.isFinite(saved.lon)) place.value = saved;
-  list.value = loadJson<ListItem[]>(LIST_KEY) ?? [];
+onMounted(() => {
+  restorePlace();
+  restoreList();
   tick = setInterval(() => (now.value = new Date()), 60_000);
   window.addEventListener("keydown", onKey);
-  try {
-    dataset.value = await loadDataset(withBase("/data/eibi.json"));
-  } catch (e) {
-    loadError.value = e instanceof Error ? e.message : String(e);
-  }
 });
 onBeforeUnmount(() => {
   clearInterval(tick);
-  clearTimeout(slotTimer);
-  clearTimeout(condTimer);
   window.removeEventListener("keydown", onKey);
 });
+watch(assistantOpen, (o) => o && (assistantEver.value = true));
 
 function onKey(e: KeyboardEvent) {
   if (e.key !== "Escape") return;
@@ -128,113 +103,6 @@ function onKey(e: KeyboardEvent) {
   else if (placeOpen.value) placeOpen.value = false;
   else if (selection.value) selection.value = undefined;
 }
-
-// ------------------------------------------------------------ location
-function setPlace(p: Place) {
-  place.value = p;
-  if (p.source !== "default") saveJson(PLACE_KEY, p);
-  selection.value = undefined;
-}
-function useMyLocation() {
-  geoMsg.value = "";
-  if (!("geolocation" in navigator)) {
-    geoMsg.value = "This browser has no geolocation. Enter coordinates instead.";
-    return;
-  }
-  geoBusy.value = true;
-  navigator.geolocation.getCurrentPosition(
-    (pos) => {
-      geoBusy.value = false;
-      setPlace({
-        lat: pos.coords.latitude,
-        lon: pos.coords.longitude,
-        label: "Browser location",
-        source: "browser",
-      });
-    },
-    (err) => {
-      geoBusy.value = false;
-      geoMsg.value =
-        err.code === err.PERMISSION_DENIED
-          ? "Location permission was denied. Enter coordinates instead."
-          : err.code === err.TIMEOUT
-            ? "Locating took too long. Try again or enter coordinates."
-            : "Your position is not available. Enter coordinates instead.";
-    },
-    { timeout: 10_000, maximumAge: 600_000 },
-  );
-}
-function applyManual() {
-  const lat = Number(manual.value.lat);
-  const lon = Number(manual.value.lon);
-  if (
-    !Number.isFinite(lat) ||
-    !Number.isFinite(lon) ||
-    Math.abs(lat) > 90 ||
-    Math.abs(lon) > 180 ||
-    manual.value.lat === "" ||
-    manual.value.lon === ""
-  ) {
-    geoMsg.value = "Latitude must be between -90 and 90, longitude between -180 and 180.";
-    return;
-  }
-  geoMsg.value = "";
-  setPlace({ lat, lon, label: manual.value.label.trim() || "Custom location", source: "manual" });
-  placeOpen.value = false;
-}
-function openPlace() {
-  manual.value = {
-    lat: place.value.lat.toFixed(4),
-    lon: place.value.lon.toFixed(4),
-    label: place.value.source === "manual" ? place.value.label : "",
-  };
-  placeOpen.value = !placeOpen.value;
-}
-
-// ------------------------------------------------- conditions and slots
-let condTimer: ReturnType<typeof setTimeout> | undefined;
-let condToken = 0;
-watch(
-  [place, winKey],
-  () => {
-    clearTimeout(condTimer);
-    condTimer = setTimeout(async () => {
-      const token = ++condToken;
-      condLoading.value = true;
-      try {
-        const c = await fetchConditions(place.value, win.value);
-        if (token === condToken) conditions.value = c;
-      } catch (e) {
-        if (token === condToken)
-          conditions.value = {
-            fetched: new Date().toISOString(),
-            errors: [`Conditions unavailable: ${e instanceof Error ? e.message : e}`],
-          };
-      } finally {
-        if (token === condToken) condLoading.value = false;
-      }
-    }, 400);
-  },
-  { immediate: true },
-);
-
-let slotTimer: ReturnType<typeof setTimeout> | undefined;
-watch(assistantOpen, (o) => o && (assistantEver.value = true));
-watch([dataset, place, winKey, conditions], () => {
-  if (!dataset.value) return;
-  clearTimeout(slotTimer);
-  computing.value = true;
-  slotTimer = setTimeout(() => {
-    try {
-      computeError.value = "";
-      slots.value = buildSlots(dataset.value!, place.value, win.value, conditions.value, predict);
-      activities.value = buildActivities(place.value, win.value, conditions.value);
-    } catch (e) {
-      computeError.value = e instanceof Error ? e.message : String(e);
-    }
-    computing.value = false;
-  }, 180);
-});
 
 // ------------------------------------------------------------- filtering
 const haystacks = new WeakMap<object, string>();
@@ -303,45 +171,7 @@ const counts = computed(() => ({
   possible: pool.value.filter((s) => s.bestLevel === "possible").length,
 }));
 
-// ---------------------------------------------------------- conditions UI
-const condLines = computed(() => {
-  try {
-    return summarizeConditions(conditions.value, win.value);
-  } catch {
-    return [];
-  }
-});
-const sun = computed(() => {
-  const from = win.value.from.getTime();
-  const find = (k: "sunset" | "dusk" | "sunrise" | "dawn", after: number) => {
-    let best: Date | undefined;
-    for (let d = -1; d <= 2; d++) {
-      const t = sunTimes(place.value.lat, place.value.lon, new Date(from + d * 86400_000))[k];
-      if (t && t.getTime() >= after && (!best || t < best)) best = t;
-    }
-    return best;
-  };
-  const sunset = find("sunset", from - 6 * 3600_000);
-  const dusk = find("dusk", from - 6 * 3600_000);
-  const dawn = find("dawn", (dusk ?? sunset)?.getTime() ?? from);
-  const f = (d?: Date) => (d ? fmtLocal(d) : "none");
-  return `Sunset ${f(sunset)}, dusk ${f(dusk)}, dawn ${f(dawn)} local`;
-});
-
-// ----------------------------------------------------------- list, drawer
-function addToList(it: ListItem) {
-  if (list.value.some((i) => i.key === it.key)) return;
-  list.value = [...list.value, it];
-  saveJson(LIST_KEY, list.value);
-}
-function removeFromList(key: string) {
-  list.value = list.value.filter((i) => i.key !== key);
-  saveJson(LIST_KEY, list.value);
-}
-function clearList() {
-  list.value = [];
-  saveJson(LIST_KEY, list.value);
-}
+// ----------------------------------------------------------- drawer, assistant
 function select(s: Selection) {
   selection.value = s;
 }
@@ -374,7 +204,6 @@ const windowText = computed(
   () =>
     `${fmtDay(win.value.from)} ${fmtLocal(win.value.from)} to ${fmtDay(win.value.to)} ${fmtLocal(win.value.to)}`,
 );
-const ready = computed(() => !!dataset.value);
 </script>
 
 <template>
@@ -400,10 +229,18 @@ const ready = computed(() => !!dataset.value);
               @keydown.enter="applyManual"
             >
               <label
-                >Latitude <input v-model="manual.lat" inputmode="decimal" placeholder="48.1372"
+                >Latitude
+                <input
+                  v-model="manual.lat"
+                  inputmode="decimal"
+                  :placeholder="DEFAULT_PLACE.lat.toFixed(4)"
               /></label>
               <label
-                >Longitude <input v-model="manual.lon" inputmode="decimal" placeholder="11.5756"
+                >Longitude
+                <input
+                  v-model="manual.lon"
+                  inputmode="decimal"
+                  :placeholder="DEFAULT_PLACE.lon.toFixed(4)"
               /></label>
               <label>Name (optional) <input v-model="manual.label" placeholder="Home" /></label>
               <div class="pop-actions">
@@ -416,7 +253,7 @@ const ready = computed(() => !!dataset.value);
                     placeOpen = false;
                   "
                 >
-                  Munich
+                  {{ DEFAULT_PLACE.label.replace(" (default)", "") }}
                 </button>
               </div>
             </div>
@@ -500,7 +337,7 @@ const ready = computed(() => !!dataset.value);
       @select="select"
     />
     <p v-if="ready && computing" class="msg" role="status">Calculating audibility…</p>
-    <p v-if="!ready && !loadError" class="msg" role="status">Loading the EiBi schedule…</p>
+    <p v-if="!ready && !loadError" class="msg" role="status">Loading the schedule…</p>
 
     <SlotDrawer
       v-if="selection && dataset"

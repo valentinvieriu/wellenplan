@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
+import { activities } from "../../regions/bavaria/activities.ts";
 import { destinationPoint } from "./geo.ts";
 import { bandFor, buildActivities } from "./bands.ts";
 import { predictPath } from "./propagation.ts";
@@ -41,7 +42,7 @@ describe("propagation sanity", () => {
     expect(solarElevationDeg(48.137, 11.576, at(11))).toBeGreaterThan(10);
     const t = sunTimes(48.137, 11.576, at(12));
     expect(t.sunset!.getUTCHours()).toBe(15);
-    const acts = buildActivities(rx, { from: at(17), to: at(23) }, cond);
+    const acts = buildActivities(activities, rx, { from: at(17), to: at(23) }, cond);
     expect(acts.length).toBe(6);
     expect(acts[0].samples.length).toBe(13);
   });
