@@ -46,6 +46,15 @@ export interface ScheduleSource {
   ingest(io: IngestIO): Promise<{ schedule: NormalizedSchedule; rawHash: string; label?: string }>;
 }
 
+/** A remote list of FM transmitters, fetched and normalized at build time. */
+export interface StationSource {
+  readonly id: string;
+  readonly meta: SourceMeta;
+  /** Bump when the parser changes, so outputs rebuild even if the raw files didn't. */
+  readonly version: number;
+  ingest(io: IngestIO): Promise<{ stations: FmEntry[]; rawHash: string; label?: string }>;
+}
+
 // ---------------------------------------------------------------- runtime
 
 export interface WeatherPort {
@@ -199,6 +208,8 @@ export interface WellenplanConfig {
 /** wellenplan.ingest.ts: build-time config, Node only. */
 export interface IngestConfig {
   readonly sources: readonly ScheduleSource[];
+  /** FM transmitter lists, written as docs/public/data/<id>.json (kind "stations"). */
+  readonly stations?: readonly StationSource[];
   /** Relative to the repo root. */
   readonly outDir: string;
   readonly rawDir: string;
@@ -209,6 +220,8 @@ export interface DataManifest {
   readonly generated: string;
   readonly sources: readonly {
     readonly id: string;
+    /** Absent in older manifests: "schedule". */
+    readonly kind?: "schedule" | "stations";
     readonly meta: SourceMeta;
     readonly version: number;
     /** E.g. the EiBi season "B26". */

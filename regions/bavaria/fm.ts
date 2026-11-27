@@ -11,8 +11,22 @@
 
 import type { FmEntry } from "../../src/domain/types.ts";
 
-const ISMANING = { site: "Ismaning", lat: 48.2117, lon: 11.6906 };
-const WENDELSTEIN = { site: "Wendelstein", lat: 47.7035, lon: 12.0128 };
+// ERP and polarization of the BR sites come from the German Wikipedia FM list
+// (wikipedia-fm-de): Ismaning 25 kW, Wendelstein 100 kW, both horizontal.
+const ISMANING = {
+  site: "Ismaning",
+  lat: 48.2117,
+  lon: 11.6906,
+  erpKw: 25,
+  polarization: "h",
+} as const;
+const WENDELSTEIN = {
+  site: "Wendelstein",
+  lat: 47.7035,
+  lon: 12.0128,
+  erpKw: 100,
+  polarization: "h",
+} as const;
 const BR = { verified: "official", source: "br.de" } as const;
 const SCAN = { verified: "scan", source: "ETM scan, Munich" } as const;
 /** The owner's scan positions are in Munich; show them only around Munich. */
@@ -39,7 +53,13 @@ export const fm = [
   { mhz: 105.7, name: "BR24", ...WENDELSTEIN, ...BR },
   // Private and national stations heard in the owner's Munich scan
   { mhz: 89.0, name: "Radio 2Day", ...MUNICH, ...SCAN },
-  { mhz: 92.4, name: "Local community radio", ...MUNICH, ...SCAN, note: "Shared frequency." },
+  {
+    mhz: 92.4,
+    name: "Shared local radio",
+    ...MUNICH,
+    ...SCAN,
+    note: "Time-shared by Radio LORA, Radio Feierwerk, CRM 92.4, Münchener Kirchenradio, Radio Horeb and Radio München (per the Wikipedia list).",
+  },
   { mhz: 93.3, name: "Energy München", ...MUNICH, ...SCAN },
   { mhz: 94.5, name: "ROCK ANTENNE", ...MUNICH, ...SCAN },
   { mhz: 95.5, name: "Charivari", ...MUNICH, ...SCAN },
@@ -52,6 +72,6 @@ export const fm = [
     name: "Radio Arabella",
     ...MUNICH,
     ...SCAN,
-    note: "A low-power filler; the main Arabella frequency may differ.",
+    note: "Low-power Munich filler (0.1 kW, Blutenburgstr.); the main Arabella transmitter is 105.2 MHz from Ismaning (25 kW).",
   },
 ] satisfies FmEntry[];

@@ -82,24 +82,63 @@ Fetched in your browser when the planner opens. These are the adapters configure
 
 If a live source is down, the planner still works and tells you what is missing.
 
+## FM transmitters in Germany
+
+FM is a different problem from shortwave: there is no schedule, only a list of transmitters (frequency, programme, site, power). This is what exists for Germany and Bavaria, checked on 27 November 2026.
+
+| Source                                                                                                                                          | What it has                                                                                                                                                                                                                                                                                               | Licence / terms        | How we use it                                                                                                                                                                                                                                                      |
+| ----------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [German Wikipedia, "Liste der UKW-Hörfunksender in Deutschland"](https://de.wikipedia.org/wiki/Liste_der_UKW-H%C3%B6rfunksender_in_Deutschland) | One table with about 3,060 transmitters: frequency, programme, federal state, site, coordinates (DMS text), ERP in kW, polarisation. About 590 are in Bavaria. Last edited 24 November 2026. Its only maintenance notice is about missing wikilinks in the programme column. No RDS PI, no on-air status. | CC BY-SA 4.0           | Fetched at build time through the MediaWiki parse API and bundled as a weekly snapshot, `wikipedia-fm-de.json`. Filtered to Bavaria plus transmitters within 80 km of its borders. Entries are `listed`, not official: the rows come from the Wikipedia community. |
+| Bayerischer Rundfunk, [regional UKW tables](https://www.br.de/unternehmen/inhalt/technik/ukw-oberbayern100.html) (one per Regierungsbezirk)     | Official frequencies for Bayern 1, 2, 3, BR Klassik and BR24.                                                                                                                                                                                                                                             | No bulk licence stated | Read by hand for the `verified: "official"` entries in `regions/bavaria/fm.ts`. Not scraped.                                                                                                                                                                       |
+| BLM (Bayerische Landeszentrale für neue Medien)                                                                                                 | Reference for private and local Bavarian stations (web directory, PDFs).                                                                                                                                                                                                                                  | Not stated             | Manual verification only.                                                                                                                                                                                                                                          |
+| Your own scans (`etm.txt` import)                                                                                                               | What your radio actually received.                                                                                                                                                                                                                                                                        | Yours                  | The strongest evidence for your place. Marked `scan`, or `rds` when the name was decoded.                                                                                                                                                                          |
+| Austria RTR                                                                                                                                     | Open-data frequency book (csv, xml, json).                                                                                                                                                                                                                                                                | Open data              | Not used yet. A possible source for Alpine spillover (Gaisberg and similar).                                                                                                                                                                                       |
+
+Not usable: Bundesnetzagentur transmitter data, Wikidata, FMLIST and relatives. See the table below.
+
+### Licence of the derived file
+
+`wikipedia-fm-de.json` is derived from Wikipedia, so it is **CC BY-SA 4.0** and carries attribution in its `meta`. The licence of the code is unaffected. If you reuse the file, keep the attribution and the share-alike terms.
+
+### How the FM lane decides what to show
+
+Measured beats curated beats listed:
+
+1. **Measured and curated entries** (`official`, `rds`, `scan`) from your region file come first.
+2. **Listed** transmitters from Wikipedia fill the gaps. They are shown with a lower confidence.
+
+For a listed transmitter, reach is estimated from its ERP: 50 kW or more, 180 km; 10 kW or more, 140 km; 1 kW or more, 80 km; 0.1 kW or more, 40 km; below that, 30 km. These are rough line-of-sight assumptions. They ignore terrain and antenna patterns, so a transmitter inside its reach may still not be receivable, and a strong one may be heard farther away.
+
+### What we checked and rejected
+
+- **Bundesnetzagentur.** Only the format descriptions are public (Formatbeschreibung UKW, version of 3 July 2025; field 129 was widened to 10 characters). The data itself sits in a closed user group (GBG-Rundfunksenderdaten). Access needs a legitimate interest, such as a licence holder or a planner, and passing data to third parties is forbidden (information sheet, January 2015). Some AI summaries claim public BNetzA UKW dumps under "Datenlizenz Deutschland". We could not confirm this, and the German BNetzA page says closed group only.
+- **Wikidata.** It could add links, but claims in AI answers were wrong. P2144 is "frequency" in hertz, not megahertz. P4331 is an Irish school roll number, not an RDS PI. No reliable RDS PI property was verified, so Wikidata is not used.
+- **FMLIST, FMSCAN, maps.fmdx.org, bandscan.de.** Written permission is needed for public web pages and software. bandscan.de uses FMLIST data. Not used.
+- **UK Ofcom** (Open Government Licence) and **Taiwan NCC** are open but irrelevant for Bavaria.
+
+### RDS PI codes
+
+No open list of RDS PI codes was verified. The only code observed on the owner's radio is Bayern 2 = `D312` on 88.4 MHz. BR programmes are reported to follow a `D31x` pattern (for example `D311` Bayern 1, `D313` Bayern 3), but that is **unverified**: only `D312` was actually decoded. Treat the others as hints until your own radio shows them.
+
 ## Region data
 
 Bundled with the app from `regions/bavaria/`, curated by hand, never scraped.
 
-- **FM stations.** Transmitters of Bayerischer Rundfunk from BR's own public frequency tables, one table per Regierungsbezirk, marked `verified: "official"`. Private and national stations come from the owner's scans on the radio, marked `scan` or `rds`. Only some names are confirmed by RDS; the rest are frequency matches, so treat them as hints.
+- **FM stations.** Transmitters of Bayerischer Rundfunk from BR's own public frequency tables, one table per Regierungsbezirk, marked `verified: "official"`. Private and national stations come from the owner's scans on the radio, marked `scan` or `rds`. Only some names are confirmed by RDS; the rest are frequency matches, so treat them as hints. The Wikipedia list (see above) adds `listed` transmitters around them.
 - **Activities.** Amateur voice windows (80, 40, 20 m) and the DWD weather RTTY from Pinneberg. These are activity, not a schedule.
 - **Band plan.** European band plan with 9 kHz mediumwave channels.
 
 ## Not used, and why
 
-| Source                                   | Why not                                                                                                                                                     |
-| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| FMLIST, FMSCAN, fmdx.org                 | Rich FM databases, but their terms require written permission for reuse. No scraping.                                                                       |
-| Bundesnetzagentur transmitter data       | Available only to a closed user group, with no right to share.                                                                                              |
-| Radio Data Center                        | Licensed data.                                                                                                                                              |
-| GFZ Potsdam Kp                           | The official geomagnetic index, but it sends no CORS header, so a browser cannot read it. NOAA's Kp is used instead.                                        |
-| Open national FM data elsewhere          | UK Ofcom (Open Government Licence), Austria RTR and Taiwan NCC publish open data. Not relevant for Bavaria, but a good start for a fork in those countries. |
-| HFCC ([hfcc.org](https://new.hfcc.org/)) | Broadcasters' coordination data with power and antenna details. A possible future schedule source.                                                          |
+| Source                                   | Why not                                                                                                                                                    |
+| ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| FMLIST, FMSCAN, fmdx.org, bandscan.de    | Rich FM databases, but their terms require written permission for reuse (bandscan.de uses FMLIST data). No scraping.                                       |
+| Bundesnetzagentur transmitter data       | Available only to a closed user group (legitimate interest required), with no right to pass data on. Only the format descriptions are public.              |
+| Wikidata for FM                          | No verified RDS PI property. P2144 is frequency in Hz and P4331 is an Irish school number, so AI answers about them are wrong.                             |
+| Radio Data Center                        | Licensed data.                                                                                                                                             |
+| GFZ Potsdam Kp                           | The official geomagnetic index, but it sends no CORS header, so a browser cannot read it. NOAA's Kp is used instead.                                       |
+| Open national FM data elsewhere          | UK Ofcom (Open Government Licence), Austria RTR and Taiwan NCC publish open data. Austria may help for Alpine spillover; the others are not relevant here. |
+| HFCC ([hfcc.org](https://new.hfcc.org/)) | Broadcasters' coordination data with power and antenna details. A possible future schedule source.                                                         |
 
 ### Planned
 

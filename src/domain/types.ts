@@ -245,8 +245,15 @@ export interface FmEntry {
   readonly lat?: number;
   readonly lon?: number;
   readonly erpKw?: number;
-  /** Where the entry comes from: an official table, decoded RDS, the owner's scan, or unknown. */
-  readonly verified: "official" | "rds" | "scan" | "unverified";
+  /** Transmit polarization: horizontal, vertical, or mixed/circular. */
+  readonly polarization?: "h" | "v" | "m";
+  /** State (Bundesland) or similar administrative region of the site. */
+  readonly region?: string;
+  /**
+   * Where the entry comes from: the broadcaster's table, decoded RDS, the owner's
+   * scan, a public reference list (not the broadcaster), or unknown.
+   */
+  readonly verified: "official" | "rds" | "scan" | "listed" | "unverified";
   /** Short source label, e.g. "br.de", "ETM scan 2026-11". */
   readonly source?: string;
   readonly note?: string;

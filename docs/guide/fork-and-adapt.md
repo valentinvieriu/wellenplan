@@ -221,6 +221,39 @@ export default defineIngest({
 });
 ```
 
+### 5. Add a station source
+
+A `StationSource` builds FM station entries at build time, the same way a schedule source builds broadcasts. It returns `FmEntry[]` instead of a schedule:
+
+```ts
+import type { StationSource } from "../../../ports/index.ts";
+
+export function myStations(): StationSource {
+  return {
+    id: "my-stations",
+    meta: {
+      name: "My transmitter list",
+      url: "https://example.org/fm",
+      licence: "CC BY-SA 4.0",
+      attribution: "Transmitter data by My list, CC BY-SA 4.0",
+    },
+    version: 1, // bump when the parser or the filter changes
+    async ingest(io) {
+      const res = await io.fetch("https://example.org/fm.csv");
+      // Parse rows, then keep only your region (bounds plus a margin).
+      return { stations: [] /* FmEntry[], verified: "listed" */, rawHash: "..." };
+    },
+  };
+}
+```
+
+- Filter by region inside the adapter, so the published file stays small.
+- Mark entries `verified: "listed"` unless the source is the broadcaster itself (`official`).
+- Bump `version` whenever the parser or filter changes, so the output rebuilds.
+- Put the licence and attribution in `meta`. The output is listed in `manifest.json` with kind `stations`, and the [Sources](./sources.md#fm-transmitters-in-germany) page shows it.
+
+The reference implementation is `src/adapters/ingest/wikipedia-fm-de/`. Check the source's terms first.
+
 ## The weekly workflow
 
 `.github/workflows/pages.yml`:

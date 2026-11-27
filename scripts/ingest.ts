@@ -86,6 +86,7 @@ for (const source of config.sources) {
   }
   entries.push({
     id: source.id,
+    kind: "schedule",
     meta: source.meta,
     version: source.version,
     ...(label ? { label } : {}),
@@ -93,6 +94,42 @@ for (const source of config.sources) {
     fetched: changed || !old ? now : old.fetched,
     file,
     count: schedule.broadcasts.length,
+  });
+}
+
+for (const source of config.stations ?? []) {
+  console.log(`[${source.id}]`);
+  const { stations, rawHash, label } = await source.ingest(makeIO());
+  const file = `${source.id}.json`;
+  const text = JSON.stringify(stations);
+  const old = previous.sources?.find((s) => s.id === source.id);
+  const changed =
+    force ||
+    !old ||
+    old.rawHash !== rawHash ||
+    old.version !== source.version ||
+    (await readText(join(outDir, file))) !== text;
+  if (changed) {
+    await writeFile(join(outDir, file), text);
+    anyChanged = true;
+    console.log(
+      `  wrote ${file}: ${stations.length} stations, ${(text.length / 1024).toFixed(0)} KiB`,
+    );
+  } else {
+    console.log(`  unchanged since ${old.fetched}; ${file} left as is`);
+  }
+  // The label may carry the fetch date; keep the old one while nothing changed.
+  const keptLabel = changed || !old ? label : old.label;
+  entries.push({
+    id: source.id,
+    kind: "stations",
+    meta: source.meta,
+    version: source.version,
+    ...(keptLabel ? { label: keptLabel } : {}),
+    rawHash,
+    fetched: changed || !old ? now : old.fetched,
+    file,
+    count: stations.length,
   });
 }
 

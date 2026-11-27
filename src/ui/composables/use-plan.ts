@@ -26,6 +26,7 @@ export function usePlan(
 ) {
   const schedule = shallowRef<RuntimeSchedule>();
   const manifest = shallowRef<DataManifest>();
+  const listedFm = shallowRef<readonly FmEntry[]>([]);
   const loadError = ref("");
   const slots = shallowRef<readonly Slot[]>([]);
   const activities = shallowRef<readonly Activity[]>([]);
@@ -39,8 +40,22 @@ export function usePlan(
       if (!res.ok) throw new Error(`Could not load the data manifest (${res.status})`);
       const m = (await res.json()) as DataManifest;
       manifest.value = m; // source names are known before the schedules arrive
+      const isStations = (k?: string) => k === "stations";
+      // FM lists are optional extras: a failed one must not block the schedule.
+      void Promise.all(
+        m.sources
+          .filter((src) => isStations(src.kind))
+          .map(async (src) => {
+            const r = await fetch(withBase(`/data/${src.file}`));
+            return r.ok ? ((await r.json()) as FmEntry[]) : [];
+          }),
+      )
+        .then((lists) => (listedFm.value = lists.flat()))
+        .catch(() => {});
       const loaded = await Promise.all(
-        m.sources.map((src) => loadSchedule(withBase(`/data/${src.file}`))),
+        m.sources
+          .filter((src) => !isStations(src.kind))
+          .map((src) => loadSchedule(withBase(`/data/${src.file}`))),
       );
       if (!loaded.length) throw new Error("No schedule sources in the data manifest");
       schedule.value = mergeSchedules(loaded);
@@ -82,7 +97,7 @@ export function usePlan(
     }, 180);
   });
 
-  const fm = computed(() => fmFor(config.region, place.value, measuredFm.value));
+  const fm = computed(() => fmFor(config.region, place.value, measuredFm.value, listedFm.value));
   const ready = computed(() => !!schedule.value);
 
   return { schedule, manifest, loadError, slots, activities, computing, computeError, fm, ready };

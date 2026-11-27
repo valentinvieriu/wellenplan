@@ -1,8 +1,9 @@
 {
-  "generated": "2026-11-27T10:56:38.689Z",
+  "generated": "2026-11-27T11:12:36.457Z",
   "sources": [
     {
       "id": "eibi",
+      "kind": "schedule",
       "meta": {
         "name": "EiBi",
         "url": "http://www.eibispace.de/",
@@ -15,6 +16,22 @@
       "fetched": "2026-11-27T10:56:38.689Z",
       "file": "eibi.json",
       "count": 8083
+    },
+    {
+      "id": "wikipedia-fm-de",
+      "kind": "stations",
+      "meta": {
+        "name": "Wikipedia: UKW-Hörfunksender in Deutschland",
+        "url": "https://de.wikipedia.org/wiki/Liste_der_UKW-H%C3%B6rfunksender_in_Deutschland",
+        "licence": "CC BY-SA 4.0",
+        "attribution": "Wikipedia contributors, 'Liste der UKW-Hörfunksender in Deutschland', German Wikipedia (CC BY-SA 4.0)."
+      },
+      "version": 1,
+      "label": "de.wikipedia revision 272429480 (2026-11-27)",
+      "rawHash": "8d1b17d88dd0a79f4e93ebfacc7ed11b80da3fdec5d4cbf48f6d1346eebbb628",
+      "fetched": "2026-11-27T11:12:36.457Z",
+      "file": "wikipedia-fm-de.json",
+      "count": 1580
     }
   ]
 }
