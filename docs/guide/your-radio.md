@@ -17,7 +17,7 @@ The planner never checks which receiver is configured: it renders whatever the p
 
 ## Tuning a broadcast
 
-Open any block in the calendar. The drawer shows frequency, mode, step and bandwidth from the profile's tuning hint, plus the reasons behind the score. Amateur bands and the DWD weather RTTY show _activity, not a schedule_: you find them by searching.
+Open any block in the schedule. The drawer shows frequency, mode, step and bandwidth from the profile's tuning hint, plus the reasons behind the score. Amateur bands and the DWD weather RTTY show _activity, not a schedule_: you find them by searching.
 
 ## Plan to radio: My list
 

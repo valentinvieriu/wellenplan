@@ -170,7 +170,17 @@ With a solar flux of 120 the MUF rises (9.0 MHz at night, 22.4 MHz at noon) but 
 
 Amateur and utility signals have no schedule, so they are scored with the same rules but along a **typical path** instead of a real transmitter. The assumed paths from your location are about 800 km on 80 m (3,650 to 3,750 kHz) and on 40 m (7,100 to 7,200 kHz), and about 2,500 km on 20 m (14,150 to 14,350 kHz). They show activity, not a schedule.
 
-DWD weather RTTY (Deutscher Wetterdienst, Pinneberg) on 4583, 7646 and 10100.8 kHz appears in the Other SW lane. It is scored using the real position of the transmitter.
+DWD weather RTTY (Deutscher Wetterdienst, Pinneberg) on 4583, 7646 and 10100.8 kHz appears between the broadcast bands on the dial. It is scored using the real position of the transmitter.
+
+## Stations that share a frequency
+
+The model scores every broadcast on its own. It does not know that two stations are on the same channel at the same time. The planner only orders them:
+
+- **By frequency** puts them side by side in one column, the one with the highest best score on the left.
+- **On air now** and **Tune to** rank them by their score at the selected time.
+- **Close call:** when the two strongest are both possible or likely and within **10 points** of each other, the planner says so instead of naming a winner. The language you hear settles it.
+
+This is a display rule (`CLOSE_CALL` in `src/ui/dial.ts`), not part of the score.
 
 ## Limits
 

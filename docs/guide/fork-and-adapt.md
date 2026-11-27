@@ -68,15 +68,15 @@ cp -r regions/bavaria regions/<yours>
 
 Edit `regions/<yours>/region.ts`:
 
-| Field          | What to set                                                                                            |
-| -------------- | ------------------------------------------------------------------------------------------------------ |
-| `id`, `label`  | Name of the region.                                                                                    |
-| `defaultPlace` | Where the planner starts (`lat`, `lon`, `label`).                                                      |
-| `bounds`       | A box (`south`, `west`, `north`, `east`). Station entries without coordinates show anywhere inside it. |
-| `targetTags`   | Schedule target codes that count as "beamed at me", for Bavaria `Eu`, `CEu`, `WEu`, `D`.               |
-| `bandPlan`     | Band lanes. Check the mediumwave step: 9 kHz in Europe, 10 kHz in the Americas.                        |
-| `activities`   | Unscheduled activity lanes: ham windows, utility or weather broadcasts (`activities.ts`).              |
-| `fm`           | FM stations (`fm.ts`), curated by hand.                                                                |
+| Field          | What to set                                                                                                                                     |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`, `label`  | Name of the region.                                                                                                                             |
+| `defaultPlace` | Where the planner starts (`lat`, `lon`, `label`).                                                                                               |
+| `bounds`       | A box (`south`, `west`, `north`, `east`). Station entries without coordinates show anywhere inside it.                                          |
+| `targetTags`   | Schedule target codes that count as "beamed at me", for Bavaria `Eu`, `CEu`, `WEu`, `D`.                                                        |
+| `bandPlan`     | The bands on the dial. Check the mediumwave step (9 kHz in Europe, 10 kHz in the Americas): it also sets the channels the frequency view draws. |
+| `activities`   | Unscheduled activity: ham windows, utility or weather broadcasts (`activities.ts`).                                                             |
+| `fm`           | FM stations (`fm.ts`), curated by hand.                                                                                                         |
 
 Each FM entry has a frequency, name, optional `site` with `lat`/`lon` (shown within about 120 km of the site) and a `verified` level:
 

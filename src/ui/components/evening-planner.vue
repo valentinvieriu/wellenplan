@@ -10,7 +10,10 @@ import { useConditions } from "../composables/use-conditions.ts";
 import { usePlan } from "../composables/use-plan.ts";
 import { useList } from "../composables/use-list.ts";
 import { useImported } from "../composables/use-imported.ts";
-import BandCalendar from "./band-calendar.vue";
+import FrequencyView from "./frequency-view.vue";
+import NowView from "./now-view.vue";
+import TuneCard from "./tune-card.vue";
+import ViewBar, { type ScheduleView } from "./view-bar.vue";
 import FilterBar from "./filter-bar.vue";
 import SlotDrawer from "./slot-drawer.vue";
 import MyListDialog from "./my-list-dialog.vue";
@@ -22,10 +25,12 @@ import {
   fmtDay,
   fmtLocal,
   isBeamedHere,
+  langShort,
   LEVEL_RANK,
   makeWindow,
   modeGroup,
   PRESETS,
+  shortName,
   type Filters,
   type Selection,
 } from "../helpers.ts";
@@ -56,6 +61,10 @@ const assistantEver = ref(false);
 const assistantFocus = ref<Slot>();
 const listOpen = ref(false);
 const importOpen = ref(false);
+// The schedule: which view, filling the window or not, and the tuned frequency (kHz, FM included).
+const view = ref<ScheduleView>("freq");
+const full = ref(false);
+const tuned = ref<{ khz: number }>();
 // Below this width the drawer and the assistant take turns instead of sitting side by side.
 const WIDE = 1500;
 const wide = ref(true);
@@ -64,6 +73,36 @@ const receiver = config.receiver;
 const win = computed(() =>
   makeWindow(dateStr.value, PRESETS.find((p) => p.id === presetId.value) ?? PRESETS[0]),
 );
+
+// The selected time: follows the clock while it is inside the window, until the user moves it.
+const at = ref(new Date());
+const live = ref(true);
+const nowInWindow = computed(() => now.value >= win.value.from && now.value < win.value.to);
+watch(
+  [win, now],
+  () => {
+    if (live.value && nowInWindow.value) {
+      at.value = now.value;
+      return;
+    }
+    if (at.value < win.value.from || at.value >= win.value.to) {
+      live.value = nowInWindow.value;
+      at.value = nowInWindow.value ? now.value : win.value.from;
+    }
+  },
+  { immediate: true },
+);
+function setAt(d: Date) {
+  const last = win.value.to.getTime() - 60_000;
+  at.value = new Date(Math.max(win.value.from.getTime(), Math.min(last, d.getTime())));
+  live.value = false;
+}
+function goLive() {
+  now.value = new Date();
+  if (!nowInWindow.value) return;
+  at.value = now.value;
+  live.value = true;
+}
 
 const {
   place,
@@ -90,6 +129,8 @@ onMounted(() => {
   restorePlace();
   restoreList();
   imported.restore();
+  if (store.get<string>("view") === "now") view.value = "now";
+  full.value = store.get<boolean>("full") === true;
   onResize();
   window.addEventListener("resize", onResize);
   tick = setInterval(() => (now.value = new Date()), 60_000);
@@ -113,12 +154,24 @@ watch(selection, (sel) => {
   if (sel && assistantOpen.value && !wide.value) assistantOpen.value = false;
 });
 
+watch(view, (v) => store.set("view", v));
+watch(full, (f) => store.set("full", f));
+
 function onKey(e: KeyboardEvent) {
+  if (e.key === "f" || e.key === "F") {
+    // F toggles the full view, except while typing or with a dialog open.
+    const el = e.target as HTMLElement | null;
+    const typing = !!el?.closest?.("input, textarea, select, [contenteditable]");
+    if (typing || e.metaKey || e.ctrlKey || e.altKey || importOpen.value || listOpen.value) return;
+    full.value = !full.value;
+    return;
+  }
   if (e.key !== "Escape") return;
   if (importOpen.value) importOpen.value = false;
   else if (listOpen.value) listOpen.value = false;
   else if (placeOpen.value) placeOpen.value = false;
   else if (selection.value) selection.value = undefined;
+  else if (full.value) full.value = false;
 }
 
 // ------------------------------------------------------------- filtering
@@ -162,9 +215,6 @@ const pool = computed(() => {
 const minRank = computed(() =>
   filters.value.level === "likely" ? 2 : filters.value.level === "possible" ? 1 : 0,
 );
-const shownSlots = computed(() =>
-  pool.value.filter((s) => LEVEL_RANK[s.bestLevel] >= minRank.value),
-);
 const shownActivities = computed(() => {
   const f = filters.value;
   if (f.langs.length || f.beamed) return [];
@@ -194,6 +244,13 @@ function select(s: Selection) {
 function selectSlot(slot: Slot) {
   selection.value = { kind: "slot", slot };
 }
+function tune(khz: number | undefined) {
+  tuned.value = khz === undefined ? undefined : { khz };
+}
+const langName = (code: string) =>
+  schedule.value ? langShort(schedule.value.labels.lang, code) : code;
+const targetName = (code: string) =>
+  schedule.value ? shortName(codeName(schedule.value.labels.target, code)) : code;
 function askAbout(slot: Slot) {
   assistantFocus.value = slot;
   assistantOpen.value = true;
@@ -223,7 +280,10 @@ const windowText = computed(
 </script>
 
 <template>
-  <div class="planner" :class="{ 'with-drawer': !!selection, 'with-assistant': assistantOpen }">
+  <div
+    class="planner"
+    :class="{ full, 'with-drawer': !!selection, 'with-assistant': assistantOpen }"
+  >
     <!-- header bar -->
     <header class="bar">
       <div class="where">
@@ -318,15 +378,29 @@ const windowText = computed(
     <p v-if="loadError" class="msg err">Could not load the schedule data: {{ loadError }}</p>
     <p v-if="computeError" class="msg err">Could not compute the schedule: {{ computeError }}</p>
 
-    <FilterBar v-model="filters" v-bind="counts" :region-label="config.region.label" />
+    <FilterBar
+      v-model="filters"
+      v-bind="counts"
+      :region-label="config.region.label"
+      :compact="full"
+    />
 
     <details class="legend">
       <summary>How to read this</summary>
       <div class="legend-body">
         <p>
-          Each lane is a band; each row a frequency; each block a scheduled broadcast placed by
-          local time (UTC beneath the axis). The colour under the block follows the estimated
-          audibility over time at your location.
+          <b>By frequency</b> lays the dial out left to right: bands along the top, one column per
+          frequency, and the hours running down in your local time (UTC beside them). Each block is
+          a scheduled broadcast; its colour follows the estimated audibility over time at your
+          location. Stations that share a frequency sit side by side, strongest on the left; a small
+          mark on a column's edge is a weaker broadcast, and a narrow tick is a channel with nothing
+          audible. The strip above is drawn like a radio dial: a mark for every station on air at
+          the selected time.
+        </p>
+        <p>
+          <b>On air now</b> lists one row per frequency for the selected time, candidates ranked by
+          audibility. "Close call" means the top two are within 10 points. In both views the red
+          line is the selected time, and "Tune to" takes the number on your radio's display.
         </p>
         <p class="keys">
           <span><i class="k likely" /> likely</span>
@@ -342,20 +416,74 @@ const windowText = computed(
       </div>
     </details>
 
-    <BandCalendar
-      :window="win"
-      :slots="shownSlots"
-      :activities="shownActivities"
-      :fm="shownFm"
-      :fm-note="fm.length ? 'No FM station matches the filters' : undefined"
-      :place="place"
-      :modes="filters.modes"
-      :selected="selection"
-      :now="now"
-      :measured-khz="measuredKhz"
-      :loading="!ready || computing"
-      @select="select"
-    />
+    <section class="sched" aria-label="Schedule">
+      <ViewBar
+        v-model:view="view"
+        v-model:full="full"
+        :window="win"
+        :at="at"
+        :live="live"
+        :can-live="nowInWindow"
+        :tuned-khz="tuned?.khz"
+        @update:at="setAt"
+        @live="goLive"
+        @tune="tune"
+      />
+      <TuneCard
+        v-if="tuned && schedule"
+        :khz="tuned.khz"
+        :slots="slots"
+        :fm="fm"
+        :schedule="schedule"
+        :at="at"
+        :window-end="win.to"
+        :lang-name="langName"
+        :target-name="targetName"
+        @close="tune(undefined)"
+        @select="select"
+        @tune="tune"
+      />
+      <FrequencyView
+        v-if="view === 'freq'"
+        :window="win"
+        :slots="pool"
+        :min-rank="minRank"
+        :activities="shownActivities"
+        :fm="shownFm"
+        :fm-note="fm.length ? 'No FM station matches the filters' : undefined"
+        :place="place"
+        :modes="filters.modes"
+        :selected="selection"
+        :at="at"
+        :tuned="tuned"
+        :measured-khz="measuredKhz"
+        :loading="!ready || computing"
+        :lang-name="langName"
+        @select="select"
+        @tune="tune"
+        @update:at="setAt"
+      />
+      <NowView
+        v-else
+        :window="win"
+        :slots="pool"
+        :min-rank="minRank"
+        :activities="shownActivities"
+        :fm="shownFm"
+        :fm-note="fm.length ? 'No FM station matches the filters' : undefined"
+        :modes="filters.modes"
+        :selected="selection"
+        :at="at"
+        :tuned="tuned"
+        :measured-khz="measuredKhz"
+        :loading="!ready || computing"
+        :lang-name="langName"
+        :target-name="targetName"
+        @select="select"
+        @tune="tune"
+        @update:at="setAt"
+      />
+    </section>
     <p v-if="ready && computing" class="msg" role="status">Calculating audibility…</p>
     <p v-if="!ready && !loadError" class="msg" role="status">
       Loading the schedule<template v-if="manifest">
@@ -368,6 +496,8 @@ const windowText = computed(
       :selection="selection"
       :all-slots="slots"
       :schedule="schedule"
+      :window="win"
+      :at="at"
       :place="place"
       :list="list"
       :can-ask="!!AssistantPanel"
@@ -429,13 +559,62 @@ const windowText = computed(
     margin-right: 436px;
   }
 }
-/* Wide screens: drawer and assistant sit side by side, the calendar keeps the rest. */
+/* Wide screens: drawer and assistant sit side by side, the schedule keeps the rest. */
 @media (min-width: 1500px) {
   .planner.with-assistant {
     margin-right: 476px;
   }
   .planner.with-drawer.with-assistant {
     margin-right: 912px;
+  }
+}
+.sched {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  /* Tall enough to hold the evening; scroll the page and it fits under the site header. */
+  height: max(560px, calc(100vh - var(--vp-nav-height, 64px) - 24px));
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 8px;
+  background: var(--vp-c-bg);
+  overflow: hidden;
+}
+@media (max-width: 720px) {
+  /* The toolbar wraps on a phone; keep room for the schedule under it. */
+  .sched {
+    height: max(720px, calc(100vh - var(--vp-nav-height, 64px) - 24px));
+  }
+}
+/* Full view: the planner covers the window and the schedule takes all the height. */
+.planner.full {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  max-width: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px));
+  background: var(--vp-c-bg);
+  overflow: hidden;
+}
+.planner.full > .bar,
+.planner.full > .cond,
+.planner.full > .legend {
+  display: none;
+}
+.planner.full > * {
+  flex: none;
+}
+.planner.full > .sched {
+  flex: 1;
+  min-height: 0;
+  height: auto;
+}
+@media (min-width: 721px) {
+  .planner.full :deep(.drawer),
+  .planner.full .assistant {
+    top: 0;
   }
 }
 .bar {

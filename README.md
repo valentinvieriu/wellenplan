@@ -4,8 +4,9 @@
 
 The one tool is the **Evening Planner**:
 
-- one lane per band (FM, LW, MW, the metre bands, ham bands), time running left to right,
+- two views of the schedule: **By frequency** (the dial left to right through LW, MW, the metre bands, ham bands and FM, hours running down) and **On air now** (one ranked row per frequency),
 - blocks coloured likely, possible or unlikely, with the reasons,
+- "Tune to": type the number on your radio's display and see what should be there,
 - a detail drawer with tuning hints and export of your picks in your radio's file format,
 - an optional AI assistant (bring your own model) that checks weather and sky and writes an evening plan.
 

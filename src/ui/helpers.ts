@@ -122,10 +122,16 @@ export const levelColor = (l: Level) => `var(--ex-${l})`;
 export const levelSoft = (l: Level) => `var(--ex-${l}-soft)`;
 
 /**
- * Horizontal gradient (CSS background) for a block: a thin solid strip at the
- * bottom plus a soft fill, both following the level of each sample over time.
+ * CSS gradient that follows the level of each sample over time, as soft fills
+ * (blocks) or solid colours (thin strips). `dir` is the direction time runs in.
  */
-export function gradientFor(samples: readonly PredictionSample[], from: Date, to: Date): string {
+export function levelGradient(
+  samples: readonly PredictionSample[],
+  from: Date,
+  to: Date,
+  dir: "right" | "bottom",
+  solid = false,
+): string {
   const span = Math.max(1, to.getTime() - from.getTime());
   const stops: { level: Level; start: number; end: number }[] = [];
   const n = samples.length;
@@ -141,11 +147,10 @@ export function gradientFor(samples: readonly PredictionSample[], from: Date, to
     else stops.push({ level, start, end });
   }
   if (!stops.length) stops.push({ level: "unlikely", start: 0, end: 100 });
-  const build = (c: (l: Level) => string) =>
-    `linear-gradient(to right, ${stops
-      .map((s) => `${c(s.level)} ${s.start.toFixed(1)}% ${s.end.toFixed(1)}%`)
-      .join(", ")})`;
-  return `${build(levelColor)} left bottom / 100% 3px no-repeat, ${build(levelSoft)}`;
+  const c = solid ? levelColor : levelSoft;
+  return `linear-gradient(to ${dir}, ${stops
+    .map((s) => `${c(s.level)} ${s.start.toFixed(1)}% ${s.end.toFixed(1)}%`)
+    .join(", ")})`;
 }
 
 export function bestLevelOf(samples: readonly PredictionSample[]): Level {
@@ -169,6 +174,23 @@ export function focusSample(
     if (cur !== last || t - last.at.getTime() < 3600_000) return cur;
   }
   return samples.reduce((a, b) => (b.prediction.score > a.prediction.score ? b : a));
+}
+
+// ------------------------------------------------------------------ labels
+
+/** "Ukrainian: Ukraine (32m), …" → "Ukrainian"; "Spanish/Castellano" → "Spanish". */
+export function shortName(label: string): string {
+  return label.split(/[:(/]/)[0].trim() || label;
+}
+
+/** Short language name for a schedule's language field, which may list several codes ("D,E"). */
+export function langShort(labels: Readonly<Record<string, string>>, code: string): string {
+  return code
+    .split(",")
+    .map((c) => c.trim())
+    .filter(Boolean)
+    .map((c) => shortName(labels[c] ?? c))
+    .join(" + ");
 }
 
 // -------------------------------------------------------------------- beam

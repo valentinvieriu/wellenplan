@@ -1,0 +1,286 @@
+<script setup lang="ts">
+// The answer for one frequency at the selected time: every candidate at any
+// level, what starts next, and the nearest audible frequencies either side.
+import { computed } from "vue";
+import type { FmStation, RuntimeSchedule, Slot } from "../../domain/types.ts";
+import { bandFor } from "../../domain/bands.ts";
+import { candidatesAt, isCloseCall } from "../dial.ts";
+import { fmtLocal, fmtUtc, LEVEL_RANK, type Selection } from "../helpers.ts";
+
+const props = defineProps<{
+  /** kHz, FM included. */
+  khz: number;
+  /** Every broadcast in the window, unfiltered. */
+  slots: readonly Slot[];
+  fm: readonly FmStation[];
+  schedule: RuntimeSchedule;
+  at: Date;
+  windowEnd: Date;
+  langName: (code: string) => string;
+  targetName: (code: string) => string;
+}>();
+const emit = defineEmits<{ close: []; select: [Selection]; tune: [number] }>();
+
+const isFm = computed(() => props.khz >= 87500);
+const fmHere = computed(() =>
+  props.fm.filter((s) => Math.abs(Math.round(s.mhz * 1000) - props.khz) < 50),
+);
+
+const byKhz = computed(() => {
+  const m = new Map<number, Slot[]>();
+  for (const s of props.slots) {
+    const l = m.get(s.broadcast.khz);
+    if (l) l.push(s);
+    else m.set(s.broadcast.khz, [s]);
+  }
+  return m;
+});
+const here = computed(() => byKhz.value.get(props.khz) ?? []);
+const cands = computed(() => candidatesAt(here.value, props.at.getTime()));
+const close = computed(() => isCloseCall(cands.value));
+const band = computed(() => bandFor(props.khz));
+
+const rows = computed(() =>
+  cands.value.map((c) => {
+    const b = c.slot.broadcast;
+    const site = b.siteKey ? props.schedule.sites[b.siteKey] : undefined;
+    const km = c.slot.samples[0]?.prediction.distanceKm;
+    const meta = [
+      b.target.key ? `to ${props.targetName(b.target.key)}` : "",
+      `until ${fmtLocal(c.slot.to)}${c.slot.to >= props.windowEnd ? "+" : ""}`,
+      site ? `${site.name}${km ? `, ${Math.round(km).toLocaleString()} km` : ""}` : "",
+    ].filter(Boolean);
+    return { ...c, lang: props.langName(b.lang), meta: meta.join(" · ") };
+  }),
+);
+
+const next = computed(() => {
+  const t = props.at.getTime();
+  let n: Slot | undefined;
+  for (const s of here.value) {
+    if (s.from.getTime() > t && (!n || s.from < n.from)) n = s;
+  }
+  return n;
+});
+
+/** The nearest frequency with something audible right now, within 60 kHz. */
+function near(dir: -1 | 1) {
+  const t = props.at.getTime();
+  let best: { khz: number; station: string; level: string } | undefined;
+  for (const [khz, slots] of byKhz.value) {
+    const d = (khz - props.khz) * dir;
+    if (d <= 0 || d > 60) continue;
+    if (best && Math.abs(best.khz - props.khz) <= d) continue;
+    const top = candidatesAt(slots, t)[0];
+    if (top && LEVEL_RANK[top.level] >= 1) {
+      best = { khz, station: top.slot.broadcast.station, level: top.level };
+    }
+  }
+  return best;
+}
+const below = computed(() => near(-1));
+const above = computed(() => near(1));
+</script>
+
+<template>
+  <section class="tcard" aria-label="Tuned frequency">
+    <header>
+      <b class="k">{{ isFm ? (khz / 1000).toFixed(1) + " MHz" : khz + " kHz" }}</b>
+      <span>
+        <template v-if="isFm">FM</template>
+        <template v-else>
+          <template v-if="band">{{ band.label }} · </template>at {{ fmtLocal(at) }} local,
+          {{ fmtUtc(at) }} UTC
+        </template>
+      </span>
+      <button class="x" aria-label="Close" @click="emit('close')">&times;</button>
+    </header>
+
+    <template v-if="isFm">
+      <ul v-if="fmHere.length" class="cl">
+        <li v-for="(s, i) in fmHere" :key="i">
+          <button class="stn" title="Details" @click="emit('select', { kind: 'fm', station: s })">
+            {{ s.name }}
+          </button>
+          <span class="meta">local station, on air around the clock</span>
+        </li>
+      </ul>
+      <p v-else><b>No local station is listed on {{ (khz / 1000).toFixed(1) }} MHz.</b></p>
+    </template>
+
+    <template v-else>
+      <ol v-if="rows.length" class="cl">
+        <li v-for="(r, i) in rows" :key="r.slot.broadcast.id">
+          <span class="rk">{{ i + 1 }}</span>
+          <i class="m" :class="r.level" :style="{ '--s': r.score + '%' }" :title="r.level" />
+          <span class="sc">{{ Math.round(r.score) }}</span>
+          <button
+            class="stn"
+            title="Details"
+            @click="emit('select', { kind: 'slot', slot: r.slot })"
+          >
+            {{ r.slot.broadcast.station }}
+          </button>
+          <span>{{ r.lang }}</span>
+          <span class="meta">{{ r.meta }}</span>
+        </li>
+      </ol>
+      <p v-else>
+        <b>Nothing is listed on {{ khz }} kHz at {{ fmtLocal(at) }}.</b>
+      </p>
+      <p v-if="close">
+        <b>Close call.</b> The top two are within 10 points; the language you hear settles it.
+      </p>
+      <p v-if="next">
+        Next to start here: <b>{{ fmtLocal(next.from) }}</b> {{ next.broadcast.station }} ·
+        {{ langName(next.broadcast.lang) }}
+      </p>
+      <p>
+        Nearest audible below:
+        <template v-if="below">
+          <button class="kf" @click="emit('tune', below.khz)">{{ below.khz }}</button>
+          {{ below.station }} ({{ below.level }})
+        </template>
+        <template v-else>nothing within 60 kHz</template>
+        · above:
+        <template v-if="above">
+          <button class="kf" @click="emit('tune', above.khz)">{{ above.khz }}</button>
+          {{ above.station }} ({{ above.level }})
+        </template>
+        <template v-else>nothing within 60 kHz</template>
+      </p>
+    </template>
+  </section>
+</template>
+
+<style scoped>
+.tcard {
+  --mono: var(--vp-font-family-mono, ui-monospace, Menlo, monospace);
+  flex: none;
+  max-height: 38%;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 8px 12px 10px;
+  border-bottom: 1px solid var(--vp-c-brand-1);
+  background: var(--vp-c-brand-soft);
+}
+.likely {
+  --c: var(--ex-likely);
+}
+.possible {
+  --c: var(--ex-possible);
+}
+.unlikely {
+  --c: var(--ex-unlikely);
+}
+header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: baseline;
+}
+.k {
+  font: 700 20px/1.1 var(--mono);
+}
+header span {
+  font-size: 12.5px;
+  color: var(--vp-c-text-2);
+}
+.x {
+  margin-left: auto;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  font-size: 20px;
+  line-height: 1;
+  color: var(--vp-c-text-2);
+  cursor: pointer;
+}
+.x:hover {
+  background: var(--vp-c-bg);
+}
+.cl {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.cl li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  align-items: center;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.rk {
+  width: 14px;
+  font: 500 11px var(--mono);
+  color: var(--vp-c-text-3);
+}
+.sc {
+  width: 22px;
+  font: 500 11.5px var(--mono);
+  color: var(--vp-c-text-2);
+  text-align: right;
+}
+.m {
+  flex: none;
+  display: inline-block;
+  width: 30px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--vp-c-divider);
+  position: relative;
+  overflow: hidden;
+}
+.m::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: var(--s);
+  background: var(--c);
+}
+.stn {
+  font-weight: 600;
+  font-size: 13.5px;
+  color: var(--vp-c-text-1);
+  text-align: left;
+  cursor: pointer;
+}
+.kf {
+  font: 700 13px var(--mono);
+  color: var(--vp-c-text-1);
+  cursor: pointer;
+}
+.stn:hover,
+.kf:hover {
+  color: var(--vp-c-brand-1);
+  text-decoration: underline;
+}
+.meta {
+  font-size: 12px;
+  color: var(--vp-c-text-2);
+}
+p {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--vp-c-text-2);
+}
+p b {
+  font-weight: 600;
+  color: var(--vp-c-text-1);
+}
+button:focus-visible {
+  outline: 2px solid var(--vp-c-brand-1);
+  outline-offset: 1px;
+}
+</style>

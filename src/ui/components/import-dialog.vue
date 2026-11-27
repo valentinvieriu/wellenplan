@@ -66,7 +66,7 @@ const fmtKhz = (s: ImportedStation) =>
       <div class="scroll">
         <p class="hint">
           Stations you imported are measured at this place ({{ placeLabel }}). FM ones join the FM
-          lane; others mark the matching frequency in the calendar. Files stay in your browser.
+          band; others mark the matching frequency in the schedule. Files stay in your browser.
         </p>
         <label class="field"
           >File type

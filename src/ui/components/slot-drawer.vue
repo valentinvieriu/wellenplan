@@ -8,10 +8,12 @@ import type {
   PredictionSample,
   RuntimeSchedule,
   Slot,
+  Window,
 } from "../../domain/types.ts";
 import type { ReceiverProfile } from "../../ports/index.ts";
 import { BANDS } from "../../domain/bands.ts";
 import { codeName, lastHeardText, scheduleText, statusText } from "../../domain/schedule.ts";
+import StationTonight from "./station-tonight.vue";
 import {
   bearing,
   compass,
@@ -21,8 +23,10 @@ import {
   fmtMinutes,
   fmtUtc,
   focusSample,
+  langShort,
   LEVEL_LABEL,
   levelColor,
+  shortName,
   type Selection,
 } from "../helpers.ts";
 
@@ -30,6 +34,9 @@ const props = defineProps<{
   selection: Selection;
   allSlots: readonly Slot[];
   schedule: RuntimeSchedule;
+  /** The planning window and the selected time, for the station overview. */
+  window: Window;
+  at: Date;
   place: Place;
   list: readonly ListItem[];
   canAsk: boolean;
@@ -210,6 +217,9 @@ function toggleList() {
 const lang = (c: string) => codeName(props.schedule.labels.lang, c);
 const country = (c: string) => codeName(props.schedule.labels.country, c);
 const targetName = (c: string) => codeName(props.schedule.labels.target, c);
+const langBrief = (c: string) => langShort(props.schedule.labels.lang, c);
+const targetBrief = (c: string) => shortName(targetName(c));
+const siteName = (key: string | undefined) => (key ? props.schedule.sites[key]?.name : undefined);
 </script>
 
 <template>
@@ -348,7 +358,7 @@ const targetName = (c: string) => codeName(props.schedule.labels.target, c);
 
       <!-- same frequency -->
       <section v-if="slot">
-        <h4>Other broadcasts on {{ slot.broadcast.khz }} kHz tonight</h4>
+        <h4>Other broadcasts on {{ slot.broadcast.khz }} kHz in this window</h4>
         <p v-if="!others.length" class="hint">None in this window.</p>
         <ul v-else class="others">
           <li v-for="o in others" :key="o.slot.broadcast.id + o.slot.from.getTime()">
@@ -360,6 +370,21 @@ const targetName = (c: string) => codeName(props.schedule.labels.target, c);
             <span v-if="o.overlap" class="clash">overlaps: expect interference</span>
           </li>
         </ul>
+      </section>
+
+      <!-- the whole station -->
+      <section v-if="slot">
+        <h4>{{ slot.broadcast.station }} in this window</h4>
+        <StationTonight
+          :slot="slot"
+          :all-slots="allSlots"
+          :window="window"
+          :at="at"
+          :lang-name="langBrief"
+          :target-name="targetBrief"
+          :site-name="siteName"
+          @select="emit('select', $event)"
+        />
       </section>
 
       <!-- tuning -->

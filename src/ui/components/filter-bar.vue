@@ -9,6 +9,8 @@ defineProps<{
   possible: number;
   /** Label of the configured region, for the "Beamed to ..." filter. */
   regionLabel: string;
+  /** One row only: the language chips and the counts are left out (full view). */
+  compact?: boolean;
 }>();
 
 // Language quick chips: EiBi-style language codes; edit this list for another audience.
@@ -88,7 +90,7 @@ function toggleMode(m: "AM" | "FM" | "SSB") {
         Beamed to {{ regionLabel }}
       </label>
     </div>
-    <div class="row">
+    <div v-if="!compact" class="row">
       <span class="lbl">Language</span>
       <button
         v-for="q in QUICK"
