@@ -1,93 +1,278 @@
 # Remote control: USB serial and BLE
 
-The firmware deliberately avoids Wi-Fi and the internet. The October 2026 development log documents local text commands over USB serial and a separate experimental BLE build. Ordinary firmware does not necessarily have BLE. Do not flash a new build merely to get remote control without checking compatibility and backing up first.
+The firmware deliberately avoids Wi-Fi and the internet. Besides flashing, the USB serial port exchanges data between the radio and a PC, tablet or phone, and since October 2026 it also accepts text commands. A separate experimental BLE build does the same wirelessly. Ordinary firmware does not necessarily have BLE. Do not flash a new build merely to get remote control without checking compatibility and backing up first (see [Flashing](./flashing.md)).
+
+## Why remote control exists {#why}
+
+Cheap rotary encoders failed repeatedly in several radios. In October 2026 the author extended the serial interface with text commands, so the essential controls work without touching the encoder ([devlog #remote](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#remote)). Incoming serial data is currently echoed at the top right of the screen, for checking.
 
 ## Serial connection {#serial}
 
-Use a terminal such as [CoolTerm](https://freeware.the-meiers.org/) or a compatible Android Serial USB Terminal app.
+You need a terminal program ([devlog #serial](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#serial), with entries from September 2025, March 2026 and October 2026).
 
-- The original serial section specifies **9600 baud**; a later file-copy test used **19200 baud**. These are documented contexts, not a universal setting for all builds.
-- Avoid unintended RTS/DTR hardware handshaking (it can reset the device).
-- Legacy list transfers may require a character delay of at least 1 ms; the developer says CoolTerm may not need it.
-- USB connection and unsolicited output can disrupt reception and decoding. The `noserial` flag or command `3` reduces automatic output; battery operation or a charge-only cable helps when not transferring data. The author also discusses USB isolation for connected operation.
+- **Desktop:** [CoolTerm](https://freeware.the-meiers.org/) by Roger Meier runs on several platforms and needs no character delay. The author found it very useful.
+- **Mobile:** the Android app [Serial USB Terminal](https://play.google.com/store/apps/details?id=de.kai_morich.serial_usb_terminal) with an OTG cable.
+- **Speed:** the original section specifies **9600 baud**, so that slow devices work too. A later file-copy test used **19200 baud**. These are documented contexts, not a universal setting for all builds.
+- **Handshaking:** avoid RTS/DTR hardware handshaking. Opening the port with it enabled resets the ESP32-S3, which also discards a volatile ETM list or a screenshot in progress.
+- **Character delay:** list transfers may need a delay of at least 1 ms between characters; see [terminal settings](#terminal-settings).
+- **Unsolicited output:** with a terminal connected, the radio sends data on its own. FM gives the filtered RadioText, AM gives RSSI and SNR separated by a tab. The `noserial` flag file or command `3` reduces this output.
+- **Interference:** a USB connection and its traffic can disturb reception and decoding. Battery operation or a charge-only cable helps when you are not transferring data. See also [USB isolation](#usb-isolation).
 
 ## Remote-control commands {#commands}
 
-Documented in the October 2026 remote-control section:
+Documented in the October 2026 remote-control section. The table matches the author's list entry for entry.
 
-| Command       | Action                                                                            |
-| ------------- | --------------------------------------------------------------------------------- |
-| `R` / `r`     | Encoder rotation + / -                                                            |
-| `V` / `v`     | Volume + / -                                                                      |
-| `A` / `a`     | Gain/AGC + / -                                                                    |
-| `W` / `w`     | Bandwidth + / -                                                                   |
-| `M` / `m`     | Mode + / -                                                                        |
-| `B` / `b`     | Band + / -                                                                        |
-| `S` / `s`     | Step + / -                                                                        |
-| `L` / `l`     | Backlight + / -                                                                   |
-| `D` / `d`     | AutoMute + / -                                                                    |
-| `p`           | Battery display +                                                                 |
-| `t`           | TUNE +                                                                            |
-| `e`           | ETM                                                                               |
-| `o`           | BFO                                                                               |
-| `N` / `n`     | Seek + / -                                                                        |
-| `x`           | Button press                                                                      |
-| `F9550`       | Tune raw frequency, interpreted by current band (95.50 MHz in FM; 9550 kHz in AM) |
-| `B0` / `B19`  | Select FM / ALL respectively                                                      |
-| `V44`         | Set volume 44 (example, not a recommendation for all hardware)                    |
-| `L53`         | Set Backlight 53                                                                  |
-| `T12.45.23`   | Set time                                                                          |
-| `D21.04.2026` | Set date                                                                          |
-| `.20`         | Select menu 20                                                                    |
-| `SM1`         | Set SoftMute 1                                                                    |
-| `?`           | Output version/frequency etc.                                                     |
-| `ram`         | Available memory (test)                                                           |
+| Command       | Action                                                                                                 |
+| ------------- | ------------------------------------------------------------------------------------------------------ |
+| `R` / `r`     | Encoder rotation + / -                                                                                 |
+| `V` / `v`     | Volume + / -                                                                                           |
+| `A` / `a`     | Gain/AGC + / -                                                                                         |
+| `W` / `w`     | Bandwidth + / -                                                                                        |
+| `M` / `m`     | Mode + / -                                                                                             |
+| `B` / `b`     | Band + / -                                                                                             |
+| `S` / `s`     | Step + / -                                                                                             |
+| `L` / `l`     | Backlight + / -                                                                                        |
+| `D` / `d`     | AutoMute + / -                                                                                         |
+| `p`           | Battery display +                                                                                      |
+| `t`           | TUNE +                                                                                                 |
+| `e`           | ETM                                                                                                    |
+| `o`           | BFO                                                                                                    |
+| `N` / `n`     | Seek + / -                                                                                             |
+| `x`           | Button press                                                                                           |
+| `F9550`       | Tune raw frequency, interpreted by the current band (95.50 MHz in FM; 9550 kHz in AM)                  |
+| `F10000`      | 100.00 MHz in FM or 10000 kHz in AM                                                                    |
+| `B0` / `B19`  | Select FM / ALL                                                                                        |
+| `Bnn`         | Select band number nn                                                                                  |
+| `V44`         | Set volume 44 (the devlog's example for hardware V3, not a recommendation for all hardware)            |
+| `L53`         | Set Backlight 53 (`L50` switches the signal plotter on)                                                |
+| `T12.45.23`   | Set time                                                                                               |
+| `D21.04.2026` | Set date (same formats as the NumPad examples)                                                         |
+| `.20`         | Select menu 20                                                                                         |
+| `SM1`         | Set SoftMute 1                                                                                         |
+| `?`           | Output version, frequency and similar                                                                  |
+| `ram`         | Available memory (labelled "test" by the author)                                                       |
+| `X`           | Freeze. Not in the devlog table; it appears in the author's exported button files (see the note below) |
 
-Commands are case-sensitive as documented. Send simple remote-control commands as raw characters, **without CR/LF**. For macros, send sequentially with 2-3 seconds between commands. For example, to tune 95.5 MHz from another band, send `B0`, wait, then send `F9550`. `#` in the author's Android terminal macro examples represents a configured delay, not necessarily a command to transmit to the radio.
+Commands are case-sensitive as documented. Send simple remote-control commands as raw characters, **without CR/LF**. The devlog gives no value ranges and no list of `Bnn` codes. To tune 95.5 MHz from another band, send `B0`, wait, then send `F9550`.
+
+The uppercase `X` for Freeze is unconfirmed: the devlog table lists only lowercase `x` (button press), but the author's button files use `X` for the "Freeze" button.
+
+## Macros {#macros}
+
+Both Android terminal apps below allow several lines per macro button. Lines are sent one after another, with a pause of 2 to 3 seconds between them (a system limitation). Examples: `p` toggles the battery symbol; `F10000` tunes 100.00 MHz in FM or 10000 kHz in AM.
+
+The author's example tunes Deutschlandfunk on FM 102.8 MHz. In his notation `#` stands for a 3000 ms pause; it is not a command for the radio.
+
+```text
+B0
+#
+F10280
+```
+
+Band 0 (FM) is selected first, then 102.8 MHz. In the app this is a "Multiline Text" macro. The devlog gives three delay values: 2 to 3 s in the text, `#` = 3000 ms in the notation, and a line delay of 2000 ms in the editor screenshot. Treat them as the author's own settings. Commands can also be typed into the input field below the buttons.
+
+![Android macro editor: name DLF, value B0 then F10280, multiline text, line delay 2000 ms](./img/miniv4BLEdlf.jpg)
+
+_The DLF macro in the macro editor. Image: H. J. Berndt._
+
+### One-button DWD macro {#dwd-macro}
+
+A multi-line button (for example named "DWD") sent every 3 seconds brings the German weather service RTTY bulletins into terminal view with one press ([devlog #downloadble](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#downloadble)).
+
+| Command     | Effect                                                                          |
+| ----------- | ------------------------------------------------------------------------------- |
+| `B0`        | Band FM, mode FM; always switches decoder and SSB off                           |
+| `V44`       | Volume 44 (hardware V3)                                                         |
+| `B19`       | Band ALL, now in AM                                                             |
+| `L68`       | Terminal font medium                                                            |
+| `m`         | Switch USB on                                                                   |
+| `e`         | ETM in SSB loads the preset SSB stations (the devlog quotes "146.220 kHz etc.") |
+| `R`         | Next DWD frequency, 4581.820 kHz                                                |
+| `.20`       | Preselect menu 20 (Decoder)                                                     |
+| `x`         | Press: decoder off                                                              |
+| `R`         | Turn right: decoder Tone/BL                                                     |
+| `R`         | Turn right: decoder RTTY                                                        |
+| `x`         | Press: locked, terminal view                                                    |
+| `r` `r` `r` | Frequency adjustment in 10 Hz steps (the DWD frequency drifts here)             |
+
+From `.20` and `x` onward the settings run by themselves, as if by a ghost hand turning the decoder by hand; you can hear the tone rise as the frequency is trimmed. The mode order behind `m` is not documented. Serial character output can be toggled during decoding with `3` and also runs character by character over BLE. A press of `x` ends the terminal view. See [Decoders](./decoders.md) for RTTY and DWD.
+
+## Android apps {#android}
+
+A button panel can be built without any programming in either of two apps by Kai Morich:
+
+- Serial Bluetooth Terminal ([Play Store](https://play.google.com/store/apps/details?id=de.kai_morich.serial_bluetooth_terminal&hl=de-DE)), for BLE
+- Serial USB Terminal ([Play Store](https://play.google.com/store/apps/details?id=de.kai_morich.serial_usb_terminal&hl=de-DE)), for USB
+
+A configuration can be exported and imported (right-hand menu: Configuration, Import). The author built his panel in the Bluetooth app ([exported configuration](http://www.hjberndt.de/dvb/serial_bluetooth_terminal_cfg.txt)), exported it and imported it into the USB app. It is not reproduced here. Any other Bluetooth LE terminal that supports the Nordic Semiconductor nRF51822 GATT profile works, and so does any USB serial terminal whose line ending can be switched off. No Wi-Fi or mobile data is needed.
+
+![Android app toolbar with the Bluetooth connect symbol and the title Terminal](./img/miniv4BLEterm.jpg)
+
+![Bluetooth LE device list showing the radio as MiniRadio plus a number](./img/miniv4BLEterm2.jpg)
+
+_Connecting from the Android app. The radio advertises as "MiniRadio-" plus digits. Image: H. J. Berndt._
+
+![Android button panel with 35 macro buttons such as MiA, SSTV, FT4, DLF, V44, V0, FRZ, Vol-, Vol+, BL-, BL+, Mode, Batt, OK, Seek, Tune, ETM; the input line holds L50](./img/miniv4BLEbuttons.jpg)
+
+_The author's button panel. `L50` in the input line switches the signal plotter on (Backlight 50). Image: H. J. Berndt._
+
+The exported configuration holds these macros. The station presets are the author's personal examples, not a recommendation.
+
+| Group        | Buttons (command)                                                                             |
+| ------------ | --------------------------------------------------------------------------------------------- |
+| Control      | `-` r, OK x, `+` R, Seek- n, Seek+ N, Tune t, ETM e                                           |
+| Level        | Vol- v, Vol+ V, BL- l, BL+ L, Mode+ M, Mode- m, Batt p                                        |
+| Tuning       | Band+ B, Band- b, Agc+ A, Agc- a, Step+ S, Step- s, BW W                                      |
+| Presets      | 9670 `F9670`, 6000 `F6000`, 6070 `B19` then `F6070`, Mute D                                   |
+| More presets | MiA `B19` then `F6085`, SSTV `F14230`, FT4 `F14080`, DLF `B0` then `F10280`, V44, V0, FRZ `X` |
+
+## Windows terminals {#windows}
+
+- **BLE-Serial-Terminal** ([GitHub](https://github.com/healthywalk/BLE-Serial-Terminal)) is a free EXE. The binary sits in the repository at `BLE_Serial_Terminal/bin/Release`. Unpack and run it: no installation and no fixed directory.
+- Settings can be exported and imported as text. The author's first attempt, [BLESerialTerminal_buttons.txt](http://www.hjberndt.de/dvb/BLESerialTerminal_buttons.txt), reproduces the Android layout. It is a CSV list of `index,name,command,flag` lines, for example `4,DLF,F10280,no`, `10,SW,B19,no`, `28,Freeze,X,no`.
+- The ESP's weak antenna shows on a laptop: it can take a while before the radio appears in the scan.
+- There are no multi-line macros here, but the program can replace the encoder.
+- **Serial Terminal Plus** ([GitHub](https://github.com/healthywalk/Serial_Terminal_plus)) by the same author is the USB serial version. It reads the same configuration file and also needs no installation, so it can run from an SD card or stick.
+
+![Windows program BLE_Serial_Terminal with device selection, send field, options for local echo, time stamp and auto scroll, a Disconnect button and a grid of custom buttons](./img/BLE_serial_WIN.jpg)
+
+_BLE-Serial-Terminal on Windows with the author's buttons. Image: H. J. Berndt._
 
 ## Older serial export and file commands {#serial-files}
 
-| Command                        | Behaviour                                                      |
-| ------------------------------ | -------------------------------------------------------------- |
-| `1`                            | Binary BMP screen image; capture as binary, hardware dependent |
-| `3`                            | Toggle unsolicited serial output                               |
-| `4`                            | Export permanent memories as text                              |
-| `5`                            | Export AM station directory as text                            |
-| `9999` + memory records        | Import permanent memory records (up to 64)                     |
-| `9998` + station records       | Import AM directory                                            |
-| `user`                         | Report active custom station entry count                       |
-| `erase` / `del`                | Clear serially imported station list, restore firmware list    |
-| `log`                          | Export ring buffer                                             |
-| `copy setting.txt` + file body | Copy body to flash-drive file                                  |
-| `type setting.txt`             | Read file content                                              |
-| `rename eibi.txt eibi.tmp`     | Rename to disable lookup on future startup                     |
-| `remove setting.txt`           | Delete file permanently; use carefully                         |
+These react to single characters or words, typed without Enter.
 
-The devlog historically described unspecified characters as triggering ETM export; this may conflict with the newly assigned remote-control commands. Prefer the documented explicit actions for the installed version, or export ETM via Backlight 53.
+| Command                            | Behaviour                                                                                                     |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `1`                                | Screenshot as an uncompressed BMP (see [below](#screenshot)); capture as binary                               |
+| `3`                                | Toggle unsolicited serial output                                                                              |
+| `4`                                | Export permanent memories as CSV text: memory, frequency, band, mode, BFO                                     |
+| `5`                                | Export the AM station directory as text; several hundred lines, so the terminal buffer must be large          |
+| `9999` + memory records            | Import permanent memory records (up to 64). At your own risk                                                  |
+| `9998` + station records           | Import an AM station list. At your own risk                                                                   |
+| `user`                             | Report the number of user station entries                                                                     |
+| `erase` / `del`                    | Remove the serially imported station list and restore the firmware list                                       |
+| `log`                              | Export the ring buffer ([devlog #replay](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#replay)) |
+| `copy`, `type`, `remove`, `rename` | See [serial file commands](#serial-file-commands)                                                             |
+| any other character                | Historically exported the ETM memory, depending on mode and stations found (see the caveat below)             |
 
-A serial file-copy payload is a multiline text transfer, not the same protocol as a single raw remote-control command. Example:
+Details:
+
+- **Capturing a list:** `4` and `5` give plain text. In CoolTerm use Connection > File Capture > Start, and End when the output stops. The exported lists can be sent back as a pure text file. For `9999` and `9998` use Connection > Send Files... > Raw. A file whose first line is `9999` or `9998`, as in the export, is read as an import and may overwrite memories or stations. Formats: [Files and formats](./files.md).
+- **Do not edit** the serially saved memory text if it is meant for re-upload, for example after a firmware update.
+- **After `9998`** the terminal echoes the entries of the text file for checking, reports the number of entries, prepares the list and activates it. An active user list shows its station markers mirrored on the scale.
+- **Persistence:** an uploaded list stays in the radio until it is overwritten or removed with `erase`.
+- Since October 2026 the radio also takes the [text commands above](#commands).
+
+The devlog historically described any unspecified character as triggering the ETM export. That may conflict with the newly assigned remote-control commands. Prefer the explicit actions documented for your installed version, or export ETM with Backlight 53 ([Quick start](./quick-start.md#export)).
+
+### Terminal settings for list transfers {#terminal-settings}
+
+Error-free transfer needs a character delay of at least 1 ms (not needed in CoolTerm). In Serial USB Terminal it is under Settings / Send / Character delay. In RealTerm it is the Delays field of Dump File to Port.
+
+![RealTerm Dump File to Port panel: file c:\temp\capture.txt, Send File and Stop buttons, Delays fields, progress bar showing Done, Repeats 1](./img/miniV3store.png)
+
+_RealTerm's "Dump File to Port" panel with the Delays setting. Image: H. J. Berndt._
+
+## Serial file commands {#serial-file-commands}
+
+A phone cannot always use the radio as a USB drive, and USB mass storage is not always reliable. For those cases the serial interface got four file commands in March 2026 ([devlog #serial2](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#serial2)).
+
+| Command  | Effect                                                        |
+| -------- | ------------------------------------------------------------- |
+| `copy`   | Send serial data into a drive file, for example `setting.txt` |
+| `type`   | Show the content of a drive file in the terminal              |
+| `remove` | Delete a drive file                                           |
+| `rename` | Rename a drive file                                           |
+
+A serial file-copy payload is a multiline text transfer, not a single raw command.
+
+**copy.** The first line of the transmitted text decides. To create `setting.txt` on the drive, send:
 
 ```text
 copy setting.txt
 9997
-battery 1
+battery 2
 ```
+
+Put these lines in a file and send it with CoolTerm (Connection > Send Files), or paste them into Send String as plain text. The firmware reads the first line, then stores everything below it as `setting.txt`, as if you had copied the file onto the drive. The author's own example uses `battery 2`; earlier versions of our notes showed `battery 1`, which is just another value. As a test he transferred `eibi.txt` at 19200 baud, error-free, several times.
+
+![CoolTerm Send String window in Plain mode with the three lines copy setting.txt, 9997 and battery 2](./img/minv3copysetting.jpg)
+
+_Send String in CoolTerm. Image: H. J. Berndt._
+
+**type.** `type setting.txt` shows the text file in the terminal of the connected tablet or phone.
+
+**remove.** `remove setting.txt` deletes the named file from the drive. It works on any file and cannot be undone; use it carefully.
+
+**rename.** Renaming changes start-up behaviour. To pause the EiBi lookup temporarily: `rename eibi.txt eibi.tmp`.
 
 ## Serial details from the devlog {#serial-details}
 
-- Unsolicited output: FM sends filtered RadioText, AM sends RSSI and SNR separated by a tab. A connected data cable (for example to a power bank) can flood the firmware so badly that decoders and the UI stall; use a charge-only cable. The author suggests a USB-to-USB isolator (ADUM3160 type) for connected operation ([#usbc](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#usbc)).
-- Screenshot: after `1` the radio sends a BMP header and 320x170x2 bytes of image data, a complete uncompressed BMP of 163,254 bytes. Turn off unsolicited output with `3` first and rename the captured file to `.bmp`; capture as binary (for example with RealTerm) ([#capture](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#capture)).
-- An `#` is not part of the protocol; in the author's apps it stands for a 3000 ms pause between macro lines.
-- Single raw characters work without Enter; any other character historically started the ETM export (see the caveat above).
+- **Cable and power banks:** a connected USB-C data cable (for example to a power bank that also wants to talk) can flood the firmware so badly that decoders give useless results and the screen stutters ([devlog #usbc](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#usbc)). The cure is a plain charging cable.
+- A `#` is not part of the protocol; in the author's apps it stands for a 3000 ms pause between macro lines.
+- Single raw characters work without Enter.
+
+### Isolating the USB connection {#usb-isolation}
+
+A normal USB serial link usually disturbs shortwave reception while a PC or laptop is connected and data flows. The author's remedy is galvanic isolation with optocouplers, for example a USB-to-USB adapter with an ADUM3160 chip (sold as "1500 V ADUM3160 digital signal audio power isolator USB-to-USB, 12 Mbit/s 1.5 Mbit/s"). With it, shortwave is received without large losses and mostly without interference, and CW and RTTY work unchanged. It also makes a screenshot possible without freezing the radio, which is handy for documentation.
+
+![A small plastic-cased USB stick-shaped adapter with a USB-A plug on one end and a USB-A socket on the other](./img/miniv4USB2USB.jpg)
+
+_USB-to-USB isolator (ADUM3160 type). Image: H. J. Berndt._
+
+### Screenshot over serial {#screenshot}
+
+The command `1` sends the secondary screen as a ready-made uncompressed BMP: a bitmap header plus 320x170x2 bytes of image data, 163,254 bytes in total (the devlog summary calls it "160k"). Turn the unsolicited output off with `3` first. Hardware handshaking must be off, because opening the port with RTS/DTR resets the ESP32-S3 and the picture is lost ([devlog #capture](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#capture)).
+
+With CoolTerm:
+
+1. Connect CoolTerm to the radio over serial.
+2. Send `3`.
+3. Press Ctrl+R. A file selection appears; confirm it.
+4. Type `1` in the terminal to start the transfer.
+5. When the transfer ends, press Ctrl+R again.
+6. Rename the file from `*.txt` to `*.bmp`.
+
+On Windows, RealTerm can also save a binary file of this size (Capture tab: Start Overwrite, Start Append, Stop Capture, and a file name).
+
+![RealTerm Capture panel with the buttons Start: Overwrite, Start: Append, Stop Capture and the file name c:\temp\capture.bmp](./img/miniV3bmp.png)
+
+_RealTerm's Capture panel, set to write `capture.bmp`. Image: H. J. Berndt._
+
+![Screenshot of the radio: SW 5955 kHz, station label Softrock, Overslag (Westdorpe), 210 km, time 10:30, mode AM, signal bars 48 and 17, scale from 5.800 to 6.100 MHz with yellow station markers](./img/capture-bmp.png)
+
+_A screenshot taken over USB serial (5955 kHz), the author's last-screenshot example. Image: H. J. Berndt._
 
 ## BLE variant {#ble}
 
-The BLE test firmware can switch USB/BLE serial with Backlight 43 + Freeze. It supports compatible Nordic UART/GATT terminal apps. The developer recommends the `noserial` flag to suppress unsolicited traffic; a `ble` flag starts BLE after approximately 30 seconds if the encoder has not moved.
+The BLE test build was added ad hoc for radios whose encoder fails, so remote control works wirelessly ([devlog #ble](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#ble); download at [#downloadble](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#downloadble)).
 
 ::: warning Not equivalent to the standard build
 The experimental BLE build has low RAM, a small ring buffer and no I2S image decoding; BLE has higher power usage and can become unstable. For a working V4, ordinary USB drive transfers (see [Quick start](./quick-start.md#usb-drive)) are the simplest reliable route unless remote control is specifically needed.
 :::
 
-BLE details from the devlog ([#ble](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#ble)): advantages are no reception interference while connected and free-moving control with multi-line macros; disadvantages are higher power use (Slow mode still works), very little RAM without PSRAM, a ring buffer of only about 2000 characters and no simultaneous I2S. The build was trimmed to one binary without OPI/SPI distinction; in September 2026 I2S was removed from it entirely to save about 20 kB. The author expects it not to be developed further and calls it an emergency tool for radios with failing encoders. Any BLE terminal supporting the Nordic UART-style GATT profile works; Android examples are Serial Bluetooth Terminal and Serial USB Terminal (button configurations can be imported and exported), and a Windows BLE terminal is in the author's GitHub archive. A grey BLE icon turns blue when connected. If RAM is too low for BLE to start, the files `noserial` and `ble` on the drive made it work again. The BLE test build is about 525 kB zipped, installs at 0x0 and was tested on V1/V3 only. The devlog also gives a one-button "DWD" macro (menu and decoder navigation commands sent every 3 s) that ends in the terminal view ([#downloadble](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#downloadble)).
+| Disadvantages                                                                   | Advantages                                                   |
+| ------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| Higher power draw while BLE is on (Slow mode still works)                       | No interference with reception during the connection         |
+| Very little spare RAM (unstable), because the BLE stack runs without PSRAM      | Free-moving, flexible controller (usually a phone or tablet) |
+| Very small ring buffer (about 2000 characters); I2S cannot run at the same time | Own control sequences possible (multi-line macros)           |
+
+Internals and variants:
+
+- Memory was optimised so that one binary with no OPI/SPI distinction is still enough.
+- In the September 2026 version a further 20 kB of RAM was saved by removing I2S (SSTV and related) completely. The 3 kB saved in August looked extremely unstable.
+- The October variants differ only in that the BLE build lacks I2S and the main firmware lacks BLE.
+- BLE and possible future extensions may exclude each other. The author expects the BLE build not to be developed further and calls it an emergency program for radios with weak encoders.
+
+Using it:
+
+- Backlight 43 plus a long press of Freeze switches the serial streams between USB and BLE. A grey BLE symbol appears in the background and turns blue when connected, if all goes well.
+- BLE then also accepts the old serial commands. A received `3` toggles the automatic output.
+- A file named `noserial` in the USB directory (strongly recommended) suppresses many automatic serial outputs.
+- BLE serial suits only small amounts of data, unlike USB serial. BLE is radio and is easily disturbed with small antennas.
+- A file named `ble` makes BLE start automatically about 30 seconds after power-on, if the encoder was not moved in between.
+- With very little RAM, BLE could no longer be activated after a freshly flashed firmware, even after several attempts. It worked again, automatically and manually, once the files `noserial` and `ble` were on the drive (tested on an AMNVOLT V3 with a defective encoder).
+- The more stable BLE test version is about 525 kB zipped, without I2S. It installs from `0x0` like earlier `targetxxx.bin` files and was developed and tested on and for hardware V1 and V3 only. The author warns that ignoring his notes leads to frustration or wrong conclusions.
 
 Sources: [serial](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#serial), [serial file extensions](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#serial2), [remote control](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#remote), [BLE](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#ble).

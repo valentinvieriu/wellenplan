@@ -1,0 +1,91 @@
+# Flashing the firmware
+
+Sources: devlog [#download](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#download), [#android](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#android), [#hinweis](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#hinweis).
+
+::: warning Not needed for routine file editing
+Do not reflash the firmware to solve a configuration problem. Flashing is at your own risk. Save the original firmware first (see [Back up the original firmware](#backup-original)).
+:::
+
+The author adapted this firmware to his own shortwave interests for [this receiver](https://xtronic.org/circuit/rf/radio-receiver/esp32-s3-si4732-pocket-multiband-receiver/), originally as version 1. The modified, extended and still preliminary firmware is a binary file inside a Zip archive. It is transferred (flashed) to the radio over a USB cable. The easiest way is a current browser on a PC; on Android it also works [on the phone](#android). The author publishes no source code. The download links are not permanent, but the devlog page address stays the same, so always start from the page. This site hosts no binaries.
+
+## Builds {#builds}
+
+| Build                                  | What it is                                                                                                                           | Notes                                                                    |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------ |
+| Current firmware, without BLE          | Zip of about 417 kB with one `.bin` (file name `targetTinySA.zip` at snapshot time)                                                  | The default choice                                                       |
+| Previous firmware                      | An earlier build (`targetSEEK.zip`), offered as a fallback                                                                           | Use if the current build misbehaves                                      |
+| Legacy firmware (May 2025)             | Documented on the author's old page [pocketSI4735DualCoreDecoderOld](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoderOld.html) | Historic                                                                 |
+| BLE test build                         | Separate experimental build, about 525 kB zipped, installs at `0x0`, tested on V1/V3 only                                            | See [Remote control](./remote-control.md#ble). No I2S, small ring buffer |
+| Drive repair build (`targetDRIVE.bin`) | Used only in the drive recovery sequence                                                                                             | See [Troubleshooting](./troubleshooting.md#firmware)                     |
+
+File names are those on the devlog at snapshot time and may change. The name "TinySA" is an internal target name; it does not mean the TinySA hardware link is required. Check the version on the startup screen before and after flashing (see [Troubleshooting](./troubleshooting.md#firmware)).
+
+## Flashing in the browser (PC) {#browser}
+
+1. Download the current firmware Zip from the devlog page and unpack it into any folder.
+2. Open the [WebSerial ESP Tool](https://adafruit.github.io/Adafruit_WebSerial_ESPTool/) (Adafruit) in a WebSerial-capable browser such as Chrome or Edge.
+3. Click **Connect**. Switch the radio **on** and connect it with a USB data cable. Select the radio's serial port in the browser's list.
+4. When connected, the tool prints details about the chip. This confirms the connection and the chip type. The author's unit reported (abridged, MAC omitted):
+
+   ```text
+   Serial port WebSerial VendorID 0x303a ProductID 0x1001
+   Connecting... Detecting chip type... ESP32-S3
+   Chip is ESP32-S3 (QFN56) (revision v0.1)
+   Features: Wi-Fi,BLE,Embedded PSRAM 8MB (AP_3v3)
+   Crystal is 40MHz
+   Uploading stub...
+   Running stub...
+   Stub running...
+   ```
+
+5. The radio switches itself off at this point. That is normal.
+6. Under **Choose a file**, pick the unpacked `.bin` in the row with offset **`0x0`**. The devlog says one of four options has offset 0x0; the tool lists several rows with different offsets.
+7. Click **Program**. The short upload starts.
+8. When it finishes, switch the radio **off and on once**.
+
+If the firmware behaves strangely, the usual cause is leftover memory layout from an earlier firmware. Use the tool's **Erase** to wipe the whole flash **before** programming, then flash again. Erase removes memories and user data, so back up first ([Quick start](./quick-start.md#backup)).
+
+The 1c3d guide describes the same flasher as a Chrome/WebSerial page taking a single `.bin` and says no address needs configuring. The devlog gives offset `0x0`; the devlog is the authority. The same guide says a failed or seemingly bricked flash is usually fixed by simply rerunning it.
+
+## Flashing from Android {#android}
+
+An Android phone or tablet works without a PC. Two Play Store apps are needed:
+
+- [Serial USB Terminal](https://play.google.com/store/apps/details?id=de.kai_morich.serial_usb_terminal) (Kai Morich)
+- [ESP32_Flash](https://play.google.com/store/apps/details?id=com.esp_flash.esp_flash_app&hl=en-US)
+
+1. With a file manager (the author prefers Total Commander), copy the downloaded Zip into the Serial USB Terminal's folder (it creates a Serial folder under Downloads) and unpack it there.
+2. In Serial USB Terminal, open Settings and select flow control **DTR/DSR** or **RTS/CTS** (while not connected).
+3. Connect to the radio. Use the **RTS** and **DTR** buttons to toggle the lines until the radio waits in **download mode**. The terminal then shows lines such as `rst:0x15 (USB_UART_CHIP_RESET),boot:0x0 (DOWNLOAD(USB/UART0))` and `waiting for download`. The alternative is to open the radio and press the boot button.
+
+   ![Serial USB Terminal on Android with the RTS and DTR buttons and the boot message waiting for download highlighted by an arrow](./img/miniV3serial.png)
+
+   _The radio waits in download mode after toggling RTS/DTR. Image: H. J. Berndt._
+
+4. Disconnect in the terminal app and switch to **ESP32_Flash**.
+5. Choose chip **ESP32-S3**, set **Bootloader Auto** to **OFF**, select the file `targetxxxx.bin` and enter **`0x0000`** as the address.
+6. Press **Flash** and read the progress messages patiently.
+
+   ![ESP32_Flash app with chip ESP32-S3, Bootloader Auto off, target bin at 0x0000 and progress at 25 percent](./img/miniV3flash.png)
+
+   _Flashing in progress (the screenshot shows an earlier build file name). Image: H. J. Berndt._
+
+## DTR and RTS without Boot/Reset buttons {#no-buttons}
+
+The ESP32-S3 here has no separate hardware UART, so a connection sometimes fails because the system does not boot. If the Boot and Reset buttons are missing or unreachable, use a serial terminal program to toggle the **DTR** and **RTS** lines. That creates a reset or puts the ESP into download mode without opening the device. The same lines cause unwanted resets if a terminal enables handshaking while you only want to monitor ([Remote control](./remote-control.md#serial)).
+
+## Back up the original firmware {#backup-original}
+
+Newer units sometimes have problems with the display built into them, so keep the firmware the radio shipped with. On Windows, Espressif's **Flash Download Tool V3.9.8** does it conveniently:
+
+1. Start the tool, choose **ESP32-S3** and mode **Developer**.
+2. Open the new tab **chipInfoDump**.
+3. Choose the right serial **port**. **Chip Info** shows details of the connected ESP.
+4. Use **Read Flash** with address `0x0` and size `0x200000`. The tool saves the 2 MB flash as a `.bin` in a folder `flash_dump`.
+5. To restore the original state, upload this file in the browser as described above.
+
+Since the end of 2025 the [ESPTool page by jason2866](https://jason2866.github.io/) can also download the contained firmware. The 2 MB size is the author's example for his hardware; it is not a validated full V4 backup.
+
+## Going back {#going-back}
+
+The devlog offers the previous build and the May 2025 legacy build as fallbacks. To restore the original state, flash your saved factory image at `0x0` as described above. Erase first if the layout seems stale.

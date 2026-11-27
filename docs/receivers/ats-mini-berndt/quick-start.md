@@ -5,11 +5,21 @@
 1. Switch the radio off.
 2. Hold the encoder button down while turning the radio on.
 3. Connect a data-capable USB cable to the computer (or use USB OTG with a compatible mobile device). A USB drive symbol should appear and the computer should recognise a drive. If not, try unplugging and reconnecting the cable while in drive mode.
+   ![The radio start screen in drive mode: USB stick symbol with the text Mini Radio Flash Drive](./img/miniv3flashsplash.png)
+
+   _The screen in drive mode. Image: H. J. Berndt._
+
 4. Copy files to and from the root of this drive. Use a plain-text editor for text files, not a word processor.
 5. Safely eject the drive after writes. Switch the radio off and back on **without** holding the button to run the firmware normally.
 
+![A Windows Explorer window showing the radio drive with six items: capture.bmp, etm.txt, memo.txt, noserial, settings.txt and test.txt](./img/miniv3explore.png)
+
+_The drive on a Windows PC after some exports. Image: H. J. Berndt._
+
+Since December 2025 the radio can act as a USB stick. A phone or tablet reaches the drive through a USB-C to USB-C (OTG) cable. Without the encoder pressed at power-on the radio starts as usual and applies any import files it finds. A file written by the radio carries a correct date only when the clock is synchronised (RDS or manual). If the drive misbehaves, see [Troubleshooting](./troubleshooting.md#firmware).
+
 ::: warning Flash storage
-The drive is ESP32 flash storage, not a conventional USB stick with its own controller. Limit unnecessary writes and keep copies elsewhere. See the developer's [USB-Flash-Drive](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#drive) section.
+The drive is ESP32 flash storage, not a conventional USB stick with its own controller. The author rates it at roughly 100,000 write cycles (reads do not count). Always eject after writing, limit unnecessary writes and keep copies elsewhere. See the developer's [USB-Flash-Drive](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#drive) section.
 :::
 
 ## Back up first {#backup}
@@ -22,7 +32,7 @@ The recommended method in this project is:
 vp run backup
 ```
 
-It snapshots the radio's files into the gitignored folder `radio-backups/ats-mini-berndt/<YYYY-MM-DD>/`. Put the radio in USB drive mode first (see above).
+It snapshots the radio's files into the gitignored folder `radio-backups/ats-mini-berndt/<YYYY-MM-DD>/`. Put the radio in USB drive mode first (see above). To copy files by hand instead, or to read them from a phone without a drive, see [Remote control](./remote-control.md#serial-file-commands).
 
 ## Export your current configuration {#export}
 

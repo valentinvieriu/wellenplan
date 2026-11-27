@@ -28,23 +28,35 @@ For ordinary use, simply remove the problematic import file and reboot.
 - To restore overwritten memories, import the backed-up `memo.txt` as `mem.txt` with the original records. Removing `mem.txt` does **not** undo changes already written to memory.
 - The station directory is different: removing USB `user.txt` restores the firmware's original AM list on startup.
 
-## Firmware updates {#firmware}
+## Firmware updates and drive rescue {#firmware}
 
 ::: warning Not needed for routine file editing
 Do not reflash the firmware to solve a configuration problem.
 :::
 
-The author distributes binary firmware builds and documents flashing at offset `0x0` using a browser ESP tool. Save a copy of your current/original firmware before experimenting. Exact backup size and restore procedure depend on the hardware and build; the author's example uses a 2 MB read for his hardware, not a validated full V4 backup. Do not use an unverified firmware image or erase all flash unless necessary and you have a tested recovery path. Erase can destroy memories and user data.
+The full procedure (browser, Android, DTR/RTS, backing up the original firmware) is in [Flashing the firmware](./flashing.md). Points that matter for recovery:
 
-The 1c3d guide describes the flasher as a Chrome/WebSerial page taking a single `.bin` (the guide says no address to configure; the devlog says offset 0x0, which is authoritative), then a power cycle, and says a failed or seemingly bricked flash is usually fixed by simply rerunning it. Our notes say offset `0x0`; the devlog is the authority, so follow its current instructions. The same guide notes the firmware is closed source (compiled binary only, from one developer), changes often, and that the version shows on the startup screen (or FM 108 MHz, lower right). Check the current version before flashing.
+- Save a copy of your current or original firmware before experimenting. The author's example is a 2 MB read from `0x0` on his hardware; it is not a validated full V4 backup.
+- Flash at offset `0x0` with the browser tool. If the firmware behaves oddly after an update, erase the whole flash first: leftover memory layout from an earlier firmware is the usual cause. Erase destroys memories and user data, so back up first ([Quick start](./quick-start.md#backup)). Do not use an unverified image.
+- The 1c3d guide says a failed or seemingly bricked flash is usually fixed by simply rerunning it, and that the firmware is closed source, from one developer, and changes often. The version shows on the startup screen (or at FM 108 MHz, lower right). Check it before flashing. For help, the guide points to the update notes on the devlog page, the Facebook group linked from it, and the esp32-si4732/ats-mini GitHub discussions, where users compare this firmware with the mainline builds.
+- Newer units sometimes show display problems, which is why the author recommends keeping the factory image.
 
-Flashing details from the devlog ([#download](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#download), [#android](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#android), [#hinweis](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#hinweis), [#format](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#format)):
+### The drive misbehaves or does not appear {#drive-rescue}
 
-- The current build is a zip of about 417 kB containing one `.bin`; a previous build and the May 2025 legacy build are offered as fallbacks. Use the browser WebSerial ESP tool: connect the powered radio, choose the `.bin` at offset `0x0`, program, then power cycle. If the firmware behaves oddly after an update, erase the whole flash first; leftover memory layout from an earlier firmware is the usual cause.
-- Android route: the apps Serial USB Terminal (to toggle DTR/RTS until the radio waits in download mode) and ESP32_Flash (ESP32-S3, bootloader auto OFF, address 0x0000). The same DTR/RTS trick can reset or enter download mode on units without accessible Boot/Reset buttons.
-- Back up the factory firmware first, because newer units sometimes show display problems: the Espressif Flash Download Tool V3.9.8 (chipInfoDump, read from 0x0, size 0x200000 gives a 2 MB image), or the jason2866 ESPTool page since late 2025. This is the author's procedure for his hardware, not a validated V4 backup.
-- The drive is ESP32 flash, rated at roughly 100,000 writes (reads do not count); always eject after a write. If the drive misbehaves or does not appear, the author lists a sequence: erase all, flash `targetDRIVE.bin` at 0x0, boot for over 10 seconds, power on with the encoder held (empty drive), restart, repeat (a `test.txt` file should now be present). Host-side formatting removes files but keeps the firmware.
+The drive is ESP32 flash, rated at roughly 100,000 writes (reads do not count). Always eject after a write.
 
-Hardware-specific display issues and USB drive initialisation problems are described in the original developer page. Follow that source for recovery, not a generic factory-reset guide for another ATS Mini firmware.
+1. **Format from the PC.** Formatting removes all files but keeps the firmware and usually cures odd behaviour ([devlog #format](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#format)). Copy off readable files first, and format the right drive. See [Files and formats](./files.md) for what the files contain.
+2. **If the drive is not created at all**, use the author's recovery with the [WebSerial ESPTool](https://adafruit.github.io/Adafruit_WebSerial_ESPTool/):
+   1. Erase all.
+   2. Flash `targetDRIVE.bin` at `0x0`.
+   3. Switch off and on. The radio starts normally. Let it run for more than 10 seconds.
+   4. Switch off. Hold the encoder and switch on. The screen reads "USB DRIVE no files".
+   5. Switch off and on again; the radio starts normally.
+   6. Switch off. Hold the encoder and switch on. The screen reads "USB DRIVE test.txt file present".
+   7. Ready. Flash your normal firmware again.
+
+Step 7 "flash your normal firmware again" is our reading: the devlog says only "ready", and `targetDRIVE.bin` appears to be a drive-fix build. Check the devlog before relying on it.
+
+Hardware-specific display issues and USB drive initialisation problems are described in the [original developer page](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#download). Follow that source for recovery, not a generic factory-reset guide for another ATS Mini firmware.
 
 See also [Quick start](./quick-start.md#backup) for the backup routine.

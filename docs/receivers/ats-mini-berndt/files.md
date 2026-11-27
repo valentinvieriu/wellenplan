@@ -1,39 +1,93 @@
 # Files and formats
 
+This page covers every file the firmware reads from or writes to its internal flash drive, the formats of the import files, how to edit them safely, and the on-radio shortcuts that write or display them. How to reach the drive and how to back it up is in [Quick start](./quick-start.md#usb-drive). The author's own description is in the [devlog drive section](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#drive).
+
+## The flash drive {#drive}
+
+Since December 2025 the radio can behave like a USB stick. Switch it off, hold the encoder button and switch it on while holding. The screen shows a drive symbol and a computer should list a new drive. If it does not, unplug the cable and plug it in again while the radio is on. A phone or tablet reaches the drive through a USB-C to USB-C (OTG) cable.
+
+The point is simpler handling of the lists and images that were already available over [serial](./remote-control.md#serial): the stored stations (memories), the AM station list, ETM lists and, on some radio versions, a bitmap screenshot.
+
+Without the encoder pressed at power-on the radio starts as usual. At that start it also looks for the import files described below (`mem.txt`, `user.txt`, `setting.txt`, `eibi.txt`, `README.txt`, `playlist.txt` and the flag files) and applies them. An import file present at start overwrites the values stored the classic way: `mem.txt` over the stored memories, `setting.txt` over the stored settings. Remove an import file once it has done its job if you do not want it applied on every boot.
+
+Files written by the radio get a correct creation date only when the clock is synchronised, by RDS or by the [NumPad](#clock).
+
+::: warning Flash memory, not a stick controller
+This is not a USB stick with its own controller. According to the author, ESP32-S3 flash survives only about 100,000 write cycles; reads do not count. Always eject the drive after writing. Frequent edits (for example of `eibi.txt`) mean many flash writes.
+:::
+
+### If the drive behaves oddly {#drive-format}
+
+A drive that acts strangely can be formatted from the PC. This deletes every file on it but not the firmware, and afterwards the drive should work properly ([devlog #format](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#format)). Back up first and format the right drive. A healthy file system also matters for the fast EiBi lookup (see [below](#eibi)).
+
+If the drive is not created at all, the author's recovery uses the [WebSerial ESPTool](https://adafruit.github.io/Adafruit_WebSerial_ESPTool/):
+
+1. Erase all.
+2. Flash `targetDRIVE.bin` to address `0x0`.
+3. Switch off and on. The radio starts normally; let it run for more than 10 seconds.
+4. Switch off. Hold the encoder and switch on. The screen reads "USB DRIVE no files".
+5. Switch off and on again; the radio starts normally.
+6. Switch off. Hold the encoder and switch on. The screen reads "USB DRIVE test.txt file present".
+7. Ready.
+
+Erasing all flash also removes stored memories and user data, so back them up first if the radio still runs (see [Quick start](./quick-start.md#backup)). The same sequence is summarised in [Troubleshooting](./troubleshooting.md); the flashing procedure itself is on the [flashing page](./flashing.md).
+
 ## File overview {#overview}
 
-| Name on radio                    | Direction       | Header                     | Purpose / behaviour                                                   |
-| -------------------------------- | --------------- | -------------------------- | --------------------------------------------------------------------- |
-| `user.txt`                       | Import          | `9998`                     | Replaces the complete internal AM station directory on startup        |
-| `stations.txt`                   | Export          | `9998`                     | Station directory; Backlight 52 + Freeze                              |
-| `mem.txt`                        | Import          | `9999`                     | Selectively overwrites specified permanent memory slots on startup    |
-| `memo.txt`                       | Export          | `9999`                     | Permanent memories; Backlight 51 + Freeze                             |
-| `setting.txt`                    | Import          | `9997`                     | Selectively overrides settings on startup (singular filename)         |
-| `settings.txt`                   | Export          | `9997`                     | Export of supported settings; Backlight 54 + Freeze (plural filename) |
-| `etm.txt`                        | Export          | None of the above          | Temporary scan results; Backlight 53 + Freeze                         |
-| `eibi.txt`                       | Import / lookup | Original EiBi text header  | Frequency-sorted schedule; keep original fixed-width structure        |
-| `README.txt`                     | Import / lookup | Original EiBi file         | EiBi station/transmitter site codes and coordinates                   |
-| `playlist.txt`                   | Import          | No magic header documented | Time, memory slot, duration; activated on boot                        |
-| `hardcopy.bmp`                   | Export          | BMP                        | Screenshot; Backlight 50 + Freeze, hardware dependent                 |
-| `logfile.txt`                    | Export          | Text                       | Replay / ring-buffer log; Backlight 66 + Freeze                       |
-| `greyscale`, `inverse`, `rotate` | Flags           | Empty files                | Optional display changes, no extensions                               |
-| `noserial`                       | Flag            | Empty file convention      | Suppresses many unsolicited serial outputs                            |
-| `ble`                            | Flag            | Empty file convention      | Auto-activate BLE after startup on BLE test builds                    |
-| `test.txt`                       | Generated       | Text                       | Storage test file on initialisation                                   |
+| Name on radio                    | Direction       | Header                     | Purpose / behaviour                                                                  |
+| -------------------------------- | --------------- | -------------------------- | ------------------------------------------------------------------------------------ |
+| `user.txt`                       | Import          | `9998`                     | Replaces the complete internal AM station directory on startup                       |
+| `stations.txt`                   | Export          | `9998`                     | Built-in station directory; Backlight 52 + Freeze                                    |
+| `mem.txt`                        | Import          | `9999`                     | Selectively overwrites specified permanent memory slots on startup                   |
+| `memo.txt`                       | Export          | `9999`                     | Permanent memories; Backlight 51 + Freeze                                            |
+| `setting.txt`                    | Import          | `9997`                     | Selectively overrides settings on startup (singular filename)                        |
+| `settings.txt`                   | Export          | `9997`                     | Export of supported settings (experimental); Backlight 54 + Freeze (plural filename) |
+| `etm.txt`                        | Export          | None of the above          | Temporary scan results; Backlight 53 + Freeze                                        |
+| `eibi.txt`                       | Import / lookup | Original EiBi text header  | Frequency-sorted schedule; keep original fixed-width structure                       |
+| `README.txt`                     | Import / lookup | Original EiBi file         | EiBi station/transmitter site codes and coordinates                                  |
+| `playlist.txt`                   | Import          | No magic header documented | Time, memory slot, duration; activated on boot; Backlight 55 + Freeze                |
+| screenshot `.bmp`                | Export          | BMP                        | Screenshot of the secondary screen; Backlight 50 + Freeze, hardware dependent        |
+| `logfile.txt`                    | Export          | Text                       | Replay / ring-buffer log (experimental); Backlight 66 + Freeze                       |
+| `greyscale`, `inverse`, `rotate` | Flags           | Empty files                | Optional display changes, no extensions                                              |
+| `noserial`                       | Flag            | Empty file                 | Suppresses many unsolicited serial outputs                                           |
+| `ble`                            | Flag            | Empty file                 | Auto-activate BLE after startup on BLE test builds                                   |
+| `test.txt`                       | Generated       | Text                       | Storage test file on initialisation                                                  |
+
+The devlog never names the screenshot file in text. The author's own Explorer picture above shows it as `capture.bmp`, and our earlier pages said `hardcopy.bmp`. Treat the name as unconfirmed; it is a `.bmp` in the drive root.
 
 ### Magic headers {#magic-headers}
 
 | Header | Format                                             |
 | -----: | -------------------------------------------------- |
-| `9997` | Settings (`setting.txt` / `settings.txt`)          |
-| `9998` | AM station directory (`user.txt` / `stations.txt`) |
-| `9999` | Permanent memories (`mem.txt` / `memo.txt`)        |
+|   9997 | Settings (`setting.txt` / `settings.txt`)          |
+|   9998 | AM station directory (`user.txt` / `stations.txt`) |
+|   9999 | Permanent memories (`mem.txt` / `memo.txt`)        |
 
-The three magic headers are **format identifiers**, not entry counts. Import filenames must not be confused with export filenames. The developer log gives exact examples in its [USB drive](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#drive) and [settings](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#settings) sections.
+The three magic headers are **format identifiers**, not entry counts. A file is read as an import when its first line matches, for example `mem.txt` with first line `9999`. The same three numbers start the text blocks you can send over [serial](./remote-control.md#serial-files). Import filenames must not be confused with export filenames. The devlog gives exact examples in its [USB drive](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#drive) and [settings](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#settings) sections.
+
+### Writing and viewing files {#terminal-view}
+
+The files marked "export" are written by choosing a Backlight value and a long press until **Freeze** appears. The same gesture can instead show the file on the radio's screen in the terminal view, the way RTTY and Replay data are shown (March 2026, experimental; [devlog #tyfile](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#tyfile)). SoftMute decides which happens:
+
+1. SoftMute **0**: the file is shown in the terminal.
+2. SoftMute not 0 (the default is 1): the file is written or overwritten on the drive, as before.
+3. Set the Backlight value of the file, then long press until Freeze appears.
+
+| Backlight | File           | With SoftMute not 0                    | With SoftMute 0 |
+| --------: | -------------- | -------------------------------------- | --------------- |
+|        51 | `memo.txt`     | Written                                | Shown           |
+|        52 | `stations.txt` | Written                                | Shown           |
+|        53 | `etm.txt`      | Written                                | Shown           |
+|        54 | `settings.txt` | Written                                | Shown           |
+|        55 | `playlist.txt` | Toggles the playlist active / inactive | Shown           |
+|        50 | screenshot     | Written (see [below](#hardcopy))       | Not documented  |
+|        66 | `logfile.txt`  | Written (see [below](#logfile))        | Not documented  |
+
+If the file does not exist, an empty info box appears. Restore SoftMute and Backlight to your listening values afterwards, otherwise a later Freeze can overwrite a file you meant only to view. SoftMute is also the AutoMute threshold for SNR and RSSI and a parameter of other functions, so check it before using these gestures. See the [Backlight table](./controls.md#backlight).
 
 ### Text conventions {#text-conventions}
 
-Recommended for newly created configuration files: ASCII where possible (or UTF-8 without BOM), no introductory comment or blank line, one record per line, a final newline and no formatting markup. LF is a reasonable starting choice; the original docs do not specify a mandatory LF versus CRLF rule. Avoid adding fields that are not documented. Do not reformat the official EiBi files with these rules: they have their own format.
+Recommended for newly created configuration files: ASCII where possible (or UTF-8 without BOM), no introductory comment or blank line, one record per line, a final newline and no formatting markup. LF is a reasonable starting choice; the devlog does not specify a mandatory LF versus CRLF rule. Avoid adding fields that are not documented. Do not reformat the official EiBi files with these rules: they have their own format.
 
 ## user.txt: station directory {#user-txt}
 
@@ -45,6 +99,10 @@ Recommended for newly created configuration files: ASCII where possible (or UTF-
 ```
 
 This is Berndt's own example. It makes the AM directory contain just one entry at 6125 kHz. A minimal import like this was confirmed to work on a V4 unit in testing.
+
+![Radio display showing band ALL, the frequency 6125 kHz and the label Ankara above the scale between 6.100 and 6.200 MHz](./img/miniv3ankara.png)
+
+_The two-line example on the radio: the label appears above the frequency. Image: H. J. Berndt._
 
 Each subsequent line is an integer frequency in **kHz**, a comma and a display label. All frequency entries must be in **ascending order**. Keep names concise for the small screen. Avoid duplicates and use one label per frequency when possible; if several broadcasters share a frequency, a short combined label is a practical convention, not a separate metadata field.
 
@@ -70,30 +128,36 @@ Each subsequent line is an integer frequency in **kHz**, a comma and a display l
 
 This is an illustrative frequency-label directory, not a complete, live or reception-verified schedule. A frequency may carry different stations at different times; consult current EiBi and the actual audio for identification.
 
-### What the list does and does not do
+### What the list does and does not do {#station-list}
 
-- The `Station` menu selects a named frequency and sets band ALL, mode AM.
-- Directory stations can be indicated with yellow markers; serially imported custom station markers are described as mirrored in the devlog.
-- The built-in directory was compiled in from the author's own band scans in western Europe, so it is a personal log, not a general frequency table. A leading apostrophe marks a relay broadcast (for example `'VoA`), a trailing apostrophe a sporadic station ([#station](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#station)). Importing replaces this list; a serially imported list persists until overwritten or erased.
-- `user.txt` **replaces** the internal AM directory; it does not append. Delete `user.txt` and reboot to restore the original list (for a USB-file import).
+Local FM stations get their names from RDS when reception is good. In the other bands worldwide reception is possible, so the firmware has an internal station table. It is drawn like an old radio dial, as yellow rectangles in the frequency band, and together with the fast signal display this gives a retro feel, especially with fading. The name appears in the usual place. The `Station` menu (21) selects a named frequency from a list and tunes it directly, in band ALL and mode AM.
+
+![Radio display in AM on 15520 kHz, band ALL, station label ExtEspana, memory TUNE E14, signal 49/12, with yellow station markers on the scale between 15.400 and 15.700 MHz and a small signal plotter at the left](./img/capture.png)
+
+_ETM memory slot 14 on 15520 kHz in AM with the label ExtEspana, late afternoon, strong signal. Other stations heard nearby are shown by the yellow markers; the green line at the bottom edge means a broadcast range. The signal plotter at the left records the last minute. Image: H. J. Berndt._
+
+- The built-in directory was compiled in from the author's own band scans in western Europe with a Sony wide-range antenna AN-1, so it is a personal log, not a general frequency table like [eibispace.de](http://www.eibispace.de/). As with old radios, not every listed station can be heard everywhere; time of day and propagation matter. A leading apostrophe marks a relay broadcast (for example `'VoA`), a trailing apostrophe a sporadic station ([#station](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#station)).
+- Since September 2025 the directory can be exported and imported serially (your own lists), and since December 2025 the drive makes this easier. A serially imported list persists until overwritten or erased; an active user list shows its markers mirrored on the scale.
+- `user.txt` **replaces** the internal AM directory; it does not append. Delete `user.txt` and reboot to restore the original list (for a drive import).
 - FM station names are normally obtained from RDS. **Do not put FM values such as `9550,Charivari` here**: they collide with genuine shortwave frequencies in kHz. The correct FM preset mechanism is [`mem.txt`](#mem-txt).
 - The label does not store a mode, BFO, bandwidth, programme language, time or measured signal strength. Even if a label says USB/LSB, selecting it through Station is documented as AM. Use a memory or switch mode manually.
 - The factory directory includes utility signals, amateur frequencies, historic stations, placeholder labels and offsets for decoding; it is not a list of live reception results.
+- The directory is independent of the EiBi lookup: yellow markers come from this list, EiBi text from `eibi.txt`.
 
 ### Editing and verifying
 
-Export `stations.txt`, save a backup, edit a copy and rename it `user.txt`. If a large import fails, try the exact two-line Ankara example, then a small sorted list without leading spaces before the frequency. Leading spaces do appear in some exports, so they are not proven to be the cause of a failure; the simplified format avoids unnecessary uncertainty. On a serial connection the `user` command reports the number of active user entries; `5` exports the AM directory (see [Remote control](./remote-control.md#serial-files)). Verify via Station, not Recall or ETM. See [Station](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#station) and [drive](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#drive).
+Export `stations.txt` (Backlight 52 + Freeze), save a backup, edit a copy and rename it `user.txt`; at the next restart the radio uses that list. If a large import fails, try the exact two-line Ankara example, then a small sorted list without leading spaces before the frequency. Leading spaces do appear in some exports, so they are not proven to be the cause of a failure; the simplified format avoids unnecessary uncertainty. On a serial connection the `user` command reports the number of active user entries and `5` exports the AM directory (see [Remote control](./remote-control.md#serial-files)). Verify via Station, not Recall or ETM. See [Station](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#station) and [drive](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#drive).
 
 ## mem.txt: receiver memories {#mem-txt}
 
-A memory saves a **tuning state**. Unlike the station directory, it supports FM, AM, USB and LSB. The firmware documents 64 memory slots for serial import. Import selectively overwrites the numbered slots; back up before changing them.
+A memory saves a **tuning state**. Unlike the station directory, it supports FM, AM, USB and LSB. The firmware documents 64 memory slots for serial import. Memories are stored with Store (menu 17) in the EEPROM area, survive power-off, and can be read out and read in over serial or through the drive. Storing the frequency 9999 kHz frees a slot, which then shows as unoccupied; use that on-device method deliberately, not as a normal listening preset. Import selectively overwrites the numbered slots, so back up before changing them.
 
 ```text
 9999
 22,06000,19,3,0
 ```
 
-This is the author's documented AM example: memory 22, 6000 kHz, band ALL, AM, BFO 0.
+This is the author's documented AM example: memory 22, 6000 kHz, band ALL, AM, BFO 0. A file `mem.txt` with only these lines is enough.
 
 ### Record fields
 
@@ -109,22 +173,58 @@ slot,frequency,band,mode,bfo
 | Mode      | Internal demodulation mode                           | `0` FM, `1` LSB, `2` USB, `3` AM              |
 | BFO       | Stored signed oscillator / fine-tuning parameter     | `0`, `-920`, `1800`                           |
 
-The record examples support zero-padded five-digit frequencies and two-digit memory positions. Preserve exported BFO values for known good memories, especially SSB. Do not assume that the final field is RSSI or that it must always be zero. The exact handling of the BFO versus displayed fractional tuning is implementation-specific.
+The record examples support zero-padded five-digit frequencies and two-digit memory positions. Another record from the author's drive section is `18,03741,19,1,1800`: memory 18, 3741 kHz, band ALL, mode 1 (LSB), BFO 1800. Preserve exported BFO values for known good memories, especially SSB. Do not assume that the final field is RSSI or that it must always be zero. The documented BFO values range from `-1000` to `1800`; no limit is stated. The exact handling of the BFO versus displayed fractional tuning is implementation-specific.
 
 ### Band codes {#band-codes}
 
-Confirmed or inferred mappings from the developer examples and exports from a V4 unit:
+Mappings from the developer examples and exports from a V4 unit. The author's sample export is shown [below](#mem-sample).
 
-| Band code | Band                   | Evidence                                                                  |
-| --------: | ---------------------- | ------------------------------------------------------------------------- |
-|         0 | FM                     | Documentation and actual export                                           |
-|        19 | ALL / wide AM-SW range | Author's documented import example                                        |
-|         2 | Mediumwave region      | Seen in an export (632 kHz record); exact firmware band name not verified |
-|         7 | 41 m region            | Seen in an export (7254 kHz record); inferred                             |
-|         9 | 31 m region            | Seen in an export (9500 kHz record); inferred                             |
-|        10 | 25 m region            | Seen in an export (11895 kHz record); inferred                            |
+| Band code | Band                   | Evidence                                                                                  |
+| --------: | ---------------------- | ----------------------------------------------------------------------------------------- |
+|         0 | FM                     | Documentation and actual export                                                           |
+|         1 | Long/mediumwave edge   | Author's sample export: 490 and 518 kHz in USB; exact band name not verified              |
+|         2 | Mediumwave region      | Seen in an export (632 kHz record); exact firmware band name not verified                 |
+|         6 | Shortwave region       | Author's sample export: 5800 kHz in AM; exact band name not verified                      |
+|         7 | 41 m region            | Seen in an export (7254 kHz record); inferred                                             |
+|         9 | 31 m region            | Seen in an export (9500 kHz record); inferred                                             |
+|        10 | 25 m region            | Seen in an export (11895 kHz record); inferred                                            |
+|        19 | ALL / wide AM-SW range | Author's documented import example; also holds 3741, 5195, 14250 and 27230 kHz in samples |
 
 Other band indices and numeric menu enums should be established by saving known states on your particular firmware build and inspecting an export, not guessed from the official ATS Mini firmware.
+
+### Author's sample export {#mem-sample}
+
+The serial command `4` prints the permanent memories as CSV in the order memory number, frequency, band, mode, BFO, with `9999` as the first line. This is the sample shown in the [devlog serial section](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#serial):
+
+```text
+9999
+01,09510,0,0,70
+02,09650,0,0,62
+03,09920,0,0,72
+04,10130,0,0,80
+05,10280,0,0,28
+06,10420,0,0,72
+07,10740,0,0,57
+09,05195,19,2,-977
+21,27230,19,3,80
+25,14250,19,2,272
+26,06290,19,3,28
+27,06285,19,3,57
+28,05800,6,3,57
+29,05880,19,3,28
+30,00490,1,2,-1000
+31,00518,1,2,1000
+32,08880,0,0,56
+```
+
+What the sample shows:
+
+- Only used slots are listed; slot 08 and 10-20 are absent.
+- FM slots use band `0`, mode `0`. The BFO field is small (28-80) for FM and AM and carries real offsets for SSB (`-977`, `272`, `-1000`, `1000`).
+- Band `19` (ALL) holds 5195 and 14250 kHz in mode 2 (USB) and AM entries at 27230, 6290, 6285 and 5880 kHz.
+- Band `6` appears for 5800 kHz in AM; band `1` for 490 and 518 kHz in USB (the NAVTEX frequencies).
+
+The author says text exported like this should not be edited if you plan to upload it again, for example after a firmware update. Edits through `mem.txt` on the drive are "at your own risk".
 
 ### FM example: preserve existing memories
 
@@ -148,6 +248,8 @@ To add two further FM tuning points without replacing slots 01-04, use **unused*
 
 These are example presets for 95.5 and 96.3 MHz. BFO 0 is a proposed value for new FM memories, not a value exported from those particular stations. Verify on the receiver. The `mem.txt` format contains no station name field; FM identification remains RDS-dependent.
 
+The International Beacon Project example in the [scanning page](./scanning.md) uses the same record format: five slots (51 to 55) with band 19, mode 2 (USB) and an individual BFO per slot.
+
 ### Installation and recall
 
 1. Use Store to save a known station if needed; choose a free memory position and click.
@@ -157,13 +259,15 @@ These are example presets for 95.5 and 96.3 MHz. BFO 0 is a proposed value for n
 5. Inspect via Recall or `TUNE MEM`. Export again to verify that the desired slots changed and others stayed intact.
 6. Once the import is correct, remove the import file if you do not want it reapplied on every boot. The permanent memories themselves remain stored.
 
-The developer documents storing frequency 9999 kHz to free a memory slot; use the on-device method deliberately, not as a normal listening preset. Preserve existing personal memories unless you intend to replace them.
+::: warning Import files win at every boot
+A `mem.txt` on the drive at start-up overwrites the memories stored the classic way. The same applies to `setting.txt` and the stored settings ([devlog #logfile](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#logfile)). Preserve existing personal memories unless you intend to replace them.
+:::
 
 Sources: [Store](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#store), [Recall](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#recall), [serial memory examples](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#serial), [drive](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#drive).
 
 ## setting.txt: settings {#setting-txt}
 
-A **selective override file**, not a complete system configuration that must be supplied. Use the singular `setting.txt` on import; the export is the plural `settings.txt`. The first line is `9997`. Each following line contains a parameter name, a space and its value.
+The devlog marks the settings feature as experimental. `settings.txt` is a trial export of some current settings, written with Backlight 54 + Freeze. A file `setting.txt` (no "s") on the drive at start-up is a **selective override file**: it overrides the classically stored values and is not a complete system configuration that must be supplied. Use the singular `setting.txt` on import; the export is the plural `settings.txt`. The first line is `9997`. Each following line contains a parameter name, a space and its value.
 
 ### Minimal setup
 
@@ -172,7 +276,7 @@ A **selective override file**, not a complete system configuration that must be 
 home 48.137200, 11.575600
 ```
 
-The `home` parameter is specifically documented for transmitter-distance calculation. Use the coordinates of your area; approximate city-centre coordinates are enough and do not reveal a private address. Optional addition (the author's documented example for percentage battery display):
+The `home` parameter is documented for transmitter-distance calculation (see [below](#eibi-home)). Use the coordinates of your area; approximate city-centre coordinates are enough and do not reveal a private address. Optional addition (the author's documented example for percentage battery display):
 
 ```text
 9997
@@ -180,17 +284,46 @@ battery 1
 home 48.137200, 11.575600
 ```
 
+### Change one setting only (the author's recipe) {#setting-one}
+
+To change just one thing, for example the battery display in percent:
+
+1. Set the option on the radio and export `settings.txt` (Backlight 54 + Freeze).
+2. Rename the file on the PC to `setting.txt` (without "s").
+3. Open it in a plain text editor (ASCII or UTF-8). Delete every line below `9997` except the `battery` line. Save.
+
+Or create a new text file `setting.txt` with these two lines:
+
+```text
+9997
+battery 1
+```
+
+Without a PC the file can also be created over serial with the `copy` command; see [Remote control](./remote-control.md#serial-files).
+
 ### Documented setting keys {#setting-keys}
 
-| Key         | Documented example     | Behaviour                                                  |
-| ----------- | ---------------------- | ---------------------------------------------------------- |
-| `home`      | `48.137200, 11.575600` | Receiver latitude, longitude; used with EiBi coordinates   |
-| `battery`   | `1`                    | Percentage battery display in the developer example        |
-| `greyscale` | `1`                    | Greyscale mode                                             |
-| `inverse`   | `0`                    | Non-inverted display in developer example                  |
-| `tint`      | `55000`                | Example tint value, for greyscale display                  |
-| `slow`      | `1`                    | Lower CPU speed on boot, saves power but disables decoders |
-| `seek`      | `0`                    | Start without optional Tune SEEK mode                      |
+| Key         | Documented example     | Behaviour                                                              |
+| ----------- | ---------------------- | ---------------------------------------------------------------------- |
+| `home`      | `48.137200, 11.575600` | Receiver latitude, longitude; used with EiBi coordinates               |
+| `battery`   | `1`                    | Percentage battery display in the developer example                    |
+| `greyscale` | `1`                    | Greyscale mode                                                         |
+| `inverse`   | `0`                    | Non-inverted display in developer example                              |
+| `tint`      | `55000`                | Display tint as 16-bit colour value; only effective with `greyscale 1` |
+| `slow`      | `1`                    | Lower CPU speed on boot, saves power but disables decoders             |
+| `seek`      | `0`                    | Start without the optional TUNE SEEK mode; the state is also exported  |
+
+The author's tint example for the drive is:
+
+```text
+9997
+battery 1
+tint 55000
+inverse 0
+greyscale 1
+```
+
+The radio then starts with a grey tone and the battery in percent. The devlog says tint is set through the AM frequency in the range 150 to 30,000 but its own example uses 55000; this is unexplained, so do not assume a mapping.
 
 Other values may be exported depending on the build. Do not treat the table as an exhaustive key list or assume that a menu setting's displayed value equals its serialised index.
 
@@ -209,20 +342,37 @@ Export settings, change **one** menu option on the radio, export again and compa
 
 Sources: [settings](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#settings), [tint](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#tint), [transmitter distance](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#km), [slow/fast](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#slowfast), [seek](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#tuneseek), [softmute](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#softmute).
 
+## etm.txt: scan export {#etm-txt}
+
+Backlight 53 + Freeze creates or overwrites `etm.txt` from the current ETM list (since December 2025; before that only serially). It is a report, not an import. Lines are fixed-width: index, PI code, the RDS name, frequency and strength. The author's own logs fence the eight-character name with `+` signs (`01 D395 +WDR 5   +  8800  47`); some exports have no `+` (`01 D312 Bayern 2  8840  45`). A header date of `01.01.1970` means the clock was never set (see [the clock](#clock)). The full format, both variants and the author's sample logs are on the [scanning page](./scanning.md#etm-txt).
+
 ## playlist.txt {#playlist-txt}
 
-Plain text, one line per scheduled playback: time in local HH:MM, memory slot, duration in minutes, separated by spaces. No numeric magic header is documented.
+![Menu icon: three horizontal lines, the lowest with a play triangle](./img/miniv3playlist.jpg)
+
+_The playlist symbol (queue with play arrow). Image: H. J. Berndt._
+
+The script `playlist.txt` plays a memory slot at a given clock time, so the radio tunes certain stations at certain times without touching the encoder. Typical use: listen to broadcasts in one language on different transmitters through the day. Plain text, one line per scheduled playback: time in local HH:MM, memory slot, duration in minutes, separated by spaces. No numeric magic header is documented.
 
 ```text
 19:00 01 30
 20:00 22 30
 ```
 
-Example only: slots must exist, and these times are not a researched broadcast timetable. This plays memory 01 at 19:00 for 30 minutes, then 22 at 20:00 for 30 minutes. Per the devlog ([#playlist](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#playlist)) the file lives only on the USB drive, can be created with serial `copy`, keeps its duration even if you tune manually (so the radio still mutes at the end), and `09:00 21 60` plays memory 21 for an hour. SoftMute 0 + Backlight 55 + Freeze displays it. The file activates at startup and is checked once a minute. The timer mutes audio at the end even after manual retuning; it does not necessarily power off. Backlight 55 + Freeze toggles activation when SoftMute is nonzero, or displays the file at SoftMute 0. Remove the file and restart if unwanted. RDS clock synchronisation is important, because the playlist uses local time.
+Example only: slots must exist, and these times are not a researched broadcast timetable. This plays memory 01 at 19:00 for 30 minutes, then 22 at 20:00 for 30 minutes. The devlog's own example, `09:00 21 60`, plays the station stored in Mem21 at 09:00 local time for one hour and then mutes.
+
+- A `playlist.txt` on the drive at power-on activates the list; it is checked once a minute.
+- The duration stays valid even if you tune manually, so the radio still mutes itself when it expires. It does not necessarily power off.
+- The playlist lives **only on the drive**, not in RAM. It can be created with a terminal program using the serial `copy` command ([Remote control](./remote-control.md#serial-files)).
+- Backlight 55 + Freeze: with SoftMute 0 the list is shown in the terminal; with SoftMute not 0 it toggles between active and inactive (see the [table above](#terminal-view)).
+- Remove the file and restart if you do not want it.
+- Synchronise the clock via RDS first, since the playlist uses local time.
+
+Source: [devlog #playlist](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#playlist) (March/April 2026).
 
 ## eibi.txt and README.txt {#eibi}
 
-The firmware looks up the tuned frequency in the EiBi shortwave schedule when both original EiBi files are on the drive.
+The firmware supports the [EiBi frequency list](http://www.eibispace.de/) directly from the flash drive through `eibi.txt` (December 2025, updated July 2026; [devlog #eibi](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#eibi)). After a frequency change, a search through the list of about 10,000 entries starts automatically after a short time and shows matching station information below the classic station name. Without an `eibi.txt` on the drive the firmware works as before.
 
 ### Download the right files
 
@@ -230,7 +380,11 @@ The firmware looks up the tuned frequency in the EiBi shortwave schedule when bo
 - [README.TXT](http://www.eibispace.de/dx/README.TXT): save as `README.txt`, exactly as specified by Berndt. Contains code definitions and transmitter locations.
 - [EiBi homepage](http://www.eibispace.de/): current season, archive and alternative CSV formats.
 
-Place both original text files in the root of the radio drive and reboot. `bc-b26.txt` is the time-sorted version, whereas the firmware specifies the frequency-sorted `eibi.txt`. Do not substitute the semicolon-delimited CSV, `user.txt` or a time-sorted export. For app development the CSV may be more convenient, but it is not the documented firmware lookup format.
+Place both original text files in the root of the radio drive and reboot. While the radio is in drive mode, a right click on the two links with "Save link as..." saves them straight onto the radio drive. `bc-b26.txt` is the time-sorted version, whereas the firmware specifies the frequency-sorted `eibi.txt`. Do not substitute the semicolon-delimited CSV, `user.txt` or a time-sorted export. For app development the CSV may be more convenient, but it is not the documented firmware lookup format.
+
+![eibi.txt open in a Windows text editor, header "BC B25 - The comprehensive shortwave broadcasting schedule", frequency version, valid October 26 2025 to March 29 2026](./img/miniv3eibi.png)
+
+_The frequency-sorted `eibi.txt` in a plain-text editor (winter 2025/26 edition). Image: H. J. Berndt._
 
 ::: warning Check the file is complete
 A truncated `eibi.txt` (for example one cut off at exactly 4096 bytes, ending below shortwave) cannot support most lookups. Verify the file on the device is complete. The validity dates printed in the file are the season it covers, not an assertion that no later updates exist.
@@ -259,17 +413,76 @@ kHz           Time(UTC) Days  ITU Station                Lang. Target   Remarks
 
 Central Europe uses CET (UTC+1) in winter and CEST (UTC+2) in summer. For example 20:00 UTC corresponds to 21:00 CET or 22:00 CEST. Do not assume a schedule entry is an observation or guarantee of reception.
 
-### Behaviour on the radio
+### Behaviour on the radio {#eibi-behaviour}
 
-- After tuning a new frequency, the firmware searches `eibi.txt` and displays a matching entry.
-- With RDS clock sync, the firmware uses UTC schedule times; without it, the first frequency entry is displayed by default. Manual clock input is available but treats UTC and local time as the same in the documented implementation.
-- The firmware does **not** filter by target region. A schedule match may be from the wrong region or an entirely different broadcaster sharing the frequency.
-- `user.txt` supplies static frequency labels/markers independently of EiBi's schedule search.
-- With `README.txt` and a `home` coordinate, the radio can show a transmitter location and approximate distance. Some relay sites are identified. This is a geometric distance, not predicted reception coverage.
-- July 2026 changed lookup to a much faster implementation that depends on a healthy filesystem; it also corrected handling of southern-hemisphere coordinates. The earlier EiBi-Fast cache is documented as removed in July.
-- For edits to an existing EiBi file, Berndt recommends opening and saving it directly on the radio drive in a plain-text editor rather than editing a copy and replacing it. Preserve fixed-width formatting, sort order and complete contents. Back up first and eject after writes.
+![Radio screen on 6160 kHz AM showing SWRadioGold with an EiBi line giving 0800-1600 Mo-Fr D and Shortwave Radio Gold under the station name](./img/miniv3hardcopy2.png)
 
-Sources: [EiBi support](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#eibi), [editing](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#eibi2), [transmitter](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#transmitter).
+_An EiBi match shown below the station name (hardcopy of the display, 12 Dec 2025). Image: H. J. Berndt._
+
+- **Present at start.** `eibi.txt` has to be on the drive when the radio starts.
+- **Clock.** With RDS clock sync, the firmware uses the UTC times in the list. Without it, the first frequency entry is displayed by default. A manual NumPad time counts as synchronised, but treats UTC and local time as the same (see [the clock](#clock)).
+- **No target region.** The firmware does **not** filter by target region. A schedule match may be from the wrong region or an entirely different broadcaster sharing the frequency. The remedy is to edit the text file at the relevant place ([below](#eibi-edit)).
+- **Two independent lists.** The EiBi list and the station list (yellow markers on the scale, `user.txt`) have separate sources and functions.
+- **Site codes.** The abbreviation of the transmitter site from the list is shown above the frequency. Using it is optional (needs `README.txt`).
+- **Search speed.** The old linear search started at the top of the list and stopped at the first match, so high frequencies took longer. July 2026 replaced it: results across the whole spectrum within a few milliseconds, provided the file system on the drive is completely error-free ([devlog #drive](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#drive)). Southern-hemisphere coordinates were fixed at the same time.
+- **EiBi-Fast (February 2026, experimental, removed July 2026).** The firmware kept the last search results in a short-term memory, so repeated lookups of still-valid entries appeared instantly. The faster July search made it unnecessary ([devlog #eibifast](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#eibifast)).
+- **Core 2.** After first tests the search runs on the second core, so the reception display keeps updating while the list is searched.
+- This firmware version uses the **Fast-Tune** extension by default; the long-press menu switches back to the earlier standard tuning (see [Controls](./controls.md)).
+
+### Editing eibi.txt on the drive {#eibi-edit}
+
+Open and save the file **directly on the radio drive** in a plain-text editor. Saving a copy elsewhere and overwriting the original can cause problems ([devlog #eibi2](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#eibi2)). Preserve the fixed-width formatting, the sort order and the complete contents.
+
+1. Start the radio with the encoder pressed. The contents of the internal drive appear on the computer.
+2. Open `eibi.txt` from the radio drive in a plain text editor. Do not copy it or edit it elsewhere.
+3. Make the changes and save at once (Ctrl+S). Wait a few seconds for the save to finish.
+4. To renew the whole list: open the [eibi.txt](http://www.eibispace.de/dx/eibi.txt) link in a browser, press Ctrl+A and Ctrl+C. In the editor press Ctrl+A, then Ctrl+V, which replaces the old list with the clipboard content.
+5. Close the editor.
+6. Close the file manager window showing the drive.
+7. Eject the USB drive safely.
+8. Restart the radio.
+
+Back up first. Changing `eibi.txt` often means many flash writes (see the [flash warning](#drive)). To pause the lookup temporarily, the serial command `rename eibi.txt eibi.tmp` works ([Remote control](./remote-control.md#serial-files)).
+
+### Transmitter site and distance {#eibi-distance}
+
+The EiBi site provides `README.TXT` with transmitter-site information. With it the firmware can usually show the site in plain text, and it recognises some relay transmissions. If the receiver position is known, it computes the distance to the transmitter and shows it at the top of the screen in kilometres (orange if the clock is not synchronised) ([devlog #transmitter](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#transmitter), [#km](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#km), February 2026, updated July 2026, experimental).
+
+Required on the drive, with exactly this spelling: `eibi.txt` and `README.txt`. After you tune a new frequency, a search (SEARCH) of `eibi.txt` starts after a while; then the transmitter site and the computed distance appear. The distance is a geometric great-circle figure, not predicted reception coverage. The clock can be set by hand through the NumPad when RDS is not available, to get correct schedule results.
+
+![A distance calculator map showing a great-circle line from Duesseldorf to Miami, FL, with 7,601.06 km](./img/miniv3TX.jpg)
+
+_The author checks a distance with an online distance calculator (Duesseldorf to Miami, 7,601.06 km). Image: H. J. Berndt._
+
+![Radio display tuned to 15770 kHz, WRMI Miami, with Okeechobee FL (WYFR) above the frequency and 7492 km at the top](./img/miniv3TXfl.jpg)
+
+_Test display: transmitter site "Okeechobee, FL (WYFR)" and 7492 km. For the test the author set the clock to 6.00 at midday. Image: H. J. Berndt._
+
+A second check used Mahajanga on 13670 kHz:
+
+![Distance tool web page showing 8,467.15 km between Duesseldorf and Mahajanga on a world map](./img/miniv3TXmdg.jpg)
+
+_Reference distance from a web tool ([luftlinie.org](https://www.luftlinie.org/Düsseldorf,Nordrhein-Westfalen,DEU/Mahajanga,Mahajanga-I,Boeny,MDG)). Image: H. J. Berndt._
+
+![Radio screen on 13670 kHz AM with Christian, Mahajanga (WCBC), 8291 km and manual date 01.01.1970](./img/miniv3RXmdg.jpg)
+
+_Midday test with manually set time: transmitter site Mahajanga (WCBC) and distance 8291 km. Image: H. J. Berndt._
+
+The web tool gives 8,467.15 km and the radio 8291 km. The devlog does not explain the difference; the two positions probably differ. Likewise the 7,601.06 km map figure (Duesseldorf to Miami) and the radio's 7492 km (Okeechobee site) are not a contradiction, since the site and origin differ.
+
+The July 2026 southern-hemisphere check is Charleville, Queensland, with 15,638.89 km according to the internet. The author cannot verify other home coordinates in his personal firmware without a flight and several days of accommodation.
+
+#### Your own location {#eibi-home}
+
+Put an entry `home` in `setting.txt` ([format](#setting-txt)). A `settings.txt` export then contains that coordinate. You can copy the coordinates straight from a maps service:
+
+```text
+9997
+battery 1
+home 48.137200, 11.575600
+```
+
+The example uses approximate Munich city-centre coordinates; the author's devlog shows his own position, which is not repeated here. Other coordinate formats the firmware recognises are listed in the EiBi `README.txt`, section "IV) Transmitter site codes". Southern-hemisphere coordinates are handled correctly since July 2026.
 
 ### Correct the clock before logging {#clock}
 
@@ -277,30 +490,55 @@ An ETM export headed `ETM at 01.01.1970 - 00:02 Local` indicates an unset clock 
 
 Tune a strong FM station that transmits RDS clock time. Wait at least until the next full minute, and try another station if time does not appear. Verify both local time and UTC on screen. RDS is preferable where it supplies the local offset. Not every station provides clock time.
 
-For manual entry, select TUNE and use the NumPad (long press roughly 350 ms in the documented build). Rotate to select a key, click to enter it, use the bottom-right Enter key to accept; long press deletes the last character. The date/time examples are `11.55` and `21.02.1989`. For serial control the documented examples are `T12.45.23` and `D21.04.2026`.
+#### Manual time and date via NumPad (February 2026, experimental)
+
+If the time cannot be synchronised by RDS, enter it by hand. EiBi data then become fully usable, and the band monitor shows the time ([devlog #time](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#time)). Select TUNE and open the NumPad with a button press just over 350 ms. Rotate to select a key, click to enter it, use the bottom-right Enter key to accept; a long press deletes the last character. Examples shown in grey below the input field are `11.55` and `21.02.1989`. For serial control the documented examples are `T12.45.23` and `D21.04.2026`.
+
+- The firmware does not distinguish between world time (UTC) and local time.
+- Entering `11.55` sets five to twelve; the radio then counts as synchronised.
+- Afterwards a red clock and an equal UTC value appear, with the start date of the Unix epoch. The devlog says red "because of the holiday" and UTC equal to local because the entry was manual. The meaning of "holiday" is not explained; elsewhere the firmware shows the time in red on Sundays and public holidays.
+- The date matters less for the extra functions. It can be set the same way in the central European format, for example `21.02.1989`.
 
 ::: warning Manual time sets UTC equal to local
 This can produce a one- or two-hour error in EiBi or IBP interpretation if you enter local time. Verify the time shown before using schedules. The playlist uses local time, so prefer RDS for both purposes.
 :::
 
-Source: [NumPad/time](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#time).
-
 ## Display and mode flag files {#flag-files}
 
-Empty files in the drive root, with no extension:
+<span id="flags"></span>
 
-| File        | Effect                                                                                                |
-| ----------- | ----------------------------------------------------------------------------------------------------- |
-| `greyscale` | Monochrome display                                                                                    |
-| `inverse`   | Inverted display (documented in conjunction with greyscale)                                           |
-| `rotate`    | Upside-down display                                                                                   |
-| `noserial`  | Suppresses many unsolicited serial outputs                                                            |
-| `ble`       | Auto-activates BLE about 30 seconds after startup if the encoder has not moved (BLE test builds only) |
+Empty files in the drive root, with no extension. The exact name matters; with a different name the mode is not activated. Remove the file to switch the mode off again.
 
-Tint can be configured in `setting.txt` or via Backlight 60/61/62 + Freeze. These change appearance, not reception. Keep backups of working display preferences.
+| File        | Effect                                                                                                           |
+| ----------- | ---------------------------------------------------------------------------------------------------------------- |
+| `greyscale` | Starts the display in greyscale / black-and-white mode ("Schuurmans greyscale" in the devlog, December 2025)     |
+| `inverse`   | Inverted display; takes effect together with `greyscale`                                                         |
+| `rotate`    | Display upside down so the encoder sits on the left (for left-handers, and "guests from Australia")              |
+| `noserial`  | Suppresses many unsolicited serial outputs; strongly recommended with BLE                                        |
+| `ble`       | Auto-activates BLE about 30 seconds after startup if the encoder has not moved in between (BLE test builds only) |
 
-### Slow/Fast power mode
+To enable greyscale: open the flash drive, create an empty file named `greyscale` and restart; the firmware finds it and starts in greyscale. A file `inverse` alongside gives the inverted version.
 
-Backlight 44 + Freeze toggles reduced CPU speed. `slow 1` in `setting.txt` starts in Slow mode. The developer measured a longer battery-voltage interval on one unit, not a universal battery runtime improvement. Decoders require normal startup without `slow 1`. Use the sleep timer for ordinary unattended shutoff.
+The `ble` file was added because of repeated encoder failures. In one case on a freshly flashed build with very little RAM, BLE could no longer be activated, even after several attempts, until the files `noserial` and `ble` were on the drive (tested on an AMNVOLT V3 with a defective encoder). See [Remote control](./remote-control.md#ble) for the BLE build.
 
-Sources: [greyscale](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#greyscale), [slow/fast](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#slowfast), [playlist](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#playlist).
+### Greyscale, tint and Slow/Fast {#greyscale}
+
+Tint can be configured in `setting.txt` (see the [keys table](#setting-keys)) or via Backlight 60/61/62 + Freeze. These change appearance, not reception. The Backlight functions, the tint colour range and the on-screen examples are described in [Controls](./controls.md).
+
+#### Tint {#tint}
+
+Tint colours the greyscale display with a 16-bit colour value (about 60,000 shades together with inverse) and works only while greyscale is active. Backlight 62 + Freeze toggles black-and-white versus colour mode, 60 + Freeze sets the tint through the AM frequency (150 to 30,000) and 61 + Freeze toggles inverse. Tint, inverse and greyscale are part of the `settings.txt` export and the `setting.txt` import. The author calls it a toy (December 2025, experimental).
+
+#### Slow/Fast power mode {#slow-fast}
+
+Backlight 44 + Freeze toggles reduced CPU speed (February 2026, experimental): normal after power-on, SLOW with reduced clock, FAST which resets SLOW. While SLOW is active the `settings.txt` export contains `slow 1`, and a `setting.txt` with `slow 1` starts the radio in SLOW from the beginning. Decoders only work in the classic state, after a normal power-on without `slow 1`.
+
+The author's measurement (AMNVOLT unit, wording "AMNVOLT Rot" is not explained; 6000 kHz AM, volume 46, Backlight 50, no antenna so only noise, battery first charged and discharged to 3.9 V): the battery fell from 3.90 V to 3.85 V in 13:10 min in normal mode and in 21:25 min in SLOW, about 62 percent longer. Mute (amplifier off) and a lower brightness can improve it further. This is one measurement on one unit, not a universal battery runtime figure. Use the sleep timer for ordinary unattended shutoff.
+
+## hardcopy: screenshot file {#hardcopy}
+
+Experimental. Depending on the display or radio version, Backlight 50 and a Freeze long press save the current screen as a bitmap on the flash drive. It is the secondary screen. The author made it work on his V1 to V3 radios. Some units occasionally produce shifted lines in the upper part of the picture or other faults; formatting the drive can help ([devlog #format](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#format)). Use is explicitly at your own risk. The file is a `.bmp` in the drive root (see the name note under the [overview](#overview)). The same image can be pulled over serial with the command `1` (320x170 pixels, two bytes per pixel, 163,254 bytes including the header); see [Remote control](./remote-control.md) for the CoolTerm steps.
+
+## logfile.txt: replay messages {#logfile}
+
+Experimental. Decoded RTTY messages are kept only in RAM while decoding. A file `logfile.txt` stores them permanently; create it with Backlight 66 and a Freeze long press. Mind the limited flash write cycles. Alternatives: Replay shows the messages on screen, and the serial command `log` exports them ([devlog #logfile](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#logfile), [#replay](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#replay)). Since March 2026 the ring buffer also holds EiBi hits (AM) and RDS texts (FM); the sample lines and the line layout are on the [scanning page](./scanning.md#log).

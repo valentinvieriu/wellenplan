@@ -14,6 +14,38 @@ The author calls this a "personal firmware" built for his own needs, not a polis
 The official ATS Mini firmware ([atsmini.github.io](https://atsmini.github.io/)) is separate software. Its settings and files are not interchangeable with Berndt's version.
 :::
 
+::: warning Experimental firmware
+Hunting bugs is slow, and some shortcomings only show up after targeted reproduction. Until fixed, the author asks that every bug be treated as a feature. Use the firmware at your own risk. Several features are labelled experimental in the devlog ([devlog #download](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#download)).
+:::
+
+## About this firmware {#about}
+
+The radio is a pocket receiver built around the SI4732 chip and an ESP32-S3, with a 320x170 colour display. The author bought it for four reasons: the polished look of the then-current official firmware, the small size, the low price of a ready-built unit, and above all the chance to change the firmware himself.
+
+The source of the original firmware (the March 2025 version, [archived copy](https://web.archive.org/web/20250319033531/https://oshwhub.com/sunnygold/esp32s3-si4732-shou-yin-ji)) could be compiled with the Arduino IDE and uploaded after some research. That opened the way for custom changes. The author's own base was the original mini-radio.com firmware of early 2025, not the ats-mini firmware by G8PTN. The look of the original was kept on purpose. One menu entry switches to an Info display with much more information, and the firmware tries to show as much received information as possible on the screen at once.
+
+![The ATS Mini display showing an FM station with large clock, station name, scrolling RadioText with correct umlauts, stereo flag, signal bar and a frequency scale](./img/miniV3L.png)
+
+_The author's first goal: RadioText with correct umlauts, shown on Friday 13 June 2025. Image: H. J. Berndt._
+
+After a short splash screen the preset Info mode appears. Date and time come from RDS, and on Sundays and public holidays the time at top right is red. Stereo is active and the station name is shown. The RadioText (with umlauts) scrolls and changes. Some stations appear as yellow boxes on the scale depending on strength, and the signal history is drawn as a plot.
+
+![ATS Mini screen in Info mode showing FM 104.2 MHz, time 11:21, station name ANTENNE, RadioText and a signal plot](./img/miniV3.png)
+
+_Default Info mode: FM 104.2 MHz at 11:21, with RadioText, stereo indicator and signal plot. Image: H. J. Berndt._
+
+The firmware's three working areas mirror the receiver: **FM** (stereo and RDS; the V3 has a stereo headphone output with its own amplifier), **AM** on long, medium and shortwave from 150 to 30000 kHz, and **SSB** (single sideband) for voice and digital modes such as weather reports, radioteletype, fax pictures and SSTV.
+
+### Test hardware and scope {#scope}
+
+- The devlog is a development log, not a manual. It keeps changing and may contain mistakes ([devlog #Start](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#Start)).
+- Testing is done on an [ATS-Mini V1/V3](https://atsmini.github.io/) with a plain wire bridge for the RTTY/CW decoder. A temporary I2S microphone was added to the V1 for the newer decoders and the fast waterfall.
+- Defaults are therefore tuned for exactly that setup. Other audio paths may need other parameters.
+- The author had no ATS Mini V4 and no official schematic when he wrote this, so he makes no statement about V4. The firmware targets the open V1 hardware with the modifications described in the devlog, plus compatible boards.
+- His opinion on the commercial seller (AMNVOLT): it takes designs from free sources and sells several hardware revisions, some of them faulty, at high prices. He therefore expects that free support for those variants from his personal firmware will probably not last. He repeats the point in English on the page.
+
+Since October 2025 the author also offers a way to program the radio's behaviour yourself, as a separate firmware: see [Mini Radio Script](./mini-radio-script.md). For the earliest public build (May 2025) see [Legacy May 2025 build](./legacy-2025.md).
+
 ## What the radio offers
 
 - Shortwave, mediumwave and FM reception (Si4735 based), with AM, USB, LSB and FM modes.
@@ -21,8 +53,8 @@ The official ATS Mini firmware ([atsmini.github.io](https://atsmini.github.io/))
 - A flash drive exposed over USB, for configuration and schedule files.
 - Lookup of the tuned frequency in the EiBi schedule, with transmitter distance when site data and a home position are present.
 - Easy Tuning Mode (ETM) scans, signal plotter and band monitor.
-- Optional decoders (RTTY/DWD, Morse, SSTV, WeFAX) depending on hardware.
-- Local serial remote control over USB, and an experimental BLE build. The firmware deliberately avoids Wi-Fi and the internet.
+- Optional decoders (RTTY/DWD, Morse, SSTV, WeFax) depending on hardware, plus an I2S spectrum waterfall.
+- Local serial remote control over USB, an experimental BLE build, and (since November 2026) a serial link to a TinySA spectrum analyser. The firmware deliberately avoids Wi-Fi and the internet.
 
 ## What Wellenplan uses from it
 
@@ -32,7 +64,7 @@ Wellenplan itself runs in a browser and never talks to the radio. It uses the ra
 | ------------------------------------- | ------------------------------------------------------------------------------------------------------- |
 | Tuning hints for tonight's broadcasts | Frequency, band, mode and BFO as stored in [`mem.txt`](./files.md#mem-txt) records                      |
 | Export of presets and station labels  | [`user.txt`](./files.md#user-txt) (AM station directory) and [`mem.txt`](./files.md#mem-txt) (memories) |
-| Import of scan results                | [`etm.txt`](./scanning-and-decoders.md#etm-txt) produced by an ETM scan                                 |
+| Import of scan results                | [`etm.txt`](./scanning.md#etm-txt) produced by an ETM scan                                              |
 
 The Evening Planner automates the "what is on tonight" part of the listening workflow below. For the wider picture of how Wellenplan models your radio, see [Your radio](/guide/your-radio).
 
@@ -71,14 +103,23 @@ Recommendations, not numeric file values:
 
 SoftMute is overloaded in this firmware: it is also a numeric threshold for AutoMute and a selector for some export/display actions (see [Backlight](./controls.md#backlight)). Restore the value after exporting. For weak AM, experiment with low SoftMute; the radio may become noisier. Gain/AGC is a renamed gain/attenuation interface, not a new hardware feature.
 
-## Page map
+## Page map {#page-map}
 
-| Page                                                | Contents                                                                              |
-| --------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| [Quick start](./quick-start.md)                     | USB drive access, backup, exporting your configuration                                |
-| [Files and formats](./files.md)                     | `user.txt`, `mem.txt`, `setting.txt`, EiBi files, playlist, flag files, magic headers |
-| [Controls](./controls.md)                           | Menu, encoder long press, TUNE states, AutoMute, Backlight functions                  |
-| [Scanning and decoders](./scanning-and-decoders.md) | ETM, signal plotter, band monitor, RTTY/Morse/SSTV/WeFAX/IBP, hardware caveats        |
-| [Remote control](./remote-control.md)               | USB serial and BLE command tables                                                     |
-| [Troubleshooting](./troubleshooting.md)             | Symptom table, firmware update caveats, recovery                                      |
-| [Sources](./sources.md)                             | Source links and what is documented versus observed versus inferred                   |
+| Page                                        | Contents                                                                                                 |
+| ------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| [Quick start](./quick-start.md)             | USB drive access, backup, exporting your configuration                                                   |
+| [Flashing](./flashing.md)                   | Firmware builds, web flasher and Android flashing, original-firmware backup, going back                  |
+| [Everyday use](./everyday-use.md)           | The author's everyday sessions: fresh install, FM, AM, SSB                                               |
+| [Files and formats](./files.md)             | `user.txt`, `mem.txt`, `setting.txt`, EiBi files, playlist, flag files, magic headers                    |
+| [Controls](./controls.md)                   | Menu, Backlight and SoftMute functions, encoder long press, TUNE states, NumPad, Seek, Gain/AGC, display |
+| [Scanning](./scanning.md)                   | ETM, `etm.txt`, memory scan, plotter, band monitor, waterfalls, Sporadic-E, IBP, logger                  |
+| [Decoders](./decoders.md)                   | Hardware limits, GPIO11 wire mod, RTTY/DWD, Morse, terminal, Instant Tuning, RDS and RadioText           |
+| [Image decoders](./image-decoders.md)       | SSTV, WeFax, I2S spectrum and waterfall, INMP441 microphone                                              |
+| [Remote control](./remote-control.md)       | USB serial and BLE commands, macros, USB isolation, phone and PC terminal apps                           |
+| [TinySA link](./tinysa.md)                  | Serial link between the radio and a TinySA spectrum analyser                                             |
+| [Mini Radio Script](./mini-radio-script.md) | The separate scripting firmware for the same hardware                                                    |
+| [Band notes](./band-notes.md)               | The 49 m Europe band and the XHDATA D-220 comparison                                                     |
+| [Troubleshooting](./troubleshooting.md)     | Symptom table, firmware update caveats, recovery                                                         |
+| [Changelog](./changelog.md)                 | Dated list of firmware changes, newest first, with devlog links                                          |
+| [Legacy May 2025 build](./legacy-2025.md)   | What only the older devlog version documents                                                             |
+| [Sources](./sources.md)                     | Source links, devlog anchor table, and what is documented versus observed versus inferred                |
