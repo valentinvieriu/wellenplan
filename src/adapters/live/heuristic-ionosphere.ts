@@ -13,23 +13,16 @@ export function heuristicIonosphere(): IonospherePort {
       url: "/guide/how-we-calculate",
       licence: "Part of this project",
     },
-    async prepare({ place, conditions }) {
+    async prepare({ conditions }) {
       return (q) =>
         predictPath({
           khz: q.khz,
           tx: q.tx,
-          rx: { ...place, lat: q.rx.lat, lon: q.rx.lon },
+          rx: q.rx,
           at: q.at,
           conditions,
-          targetCode: q.targetTags?.[0],
-          days:
-            q.status === "irregular"
-              ? "irr"
-              : q.status === "test"
-                ? "test"
-                : q.status === "tentative"
-                  ? "tent"
-                  : "",
+          targetTags: q.targetTags,
+          status: q.status,
           lastHeard: q.lastHeard,
         });
     },

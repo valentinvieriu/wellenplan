@@ -1,0 +1,13 @@
+kHz:75;Time(UTC):93;Days:59;ITU:49;Station:201;Lng:49;Target:62;Remarks:135;P:35;Start:60;Stop:60;
+6070;1700-1800;Mo-Fr;D;Fixture Radio;G;CEu;b;1;;[0525]
+6070;2300-0100;1245;D;Midnight Radio;E;WEu;b;1;;
+7300;1900-2000;Last7;AUT;Last Sunday Radio;G;Eu;;1;;
+7310;1900-2000;1.Sa;AUT;First Saturday Radio;G;Eu;;1;;
+5900;1800-1900;24Dec;D;Christmas Eve Radio;G;CEu;b;6;2810;2412
+5910;1800-1900;irr;D;Irregular Radio;G;Eu;b;1;;
+5920;1800-1900;alt;D;Alt Frequency;G;Eu;b;1;;
+5930;1800-1900;;D;Summer Only;G;Eu;b;5;;
+5940;1800-1900;;D;Winter Only;G;Eu;b;4;;
+5950;1800-1900;;D;Dropped Persistence;G;Eu;b;8;;
+5960;1800-1900;;D;Time Signal;-TS;Eu;b;1;;
+5970;1800-1900;;D;Music Station;-MX;Eu;b;1;;

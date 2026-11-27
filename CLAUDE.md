@@ -1,6 +1,6 @@
-# EiBi Explorer: instructions for coding agents
+# Wellenplan: instructions for coding agents
 
-A VitePress 2 site with one tool, the Evening Planner: which shortwave/mediumwave broadcasts can a listener probably hear this evening, on a small portable receiver (ATS Mini V4, Berndt firmware).
+Wellenplan (formerly "EiBi Explorer") is a VitePress 2 site with one tool, the Evening Planner: which shortwave, mediumwave and FM broadcasts can a listener probably hear this evening. Reference setup: Germany/Bavaria, ATS Mini V4 (Berndt firmware). It is a forkable ports and adapters scaffold. EiBi is the name of one schedule _source_.
 
 ## Stack
 
@@ -10,23 +10,35 @@ A VitePress 2 site with one tool, the Evening Planner: which shortwave/mediumwav
 
 ## Layout
 
-- `docs/` content: `index.md`, `guide/*.md`, `tools/evening.md` (mounts `<EveningPlanner />`).
-- `.vitepress/theme/tools/evening/core/` pure logic (types, geo, sun, propagation, bands, data loading).
-- `.vitepress/theme/tools/evening/ui/` Vue components.
-- `.vitepress/theme/tools/evening/assistant/` the AI assistant.
-- `scripts/fetch-eibi.ts` downloads EiBi CSV and README.TXT to `data/raw/` and writes `docs/public/data/eibi.json`.
+```text
+wellenplan.config.ts   runtime config (browser + Node): site, region, receiver, live adapters, assistant
+wellenplan.ingest.ts   build-time config (Node only): schedule sources, output dirs
+regions/<name>/        region data (place, bounds, band plan, FM, activities)
+src/domain/            pure logic
+src/ports/             interfaces (the contract)
+src/adapters/          ingest/ live/ receivers/ llm/
+src/app/               use cases (plan, conditions, My list, storage)
+src/ui/                Vue components, composables
+src/assistant/         AI assistant (lazy)
+scripts/               ingest.ts, radio-backup.ts
+docs/                  content: index.md, guide/, receivers/, tools/evening.md
+```
 
-## Shared contract
+## Rules
 
-`core/types.ts` is the contract between data, propagation, UI and assistant. Change it there first, then update the code that uses it.
+- `src/domain/` and `src/ports/` never import adapters.
+- The UI never checks which receiver or weather adapter is configured; it renders what the receiver profile (exporters, importers, tuning hints) offers.
+- Adapters that run in the browser must not import `node:*`. Build-time code (ingest, scripts) gets `fetch` and the file cache from the runner.
+- Code shared between Node and the browser uses explicit `.ts` import extensions and erasable syntax only (Node runs it with type stripping).
+- `src/ports/index.ts` is the contract. Change it there first, then update the adapters and code that use it.
 
 ## Data
 
-Refresh with `vp run data` (`vp run data:offline` reuses `data/raw/`, `--force` rebuilds, `--season A27` pins a season). The season follows the date (`scripts/season.ts`) with a fallback to the previous one, and the JSON is rewritten only when the raw files' hash changes. `.github/workflows/pages.yml` runs it weekly and redeploys only on change; a push to `main` deploys. `.vitepress/config.ts` reads `BASE_PATH` (the workflow sets `/<repo>/`); use `withBase()` for any absolute URL in components. eibispace.de has no CORS headers, so data is fetched at build time, never in the browser. NOAA SWPC and Open-Meteo are fetched live in the browser; every field of `Conditions` can be missing.
+`vp run ingest` runs `wellenplan.ingest.ts`: it fetches each schedule source (raw files cached in `data/raw/`) and writes `docs/public/data/schedule.json` and `manifest.json`. An output is rewritten only when its content hash changes (raw bytes plus the adapter's `version`; bump `version` when a parser changes). `.github/workflows/pages.yml` runs it weekly and redeploys only on change; a push to `main` deploys. `.vitepress/config.ts` reads `BASE_PATH` (the workflow sets `/<repo>/`); use `withBase()` for any absolute URL in components. eibispace.de has no CORS headers, so schedules are fetched at build time, never in the browser. Weather (Open-Meteo DWD ICON) and space weather (NOAA SWPC) are fetched live; every field of `Conditions` can be missing.
 
 ## The model
 
-The model lives in `core/propagation.ts`. **`docs/guide/how-we-calculate.md` must stay in sync with it**: when you change a constant or rule, update the page in the same change.
+The model lives in `src/domain/propagation.ts`. **`docs/guide/how-we-calculate.md` must stay in sync with it**: when you change a constant or rule, update the page in the same change.
 
 ## AI assistant rules
 
@@ -38,27 +50,28 @@ The model lives in `core/propagation.ts`. **`docs/guide/how-we-calculate.md` mus
 
 ## Testing
 
-Keep it minimal: a few unit tests in `core/` (`*.test.ts`). No evals, no UI snapshot suites.
+Keep it minimal: a few unit tests next to the code (`*.test.ts`). No evals, no UI snapshot suites. Fixtures are synthetic.
 
 ## Privacy
 
-Do not commit `backup-radio/`. It holds the owner's radio files. `data/raw/` is generated and ignored too.
+`radio-backups/` holds snapshots of the owner's radio and is git-ignored personal data. Never commit the owner's radio files, never copy them into fixtures or docs verbatim; fixtures are synthetic. `data/raw/` is generated and ignored too.
 
 ## Commands
 
-| Command          | Purpose                                |
-| ---------------- | -------------------------------------- |
-| `vp install`     | Install dependencies                   |
-| `vp run data`    | Fetch EiBi data and write `eibi.json`  |
-| `vp run dev`     | Dev server                             |
-| `vp run build`   | Production build (fails on dead links) |
-| `vp run preview` | Preview the build                      |
-| `vp check`       | Lint, format check, types              |
-| `vp check --fix` | Apply fixes                            |
-| `vp test`        | Run unit tests                         |
+| Command                         | Purpose                                       |
+| ------------------------------- | --------------------------------------------- |
+| `vp install`                    | Install dependencies                          |
+| `vp run ingest`                 | Fetch schedules, write `docs/public/data/`    |
+| `vp run dev`                    | Dev server                                    |
+| `vp run build`                  | Production build (fails on dead links)        |
+| `vp run preview`                | Preview the build                             |
+| `vp run backup -- /Volumes/<R>` | Back up the radio's files to `radio-backups/` |
+| `vp check`                      | Lint, format check, types                     |
+| `vp test`                       | Run unit tests                                |
 
 ## Before you finish
 
 1. `vp check` passes.
-2. `vp run build` passes.
-3. Docs match the code, especially the model page.
+2. `vp test` passes.
+3. `vp run build` passes.
+4. Docs match the code, especially the model page and `docs/guide/fork-and-adapt.md`.

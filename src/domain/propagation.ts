@@ -21,25 +21,32 @@
 //    skip zone   : 150 < d < 600 sqrt((f/foF2_mid)^2 - 1) km  -> -20
 //    groundwave  : d < 80 km +20
 //    distance    : beyond 1000 km, -2.5 per 1000 km, max -25
-//  Target area : listener inside the beamed region +15; "Glo"/unknown 0;
-//    other regions -8; domestic (country code) far away (> 3000 km) -10
+//  Target tags : receiver inside the box of ANY tag +15; "Glo"/"ALL"/no tags 0;
+//    otherwise -8 (-10 when only countries are named and the path is > 3000 km);
+//    only unknown tags: -10 beyond 3000 km, else 0.
+//    Tag vocabulary: EiBi target codes (Eu, CEu, ME, NAm, ...) and ITU country
+//    codes (D, F, ROU, ...). The tables below are generic and keyed by tag.
 //  Space weather (SW): Kp >= 5 -15 (path above 55 deg latitude) else -6; Kp 4 -5
-//  Local weather: thunderstorm code -15 (< 10 MHz) / -5; CAPE > 1000 -5 (< 7 MHz)
+//  Local weather: thunderstorm code or lightning potential > 0:
+//    -15 (< 10 MHz) / -5; CAPE > 1000 -5 (< 7 MHz)
 //  irr/test/tent -10; heard in the last 12 months +5
 //  No transmitter site: score 40.
 
-import type { Broadcast, Conditions, Level, Place, Prediction, Reason, Site } from "./types.ts";
+import type { Conditions, Level, Prediction, ReasonCode, Reason } from "./types.ts";
+import type { LatLon } from "./geo.ts";
 import { bearingDeg, distanceKm, intermediatePoint, pathPoints } from "./geo.ts";
 import { solarElevationDeg } from "./sun.ts";
 
 export interface PathInput {
   khz: number;
-  tx?: { lat: number; lon: number };
-  rx: Place;
+  tx?: LatLon;
+  rx: LatLon;
   at: Date;
   conditions: Conditions;
-  targetCode?: string;
-  days?: string;
+  /** Region tags the broadcast is aimed at (EiBi target codes, ITU country codes). */
+  targetTags?: readonly string[];
+  status?: "irregular" | "test" | "tentative";
+  /** YYYY-MM */
   lastHeard?: string;
 }
 
@@ -168,57 +175,76 @@ function nearestWeather(c: Conditions, at: Date) {
 }
 
 function heardRecently(lastHeard: string | undefined, at: Date): boolean {
-  if (!lastHeard || !/^\d{4}$/.test(lastHeard)) return false;
-  const mm = Number(lastHeard.slice(0, 2));
-  const yy = 2000 + Number(lastHeard.slice(2));
+  const m = /^(\d{4})-(\d{2})$/.exec(lastHeard ?? "");
+  if (!m) return false;
+  const yy = Number(m[1]);
+  const mm = Number(m[2]);
   if (mm < 1 || mm > 12) return false;
   const months = (at.getUTCFullYear() - yy) * 12 + (at.getUTCMonth() + 1 - mm);
   return months >= 0 && months <= 12;
 }
 
-function targetReason(target: string, rx: Place, d: number): Reason | undefined {
-  const t = target.trim();
-  if (!t || t === "Glo" || t === "ALL") return undefined;
-  const region = REGIONS[t];
-  if (region) {
-    return inBox(region, rx.lat, rx.lon)
-      ? { effect: 15, text: `Beamed at ${t}, an area that covers your location.` }
-      : { effect: -8, text: `Beamed at ${t}, which does not include your location.` };
-  }
-  const country = COUNTRIES[t];
-  if (country) {
-    if (inBox(country, rx.lat, rx.lon, 2)) {
-      return { effect: 15, text: `Aimed at ${t}, where you are.` };
+const isGlobal = (t: string) => t === "Glo" || t === "ALL";
+
+function targetReason(tags: readonly string[], rx: LatLon, d: number): Reason | undefined {
+  const list = tags.map((t) => t.trim()).filter(Boolean);
+  if (list.length === 0) return undefined;
+  const shown = list.join(", ");
+  for (const t of list) {
+    const region = REGIONS[t];
+    if (region && inBox(region, rx.lat, rx.lon)) {
+      return {
+        code: "target-match",
+        effect: 15,
+        text: `Beamed at ${t}, an area that covers your location.`,
+      };
     }
-    return d > LOCAL_WARNING_KM
-      ? { effect: -10, text: `Aimed at a domestic audience (${t}), far from you.` }
-      : { effect: -8, text: `Aimed at ${t}, not at your location.` };
+    const country = COUNTRIES[t];
+    if (country && inBox(country, rx.lat, rx.lon, 2)) {
+      return { code: "target-match", effect: 15, text: `Aimed at ${t}, where you are.` };
+    }
   }
-  // Unknown code: only complain when the path is long.
-  return d > LOCAL_WARNING_KM
-    ? { effect: -10, text: `Aimed at ${t}, probably not at you.` }
-    : undefined;
+  if (list.some(isGlobal)) return undefined;
+  const known = list.filter((t) => REGIONS[t] || COUNTRIES[t]);
+  if (known.length === 0) {
+    return d > LOCAL_WARNING_KM
+      ? { code: "target-elsewhere", effect: -10, text: `Aimed at ${shown}, probably not at you.` }
+      : undefined;
+  }
+  if (known.every((t) => !REGIONS[t]) && d > LOCAL_WARNING_KM) {
+    return {
+      code: "target-elsewhere",
+      effect: -10,
+      text: `Aimed at a domestic audience (${shown}), far from you.`,
+    };
+  }
+  return {
+    code: "target-elsewhere",
+    effect: -8,
+    text: `Beamed at ${shown}, which does not include your location.`,
+  };
 }
 
 export function predictPath(input: PathInput): Prediction {
   const { khz, tx, rx, at, conditions: c } = input;
   const f = khz / 1000; // MHz
   const reasons: Reason[] = [];
-  const add = (effect: number, text: string) => reasons.push({ effect, text });
+  const add = (code: ReasonCode, effect: number, text: string) =>
+    reasons.push({ code, effect, text });
 
-  const irregular = /^(irr|test|tent)/i.test(input.days ?? "");
+  const irregular = input.status !== undefined;
   const recent = heardRecently(input.lastHeard, at);
 
   if (!tx) {
     let score = 40;
-    add(0, "Transmitter site unknown, so the path cannot be judged.");
+    add("site-unknown", 0, "Transmitter site unknown, so the path cannot be judged.");
     if (irregular) {
       score -= 10;
-      add(-10, "Irregular or test broadcast: it may not be on air.");
+      add("irregular", -10, "Irregular or test broadcast: it may not be on air.");
     }
     if (recent) {
       score += 5;
-      add(5, "Reported heard recently.");
+      add("heard-recently", 5, "Reported heard recently.");
     }
     score = clamp(Math.round(score), 0, 100);
     return { score, level: levelOf(score), reasons };
@@ -234,17 +260,18 @@ export function predictPath(input: PathInput): Prediction {
   const maxLat = Math.max(...pts.map((p) => Math.abs(p.lat)));
   const km = Math.round(d);
   let mufKhz: number | undefined;
-  const eff = (n: number, text: string) => {
+  const eff = (code: ReasonCode, n: number, text: string) => {
     score += n;
-    add(n, text);
+    add(code, n, text);
   };
 
   if (khz < 1710) {
     // Long/medium wave: groundwave by day, ionospheric sky wave only in the dark.
     if (d < 150) {
-      eff(40, `Only ${km} km away: the ground wave carries it, day or night.`);
+      eff("groundwave", 40, `Only ${km} km away: the ground wave carries it, day or night.`);
     } else if (daylight > 0.5) {
       eff(
+        "day-absorption-mw",
         -35,
         "Mediumwave sky wave is absorbed in daylight, so only the local ground wave is left.",
       );
@@ -252,11 +279,11 @@ export function predictPath(input: PathInput): Prediction {
       const reach = d <= 1500 ? 25 : d <= 3000 ? 25 * (1 - (d - 1500) / 1500) : -15;
       const scaled = Math.round(reach * (reach > 0 ? Math.max(darkness, 0.3) : 1));
       if (reach > 0) {
-        eff(scaled, `Path is dark: the ionosphere reflects mediumwave ${km} km.`);
+        eff("night-skywave", scaled, `Path is dark: the ionosphere reflects mediumwave ${km} km.`);
       } else if (reach < 0) {
-        eff(scaled, `${km} km is too far for a mediumwave sky wave.`);
+        eff("distance", scaled, `${km} km is too far for a mediumwave sky wave.`);
       } else {
-        add(0, `${km} km is at the edge of mediumwave sky-wave range.`);
+        add("night-skywave", 0, `${km} km is at the edge of mediumwave sky-wave range.`);
       }
     }
   } else {
@@ -277,33 +304,44 @@ export function predictPath(input: PathInput): Prediction {
     const mufTxt = muf.toFixed(1);
     if (f > muf) {
       eff(
+        "above-muf",
         -45,
         `${f} MHz is above the maximum usable frequency (about ${mufTxt} MHz) on this path: the signal passes through the ionosphere.`,
       );
     } else if (f > 0.85 * muf) {
-      eff(-5, `${f} MHz is right at the maximum usable frequency (about ${mufTxt} MHz): marginal.`);
+      eff(
+        "near-muf",
+        -5,
+        `${f} MHz is right at the maximum usable frequency (about ${mufTxt} MHz): marginal.`,
+      );
     } else {
-      eff(15, `The ionosphere supports ${f} MHz on this path (usable up to about ${mufTxt} MHz).`);
+      eff(
+        "below-muf",
+        15,
+        `The ionosphere supports ${f} MHz on this path (usable up to about ${mufTxt} MHz).`,
+      );
     }
 
     const k = f < 7 ? 30 : f < 10 ? 18 : f < 15 ? 8 : 3;
     const absorb = Math.round(daylight * k);
-    if (absorb >= 1) eff(-absorb, "Daylight on the path: the D layer absorbs this frequency.");
-    else if (darkness > 0.5) add(0, "Path is mostly dark: no daytime absorption.");
+    if (absorb >= 1)
+      eff("absorption", -absorb, "Daylight on the path: the D layer absorbs this frequency.");
+    else if (darkness > 0.5) add("absorption", 0, "Path is mostly dark: no daytime absorption.");
 
     if (d > 150 && f > foMid) {
       const skip = 600 * Math.sqrt((f / foMid) ** 2 - 1);
       if (d < skip) {
         eff(
+          "skip-zone",
           -20,
           `You are inside the skip zone (about ${Math.round(skip)} km): the signal jumps over you.`,
         );
       }
     }
-    if (d < 80) eff(20, `Only ${km} km away: the ground wave helps.`);
+    if (d < 80) eff("groundwave", 20, `Only ${km} km away: the ground wave helps.`);
     if (d > 1000) {
       const pen = Math.min(25, (2.5 * (d - 1000)) / 1000);
-      eff(-Math.round(pen), `${km} km is a long way: more hops, more loss.`);
+      eff("distance", -Math.round(pen), `${km} km is a long way: more hops, more loss.`);
     }
 
     const kp = c.kp;
@@ -311,33 +349,37 @@ export function predictPath(input: PathInput): Prediction {
       if (kp >= 5) {
         const polar = maxLat > 55;
         eff(
+          "space-weather",
           polar ? -15 : -6,
           polar
             ? `Geomagnetic storm (Kp ${kp}) and the path crosses high latitudes.`
             : `Geomagnetic storm (Kp ${kp}), though the path stays at lower latitudes.`,
         );
       } else if (kp >= 4) {
-        eff(-5, `Active geomagnetic field (Kp ${kp}).`);
+        eff("space-weather", -5, `Active geomagnetic field (Kp ${kp}).`);
       }
     }
   }
 
-  if (input.targetCode !== undefined) {
-    const t = targetReason(input.targetCode, rx, d);
-    if (t) eff(t.effect, t.text);
+  if (input.targetTags) {
+    const t = targetReason(input.targetTags, rx, d);
+    if (t) eff(t.code!, t.effect, t.text);
   }
 
   const w = nearestWeather(c, at);
   if (w) {
-    if (w.code >= 95 && w.code <= 99) {
-      if (f < 10) eff(-15, "Thunderstorm near you: static crashes from lightning.");
-      else eff(-5, "Thunderstorm near you: some static.");
+    const lightning = (w.lightningPotential ?? 0) > 0;
+    if ((w.code >= 95 && w.code <= 99) || lightning) {
+      const why = lightning ? "lightning potential in the forecast" : "thunderstorm";
+      if (f < 10)
+        eff("thunderstorm", -15, `Thunderstorm near you (${why}): static crashes from lightning.`);
+      else eff("thunderstorm", -5, `Thunderstorm near you (${why}): some static.`);
     } else if ((w.cape ?? 0) > 1000 && f < 7) {
-      eff(-5, "Thunderstorms possible near you: expect extra static.");
+      eff("thunderstorm", -5, "Thunderstorms possible near you: expect extra static.");
     }
   }
-  if (irregular) eff(-10, "Irregular or test broadcast: it may not be on air.");
-  if (recent) eff(5, "Reported heard recently.");
+  if (irregular) eff("irregular", -10, "Irregular or test broadcast: it may not be on air.");
+  if (recent) eff("heard-recently", 5, "Reported heard recently.");
 
   score = clamp(Math.round(score), 0, 100);
   return {
@@ -349,24 +391,4 @@ export function predictPath(input: PathInput): Prediction {
     darkness,
     mufKhz,
   };
-}
-
-/** Score a scheduled EiBi broadcast at one moment. */
-export function predict(
-  b: Broadcast,
-  site: Site | undefined,
-  rx: Place,
-  at: Date,
-  c: Conditions,
-): Prediction {
-  return predictPath({
-    khz: b.khz,
-    tx: site ? { lat: site.lat, lon: site.lon } : undefined,
-    rx,
-    at,
-    conditions: c,
-    targetCode: b.target,
-    days: b.days,
-    lastHeard: b.lastHeard,
-  });
 }

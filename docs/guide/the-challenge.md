@@ -51,7 +51,7 @@ Several stations often share one frequency at different times, and sometimes at 
 - Take the current EiBi season and keep what is on the air in your window.
 - Estimate, from a simple physical model, how likely each broadcast is to reach you, and say _why_.
 - Pull in live conditions: solar flux, Kp, thunderstorm risk at your place.
-- Show it as a calendar and hand you tuning information for the ATS Mini.
+- Show it as a calendar and hand you tuning information for your radio.
 
 ## What it cannot do
 

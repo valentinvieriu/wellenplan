@@ -3,8 +3,8 @@ name: Pages
 # Builds and deploys the site to GitHub Pages (Settings > Pages > Source: GitHub Actions).
 #
 # - push to main: check, test, build, deploy.
-# - weekly schedule / manual run: refresh the EiBi data first. The script only
-#   rewrites docs/public/data/eibi.json when eibispace.de changed, so the commit
+# - weekly schedule / manual run: refresh the schedule data first (`pnpm run ingest`).
+#   It only rewrites files in docs/public/data/ when a source changed, so the commit
 #   (and the deploy) happens only when there is something new. A push made with
 #   GITHUB_TOKEN does not start other workflows, which is why the refresh and the
 #   deploy live in this one workflow.
@@ -34,7 +34,7 @@ concurrency:
 
 jobs:
   refresh:
-    name: Refresh EiBi data
+    name: Refresh schedule data
     if: github.event_name != 'push'
     runs-on: ubuntu-latest
     outputs:
@@ -49,20 +49,21 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Fetch schedule
-        run: pnpm run data
+      - name: Fetch schedules
+        run: pnpm run ingest
       - name: Commit if changed
         id: commit
         run: |
-          if git diff --quiet -- docs/public/data/eibi.json; then
+          git add -A docs/public/data
+          if git diff --cached --quiet -- docs/public/data; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
-            echo "EiBi data unchanged."
+            echo "Schedule data unchanged."
           else
-            season=$(node -e 'console.log(JSON.parse(require("fs").readFileSync("docs/public/data/eibi.json","utf8")).season)')
+            # e.g. "EiBi B26" from the manifest's sources (name + label).
+            label=$(node -e 'const m=JSON.parse(require("fs").readFileSync("docs/public/data/manifest.json","utf8")); console.log(m.sources.map((s)=>[s.meta.name,s.label].filter(Boolean).join(" ")).join(", "))')
             git config user.name "github-actions[bot]"
             git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
-            git add docs/public/data/eibi.json
-            git commit -m "Refresh EiBi data (${season})"
+            git commit -m "Refresh schedule data (${label})"
             git push
             echo "changed=true" >> "$GITHUB_OUTPUT"
           fi

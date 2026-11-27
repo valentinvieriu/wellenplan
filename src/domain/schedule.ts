@@ -1,213 +1,139 @@
-// Browser-side schedule logic: which broadcasts are on air in a window, with predictions.
-import { bandFor } from "./bands.ts";
+// Browser-side schedule logic on the normalized schedule: which broadcasts are
+// on air in a window, with predictions. Knows nothing about any one source.
+import type { PathPredictor } from "../ports/index.ts";
+import { decodeSchedule, type StoredSchedule } from "./schedule-codec.ts";
 import type {
   Band,
-  Broadcast,
-  Conditions,
-  EibiDataset,
   Level,
   Place,
-  Prediction,
   PredictionSample,
-  Site,
+  RuntimeBroadcast,
+  RuntimeSchedule,
   Slot,
   Window,
 } from "./types.ts";
 
-export type PredictFn = (
-  b: Broadcast,
-  site: Site | undefined,
-  rx: Place,
-  at: Date,
-  c: Conditions,
-) => Prediction;
-
 const MIN = 60_000;
 const DAY = 86_400_000;
 
-/** Fetches eibi.json and restores fields the build script omits (ids, empty strings). */
-export async function loadDataset(url: string): Promise<EibiDataset> {
+/** Fetches one source's schedule file and gives every broadcast an id ("eibi:12"). */
+export async function loadSchedule(url: string): Promise<RuntimeSchedule> {
   const res = await fetch(url);
   if (!res.ok) throw new Error(`Could not load schedule data (${res.status})`);
-  const raw = (await res.json()) as EibiDataset;
-  const broadcasts = (raw.broadcasts as unknown as Record<string, unknown>[]).map((r, i) => ({
-    id: String(i),
-    days: "",
-    country: "",
-    station: "",
-    language: "",
-    target: "",
-    siteRemark: "",
-    ...r,
-  })) as unknown as Broadcast[];
-  return { ...raw, broadcasts };
+  const s = decodeSchedule((await res.json()) as StoredSchedule);
+  return {
+    ...s,
+    broadcasts: s.broadcasts.map((b, i) => ({ ...b, id: `${s.id}:${i}` })),
+  };
+}
+
+/** One schedule from several sources (sites and labels are merged; later sources win clashes). */
+export function mergeSchedules(list: readonly RuntimeSchedule[]): RuntimeSchedule {
+  if (list.length === 1) return list[0];
+  return {
+    id: list.map((s) => s.id).join("+"),
+    broadcasts: list.flatMap((s) => s.broadcasts),
+    sites: Object.assign({}, ...list.map((s) => s.sites)),
+    labels: {
+      lang: Object.assign({}, ...list.map((s) => s.labels.lang)),
+      country: Object.assign({}, ...list.map((s) => s.labels.country)),
+      target: Object.assign({}, ...list.map((s) => s.labels.target)),
+    },
+  };
 }
 
 export function codeName(map: Readonly<Record<string, string>>, code: string): string {
   return map[code] ?? code;
 }
 
-// ------------------------------------------------------------------ days field
+// ------------------------------------------------------------------ text
 
-const DOW = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const DAY_NAMES = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const MONTH_NAMES = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+];
 
-/** (year, month 0-11, day of month, weekday 0=Sunday) */
-type DayTest = (y: number, m: number, d: number, dow: number) => boolean;
-
-const ALWAYS: DayTest = () => true;
-const NEVER: DayTest = () => false;
-
-function dowSet(tokens: string): Set<number> | undefined {
-  // "Mo-Fr,Sa", "MoWeFr", "We-Mo", "Tu,Fr"
-  const set = new Set<number>();
-  const re = /(Mo|Tu|We|Th|Fr|Sa|Su)(?:-(Mo|Tu|We|Th|Fr|Sa|Su))?/y;
-  let i = 0;
-  while (i < tokens.length) {
-    if (tokens[i] === ",") {
-      i++;
-      continue;
-    }
-    re.lastIndex = i;
-    const m = re.exec(tokens);
-    if (!m) return undefined;
-    const a = DOW.indexOf(m[1]);
-    if (m[2]) {
-      const b = DOW.indexOf(m[2]);
-      for (let d = a; ; d = (d + 1) % 7) {
-        set.add(d);
-        if (d === b) break;
-      }
-    } else set.add(a);
-    i = re.lastIndex;
-  }
-  return set;
-}
-
-const daysCache = new Map<string, DayTest>();
-
-function compileDays(days: string): DayTest {
-  const s = days.trim();
-  if (s === "") return ALWAYS;
-  const lower = s.toLowerCase();
-  if (["irr", "test", "tent", "usb", "lsb", "spur"].includes(lower))
-    return lower === "spur" ? NEVER : ALWAYS;
-
-  // Mo,Tu / Mo-Fr / MoWeFr / We-Mo
-  const set = dowSet(s);
-  if (set) return (_y, _m, _d, dow) => set.has(dow);
-
-  // 1245 (1 = Monday ... 7 = Sunday)
-  if (/^[1-7]+$/.test(s)) {
-    const w = new Set(s.split("").map((c) => Number(c) % 7));
-    return (_y, _m, _d, dow) => w.has(dow);
-  }
-
-  // Last7 = last Sunday of the month
-  let m = s.match(/^Last([1-7])$/);
-  if (m) {
-    const want = Number(m[1]) % 7;
-    return (y, mo, d, dow) => dow === want && d + 7 > new Date(Date.UTC(y, mo + 1, 0)).getUTCDate();
-  }
-
-  // 1.Sa = first Saturday; 1WeFr = first Wednesday and the following Friday
-  m = s.match(/^([1-5])\.?((?:Mo|Tu|We|Th|Fr|Sa|Su)+)$/);
-  if (m) {
-    const n = Number(m[1]);
-    const toks = m[2].match(/../g)!.map((t) => DOW.indexOf(t));
-    return (y, mo, d) => {
-      const first = new Date(Date.UTC(y, mo, 1)).getUTCDay();
-      const nth = 1 + ((toks[0] - first + 7) % 7) + (n - 1) * 7;
-      for (const t of toks) {
-        const off = (t - toks[0] + 7) % 7;
-        if (d === nth + off) return true;
-      }
-      return false;
-    };
-  }
-
-  // 3Nov, 24Dec
-  m = s.match(/^(\d{1,2})([A-Z][a-z]{2})$/);
-  if (m && MONTHS.includes(m[2])) {
-    const dd = Number(m[1]);
-    const mm = MONTHS.indexOf(m[2]);
-    return (_y, mo, d) => mo === mm && d === dd;
-  }
-
-  // alt, harm, imod, Ram, Haj, anything unknown: not reliably on air.
-  return NEVER;
-}
-
-function daysTest(days: string): DayTest {
-  let t = daysCache.get(days);
-  if (!t) daysCache.set(days, (t = compileDays(days)));
-  return t;
-}
-
-function lastSunday(y: number, month: number): number {
-  const last = new Date(Date.UTC(y, month + 1, 0));
-  return last.getUTCDate() - last.getUTCDay();
-}
-
-/** EiBi seasons: A = last Sunday of March .. last Sunday of October (summer). */
-function isSummer(y: number, mo: number, d: number): boolean {
-  const key = mo * 100 + d;
-  return key >= 200 + lastSunday(y, 2) && key < 900 + lastSunday(y, 9);
-}
-
-/** Is the broadcast scheduled on the UTC calendar day containing `utcDay`? (Time of day is ignored.) */
-export function isActiveOn(b: Broadcast, utcDay: Date): boolean {
-  const y = utcDay.getUTCFullYear();
-  const mo = utcDay.getUTCMonth();
-  const d = utcDay.getUTCDate();
-  const dow = utcDay.getUTCDay();
-  switch (b.persistence) {
-    case 8:
-      return false;
-    case 4:
-      if (isSummer(y, mo, d)) return false;
-      break;
-    case 5:
-      if (!isSummer(y, mo, d)) return false;
-      break;
-    case 6:
-      if (b.validFrom && b.validTo) {
-        const k = String((mo + 1) * 100 + d).padStart(4, "0");
-        const inside =
-          b.validFrom <= b.validTo
-            ? k >= b.validFrom && k <= b.validTo
-            : k >= b.validFrom || k <= b.validTo;
-        if (!inside) return false;
-      }
-      break;
-  }
-  return daysTest(b.days)(y, mo, d, dow);
-}
+const niceDate = (iso: string, withYear = false): string => {
+  const [y, m, d] = iso.split("-").map(Number);
+  return `${d} ${MONTH_NAMES[m - 1]}${withYear ? ` ${y}` : ""}`;
+};
 
 /** Short note for entries the UI should flag; undefined for regular schedules. */
-export function isUnusual(b: Broadcast): string | undefined {
-  switch (b.days.toLowerCase()) {
-    case "irr":
+export function statusText(b: Pick<RuntimeBroadcast, "status">): string | undefined {
+  switch (b.status) {
+    case "irregular":
       return "Irregular schedule";
     case "test":
       return "Test transmission";
-    case "tent":
+    case "tentative":
       return "Tentative, unconfirmed";
-    case "alt":
-      return "Alternative frequency, used occasionally";
-    case "harm":
-      return "Harmonic of another frequency";
-    case "imod":
-      return "Intermodulation product";
     default:
       return undefined;
   }
 }
 
+/** When a broadcast is on air, in plain words: days, dates, validity, status. */
+export function scheduleText(
+  b: Pick<RuntimeBroadcast, "utcWeekdays" | "dates" | "valid" | "status">,
+): string {
+  const parts: string[] = [];
+  if (b.dates?.length) {
+    const d = b.dates;
+    parts.push(
+      d.length <= 4
+        ? `On ${d.map((x) => niceDate(x)).join(", ")} (UTC)`
+        : `On ${d.length} dates, ${niceDate(d[0])} to ${niceDate(d[d.length - 1])} (UTC)`,
+    );
+  } else if (b.utcWeekdays === undefined || b.utcWeekdays === 127) {
+    parts.push("Daily");
+  } else {
+    const days = DAY_NAMES.filter((_, i) => b.utcWeekdays! & (1 << i));
+    parts.push(`${days.join(", ")} (UTC days)`);
+  }
+  if (b.valid) parts.push(`${niceDate(b.valid.from, true)} to ${niceDate(b.valid.to, true)} only`);
+  const status = statusText(b);
+  if (status) parts.push(status.toLowerCase());
+  return parts.join(", ");
+}
+
+/** "2025-05" → "05/2025". */
+export function lastHeardText(ym?: string): string | undefined {
+  const m = ym?.match(/^(\d{4})-(\d{2})$/);
+  return m ? `${m[2]}/${m[1]}` : ym;
+}
+
+// ------------------------------------------------------------------- days
+
+/**
+ * Is the broadcast scheduled on the UTC calendar day containing `utcDay`?
+ * (Time of day is ignored.)
+ */
+export function isActiveOn(b: NormalizedTiming, utcDay: Date): boolean {
+  const iso = utcDay.toISOString().slice(0, 10);
+  if (b.valid && (iso < b.valid.from || iso > b.valid.to)) return false;
+  if (b.dates) return b.dates.includes(iso);
+  if (b.utcWeekdays === undefined) return true;
+  return (b.utcWeekdays & (1 << ((utcDay.getUTCDay() + 6) % 7))) !== 0;
+}
+
+type NormalizedTiming = Pick<RuntimeBroadcast, "utcWeekdays" | "dates" | "valid">;
+type Timed = NormalizedTiming & Pick<RuntimeBroadcast, "startUtc" | "endUtc">;
+
 // ----------------------------------------------------------------- occurrences
 
 /** Every on-air interval of `b` that intersects `window`, clipped to it. */
-export function occurrences(b: Broadcast, window: Window): Window[] {
+export function occurrences(b: Timed, window: Window): Window[] {
   const out: Window[] = [];
   const w0 = window.from.getTime();
   const w1 = window.to.getTime();
@@ -229,27 +155,23 @@ export function occurrences(b: Broadcast, window: Window): Window[] {
 
 const LEVEL_RANK: Record<Level, number> = { unlikely: 0, possible: 1, likely: 2 };
 
-function skipLanguage(lang: string): boolean {
-  return lang.startsWith("-") && lang !== "-MX";
-}
-
 /**
  * One Slot per on-air occurrence inside the window, sampled at the start,
  * every `stepMin` minutes, and just before the end. Sorted by best score.
+ * `predictor` comes from IonospherePort.prepare(); `bandFor` from the region's band plan.
  */
 export function buildSlots(
-  dataset: EibiDataset,
+  schedule: RuntimeSchedule,
   rx: Place,
   window: Window,
-  conditions: Conditions,
-  predict: PredictFn,
+  predictor: PathPredictor,
+  bandFor: (khz: number) => Band | undefined,
   stepMin = 30,
 ): Slot[] {
   const slots: Slot[] = [];
   const bandCache = new Map<number, Band | undefined>();
   const step = Math.max(1, stepMin) * MIN;
-  for (const b of dataset.broadcasts) {
-    if (b.persistence === 8 || skipLanguage(b.language)) continue;
+  for (const b of schedule.broadcasts) {
     let band = bandCache.get(b.khz);
     if (band === undefined && !bandCache.has(b.khz)) {
       band = bandFor(b.khz);
@@ -258,7 +180,7 @@ export function buildSlots(
     if (!band) continue;
     const occ = occurrences(b, window);
     if (!occ.length) continue;
-    const site = b.siteKey ? dataset.sites[b.siteKey] : undefined;
+    const site = b.siteKey ? schedule.sites[b.siteKey] : undefined;
     for (const o of occ) {
       const t0 = o.from.getTime();
       const t1 = o.to.getTime();
@@ -272,7 +194,15 @@ export function buildSlots(
       let bestLevel: Level = "unlikely";
       for (const t of times) {
         const at = new Date(t);
-        const prediction = predict(b, site, rx, at, conditions);
+        const prediction = predictor({
+          tx: site,
+          rx,
+          khz: b.khz,
+          at,
+          targetTags: b.target.tags,
+          status: b.status,
+          lastHeard: b.lastHeard,
+        });
         samples.push({ at, prediction });
         if (prediction.score > best) best = prediction.score;
         if (LEVEL_RANK[prediction.level] > LEVEL_RANK[bestLevel]) bestLevel = prediction.level;

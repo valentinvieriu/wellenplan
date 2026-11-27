@@ -4,6 +4,7 @@
 
 import { z } from "zod";
 import type { Activity, AssistantContext, Reason, Slot, WeatherHour } from "../domain/types.ts";
+import { scheduleText } from "../domain/schedule.ts";
 import { sunTimes } from "../domain/sun.ts";
 import { hhmm, localZone } from "./format.ts";
 import { RADIO_TIPS } from "./tips.ts";
@@ -75,8 +76,8 @@ const bandMatches = (label: string, id: string, query: string | undefined): bool
 export const candidateRow = (slot: Slot, ctx: AssistantContext): CandidateRow => {
   const b = slot.broadcast;
   const best = bestSample(slot);
-  const lang = ctx.dataset.codes.languages[b.language] ?? b.language;
-  const target = ctx.dataset.codes.targets[b.target] ?? b.target;
+  const lang = ctx.schedule.labels.lang[b.lang] ?? b.lang;
+  const target = ctx.schedule.labels.target[b.target.key] ?? b.target.key;
   return {
     id: b.id,
     kHz: b.khz,
@@ -138,8 +139,8 @@ export const listCandidates = (input: ListInput, ctx: AssistantContext) => {
     .filter((s) => {
       if (!lang) return true;
       const b = s.broadcast;
-      const name = (ctx.dataset.codes.languages[b.language] ?? "").toLowerCase();
-      return name.includes(lang) || b.language.toLowerCase() === lang;
+      const name = (ctx.schedule.labels.lang[b.lang] ?? "").toLowerCase();
+      return name.includes(lang) || b.lang.toLowerCase() === lang;
     })
     .toSorted((a, b) => b.best - a.best);
 
@@ -193,7 +194,7 @@ export const getBroadcast = (input: { id: string }, ctx: AssistantContext) => {
     .map((s) => ({
       id: s.broadcast.id,
       station: s.broadcast.station,
-      language: ctx.dataset.codes.languages[s.broadcast.language] ?? s.broadcast.language,
+      language: ctx.schedule.labels.lang[s.broadcast.lang] ?? s.broadcast.lang,
       local: `${hhmm(s.from)}-${hhmm(s.to)}`,
     }));
   const neighbours = ctx.slots
@@ -209,8 +210,8 @@ export const getBroadcast = (input: { id: string }, ctx: AssistantContext) => {
     .map((s) => `${s.broadcast.khz} kHz ${s.broadcast.station}`);
   return {
     ...candidateRow(slot, ctx),
-    country: ctx.dataset.codes.countries[b.country] ?? b.country,
-    days: b.days || "daily",
+    country: ctx.schedule.labels.country[b.country] ?? b.country,
+    days: scheduleText(b),
     transmitterSite: b.siteKey ? { key: b.siteKey, guessed: b.siteGuessed === true } : undefined,
     bearingDeg:
       best?.prediction.bearingDeg === undefined ? undefined : round(best.prediction.bearingDeg),

@@ -14,7 +14,7 @@ const ROU = { lat: 44.75, lon: 26.08 };
 describe("propagation sanity", () => {
   it("6000 kHz from Romania to Eu: night beats noon", () => {
     const run = (h: number) =>
-      predictPath({ khz: 6000, tx: ROU, rx, at: at(h), conditions: cond, targetCode: "Eu" });
+      predictPath({ khz: 6000, tx: ROU, rx, at: at(h), conditions: cond, targetTags: ["Eu"] });
     const night = run(20);
     const noon = run(12);
     expect(night.level).toBe("likely");
@@ -33,6 +33,50 @@ describe("propagation sanity", () => {
   });
   it("unknown site scores 40", () => {
     expect(predictPath({ khz: 6000, rx, at: at(20), conditions: cond }).score).toBe(40);
+  });
+  it("every reason has a code, tags drive targeting", () => {
+    const wx: Conditions = {
+      fetched: "",
+      errors: [],
+      kp: 5,
+      weather: [{ time: at(20).toISOString(), code: 1, lightningPotential: 3 }],
+    };
+    const p = predictPath({
+      khz: 6000,
+      tx: ROU,
+      rx,
+      at: at(20),
+      conditions: wx,
+      targetTags: ["Eu"],
+      status: "irregular",
+      lastHeard: "2026-06",
+    });
+    expect(p.reasons.length).toBeGreaterThan(4);
+    for (const r of p.reasons) expect(r.code).toBeTruthy();
+    const codes = p.reasons.map((r) => r.code);
+    for (const c of ["target-match", "thunderstorm", "irregular", "heard-recently"]) {
+      expect(codes).toContain(c);
+    }
+    const far = predictPath({
+      khz: 6000,
+      tx: ROU,
+      rx,
+      at: at(20),
+      conditions: cond,
+      targetTags: ["SAm"],
+    });
+    expect(far.reasons.map((r) => r.code)).toContain("target-elsewhere");
+    const multi = predictPath({
+      khz: 6000,
+      tx: ROU,
+      rx,
+      at: at(20),
+      conditions: cond,
+      targetTags: ["SAm", "CEu"],
+    });
+    expect(multi.reasons.map((r) => r.code)).toContain("target-match");
+    const none = predictPath({ khz: 6000, rx, at: at(20), conditions: cond });
+    expect(none.reasons[0].code).toBe("site-unknown");
   });
   it("bands, sun and activities", () => {
     expect(bandFor(6000)?.id).toBe("49m");
@@ -55,7 +99,7 @@ describe("propagation sanity", () => {
         rx,
         at: at(i % 24),
         conditions: cond,
-        targetCode: "Eu",
+        targetTags: ["Eu"],
       });
     }
     const ms = performance.now() - t0;

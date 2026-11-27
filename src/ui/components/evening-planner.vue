@@ -74,7 +74,7 @@ const {
   openPlace,
 } = usePlace(DEFAULT_PLACE, store, () => (selection.value = undefined));
 const { conditions, condLoading, condLines, sunText: sun } = useConditions(place, win, config.live);
-const { dataset, loadError, slots, activities, computing, computeError, fm, ready } = usePlan(
+const { schedule, loadError, slots, activities, computing, computeError, fm, ready } = usePlan(
   place,
   win,
   conditions,
@@ -109,15 +109,15 @@ const haystacks = new WeakMap<object, string>();
 function hay(s: Slot): string {
   let h = haystacks.get(s.broadcast);
   if (h === undefined) {
-    const c = dataset.value!.codes;
+    const c = schedule.value!.labels;
     const b = s.broadcast;
     h = [
       b.station,
-      b.language,
-      codeName(c.languages, b.language),
-      codeName(c.countries, b.country),
+      b.lang,
+      codeName(c.lang, b.lang),
+      codeName(c.country, b.country),
       b.country,
-      codeName(c.targets, b.target),
+      codeName(c.target, b.target.key),
     ]
       .join(" ")
       .toLowerCase();
@@ -129,7 +129,7 @@ const region = computed(() => regionFor(place.value));
 
 /** Everything but the audibility level, so the counts can show likely/possible. */
 const pool = computed(() => {
-  const ds = dataset.value;
+  const ds = schedule.value;
   const f = filters.value;
   if (!ds) return [];
   const q = f.text.trim().toLowerCase();
@@ -137,8 +137,11 @@ const pool = computed(() => {
   return slots.value.filter((s) => {
     if (!f.modes[modeGroup(s.band.mode)]) return false;
     if (q && !hay(s).includes(q)) return false;
-    if (langs.size && !langs.has(s.broadcast.language)) return false;
-    if (f.beamed && !isBeamedHere(s, codeName(ds.codes.targets, s.broadcast.target), region.value))
+    if (langs.size && !langs.has(s.broadcast.lang)) return false;
+    if (
+      f.beamed &&
+      !isBeamedHere(s, codeName(ds.labels.target, s.broadcast.target.key), region.value)
+    )
       return false;
     return true;
   });
@@ -192,7 +195,7 @@ function getContext(): AssistantContext {
     place: place.value,
     window: win.value,
     conditions: conditions.value,
-    dataset: dataset.value!,
+    schedule: schedule.value!,
     slots: slots.value,
     activities: activities.value,
     fm: fm.value,
@@ -340,10 +343,10 @@ const windowText = computed(
     <p v-if="!ready && !loadError" class="msg" role="status">Loading the schedule…</p>
 
     <SlotDrawer
-      v-if="selection && dataset"
+      v-if="selection && schedule"
       :selection="selection"
       :all-slots="slots"
-      :dataset="dataset"
+      :schedule="schedule"
       :place="place"
       :list="list"
       :can-ask="!!AssistantPanel"

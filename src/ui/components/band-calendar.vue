@@ -240,8 +240,8 @@ const lanes = computed<Lane[]>(() => {
           bg: gradientFor(s.samples, s.from, s.to),
           level: s.bestLevel,
           text: b.station,
-          tag: b.language,
-          title: `${b.station} (${b.language}) ${khz} kHz ${fmtLocal(s.from)}–${fmtLocal(s.to)} local, ${s.bestLevel}`,
+          tag: b.lang,
+          title: `${b.station} (${b.lang}) ${khz} kHz ${fmtLocal(s.from)}–${fmtLocal(s.to)} local, ${s.bestLevel}`,
         });
       }
       rows.push({

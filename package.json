@@ -6,8 +6,6 @@
     "dev": "vitepress dev",
     "build": "vitepress build",
     "preview": "vitepress preview",
-    "data": "node scripts/fetch-eibi.ts",
-    "data:offline": "node scripts/fetch-eibi.ts --offline",
     "ingest": "node scripts/ingest.ts",
     "backup": "node scripts/radio-backup.ts",
     "lint": "vp check",

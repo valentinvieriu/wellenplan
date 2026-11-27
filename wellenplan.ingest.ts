@@ -3,10 +3,10 @@
 // bundled directly from regions/<name>/ and needs no ingest.
 
 import { defineIngest } from "./src/ports/index.ts";
+import { eibi } from "./src/adapters/ingest/eibi/index.ts";
 
 export default defineIngest({
-  // Filled by the ingest refactor: [eibi({ season: "auto" })]
-  sources: [],
+  sources: [eibi({ season: "auto" })],
   outDir: "docs/public/data",
   rawDir: "data/raw",
 });

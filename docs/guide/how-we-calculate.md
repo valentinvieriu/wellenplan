@@ -3,7 +3,7 @@
 Every broadcast gets a score from 0 to 100 at each moment it is on air. The score is a simple sum of rules of thumb, each with a reason you can read in the detail view.
 
 ::: warning The code is the source of truth
-This page describes the model in plain English. The exact numbers live in `.vitepress/theme/tools/evening/core/propagation.ts`, whose header comment lists every constant. If the two ever disagree, trust the code and fix this page.
+This page describes the model in plain English. The exact numbers live in `src/domain/propagation.ts`, whose header comment lists every constant. If the two ever disagree, trust the code and fix this page.
 :::
 
 ## Score and levels
@@ -79,29 +79,59 @@ Space weather only affects shortwave, and only through Kp and path latitude.
 
 ### Target area
 
-The EiBi target code is turned into a map box. The listener counts as "inside" when the position falls within the box plus a margin of 5 degrees (regions such as `Eu`, `ME`, `NAm`) or 2 degrees (country boxes such as `D`, `ROU`, `CHN`).
+Every broadcast carries one or more **region tags** for the audience it is aimed at: EiBi target codes (`Eu`, `CEu`, `ME`, `NAm`, ...) and ITU country codes (`D`, `ROU`, `CHN`, ...). Each known tag is turned into a map box. The listener counts as "inside" when the position falls within the box plus a margin of 5 degrees (regions) or 2 degrees (country boxes). **Any** matching tag is enough.
 
-| Situation                                      | Points |
-| ---------------------------------------------- | ------ |
-| Receiver inside the target region or country   | +15    |
-| Global (`Glo`, `ALL`) or empty target          | 0      |
-| Known region that does not include you         | -8     |
-| Known country, elsewhere (path under 3,000 km) | -8     |
-| Known country, far away (path over 3,000 km)   | -10    |
-| Unknown code, path over 3,000 km               | -10    |
-| Unknown code, shorter path                     | 0      |
+| Situation                                                   | Points |
+| ----------------------------------------------------------- | ------ |
+| Receiver inside the box of any tag                          | +15    |
+| Global (`Glo`, `ALL`) or no tags                            | 0      |
+| Known regions or countries, none includes you               | -8     |
+| Only countries named, none includes you, path over 3,000 km | -10    |
+| Only unknown tags, path over 3,000 km                       | -10    |
+| Only unknown tags, shorter path                             | 0      |
+
+The same tags drive the **"Beamed to my region"** filter: your region's `targetTags` in `regions/<name>/region.ts` (for Bavaria, tags such as `Eu`, `CEu`, `WEu` and `D`) list the tags that count as aimed at you. Broadcasts whose prediction carries a `target-match` reason are the ones that filter keeps.
 
 ### Local weather and flags
 
-| Rule                                                    | Points |
-| ------------------------------------------------------- | ------ |
-| Thunderstorm weather code near you: below 10 MHz        | -15    |
-| Thunderstorm near you: 10 MHz and above                 | -5     |
-| CAPE above 1,000 J/kg (storms possible) and below 7 MHz | -5     |
-| Marked irregular, test or tentative                     | -10    |
-| Reported heard within the last 12 months                | +5     |
+| Rule                                                           | Points |
+| -------------------------------------------------------------- | ------ |
+| Thunderstorm weather code or lightning potential: below 10 MHz | -15    |
+| Same, 10 MHz and above                                         | -5     |
+| CAPE above 1,000 J/kg (storms possible) and below 7 MHz        | -5     |
+| Marked irregular, test or tentative                            | -10    |
+| Reported heard within the last 12 months                       | +5     |
 
-Weather is taken from the nearest forecast hour, up to 3 hours away.
+Weather is taken from the nearest forecast hour, up to 3 hours away. **Lightning potential** is the lightning potential index (LPI, J/kg) from DWD's ICON model: any value above 0 means lightning is likely and counts like a thunderstorm code, even when the weather code itself says something milder.
+
+## Reason codes
+
+Every reason in the detail view has a stable code, so filters and tests do not depend on the English text.
+
+| Code                | Meaning                                                         |
+| ------------------- | --------------------------------------------------------------- |
+| `target-match`      | You are inside a region the broadcast is aimed at               |
+| `target-elsewhere`  | The broadcast is aimed somewhere else                           |
+| `below-muf`         | Frequency comfortably below the MUF                             |
+| `near-muf`          | Frequency close to the MUF                                      |
+| `above-muf`         | Frequency above the MUF                                         |
+| `absorption`        | D-layer absorption in daylight (or none, when the path is dark) |
+| `skip-zone`         | You are inside the skip zone                                    |
+| `distance`          | Long path (shortwave) or too far for a mediumwave sky wave      |
+| `groundwave`        | Close enough for the ground wave                                |
+| `night-skywave`     | Mediumwave sky wave on a dark path                              |
+| `day-absorption-mw` | Mediumwave sky wave absorbed in daylight                        |
+| `space-weather`     | Elevated Kp                                                     |
+| `thunderstorm`      | Thunderstorm code, lightning potential or high CAPE near you    |
+| `irregular`         | Marked irregular, test or tentative                             |
+| `heard-recently`    | Reported heard within the last 12 months                        |
+| `site-unknown`      | No transmitter site, so the path cannot be judged               |
+
+## The ionosphere port
+
+The model above is the default adapter behind the `IonospherePort`. The app calls `prepare()` once per plan (location, time window, current conditions) and gets back a synchronous function that scores one path: transmitter, receiver, frequency, time, target tags, status. Scoring thousands of samples for the calendar therefore never waits on the network.
+
+A future adapter could replace the foF2 curve with **measured foF2 from ionosondes**, for example Juliusruh (JR055) in Germany or Prague-Pruhonice (PQ052), via a service such as KC2G's API. That is not used yet: such services send no CORS headers, so it would need the scheduled workflow or a small proxy to fetch the data.
 
 ## Worked example
 

@@ -1,5 +1,37 @@
 // Pure parsers for the EiBi CSV schedule and README code tables.
-import type { Broadcast, Codes, Site } from "../../../domain/types.ts";
+import type { Site } from "../../../domain/types.ts";
+
+/** One line of the EiBi CSV, as written (EiBi codes and day rules still raw). */
+export interface EibiRow {
+  readonly khz: number;
+  /** Minutes after 00:00 UTC, 0..1439. */
+  readonly startUtc: number;
+  /** Minutes after 00:00 UTC, 1..1440. */
+  readonly endUtc: number;
+  /** Raw days field ("", "Mo-Fr", "1245", "irr", "alt", "1.Sa", ...). */
+  readonly days: string;
+  readonly country: string;
+  readonly station: string;
+  readonly language: string;
+  readonly target: string;
+  /** Raw transmitter-site remark ("b", "/RUS-s", "/UZB", ""). */
+  readonly siteRemark: string;
+  readonly siteKey?: string;
+  readonly siteGuessed?: boolean;
+  /** EiBi persistence code (entry #9). */
+  readonly persistence: number;
+  /** MMDD, only meaningful for persistence 6. */
+  readonly validFrom?: string;
+  readonly validTo?: string;
+  /** "MMYY" from the [brackets] in entry #11. */
+  readonly lastHeard?: string;
+}
+
+export interface Codes {
+  readonly languages: Readonly<Record<string, string>>;
+  readonly countries: Readonly<Record<string, string>>;
+  readonly targets: Readonly<Record<string, string>>;
+}
 
 // ---------------------------------------------------------------- coordinates
 
@@ -37,9 +69,9 @@ function ddmmToMmdd(s: string): string | undefined {
 }
 
 /** Parses the whole sked-xNN.csv text (already decoded). siteKey is left unresolved. */
-export function parseSkedCsv(text: string): Broadcast[] {
+export function parseSkedCsv(text: string): EibiRow[] {
   const lines = text.split(/\r?\n/);
-  const out: Broadcast[] = [];
+  const out: EibiRow[] = [];
   for (let i = 1; i < lines.length; i++) {
     const line = lines[i];
     if (!line || !line.trim()) continue;
@@ -56,10 +88,7 @@ export function parseSkedCsv(text: string): Broadcast[] {
     const p10 = f[9] ?? "";
     const p11 = f[10] ?? "";
     const heard = (p10 + p11).match(/\[(\d{4})\]/);
-    const b: {
-      -readonly [K in keyof Broadcast]: Broadcast[K];
-    } = {
-      id: String(i - 1),
+    const b: { -readonly [K in keyof EibiRow]: EibiRow[K] } = {
       khz,
       startUtc,
       endUtc,
@@ -196,7 +225,7 @@ function centroid(list: Site[]): { lat: number; lon: number } {
  * Fills siteKey/siteGuessed. Synthetic centroid sites ("CHN*") are ADDED to the
  * `sites` object you pass in (it is mutated), so persist it afterwards.
  */
-export function resolveSites(broadcasts: Broadcast[], sites: Record<string, Site>): Broadcast[] {
+export function resolveSites(broadcasts: EibiRow[], sites: Record<string, Site>): EibiRow[] {
   const byCountry = new Map<string, Site[]>();
   for (const s of Object.values(sites)) {
     if (s.key.endsWith("*")) continue;

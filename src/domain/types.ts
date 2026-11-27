@@ -20,59 +20,6 @@ export interface Site {
   readonly lon: number;
 }
 
-/** One line of the EiBi CSV (sked-Xzz.csv), normalised. */
-export interface Broadcast {
-  /** Stable within one dataset: the CSV row index as a string. */
-  readonly id: string;
-  readonly khz: number;
-  /** Minutes after 00:00 UTC, 0..1439. */
-  readonly startUtc: number;
-  /** Minutes after 00:00 UTC, 1..1440. If endUtc <= startUtc the broadcast crosses midnight UTC. */
-  readonly endUtc: number;
-  /** Raw days field ("", "Mo-Fr", "1245", "Sa", "irr", "alt", "test", ...). */
-  readonly days: string;
-  /** ITU code of the station's home country. */
-  readonly country: string;
-  readonly station: string;
-  /** EiBi language code ("E", "M", "-TS", ...). */
-  readonly language: string;
-  /** EiBi target-area code ("Eu", "WEu", "CHN", ...). */
-  readonly target: string;
-  /** Raw transmitter-site remark ("b", "/RUS-s", "/UZB", ""). */
-  readonly siteRemark: string;
-  /** Key into EibiDataset.sites, resolved at build time; undefined if unknown. */
-  readonly siteKey?: string;
-  /** True when siteKey is a best guess (country default or centroid), not an explicit site code. */
-  readonly siteGuessed?: boolean;
-  /** EiBi persistence code (entry #9). */
-  readonly persistence: number;
-  /** MMDD, only meaningful for persistence 6. */
-  readonly validFrom?: string;
-  readonly validTo?: string;
-  /** "MMYY" from the [brackets] in entry #11: last reported heard. */
-  readonly lastHeard?: string;
-}
-
-export interface Codes {
-  readonly languages: Readonly<Record<string, string>>;
-  readonly countries: Readonly<Record<string, string>>;
-  readonly targets: Readonly<Record<string, string>>;
-}
-
-/** What scripts/fetch-eibi.ts writes to docs/public/data/eibi.json. */
-export interface EibiDataset {
-  /** "B26" */
-  readonly season: string;
-  /** ISO timestamp of the download. */
-  readonly fetched: string;
-  readonly sourceUrl: string;
-  /** SHA-256 of the raw CSV + README bytes; the script skips rewriting when unchanged. */
-  readonly sourceHash?: string;
-  readonly broadcasts: readonly Broadcast[];
-  readonly sites: Readonly<Record<string, Site>>;
-  readonly codes: Codes;
-}
-
 /** A local FM station (static list, no schedule: on air around the clock). */
 export interface FmStation {
   readonly mhz: number;
@@ -159,7 +106,7 @@ export interface Window {
 
 /** A broadcast that is on air inside the window, with predictions along it. */
 export interface Slot {
-  readonly broadcast: Broadcast;
+  readonly broadcast: RuntimeBroadcast;
   readonly band: Band;
   /** Clipped to the window. */
   readonly from: Date;
@@ -192,7 +139,7 @@ export interface AssistantContext {
   readonly place: Place;
   readonly window: Window;
   readonly conditions: Conditions;
-  readonly dataset: EibiDataset;
+  readonly schedule: RuntimeSchedule;
   readonly slots: readonly Slot[];
   readonly activities: readonly Activity[];
   readonly fm: readonly FmStation[];
@@ -201,9 +148,7 @@ export interface AssistantContext {
 }
 
 // ---------------------------------------------------------------------------
-// Wellenplan: types shared by ports and adapters. The EiBi-shaped Broadcast and
-// EibiDataset above are being replaced by the normalized schedule below; the
-// ingest refactor removes them.
+// Wellenplan: types shared by ports and adapters.
 
 export interface Box {
   readonly south: number;
@@ -270,6 +215,18 @@ export interface NormalizedSchedule {
     readonly country: Readonly<Record<string, string>>;
     readonly target: Readonly<Record<string, string>>;
   };
+}
+
+/** A normalized broadcast as the browser holds it: with an id, unique across loaded sources. */
+export interface RuntimeBroadcast extends NormalizedBroadcast {
+  readonly id: string;
+}
+
+/** A loaded schedule (one source, or several merged). */
+export interface RuntimeSchedule extends NormalizedSchedule {
+  /** The source id ("eibi"), or the joined ids of merged sources. */
+  readonly id: string;
+  readonly broadcasts: readonly RuntimeBroadcast[];
 }
 
 /** Attribution for a data source, shown on the Sources page and in the UI. */

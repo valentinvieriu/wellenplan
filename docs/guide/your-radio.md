@@ -1,79 +1,44 @@
 # Your radio
 
-The planner is built for the **ATS Mini V4** (SI4735 chip) running **H. J. Berndt's custom firmware**. It receives AM, FM, USB and LSB. The firmware's development log is at [hjberndt.de](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html). The ATS Mini project is at [atsmini.github.io](https://atsmini.github.io/).
+Wellenplan does not hard-code a radio. One **receiver profile** is configured in `wellenplan.config.ts`, and the planner asks it for everything radio-specific. This page describes what that gives you. The reference setup is the **ATS Mini V4 with H. J. Berndt's firmware**, documented in full under [ATS Mini V4 (Berndt)](/receivers/ats-mini-berndt/).
 
-This page shows how to turn the planner's results into something you can tune.
+## What the receiver profile provides
+
+| Part               | What you see in the planner                                                                                       |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------- |
+| **Capabilities**   | Frequency ranges, modes and the number of memory slots the radio has.                                             |
+| **Tuning hints**   | In the detail view of a broadcast: step, mode, bandwidth and notes for the radio's menu (for example "Band ALL"). |
+| **Exporters**      | One button per export format on "My list", for example the files the radio reads from its USB drive.              |
+| **Importers**      | One button per import format, for example the scan file the radio writes, to show measured FM stations.           |
+| **Assistant tips** | Short radio-specific hints the assistant may quote.                                                               |
+| **Backup files**   | Which files `vp run backup` copies from the radio's drive.                                                        |
+
+The planner never checks which receiver is configured: it renders whatever the profile offers. A different radio means a different profile, nothing else. See [Fork & adapt](./fork-and-adapt.md#write-a-receiver-adapter).
 
 ## Tuning a broadcast
 
-The detail view of every broadcast gives the frequency, mode and step. In general:
+Open any block in the calendar. The drawer shows frequency, mode, step and bandwidth from the profile's tuning hint, plus the reasons behind the score. Amateur bands and the DWD weather RTTY show _activity, not a schedule_: you find them by searching.
 
-| Use                     | Mode                        | Step            | Bandwidth                              | Other                |
-| ----------------------- | --------------------------- | --------------- | -------------------------------------- | -------------------- |
-| International shortwave | AM, band ALL                | 5 kHz           | about 4 kHz (narrower with neighbours) | AGC on, AutoMute off |
-| Mediumwave              | AM                          | 9 kHz in Europe | about 4 kHz                            | AGC on               |
-| Amateur voice           | LSB below 10 MHz, USB above | 0.1 kHz         | about 2.2 to 3 kHz                     | AGC on               |
-| Local FM                | FM                          | 100 kHz         | automatic                              | AutoMute off         |
+## Plan to radio: My list
 
-Amateur bands and the DWD weather RTTY in the planner show _activity, not a schedule_. You find them by searching.
+Pick broadcasts and FM stations into "My list". The profile's exporters turn the list into files for your radio and report warnings (for example a label that is too long). Copy the files to the radio as its own documentation describes.
 
-## 1. Set the clock first
+For the ATS Mini this means `user.txt` and `mem.txt`; the exact formats, the slots to keep free and the safe copy procedure are in [Files on the radio](/receivers/ats-mini-berndt/files).
 
-Tune a strong FM station that sends RDS clock time (a public broadcaster works well) and wait for the next full minute. Check that both local time and UTC look right. The firmware's EiBi lookup needs a correct UTC to match the current hour.
+## Radio to plan: scan import
 
-## 2. Use the firmware's own EiBi lookup
+Importers read what the radio measured. On the ATS Mini, an ETM scan (`etm.txt`) adds the stations your radio really heard to the FM lane, marked as measured and stored per place. Measured stations also tell you how well the model fits your location; see [calibrating the model](./how-we-calculate.md#how-to-calibrate-it-yourself).
 
-The firmware can show the matching EiBi entry whenever you tune a frequency. For that it needs two files from [eibispace.de](http://www.eibispace.de/), in the root of the radio's drive:
+## Backups
 
-- `eibi.txt` (the frequency-sorted file),
-- `README.TXT`, saved as `README.txt`.
+Before you change anything on the radio, back it up:
 
-Home coordinates go in `setting.txt` so the firmware can show the transmitter distance.
-
-::: warning Check the file size
-In the owner's radio, `eibi.txt` was a 4096-byte fragment that stopped around 77.5 kHz, far below shortwave. Copy the full file from EiBi, do not edit it in a word processor, and do not replace it with the semicolon CSV.
-:::
-
-## 3. Import your picks
-
-"My list" in the planner produces two files.
-
-### user.txt
-
-The station directory: a header, then one `kHz,Label` line per entry, in ascending order.
-
-```text
-9998
-6100,CHINA CRI
-7255,CHINA CRI
-9500,ROMANIA RRI
+```sh
+vp run backup -- /Volumes/<RADIO>
 ```
 
-It _replaces_ the radio's whole AM directory. Keep labels short. Do not put FM frequencies here.
+The script copies the files named by the profile into `radio-backups/<receiver>/<YYYY-MM-DD>/` and writes a `manifest.json`. A snapshot identical to the previous one is skipped. `radio-backups/` is git-ignored personal data and is never committed.
 
-### mem.txt
+## Device details
 
-Memory slots: slot, frequency, band, mode, BFO.
-
-```text
-9999
-22,06000,19,3,0
-```
-
-Mode codes are 0 FM, 1 LSB, 2 USB, 3 AM. Band 19 is "ALL".
-
-Before copying anything:
-
-1. Switch the radio off, hold the encoder button while powering on and connect the USB cable.
-2. Back up all files on the drive, especially `memo.txt` (export it first with Backlight 51 plus Freeze, with SoftMute not at 0).
-3. Do not overwrite slots 01 to 04 (the owner's FM presets) or 56 to 64 (personal discoveries).
-4. Copy the files, eject, restart normally, and check with Recall.
-5. When done, remove the import file if you do not want it applied at every boot.
-
-## 4. Verify with an ETM scan
-
-Run ETM on the AM bands (band ALL, step 5 kHz) and compare with the planner. Export `etm.txt` with Backlight 53 plus Freeze. This is also the basis for [calibrating the model](./how-we-calculate.md#how-to-calibrate-it-yourself).
-
-::: tip
-A rapid scan often misses RDS names, and neighbouring hits can be adjacent-channel responses. Listen before you trust a result.
-:::
+Everything specific to the ATS Mini lives in its own section: [overview](/receivers/ats-mini-berndt/), [quick start](/receivers/ats-mini-berndt/quick-start), [files](/receivers/ats-mini-berndt/files), [controls](/receivers/ats-mini-berndt/controls), [scanning and decoders](/receivers/ats-mini-berndt/scanning-and-decoders), [remote control](/receivers/ats-mini-berndt/remote-control) and [troubleshooting](/receivers/ats-mini-berndt/troubleshooting).

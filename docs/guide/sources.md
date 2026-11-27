@@ -1,27 +1,47 @@
+---
+title: Sources
+---
+
+<script setup>
+import { data } from "./sources.data.ts";
+</script>
+
 # Sources
 
-Everything the planner shows comes from a handful of public sources. This page lists them, what each one contributes and how the app gets it.
+Everything Wellenplan shows comes from a few public sources, plus curated region data. This page lists them, what each contributes, under which terms, and what is deliberately **not** used.
 
-## Overview
+## Ingested schedules
 
-| Source                | What it provides                                                            | URL                                                                                                | Terms                           | Changes                                           | How the app gets it                                                                            |
-| --------------------- | --------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- | ------------------------------- | ------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| EiBi schedule CSV     | All shortwave and mediumwave broadcasts of a season                         | [sked-b26.csv](http://www.eibispace.de/dx/sked-b26.csv)                                            | "Free to copy + distribute"     | Several times a month, new file each season (A/B) | Downloaded at build time by `scripts/fetch-eibi.ts`, converted to `docs/public/data/eibi.json` |
-| EiBi README.TXT       | Language, country and target-area codes; transmitter sites with coordinates | [README.TXT](http://www.eibispace.de/dx/README.TXT)                                                | As above                        | With the schedule                                 | Same script, same JSON                                                                         |
-| NOAA SWPC solar flux  | 10.7 cm solar flux (SFI)                                                    | [f107_cm_flux.json](https://services.swpc.noaa.gov/json/f107_cm_flux.json)                         | US government data, free to use | Daily                                             | Fetched in your browser when the planner opens                                                 |
-| NOAA SWPC planetary K | Geomagnetic activity (Kp)                                                   | [noaa-planetary-k-index.json](https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json) | As above                        | Every 3 hours                                     | Fetched in your browser                                                                        |
-| Open-Meteo            | Hourly weather code, CAPE and precipitation at your location                | [open-meteo.com](https://open-meteo.com/)                                                          | Free for non-commercial use     | Hourly                                            | Fetched in your browser                                                                        |
-| Local FM list         | FM stations for Munich                                                      | Static file in the app                                                                             | The owner's own scan            | Rarely                                            | Bundled with the app                                                                           |
+Remote schedules are downloaded and normalized at build time by `vp run ingest`. This table is generated from `docs/public/data/manifest.json`, so it always shows what the deployed data really is.
 
-### Why the schedule is downloaded at build time
+<p v-if="!data.sources.length"><em>No ingested data yet. Run <code>vp run ingest</code> to create the manifest.</em></p>
 
-eibispace.de sends no CORS headers, so a browser cannot fetch it directly from another site. The build script downloads the files and publishes them as part of this site. Fresh schedule means a rebuild.
+<table v-if="data.sources.length">
+  <thead>
+    <tr><th>Source</th><th>Label / season</th><th>Fetched</th><th>Entries</th><th>Licence</th></tr>
+  </thead>
+  <tbody>
+    <tr v-for="s in data.sources" :key="s.id">
+      <td><a v-if="s.url" :href="s.url">{{ s.name }}</a><span v-else>{{ s.name }}</span></td>
+      <td>{{ s.label || "-" }}</td>
+      <td>{{ s.fetched }}</td>
+      <td>{{ s.count.toLocaleString("en") }}</td>
+      <td>{{ s.licence }}</td>
+    </tr>
+  </tbody>
+</table>
 
-The NOAA and Open-Meteo services do allow browser access, so those are read live. If one is down, the planner still works and tells you what is missing.
+The date under "Fetched" changes only when the schedule's content changes, not on every weekly check.
 
-## The EiBi CSV fields
+### Why schedules are downloaded at build time
 
-The file is semicolon-separated and encoded in ISO-8859-1.
+eibispace.de sends no CORS headers, so a browser cannot fetch it from another site. Ingest downloads the files, normalizes them (no EiBi knowledge is needed at runtime) and publishes the result as part of this site. A fresh schedule means a rebuild, which the weekly workflow does.
+
+### EiBi
+
+[EiBi](http://www.eibispace.de/) by Eike Bierwirth is the schedule source today: all shortwave and mediumwave broadcasts of a season (A summer from the last Sunday of March, B winter from the last Sunday of October), "free to copy and distribute". The README.TXT supplies language, country and target-area codes and the transmitter sites with coordinates.
+
+The CSV is semicolon-separated, ISO-8859-1:
 
 | Field        | Content                                                           | Example              |
 | ------------ | ----------------------------------------------------------------- | -------------------- |
@@ -37,37 +57,65 @@ The file is semicolon-separated and encoded in ISO-8859-1.
 | Start / Stop | Date range for entries valid only for part of the season (`MMDD`) |                      |
 | [MMYY]       | Month and year when last reported heard                           | `[0526]`             |
 
-The full list of codes is in EiBi's README.TXT, and the app uses it to show readable names.
+The EiBi adapter turns day rules into explicit weekdays and dates over the season, resolves persistence into validity dates, and drops entries that never apply (such as `alt`, `harm`, `imod`, `spur`).
 
-## How the transmitter site is found
+### How the transmitter site is found
 
 The model needs the distance from transmitter to you, so each broadcast needs a site. In order:
 
 1. **Explicit site code.** `t` in the remarks column, with country `ROU`, becomes `ROU-t`: Tiganesti.
 2. **Host country.** A remark like `/RUS-s` means the broadcast is relayed from Russia, site `s`. A bare `/UZB` means a relay in that country.
 3. **Country default.** If the station's country has only one or one main site, that one.
-4. **Centroid fallback.** Otherwise a point near the middle of the country is used.
+4. **Centroid fallback.** Otherwise a point near the middle of the country.
 
 Steps 3 and 4 are guesses. They are marked as such in the data and in the detail view, and the model treats an unknown site cautiously (a neutral score of 40).
+
+## Live sources
+
+Fetched in your browser when the planner opens. These are the adapters configured in `wellenplan.config.ts`; a fork can swap them (see [Fork & adapt](./fork-and-adapt.md#swap-the-live-adapters)).
+
+| Source                                                | Provides                                                                    | Terms                                                        | Notes                                                    |
+| ----------------------------------------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------ | -------------------------------------------------------- |
+| [Open-Meteo](https://open-meteo.com/), DWD ICON model | Hourly weather code, CAPE, precipitation, lightning potential at your place | CC BY 4.0, attribution required; free for non-commercial use | Sends CORS headers. DWD ICON is Germany's weather model. |
+| [NOAA SWPC](https://www.swpc.noaa.gov/)               | 10.7 cm solar flux (SFI), planetary K index (Kp)                            | US government data, public domain                            | Sends CORS headers. Updated daily / every 3 hours.       |
+| Ionosphere                                            | Estimated, not measured                                                     | Heuristic in this repository                                 | See [How we calculate](./how-we-calculate.md).           |
+
+If a live source is down, the planner still works and tells you what is missing.
+
+## Region data
+
+Bundled with the app from `regions/bavaria/`, curated by hand, never scraped.
+
+- **FM stations.** Transmitters of Bayerischer Rundfunk from BR's own public frequency tables, one table per Regierungsbezirk, marked `verified: "official"`. Private and national stations come from the owner's scans on the radio, marked `scan` or `rds`. Only some names are confirmed by RDS; the rest are frequency matches, so treat them as hints.
+- **Activities.** Amateur voice windows (80, 40, 20 m) and the DWD weather RTTY from Pinneberg. These are activity, not a schedule.
+- **Band plan.** European band plan with 9 kHz mediumwave channels.
+
+## Not used, and why
+
+| Source                                   | Why not                                                                                                                                                     |
+| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| FMLIST, FMSCAN, fmdx.org                 | Rich FM databases, but their terms require written permission for reuse. No scraping.                                                                       |
+| Bundesnetzagentur transmitter data       | Available only to a closed user group, with no right to share.                                                                                              |
+| Radio Data Center                        | Licensed data.                                                                                                                                              |
+| GFZ Potsdam Kp                           | The official geomagnetic index, but it sends no CORS header, so a browser cannot read it. NOAA's Kp is used instead.                                        |
+| Open national FM data elsewhere          | UK Ofcom (Open Government Licence), Austria RTR and Taiwan NCC publish open data. Not relevant for Bavaria, but a good start for a fork in those countries. |
+| HFCC ([hfcc.org](https://new.hfcc.org/)) | Broadcasters' coordination data with power and antenna details. A possible future schedule source.                                                          |
+
+### Planned
+
+- **Ionosonde data** (KC2G, GIRO): measured MUF instead of an estimate. The KC2G API sends no CORS header, so it needs an adapter with a proxy or build-time fetch. The ionosphere port exists; only the heuristic adapter is implemented.
+- **Reception logs**: your own, or community reports. See [calibration](./how-we-calculate.md#how-to-calibrate-it-yourself).
 
 ## Refreshing the data
 
 ```sh
-vp run data
+vp run ingest
 ```
 
-downloads the schedule and writes `docs/public/data/eibi.json`. The season is worked out from the date: **A** (summer) from the last Sunday of March, **B** (winter) from the last Sunday of October, so on 28 March 2027 the script switches from `sked-b26.csv` to `sked-a27.csv`. EiBi publishes the new file around the switch; until it appears, the script keeps using the previous season. `--season B26` forces one.
+reads `wellenplan.ingest.ts`, downloads each source (raw files are cached in `data/raw/`) and writes `docs/public/data/schedule.json` and `manifest.json`. An output is rewritten only when its content hash changes (raw bytes plus adapter version), so a weekly run with nothing new leaves no diff.
 
-The JSON keeps a hash of the raw files, so when nothing changed on eibispace.de the script leaves `eibi.json` untouched (`--force` rebuilds anyway). `vp run data:offline` rebuilds from the copies in `data/raw/` without the network.
+On GitHub, the `Pages` workflow runs this every Monday and on manual runs, commits the changed data and redeploys. Weather and solar data need no refresh: the browser fetches them live.
 
-On GitHub, the `Pages` workflow runs this every Monday. It commits `eibi.json` only when EiBi changed, and only then rebuilds and redeploys the site. Weather and solar data need no refresh: the browser fetches them live.
+## Radio files
 
-## The owner's radio files
-
-The local FM list comes from one ETM scan on an ATS Mini V4. Only 88.4 MHz (Bayern 2) was confirmed by RDS; the others are frequency matches, so treat names as hints. The radio tips on [your radio](./your-radio.md) come from the same notes and from [H. J. Berndt's development log](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html).
-
-## Not used yet
-
-- **HFCC** ([hfcc.org](https://new.hfcc.org/)): the broadcasters' own frequency coordination, with some power and antenna data. A good next step for filling in what EiBi lacks.
-- **Real ionosonde data** such as GIRO or KC2G MUF maps. The model estimates the ionosphere; measurements would be better.
-- **Reception logs**: your own logs, or community reports. See [calibration](./how-we-calculate.md#how-to-calibrate-it-yourself).
+The radio tips and file formats come from the owner's radio and [H. J. Berndt's development log](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html). See [Your radio](./your-radio.md) and the [ATS Mini section](/receivers/ats-mini-berndt/).

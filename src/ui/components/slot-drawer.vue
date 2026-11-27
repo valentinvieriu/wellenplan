@@ -1,19 +1,17 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
-import type { EibiDataset, Place, PredictionSample, Slot } from "../../domain/types.ts";
-import { codeName, isUnusual } from "../../domain/schedule.ts";
+import type { Place, PredictionSample, RuntimeSchedule, Slot } from "../../domain/types.ts";
+import { codeName, lastHeardText, scheduleText, statusText } from "../../domain/schedule.ts";
 import {
   asciiFold,
   bearing,
   compass,
   copyText,
-  daysText,
   distKm,
   fmtLocal,
   fmtMinutes,
   fmtUtc,
   focusSample,
-  lastHeardText,
   LEVEL_LABEL,
   levelColor,
   memFields,
@@ -27,7 +25,7 @@ import {
 const props = defineProps<{
   selection: Selection;
   allSlots: readonly Slot[];
-  dataset: EibiDataset;
+  schedule: RuntimeSchedule;
   place: Place;
   list: readonly ListItem[];
   canAsk: boolean;
@@ -73,7 +71,7 @@ const reasons = computed(() =>
 
 const site = computed(() => {
   const b = slot.value?.broadcast;
-  return b?.siteKey ? props.dataset.sites[b.siteKey] : undefined;
+  return b?.siteKey ? props.schedule.sites[b.siteKey] : undefined;
 });
 const path = computed(() => {
   const s = site.value;
@@ -95,7 +93,7 @@ const others = computed(() => {
     .sort((a, b) => a.slot.from.getTime() - b.slot.from.getTime());
 });
 
-const unusual = computed(() => (slot.value ? isUnusual(slot.value.broadcast) : undefined));
+const unusual = computed(() => (slot.value ? statusText(slot.value.broadcast) : undefined));
 
 const title = computed(
   () =>
@@ -185,9 +183,9 @@ function toggleList() {
   emit("add", { key: itemKey.value, kind: t.kind, label: shortLabel(label), ...t.item });
 }
 
-const lang = (c: string) => codeName(props.dataset.codes.languages, c);
-const country = (c: string) => codeName(props.dataset.codes.countries, c);
-const target = (c: string) => codeName(props.dataset.codes.targets, c);
+const lang = (c: string) => codeName(props.schedule.labels.lang, c);
+const country = (c: string) => codeName(props.schedule.labels.country, c);
+const target = (c: string) => codeName(props.schedule.labels.target, c);
 const ascii = asciiFold;
 </script>
 
@@ -263,19 +261,14 @@ const ascii = asciiFold;
               fmtMinutes(slot.broadcast.endUtc)
             }}
             UTC<br />
-            <small
-              >{{ daysText(slot.broadcast.days)
-              }}<template v-if="slot.broadcast.days">
-                (raw: {{ slot.broadcast.days }})</template
-              ></small
-            >
+            <small>{{ scheduleText(slot.broadcast) }}</small>
           </dd>
           <dt>Language</dt>
-          <dd>
-            {{ lang(slot.broadcast.language) }} <small>({{ slot.broadcast.language }})</small>
-          </dd>
+          <dd>{{ lang(slot.broadcast.lang) }} <small>({{ slot.broadcast.lang }})</small></dd>
           <dt>Target</dt>
-          <dd>{{ target(slot.broadcast.target) }} <small>({{ slot.broadcast.target }})</small></dd>
+          <dd>
+            {{ target(slot.broadcast.target.key) }} <small>({{ slot.broadcast.target.key }})</small>
+          </dd>
           <dt>Country</dt>
           <dd>
             {{ country(slot.broadcast.country) }} <small>({{ slot.broadcast.country }})</small>
@@ -332,7 +325,7 @@ const ascii = asciiFold;
             <button @click="emit('select', o.slot)">
               <b>{{ fmtLocal(o.slot.from) }}–{{ fmtLocal(o.slot.to) }}</b>
               {{ o.slot.broadcast.station }}
-              <small>({{ o.slot.broadcast.language }}, {{ o.slot.bestLevel }})</small>
+              <small>({{ o.slot.broadcast.lang }}, {{ o.slot.bestLevel }})</small>
             </button>
             <span v-if="o.overlap" class="clash">overlaps: expect interference</span>
           </li>

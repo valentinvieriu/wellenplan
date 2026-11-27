@@ -1,10 +1,10 @@
 // Small pure helpers shared by the planner components.
 import type {
   Activity,
-  Broadcast,
   FmStation,
   Level,
   Place,
+  RuntimeBroadcast,
   PredictionSample,
   Slot,
   Window,
@@ -69,36 +69,6 @@ export function makeWindow(dateStr: string, preset: Preset): Window {
     from: new Date(y, m - 1, d, preset.startHour, 0, 0, 0),
     to: new Date(y, m - 1, d, preset.endHour, 0, 0, 0),
   };
-}
-
-const DAY_NAMES = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-const KEYWORDS: Record<string, string> = {
-  irr: "irregular",
-  alt: "alternate days",
-  test: "test transmission",
-  tent: "tentative",
-};
-
-/** EiBi days field in plain words. Local weekday may differ from the UTC one. */
-export function daysText(days: string): string {
-  if (!days) return "Daily";
-  if (KEYWORDS[days]) return KEYWORDS[days];
-  if (/^\d+$/.test(days)) {
-    return (
-      days
-        .split("")
-        .map((c) => DAY_NAMES[Number(c) - 1] ?? c)
-        .join(", ") + " (UTC days)"
-    );
-  }
-  if (/^(Mo|Tu|We|Th|Fr|Sa|Su)(-|$)/.test(days) || /^[A-Z][a-z]/.test(days))
-    return `${days} (UTC days)`;
-  return days;
-}
-
-export function lastHeardText(mmyy?: string): string | undefined {
-  if (!mmyy || mmyy.length !== 4) return mmyy;
-  return `${mmyy.slice(0, 2)}/20${mmyy.slice(2)}`;
 }
 
 // --------------------------------------------------------------------- geo
@@ -374,7 +344,7 @@ export async function copyText(text: string): Promise<boolean> {
   }
 }
 
-export function metreBandLabel(b: Broadcast, bandLabel: string): string {
+export function metreBandLabel(b: Pick<RuntimeBroadcast, "khz">, bandLabel: string): string {
   return `${b.khz} kHz (${bandLabel})`;
 }
 

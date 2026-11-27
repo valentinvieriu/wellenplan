@@ -40,13 +40,10 @@ describe("tool shaping", () => {
       khz,
       startUtc: 0,
       endUtc: 60,
-      days: "",
       country: "D",
       station: `S${id}`,
-      language: "G",
-      target: "Eu",
-      siteRemark: "",
-      persistence: 0,
+      lang: "G",
+      target: { key: "Eu", tags: ["Eu"] },
     },
     band,
     from: new Date("2026-11-27T18:00:00Z"),
@@ -70,7 +67,7 @@ describe("tool shaping", () => {
     bestLevel: best > 60 ? "likely" : "unlikely",
   });
   const ctx = {
-    dataset: { codes: { languages: { G: "German" }, countries: {}, targets: { Eu: "Europe" } } },
+    schedule: { labels: { lang: { G: "German" }, country: {}, target: { Eu: "Europe" } } },
     slots: [mk("1", 6000, 40), mk("2", 6100, 80), mk("3", 6200, 90)],
     activities: [],
   } as unknown as AssistantContext;

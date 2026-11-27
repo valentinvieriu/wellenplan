@@ -27,3 +27,28 @@ export function previousSeason(code: string): string {
   const year = Number(code.slice(1));
   return half === "A" ? `B${yy(year - 1 + 100)}` : `A${yy(year)}`;
 }
+
+const iso = (ms: number): string => new Date(ms).toISOString().slice(0, 10);
+
+/**
+ * The dates a season covers, inclusive, as YYYY-MM-DD. A26 = last Sunday of
+ * March 2026 .. the day before the last Sunday of October 2026; B26 = last
+ * Sunday of October 2026 .. last Sunday of March 2027.
+ */
+export function seasonRange(code: string): { from: string; to: string } {
+  const half = code[0]?.toUpperCase();
+  const year = 2000 + Number(code.slice(1));
+  if (half === "A") {
+    return {
+      from: iso(Date.UTC(year, 2, lastSunday(year, 2))),
+      to: iso(Date.UTC(year, 9, lastSunday(year, 9) - 1)),
+    };
+  }
+  return {
+    from: iso(Date.UTC(year, 9, lastSunday(year, 9))),
+    to: iso(Date.UTC(year + 1, 2, lastSunday(year + 1, 2))),
+  };
+}
+
+/** "A" (summer) or "B" (winter). */
+export const seasonHalf = (code: string): "A" | "B" => (code[0]?.toUpperCase() === "A" ? "A" : "B");

@@ -6,16 +6,15 @@ import { withBase } from "vitepress";
 import type {
   Activity,
   Conditions,
-  EibiDataset,
   FmEntry,
   Place,
+  RuntimeSchedule,
   Slot,
   Window,
 } from "../../domain/types.ts";
-import type { WellenplanConfig } from "../../ports/index.ts";
-import { buildSlots, loadDataset } from "../../domain/schedule.ts";
-import { predict } from "../../domain/propagation.ts";
-import { buildActivities } from "../../domain/bands.ts";
+import type { DataManifest, WellenplanConfig } from "../../ports/index.ts";
+import { buildSlots, loadSchedule, mergeSchedules } from "../../domain/schedule.ts";
+import { bandFor, buildActivities } from "../../domain/bands.ts";
 import { fmFor } from "../../app/fm.ts";
 
 export function usePlan(
@@ -25,7 +24,8 @@ export function usePlan(
   config: WellenplanConfig,
   measuredFm: Ref<readonly FmEntry[]>,
 ) {
-  const dataset = shallowRef<EibiDataset>();
+  const schedule = shallowRef<RuntimeSchedule>();
+  const manifest = shallowRef<DataManifest>();
   const loadError = ref("");
   const slots = shallowRef<readonly Slot[]>([]);
   const activities = shallowRef<readonly Activity[]>([]);
@@ -35,7 +35,15 @@ export function usePlan(
 
   onMounted(async () => {
     try {
-      dataset.value = await loadDataset(withBase("/data/eibi.json"));
+      const res = await fetch(withBase("/data/manifest.json"));
+      if (!res.ok) throw new Error(`Could not load the data manifest (${res.status})`);
+      const m = (await res.json()) as DataManifest;
+      const loaded = await Promise.all(
+        m.sources.map((src) => loadSchedule(withBase(`/data/${src.file}`))),
+      );
+      if (!loaded.length) throw new Error("No schedule sources in the data manifest");
+      manifest.value = m;
+      schedule.value = mergeSchedules(loaded);
     } catch (e) {
       loadError.value = e instanceof Error ? e.message : String(e);
     }
@@ -43,14 +51,24 @@ export function usePlan(
   onBeforeUnmount(() => clearTimeout(timer));
 
   const winKey = computed(() => `${win.value.from.getTime()}-${win.value.to.getTime()}`);
-  watch([dataset, place, winKey, conditions], () => {
-    if (!dataset.value) return;
+  // Each recompute asks the ionosphere adapter to prepare (async), then scores
+  // every broadcast synchronously. A newer recompute makes an older one stale.
+  let run = 0;
+  watch([schedule, place, winKey, conditions], () => {
+    if (!schedule.value) return;
     clearTimeout(timer);
     computing.value = true;
-    timer = setTimeout(() => {
+    const mine = ++run;
+    timer = setTimeout(async () => {
       try {
+        const predictor = await config.live.ionosphere.prepare({
+          place: place.value,
+          window: win.value,
+          conditions: conditions.value,
+        });
+        if (mine !== run) return;
         computeError.value = "";
-        slots.value = buildSlots(dataset.value!, place.value, win.value, conditions.value, predict);
+        slots.value = buildSlots(schedule.value!, place.value, win.value, predictor, bandFor);
         activities.value = buildActivities(
           config.region.activities,
           place.value,
@@ -58,14 +76,14 @@ export function usePlan(
           conditions.value,
         );
       } catch (e) {
-        computeError.value = e instanceof Error ? e.message : String(e);
+        if (mine === run) computeError.value = e instanceof Error ? e.message : String(e);
       }
-      computing.value = false;
+      if (mine === run) computing.value = false;
     }, 180);
   });
 
   const fm = computed(() => fmFor(config.region, place.value, measuredFm.value));
-  const ready = computed(() => !!dataset.value);
+  const ready = computed(() => !!schedule.value);
 
-  return { dataset, loadError, slots, activities, computing, computeError, fm, ready };
+  return { schedule, manifest, loadError, slots, activities, computing, computeError, fm, ready };
 }
