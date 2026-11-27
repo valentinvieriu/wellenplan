@@ -37,11 +37,13 @@
   --ex-night: rgba(148, 163, 184, 0.07);
 }
 
-/* A tool page uses the full width. */
-.tool-page .VPPage,
-.tool-page .VPContent.is-page .container {
+/* A tool page uses the full width; the planner fills the height under the nav. */
+.tool-page .VPPage {
   max-width: none;
+  padding: 10px 16px 16px;
 }
-.tool-page .VPContent.is-page {
-  padding: 16px 16px 48px;
+@media (max-width: 720px) {
+  .tool-page .VPPage {
+    padding: 8px;
+  }
 }

@@ -1,6 +1,6 @@
 // The receiver position: region default, browser geolocation, or manual entry.
 
-import { ref, type Ref } from "vue";
+import { ref, watch, type Ref } from "vue";
 import type { Place } from "../../domain/types.ts";
 import type { Store } from "../../app/storage.ts";
 
@@ -71,14 +71,17 @@ export function usePlace(defaultPlace: Place, store: Store, onChange?: () => voi
     setPlace({ lat, lon, label: manual.value.label.trim() || "Custom location", source: "manual" });
     placeOpen.value = false;
   }
-  function openPlace() {
+  /** Prefill the coordinate form from the current place. */
+  function prefillManual() {
     manual.value = {
       lat: place.value.lat.toFixed(4),
       lon: place.value.lon.toFixed(4),
       label: place.value.source === "manual" ? place.value.label : "",
     };
-    placeOpen.value = !placeOpen.value;
   }
+  watch(placeOpen, (o) => {
+    if (o) prefillManual();
+  });
 
   return {
     place,
@@ -91,6 +94,5 @@ export function usePlace(defaultPlace: Place, store: Store, onChange?: () => voi
     resetPlace,
     useMyLocation,
     applyManual,
-    openPlace,
   };
 }

@@ -14,6 +14,8 @@ import FrequencyView from "./frequency-view.vue";
 import NowView from "./now-view.vue";
 import TuneCard from "./tune-card.vue";
 import ViewBar, { type ScheduleView } from "./view-bar.vue";
+import TimeBar from "./time-bar.vue";
+import PopButton from "./pop-button.vue";
 import FilterBar from "./filter-bar.vue";
 import SlotDrawer from "./slot-drawer.vue";
 import MyListDialog from "./my-list-dialog.vue";
@@ -68,6 +70,9 @@ const tuned = ref<{ khz: number }>();
 // Below this width the drawer and the assistant take turns instead of sitting side by side.
 const WIDE = 1500;
 const wide = ref(true);
+const helpOpen = ref(false);
+const condOpen = ref(false);
+const moreOpen = ref(false);
 const receiver = config.receiver;
 
 const win = computed(() =>
@@ -114,11 +119,14 @@ const {
   setPlace,
   useMyLocation,
   applyManual,
-  openPlace,
 } = usePlace(DEFAULT_PLACE, store, () => (selection.value = undefined));
 const imported = useImported(store, place);
 const { measuredFm, measuredOther } = imported;
-const { conditions, condLoading, condLines, sunText: sun } = useConditions(place, win, config.live);
+const { conditions, condLoading, condNotes, sunText, sunShort } = useConditions(
+  place,
+  win,
+  config.live,
+);
 const { schedule, manifest, loadError, slots, activities, computing, computeError, fm, ready } =
   usePlan(place, win, conditions, config, measuredFm);
 const { list, restore: restoreList, addToList, removeFromList, clearList } = useList(store);
@@ -169,6 +177,7 @@ function onKey(e: KeyboardEvent) {
   if (e.key !== "Escape") return;
   if (importOpen.value) importOpen.value = false;
   else if (listOpen.value) listOpen.value = false;
+  else if (helpOpen.value) helpOpen.value = false;
   else if (placeOpen.value) placeOpen.value = false;
   else if (selection.value) selection.value = undefined;
   else if (full.value) full.value = false;
@@ -273,6 +282,17 @@ function getContext(): AssistantContext {
   };
 }
 
+const preset = computed(() => PRESETS.find((p) => p.id === presetId.value) ?? PRESETS[0]);
+const isToday = computed(() => dateStr.value === dateInputValue(now.value));
+const dayLabel = computed(() => (isToday.value ? "Today" : fmtDay(win.value.from)));
+const quietMain = computed(() =>
+  condNotes.value
+    .filter((n) => n.id !== "weather")
+    .map((n) => n.short)
+    .join(" · "),
+);
+const warnNotes = computed(() => condNotes.value.filter((n) => n.warn));
+const errorCount = computed(() => conditions.value.errors.length);
 const windowText = computed(
   () =>
     `${fmtDay(win.value.from)} ${fmtLocal(win.value.from)} to ${fmtDay(win.value.to)} ${fmtLocal(win.value.to)}`,
@@ -284,109 +304,177 @@ const windowText = computed(
     class="planner"
     :class="{ full, 'with-drawer': !!selection, 'with-assistant': assistantOpen }"
   >
-    <!-- header bar -->
-    <header class="bar">
-      <div class="where">
-        <div class="place">
-          <strong>{{ place.label }}</strong>
-          <span class="coords">{{ place.lat.toFixed(2) }}°, {{ place.lon.toFixed(2) }}°</span>
-        </div>
-        <div class="btns">
-          <button :disabled="geoBusy" @click="useMyLocation">
+    <!-- context row -->
+    <div class="ctx">
+      <PopButton v-model:open="placeOpen" label="Place and time" btn-class="cbtn pill">
+        <template #trigger>
+          <span class="ellip" :class="{ off: !isToday }">
+            {{ place.label }}
+            <span class="hide-sm"> · {{ dayLabel }} · {{ preset.label }}</span>
+            <span v-if="!isToday" class="show-sm"> · {{ dayLabel }}</span>
+          </span>
+          <span class="caret" aria-hidden="true" />
+        </template>
+        <section class="grp" aria-label="Where">
+          <h4>Where</h4>
+          <p class="where">
+            <strong>{{ place.label }}</strong>
+            <span class="coords">{{ place.lat.toFixed(2) }}°, {{ place.lon.toFixed(2) }}°</span>
+          </p>
+          <button type="button" :disabled="geoBusy" @click="useMyLocation">
             {{ geoBusy ? "Locating…" : "Use my location" }}
           </button>
-          <div class="pop-wrap">
-            <button :aria-expanded="placeOpen" @click="openPlace">Enter coordinates</button>
-            <div
-              v-if="placeOpen"
-              class="pop"
-              role="dialog"
-              aria-label="Enter coordinates"
-              @keydown.enter="applyManual"
-            >
-              <label
-                >Latitude
-                <input
-                  v-model="manual.lat"
-                  inputmode="decimal"
-                  :placeholder="DEFAULT_PLACE.lat.toFixed(4)"
-              /></label>
-              <label
-                >Longitude
-                <input
-                  v-model="manual.lon"
-                  inputmode="decimal"
-                  :placeholder="DEFAULT_PLACE.lon.toFixed(4)"
-              /></label>
-              <label>Name (optional) <input v-model="manual.label" placeholder="Home" /></label>
-              <div class="pop-actions">
-                <button class="primary" @click="applyManual">Apply</button>
-                <button @click="placeOpen = false">Cancel</button>
-                <button
-                  v-if="place.source !== 'default'"
-                  @click="
-                    setPlace(DEFAULT_PLACE);
-                    placeOpen = false;
-                  "
-                >
-                  {{ DEFAULT_PLACE.label.replace(" (default)", "") }}
-                </button>
-              </div>
+          <form class="coord-form" @submit.prevent="applyManual">
+            <label
+              >Latitude
+              <input
+                v-model="manual.lat"
+                inputmode="decimal"
+                :placeholder="DEFAULT_PLACE.lat.toFixed(4)"
+            /></label>
+            <label
+              >Longitude
+              <input
+                v-model="manual.lon"
+                inputmode="decimal"
+                :placeholder="DEFAULT_PLACE.lon.toFixed(4)"
+            /></label>
+            <label class="wide"
+              >Name (optional) <input v-model="manual.label" placeholder="Home"
+            /></label>
+            <div class="row wide">
+              <button type="submit" class="primary">Apply</button>
+              <button
+                v-if="place.source !== 'default'"
+                type="button"
+                @click="
+                  setPlace(DEFAULT_PLACE);
+                  placeOpen = false;
+                "
+              >
+                {{ DEFAULT_PLACE.label.replace(" (default)", "") }}
+              </button>
             </div>
+          </form>
+          <p v-if="geoMsg" class="msg" role="status">{{ geoMsg }}</p>
+        </section>
+        <section class="grp" aria-label="When">
+          <h4>When</h4>
+          <div class="row">
+            <label class="date">Date <input v-model="dateStr" type="date" /></label>
+            <button v-if="!isToday" type="button" @click="dateStr = dateInputValue(new Date())">
+              Today
+            </button>
           </div>
-        </div>
-      </div>
+          <div class="seg" role="group" aria-label="Time window">
+            <button
+              v-for="p in PRESETS"
+              :key="p.id"
+              type="button"
+              :class="{ on: presetId === p.id }"
+              :aria-pressed="presetId === p.id"
+              @click="presetId = p.id"
+            >
+              {{ p.label }}
+            </button>
+          </div>
+          <span class="win">{{ windowText }}</span>
+        </section>
+      </PopButton>
 
-      <div class="when">
-        <label class="date">Date <input v-model="dateStr" type="date" /></label>
-        <div class="seg" role="group" aria-label="Time window">
+      <PopButton v-model:open="condOpen" label="Conditions" btn-class="cbtn cond">
+        <template #trigger>
+          <span v-if="condLoading" class="dot" aria-label="Updating conditions" />
+          <span class="ellip">
+            <span class="quiet">
+              <template v-if="quietMain">{{ quietMain }}</template>
+              <span v-if="sunShort" :class="{ 'hide-sm': quietMain }">
+                <template v-if="quietMain"> · </template>{{ sunShort }}
+              </span>
+              <template v-if="!quietMain && !sunShort">Conditions</template>
+            </span>
+            <span v-for="n in warnNotes" :key="n.id" class="warn"> · {{ n.text }}</span>
+            <span v-if="errorCount" class="warn">
+              · {{ errorCount }} {{ errorCount === 1 ? "source" : "sources" }} unavailable</span
+            >
+          </span>
+        </template>
+        <p v-for="n in condNotes" :key="n.id" class="line">{{ n.text }}</p>
+        <p class="line">{{ sunText }}</p>
+        <p v-for="(e, i) in conditions.errors" :key="'e' + i" class="line err">{{ e }}</p>
+      </PopButton>
+
+      <span class="grow" />
+
+      <button
+        type="button"
+        class="cbtn help act-wide"
+        aria-label="How to read this"
+        :aria-expanded="helpOpen"
+        @click="helpOpen = !helpOpen"
+      >
+        ?
+      </button>
+      <button
+        v-if="receiver.importers.length"
+        type="button"
+        class="cbtn act-wide"
+        @click="importOpen = true"
+      >
+        Import from radio
+      </button>
+      <button type="button" class="cbtn act-wide" @click="listOpen = true">
+        My list ({{ list.length }})
+      </button>
+      <button type="button" class="cbtn ai" :aria-pressed="assistantOpen" @click="toggleAssistant">
+        <span class="hide-sm">Ask the assistant</span><span class="show-sm">Ask</span>
+      </button>
+      <PopButton
+        v-model:open="moreOpen"
+        class="act-narrow"
+        label="More"
+        align="right"
+        btn-class="cbtn more"
+      >
+        <template #trigger><span aria-hidden="true">⋯</span><span class="sr">More</span></template>
+        <template #default="{ close }">
           <button
-            v-for="p in PRESETS"
-            :key="p.id"
-            :class="{ on: presetId === p.id }"
-            :aria-pressed="presetId === p.id"
-            @click="presetId = p.id"
+            v-if="receiver.importers.length"
+            type="button"
+            class="mi"
+            @click="
+              close();
+              importOpen = true;
+            "
           >
-            {{ p.label }}
+            Import from radio
           </button>
-        </div>
-        <span class="win">{{ windowText }}</span>
-      </div>
+          <button
+            type="button"
+            class="mi"
+            @click="
+              close();
+              listOpen = true;
+            "
+          >
+            My list ({{ list.length }})
+          </button>
+          <button
+            type="button"
+            class="mi"
+            @click="
+              close();
+              helpOpen = true;
+            "
+          >
+            How to read this
+          </button>
+        </template>
+      </PopButton>
+    </div>
 
-      <div class="actions">
-        <button v-if="receiver.importers.length" @click="importOpen = true">
-          Import from radio
-        </button>
-        <button @click="listOpen = true">My list ({{ list.length }})</button>
-        <button class="ai" :aria-pressed="assistantOpen" @click="toggleAssistant">
-          Ask the assistant
-        </button>
-      </div>
-    </header>
-    <p v-if="geoMsg" class="msg" role="status">{{ geoMsg }}</p>
-
-    <!-- conditions strip -->
-    <section class="cond" aria-label="Conditions">
-      <span class="chip"><b>SFI</b> {{ conditions.sfi ?? "–" }}</span>
-      <span class="chip"><b>Kp</b> {{ conditions.kp ?? "–" }}</span>
-      <span class="chip sun">{{ sun }}</span>
-      <span v-for="(l, i) in condLines" :key="i" class="chip soft">{{ l }}</span>
-      <span v-if="condLoading" class="chip soft">updating conditions…</span>
-      <span v-for="(e, i) in conditions.errors" :key="'e' + i" class="chip err">{{ e }}</span>
-    </section>
-
-    <p v-if="loadError" class="msg err">Could not load the schedule data: {{ loadError }}</p>
-    <p v-if="computeError" class="msg err">Could not compute the schedule: {{ computeError }}</p>
-
-    <FilterBar
-      v-model="filters"
-      v-bind="counts"
-      :region-label="config.region.label"
-      :compact="full"
-    />
-
-    <details class="legend">
-      <summary>How to read this</summary>
+    <section v-if="helpOpen" class="legend" aria-label="How to read this">
+      <button type="button" class="close" aria-label="Close" @click="helpOpen = false">×</button>
       <div class="legend-body">
         <p>
           <b>By frequency</b> lays the dial out left to right: bands along the top, one column per
@@ -414,34 +502,23 @@ const windowText = computed(
           <a :href="withBase('/guide/how-we-calculate')">How we calculate</a>.
         </p>
       </div>
-    </details>
+    </section>
+
+    <p v-if="loadError" class="msg err">Could not load the schedule data: {{ loadError }}</p>
+    <p v-if="computeError" class="msg err">Could not compute the schedule: {{ computeError }}</p>
 
     <section class="sched" aria-label="Schedule">
-      <ViewBar
-        v-model:view="view"
+      <ViewBar v-model:view="view" :tuned-khz="tuned?.khz" @tune="tune">
+        <FilterBar v-model="filters" v-bind="counts" :region-label="config.region.label" />
+      </ViewBar>
+      <TimeBar
         v-model:full="full"
         :window="win"
         :at="at"
         :live="live"
         :can-live="nowInWindow"
-        :tuned-khz="tuned?.khz"
         @update:at="setAt"
         @live="goLive"
-        @tune="tune"
-      />
-      <TuneCard
-        v-if="tuned && schedule"
-        :khz="tuned.khz"
-        :slots="slots"
-        :fm="fm"
-        :schedule="schedule"
-        :at="at"
-        :window-end="win.to"
-        :lang-name="langName"
-        :target-name="targetName"
-        @close="tune(undefined)"
-        @select="select"
-        @tune="tune"
       />
       <FrequencyView
         v-if="view === 'freq'"
@@ -482,6 +559,20 @@ const windowText = computed(
         @select="select"
         @tune="tune"
         @update:at="setAt"
+      />
+      <TuneCard
+        v-if="tuned && schedule"
+        :khz="tuned.khz"
+        :slots="slots"
+        :fm="fm"
+        :schedule="schedule"
+        :at="at"
+        :window-end="win.to"
+        :lang-name="langName"
+        :target-name="targetName"
+        @close="tune(undefined)"
+        @select="select"
+        @tune="tune"
       />
     </section>
     <p v-if="ready && computing" class="msg" role="status">Calculating audibility…</p>
@@ -548,11 +639,22 @@ const windowText = computed(
 
 <style scoped>
 .planner {
-  display: grid;
-  gap: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  /* Page padding above and below: 10px + 16px (8px + 8px on a phone). */
+  height: calc(100dvh - var(--vp-nav-height, 64px) - 26px);
   max-width: 1800px;
   margin: 0 auto;
   min-width: 0;
+}
+.planner > * {
+  flex: none;
+}
+@media (max-width: 720px) {
+  .planner {
+    height: calc(100dvh - var(--vp-nav-height, 64px) - 16px);
+  }
 }
 @media (min-width: 721px) {
   .planner.with-drawer {
@@ -568,48 +670,35 @@ const windowText = computed(
     margin-right: 912px;
   }
 }
-.sched {
+/* Only the station list scrolls; the card never gets squeezed below 420px. */
+.planner > .sched {
+  flex: 1 0 420px;
   display: flex;
   flex-direction: column;
   min-width: 0;
-  /* Tall enough to hold the evening; scroll the page and it fits under the site header. */
-  height: max(560px, calc(100vh - var(--vp-nav-height, 64px) - 24px));
+  min-height: 0;
   border: 1px solid var(--vp-c-divider);
   border-radius: 8px;
   background: var(--vp-c-bg);
   overflow: hidden;
-}
-@media (max-width: 720px) {
-  /* The toolbar wraps on a phone; keep room for the schedule under it. */
-  .sched {
-    height: max(720px, calc(100vh - var(--vp-nav-height, 64px) - 24px));
-  }
 }
 /* Full view: the planner covers the window and the schedule takes all the height. */
 .planner.full {
   position: fixed;
   inset: 0;
   z-index: 100;
+  height: auto;
   max-width: none;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
   padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px));
   background: var(--vp-c-bg);
   overflow: hidden;
 }
-.planner.full > .bar,
-.planner.full > .cond,
+.planner.full > .ctx,
 .planner.full > .legend {
   display: none;
 }
-.planner.full > * {
-  flex: none;
-}
 .planner.full > .sched {
   flex: 1;
-  min-height: 0;
-  height: auto;
 }
 @media (min-width: 721px) {
   .planner.full :deep(.drawer),
@@ -617,69 +706,195 @@ const windowText = computed(
     top: 0;
   }
 }
-.bar {
+
+/* ---- context row */
+.ctx {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px 20px;
   align-items: center;
-  padding: 10px 12px;
+  gap: 6px;
+  min-width: 0;
+}
+.grow {
+  flex: 1;
+}
+.ctx :deep(.cbtn) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 11px;
   border: 1px solid var(--vp-c-divider);
-  border-radius: 8px;
-  background: var(--vp-c-bg-soft);
+  border-radius: 6px;
+  font-size: 12.5px;
+  background: var(--vp-c-bg);
+  color: var(--vp-c-text-1);
+  cursor: pointer;
+  white-space: nowrap;
 }
-.where,
-.when {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 12px;
-  align-items: center;
+.ctx :deep(.cbtn:hover) {
+  border-color: var(--vp-c-text-3);
 }
-.place {
+.ctx :deep(.ellip) {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ctx :deep(.pill) {
+  max-width: 100%;
+}
+.ctx :deep(.caret) {
+  flex: none;
+  width: 5px;
+  height: 5px;
+  margin: -3px 1px 0 4px;
+  border: solid var(--vp-c-text-3);
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+}
+.ctx :deep(.ellip.off) {
+  color: var(--vp-c-brand-1);
+}
+.ctx :deep(.pill:has(.off)) {
+  border-color: var(--vp-c-brand-1);
+}
+.ctx :deep(.cond) {
+  max-width: 100%;
+  border-color: transparent;
+  background: transparent;
+  color: var(--vp-c-text-2);
+}
+.ctx :deep(.cond:hover) {
+  border-color: var(--vp-c-divider);
+}
+.ctx :deep(.warn) {
+  color: var(--ex-possible);
+  font-weight: 600;
+}
+.ctx :deep(.dot) {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--vp-c-text-3);
+  animation: pulse 1.2s ease-in-out infinite;
+}
+@keyframes pulse {
+  50% {
+    opacity: 0.25;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ctx :deep(.dot) {
+    animation: none;
+  }
+}
+.ctx :deep(.help) {
+  width: 28px;
+  padding: 0;
+  justify-content: center;
+  font-weight: 600;
+}
+.ctx :deep(.more) {
+  padding: 0 12px;
+  font-weight: 700;
+}
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.show-sm {
+  display: none;
+}
+.act-narrow {
+  display: none;
+}
+@media (max-width: 720px) {
+  .hide-sm,
+  .act-wide {
+    display: none !important;
+  }
+  .show-sm {
+    display: inline;
+  }
+  .act-narrow {
+    display: inline-flex;
+  }
+  .ctx :deep(.cbtn) {
+    height: 36px;
+  }
+  /* Place, conditions and the actions share the row; the place pill shrinks first. */
+  .ctx :deep(.pill) {
+    flex: 0 1 auto;
+  }
+}
+
+/* ---- popover contents */
+.grp {
+  display: grid;
+  gap: 8px;
+}
+.grp + .grp {
+  padding-top: 8px;
+  border-top: 1px solid var(--vp-c-divider);
+}
+.grp h4 {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--vp-c-text-3);
+}
+.where {
   display: flex;
   flex-direction: column;
+  margin: 0;
   line-height: 1.25;
 }
 .coords {
   font-size: 11.5px;
   color: var(--vp-c-text-3);
 }
-.btns,
-.actions {
-  display: flex;
-  gap: 6px;
-  align-items: center;
-}
-.actions {
-  margin-left: auto;
-}
-.pop-wrap {
-  position: relative;
-}
-.pop {
-  position: absolute;
-  z-index: 40;
-  top: calc(100% + 6px);
-  left: 0;
+.coord-form {
   display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 8px;
-  width: 240px;
-  padding: 12px;
-  border: 1px solid var(--vp-c-divider);
-  border-radius: 8px;
-  background: var(--vp-c-bg);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
 }
-.pop label {
+.coord-form label {
   display: grid;
   gap: 2px;
   font-size: 12px;
   color: var(--vp-c-text-2);
 }
-.pop-actions {
+.coord-form .wide {
+  grid-column: 1 / -1;
+}
+.row {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
+  align-items: center;
+}
+.line {
+  margin: 0;
+  line-height: 1.4;
+}
+.line.err {
+  color: #dc2626;
+}
+.mi {
+  width: 100%;
+  min-height: 36px;
+  text-align: left;
 }
 input {
+  min-width: 0;
   padding: 4px 8px;
   border: 1px solid var(--vp-c-divider);
   border-radius: 6px;
@@ -716,18 +931,19 @@ button.primary {
   border-color: var(--vp-c-brand-1);
   color: #fff;
 }
-button.ai {
+.ctx :deep(.ai) {
   border-color: var(--ex-ai);
   background: var(--ex-ai-soft);
   color: var(--ex-ai);
   font-weight: 600;
 }
-button.ai[aria-pressed="true"] {
+.ctx :deep(.ai[aria-pressed="true"]) {
   background: var(--ex-ai);
   color: #fff;
 }
 .seg {
   display: inline-flex;
+  flex-wrap: wrap;
   border: 1px solid var(--vp-c-divider);
   border-radius: 6px;
   overflow: hidden;
@@ -747,10 +963,15 @@ button.ai[aria-pressed="true"] {
   font-weight: 600;
 }
 button:focus-visible,
-input:focus-visible,
-summary:focus-visible {
+input:focus-visible {
   outline: 2px solid var(--vp-c-brand-1);
   outline-offset: 1px;
+}
+@media (max-width: 720px) {
+  .grp button,
+  .grp input {
+    min-height: 36px;
+  }
 }
 .msg {
   margin: 0;
@@ -760,42 +981,26 @@ summary:focus-visible {
 .msg.err {
   color: #dc2626;
 }
-.cond {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.chip {
-  padding: 2px 10px;
-  border: 1px solid var(--vp-c-divider);
-  border-radius: 999px;
-  font-size: 12px;
-  background: var(--vp-c-bg);
-  color: var(--vp-c-text-1);
-}
-.chip.soft,
-.chip.sun {
-  color: var(--vp-c-text-2);
-}
-.chip.err {
-  border-color: var(--ex-possible);
-  background: var(--ex-possible-soft);
-}
-.chip b {
-  margin-right: 4px;
-  color: var(--vp-c-text-3);
-  font-weight: 600;
-}
+
+/* ---- legend */
 .legend {
+  position: relative;
+  padding: 8px 36px 8px 12px;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 8px;
+  background: var(--vp-c-bg-soft);
   font-size: 12.5px;
   color: var(--vp-c-text-2);
 }
-.legend summary {
-  cursor: pointer;
-  width: max-content;
-}
-.legend-body {
-  padding: 4px 0 0 4px;
+.legend .close {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  line-height: 1;
+  font-size: 16px;
 }
 .legend-body p {
   margin: 4px 0;
@@ -862,9 +1067,6 @@ summary:focus-visible {
     border-left: 0;
     border-top: 2px solid var(--ex-ai);
     border-radius: 14px 14px 0 0;
-  }
-  .actions {
-    margin-left: 0;
   }
 }
 </style>

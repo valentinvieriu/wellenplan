@@ -3,7 +3,7 @@
 import { computed, onBeforeUnmount, ref, shallowRef, watch, type Ref } from "vue";
 import type { Conditions, Place, Window } from "../../domain/types.ts";
 import type { WellenplanConfig } from "../../ports/index.ts";
-import { fetchConditions, summarizeConditions } from "../../app/conditions.ts";
+import { fetchConditions, conditionNotes } from "../../app/conditions.ts";
 import { sunTimes } from "../../domain/sun.ts";
 import { fmtLocal } from "../helpers.ts";
 
@@ -36,14 +36,14 @@ export function useConditions(place: Ref<Place>, win: Ref<Window>, live: Wellenp
     ctl?.abort();
   });
 
-  const condLines = computed(() => {
+  const condNotes = computed(() => {
     try {
-      return summarizeConditions(conditions.value, win.value);
+      return conditionNotes(conditions.value, win.value);
     } catch {
       return [];
     }
   });
-  const sunText = computed(() => {
+  const sunParts = computed(() => {
     const from = win.value.from.getTime();
     const find = (k: "sunset" | "dusk" | "sunrise" | "dawn", after: number) => {
       let best: Date | undefined;
@@ -56,9 +56,17 @@ export function useConditions(place: Ref<Place>, win: Ref<Window>, live: Wellenp
     const sunset = find("sunset", from - 6 * 3600_000);
     const dusk = find("dusk", from - 6 * 3600_000);
     const dawn = find("dawn", (dusk ?? sunset)?.getTime() ?? from);
+    return { sunset, dusk, dawn };
+  });
+  const sunText = computed(() => {
+    const { sunset, dusk, dawn } = sunParts.value;
     const f = (d?: Date) => (d ? fmtLocal(d) : "none");
     return `Sunset ${f(sunset)}, dusk ${f(dusk)}, dawn ${f(dawn)} local`;
   });
+  const sunShort = computed(() => {
+    const { sunset } = sunParts.value;
+    return sunset ? `Sunset ${fmtLocal(sunset)}` : "";
+  });
 
-  return { conditions, condLoading, condLines, sunText };
+  return { conditions, condLoading, condNotes, sunText, sunShort };
 }

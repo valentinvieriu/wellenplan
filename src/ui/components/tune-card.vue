@@ -86,12 +86,42 @@ const above = computed(() => near(1));
   <section class="tcard" aria-label="Tuned frequency">
     <header>
       <b class="k">{{ isFm ? (khz / 1000).toFixed(1) + " MHz" : khz + " kHz" }}</b>
-      <span>
+      <span class="sub">
         <template v-if="isFm">FM</template>
         <template v-else>
-          <template v-if="band">{{ band.label }} · </template>at {{ fmtLocal(at) }} local,
-          {{ fmtUtc(at) }} UTC
+          <template v-if="band">{{ band.label }}</template
+          ><span class="at"> · at {{ fmtLocal(at) }}</span>
         </template>
+      </span>
+      <span v-if="!isFm" class="steps">
+        <button
+          v-if="below"
+          class="nb"
+          :aria-label="`Nearest audible below: ${below.khz} kHz ${below.station} (${below.level})`"
+          :title="`Nearest audible below: ${below.khz} kHz ${below.station} (${below.level})`"
+          @click="emit('tune', below.khz)"
+        >
+          &#9666; <b>{{ below.khz }}</b>
+          <i class="d" :class="below.level" />
+          <span class="nm">{{ below.station }}</span>
+        </button>
+        <span v-else class="nb none" title="Nothing audible within 60 kHz below"
+          >&#9666; &mdash;</span
+        >
+        <button
+          v-if="above"
+          class="nb"
+          :aria-label="`Nearest audible above: ${above.khz} kHz ${above.station} (${above.level})`"
+          :title="`Nearest audible above: ${above.khz} kHz ${above.station} (${above.level})`"
+          @click="emit('tune', above.khz)"
+        >
+          <b>{{ above.khz }}</b>
+          <i class="d" :class="above.level" />
+          <span class="nm">{{ above.station }}</span> &#9656;
+        </button>
+        <span v-else class="nb none" title="Nothing audible within 60 kHz above"
+          >&mdash; &#9656;</span
+        >
       </span>
       <button class="x" aria-label="Close" @click="emit('close')">&times;</button>
     </header>
@@ -128,26 +158,14 @@ const above = computed(() => near(1));
       <p v-else>
         <b>Nothing is listed on {{ khz }} kHz at {{ fmtLocal(at) }}.</b>
       </p>
-      <p v-if="close">
-        <b>Close call.</b> The top two are within 10 points; the language you hear settles it.
-      </p>
-      <p v-if="next">
-        Next to start here: <b>{{ fmtLocal(next.from) }}</b> {{ next.broadcast.station }} ·
-        {{ langName(next.broadcast.lang) }}
-      </p>
-      <p>
-        Nearest audible below:
-        <template v-if="below">
-          <button class="kf" @click="emit('tune', below.khz)">{{ below.khz }}</button>
-          {{ below.station }} ({{ below.level }})
+      <p v-if="close || next">
+        <template v-if="close">
+          <b>Close call.</b> The top two are within 10 points; the language you hear settles it.
         </template>
-        <template v-else>nothing within 60 kHz</template>
-        · above:
-        <template v-if="above">
-          <button class="kf" @click="emit('tune', above.khz)">{{ above.khz }}</button>
-          {{ above.station }} ({{ above.level }})
+        <template v-if="next">
+          <template v-if="close"> </template>Next here: <b>{{ fmtLocal(next.from) }}</b>
+          {{ next.broadcast.station }} · {{ langName(next.broadcast.lang) }}
         </template>
-        <template v-else>nothing within 60 kHz</template>
       </p>
     </template>
   </section>
@@ -163,7 +181,7 @@ const above = computed(() => near(1));
   flex-direction: column;
   gap: 5px;
   padding: 8px 12px 10px;
-  border-bottom: 1px solid var(--vp-c-brand-1);
+  border-top: 1px solid var(--vp-c-brand-1);
   background: var(--vp-c-brand-soft);
 }
 .likely {
@@ -182,14 +200,56 @@ header {
   align-items: baseline;
 }
 .k {
-  font: 700 20px/1.1 var(--mono);
+  font: 700 18px/1.1 var(--mono);
 }
-header span {
+.sub {
   font-size: 12.5px;
   color: var(--vp-c-text-2);
 }
-.x {
+.steps {
   margin-left: auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.nb {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  height: 26px;
+  padding: 0 8px;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 6px;
+  background: var(--vp-c-bg);
+  font-size: 12px;
+  color: var(--vp-c-text-2);
+  white-space: nowrap;
+  cursor: pointer;
+}
+button.nb:hover {
+  border-color: var(--vp-c-brand-1);
+}
+.nb b {
+  font: 700 13px var(--mono);
+  color: var(--vp-c-text-1);
+}
+.nb.none {
+  color: var(--vp-c-text-3);
+  cursor: default;
+}
+.nm {
+  max-width: 22ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.d {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--c);
+}
+.x {
   width: 28px;
   height: 28px;
   border-radius: 6px;
@@ -255,13 +315,7 @@ header span {
   text-align: left;
   cursor: pointer;
 }
-.kf {
-  font: 700 13px var(--mono);
-  color: var(--vp-c-text-1);
-  cursor: pointer;
-}
-.stn:hover,
-.kf:hover {
+.stn:hover {
   color: var(--vp-c-brand-1);
   text-decoration: underline;
 }
@@ -282,5 +336,41 @@ p b {
 button:focus-visible {
   outline: 2px solid var(--vp-c-brand-1);
   outline-offset: 1px;
+}
+
+@media (max-width: 720px) {
+  header {
+    flex-wrap: nowrap;
+  }
+  .at {
+    display: none;
+  }
+  .sub {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .k,
+  .x {
+    flex: none;
+  }
+  .steps {
+    flex-wrap: nowrap;
+  }
+  .nm,
+  .cl .meta {
+    display: none;
+  }
+  .cl li {
+    flex-wrap: nowrap;
+    min-width: 0;
+  }
+  .cl .stn {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 }
 </style>

@@ -58,9 +58,19 @@ function ranges(
   return out;
 }
 
-/** Short human lines for the UI header and the assistant. */
-export function summarizeConditions(c: Conditions, window: Window): string[] {
-  const lines: string[] = [];
+export interface ConditionNote {
+  id: "sfi" | "kp" | "weather";
+  /** Compact form for a chip, e.g. "SFI 91". */
+  short: string;
+  /** Full sentence for the UI and the assistant. */
+  text: string;
+  /** Worth drawing attention to. */
+  warn: boolean;
+}
+
+/** Structured notes for solar flux, Kp and thunderstorms. */
+export function conditionNotes(c: Conditions, window: Window): ConditionNote[] {
+  const notes: ConditionNote[] = [];
   if (c.sfi !== undefined) {
     const s = c.sfi;
     const word =
@@ -71,21 +81,42 @@ export function summarizeConditions(c: Conditions, window: Window): string[] {
           : s < 130
             ? "good conditions"
             : "excellent: high bands open";
-    lines.push(`Solar flux ${Math.round(s)}: ${word}`);
+    notes.push({
+      id: "sfi",
+      short: `SFI ${Math.round(s)}`,
+      text: `Solar flux ${Math.round(s)}: ${word}`,
+      warn: s < 70,
+    });
   }
   if (c.kp !== undefined) {
     const k = c.kp;
     const word = k < 3 ? "quiet" : k < 4 ? "unsettled" : k < 5 ? "active" : "geomagnetic storm";
-    lines.push(`Kp ${k}: ${word}`);
+    notes.push({ id: "kp", short: `Kp ${k.toFixed(1)}`, text: `Kp ${k}: ${word}`, warn: k >= 4 });
   }
   if (c.weather?.length) {
     const storm = ranges(c.weather, window, (w) => w.code >= 95 && w.code <= 99);
-    if (storm.length) lines.push(`Thunderstorm risk ${storm.join(", ")}`);
-    else {
+    if (storm.length) {
+      const text = `Thunderstorm risk ${storm.join(", ")}`;
+      notes.push({ id: "weather", short: text, text, warn: true });
+    } else {
       const cape = ranges(c.weather, window, (w) => (w.cape ?? 0) > 1000);
-      if (cape.length) lines.push(`Thunderstorms possible ${cape.join(", ")}`);
-      else lines.push("No thunderstorms expected");
+      if (cape.length) {
+        const text = `Thunderstorms possible ${cape.join(", ")}`;
+        notes.push({ id: "weather", short: text, text, warn: true });
+      } else {
+        notes.push({
+          id: "weather",
+          short: "No storms",
+          text: "No thunderstorms expected",
+          warn: false,
+        });
+      }
     }
   }
-  return lines;
+  return notes;
+}
+
+/** Short human lines for the assistant. */
+export function summarizeConditions(c: Conditions, window: Window): string[] {
+  return conditionNotes(c, window).map((n) => n.text);
 }
