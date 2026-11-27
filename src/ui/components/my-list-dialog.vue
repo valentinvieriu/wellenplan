@@ -1,17 +1,32 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
-import { buildMemTxt, buildUserTxt, copyText, type ListItem } from "../helpers.ts";
+import { computed, reactive, ref } from "vue";
+import type { ListItem } from "../../domain/types.ts";
+import type { Exporter, ReceiverProfile } from "../../ports/index.ts";
+import { copyText, downloadText } from "../helpers.ts";
 
-const props = defineProps<{ items: readonly ListItem[] }>();
+const props = defineProps<{ items: readonly ListItem[]; receiver: ReceiverProfile }>();
 const emit = defineEmits<{ close: []; remove: [string]; clear: [] }>();
 
-const start = ref(50);
 const copied = ref("");
-const startN = computed(() => Math.min(64, Math.max(1, Math.round(start.value) || 1)));
-const userTxt = computed(() => buildUserTxt(props.items));
-const mem = computed(() => buildMemTxt(props.items, startN.value));
-const hasAm = computed(() => props.items.some((i) => i.kind === "broadcast"));
 const sorted = computed(() => [...props.items].sort((a, b) => a.khz - b.khz));
+
+// One value per exporter option, starting at the option's default.
+const optionValues = reactive<Record<string, number>>({});
+const optKey = (e: Exporter, id: string) => `${e.id}.${id}`;
+function optionsOf(e: Exporter): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const o of e.options ?? []) {
+    const v = Math.round(optionValues[optKey(e, o.id)] ?? o.default);
+    out[o.id] = Math.min(
+      o.max ?? Infinity,
+      Math.max(o.min ?? -Infinity, Number.isFinite(v) ? v : o.default),
+    );
+  }
+  return out;
+}
+const built = computed(() =>
+  props.receiver.exporters.map((e) => ({ exporter: e, ...e.build(props.items, optionsOf(e)) })),
+);
 
 async function copy(id: string, text: string) {
   const ok = await copyText(text);
@@ -42,29 +57,31 @@ async function copy(id: string, text: string) {
             </li>
           </ul>
 
-          <h4>user.txt <small>(AM station labels, replaces the radio's AM directory)</small></h4>
-          <pre>{{ hasAm ? userTxt : "(no AM or shortwave entries)" }}</pre>
-          <button :disabled="!hasAm" @click="copy('user', userTxt)">
-            {{ copied === "user" ? "Copied" : "Copy user.txt" }}
-          </button>
-
-          <h4>mem.txt <small>(memory slots)</small></h4>
-          <label class="start"
-            >First slot
-            <input v-model.number="start" type="number" min="1" max="64" />
-          </label>
-          <pre>{{ mem.text }}</pre>
-          <p v-if="mem.overflow" class="warn">
-            That runs past slot 64. Choose a lower starting slot or remove entries.
-          </p>
-          <button @click="copy('mem', mem.text)">
-            {{ copied === "mem" ? "Copied" : "Copy mem.txt" }}
-          </button>
-          <p class="hint">
-            Preserve your existing memories: compare with your latest memo.txt and choose unused
-            slots. Back up the radio drive first. Remove mem.txt after a successful import so it
-            does not overwrite memories on every boot.
-          </p>
+          <section v-for="b in built" :key="b.exporter.id" class="exp">
+            <h4>{{ b.exporter.label }} <small>for your {{ receiver.label }}</small></h4>
+            <label v-for="o in b.exporter.options ?? []" :key="o.id" class="start"
+              >{{ o.label }}
+              <input
+                v-model.number="optionValues[optKey(b.exporter, o.id)]"
+                type="number"
+                :min="o.min"
+                :max="o.max"
+                :placeholder="String(o.default)"
+              />
+            </label>
+            <pre>{{ b.text }}</pre>
+            <ul v-if="b.warnings.length" class="warns">
+              <li v-for="(w, i) in b.warnings" :key="i" class="warn">{{ w }}</li>
+            </ul>
+            <div class="acts">
+              <button @click="copy(b.exporter.id, b.text)">
+                {{ copied === b.exporter.id ? "Copied" : "Copy" }}
+              </button>
+              <button @click="downloadText(b.exporter.filename, b.text)">
+                Download {{ b.exporter.filename }}
+              </button>
+            </div>
+          </section>
           <p v-if="copied === 'failed'" class="warn">
             Copy failed; select the text and copy it by hand.
           </p>
@@ -183,6 +200,21 @@ button:disabled {
   font-size: 12px;
   color: var(--vp-c-text-3);
   line-height: 1.5;
+}
+.warns {
+  margin: 0 0 6px;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 4px;
+}
+.acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.exp {
+  margin-top: 6px;
 }
 .warn {
   font-size: 12px;

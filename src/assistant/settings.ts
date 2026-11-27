@@ -1,78 +1,47 @@
-// Assistant settings: which provider/model to talk to. Stored in localStorage
-// (key `eibi-explorer:ai`). The API key stays in memory unless the user ticks
+// Assistant settings: which provider/model to talk to. Providers come from
+// config.assistant.providers (src/adapters/llm/). Stored via the namespaced
+// store under the key `ai`. The API key stays in memory unless the user ticks
 // "Remember key on this device". The browser talks to the provider directly.
-// The AI SDK is loaded lazily (dynamic imports), never at page load.
+// The AI SDK is loaded lazily by the provider adapters, never at page load.
 
 import type { LanguageModel } from "ai";
+import config from "../../wellenplan.config.ts";
+import { createStore } from "../app/storage.ts";
+import type { LlmProvider } from "../ports/index.ts";
 
-export const STORAGE_KEY = "eibi-explorer:ai";
+export type Provider = LlmProvider;
 
-export type ProviderKind = "ollama" | "lmstudio" | "openai" | "anthropic" | "custom";
+export const PROVIDERS: readonly Provider[] = config.assistant.providers;
 
-export interface ProviderTemplate {
-  readonly kind: ProviderKind;
-  readonly name: string;
-  readonly baseURL: string;
-  readonly local: boolean;
-  readonly key: "none" | "optional" | "required";
-  readonly defaultModel?: string;
-  readonly suggested?: readonly string[];
-}
+const store = createStore(config.storagePrefix);
+const STORAGE_KEY = "ai";
 
-export const TEMPLATES: Readonly<Record<ProviderKind, ProviderTemplate>> = {
-  ollama: {
-    kind: "ollama",
-    name: "Ollama (local)",
-    baseURL: "http://localhost:11434/v1",
-    local: true,
-    key: "none",
-  },
-  lmstudio: {
-    kind: "lmstudio",
-    name: "LM Studio (local)",
-    baseURL: "http://localhost:1234/v1",
-    local: true,
-    key: "none",
-  },
-  openai: {
-    kind: "openai",
-    name: "OpenAI",
-    baseURL: "https://api.openai.com/v1",
-    local: false,
-    key: "required",
-  },
-  anthropic: {
-    kind: "anthropic",
-    name: "Anthropic",
-    baseURL: "https://api.anthropic.com/v1",
-    local: false,
-    key: "required",
-    defaultModel: "claude-sonnet-5-5",
-    suggested: ["claude-sonnet-5-5", "claude-opus-5-5", "claude-haiku-5-5"],
-  },
-  custom: {
-    kind: "custom",
-    name: "Custom OpenAI-compatible",
-    baseURL: "http://localhost:8080/v1",
-    local: false,
-    key: "optional",
-  },
+/** The configured provider with this id (falls back to the first one). */
+export const providerOf = (kind: string): Provider => {
+  const p = PROVIDERS.find((x) => x.id === kind) ?? PROVIDERS[0];
+  if (!p) throw new Error("No LLM providers configured (config.assistant.providers).");
+  return p;
 };
 
-export const KINDS = Object.keys(TEMPLATES) as ProviderKind[];
+export type KeyMode = "none" | "optional" | "required";
+export const keyMode = (p: Provider): KeyMode =>
+  p.needsKey ? "required" : p.keyOptional ? "optional" : "none";
 
 export interface AiSettings {
-  readonly kind: ProviderKind;
+  /** Provider id from config.assistant.providers. */
+  readonly kind: string;
   readonly baseURL: string;
   readonly model: string;
   readonly apiKey: string;
   readonly rememberKey: boolean;
 }
 
+const firstProvider = PROVIDERS[0];
+
 export const DEFAULT_SETTINGS: AiSettings = {
-  kind: "ollama",
-  baseURL: TEMPLATES.ollama.baseURL,
-  model: "",
+  kind: firstProvider?.id ?? "",
+  baseURL: firstProvider?.defaultBaseURL ?? "",
+  model: firstProvider?.defaultModels?.[0] ?? "",
   apiKey: "",
   rememberKey: false,
 };
@@ -91,65 +60,44 @@ export const normalizeBaseURL = (input: string): string => {
 
 /** A model is configured when the provider, URL, model id and (if required) key are present. */
 export const isConfigured = (s: AiSettings): boolean =>
+  PROVIDERS.length > 0 &&
   s.model.trim() !== "" &&
   normalizeBaseURL(s.baseURL) !== "" &&
-  (TEMPLATES[s.kind].key !== "required" || s.apiKey.trim() !== "");
+  (keyMode(providerOf(s.kind)) !== "required" || s.apiKey.trim() !== "");
 
-export const parseSettings = (raw: string | null): AiSettings => {
-  if (!raw) return DEFAULT_SETTINGS;
-  try {
-    const v = JSON.parse(raw) as Partial<AiSettings> | null;
-    if (!v || typeof v !== "object") return DEFAULT_SETTINGS;
-    const kind = KINDS.find((k) => k === v.kind) ?? DEFAULT_SETTINGS.kind;
-    const rememberKey = v.rememberKey === true;
-    return {
-      kind,
-      baseURL: normalizeBaseURL(String(v.baseURL ?? "")) || TEMPLATES[kind].baseURL,
-      model: typeof v.model === "string" ? v.model : "",
-      apiKey: rememberKey && typeof v.apiKey === "string" ? v.apiKey : "",
-      rememberKey,
-    };
-  } catch {
-    return DEFAULT_SETTINGS;
-  }
+export const parseSettings = (raw: unknown): AiSettings => {
+  if (!raw || typeof raw !== "object") return DEFAULT_SETTINGS;
+  const v = raw as Partial<AiSettings>;
+  const provider = PROVIDERS.find((p) => p.id === v.kind) ?? PROVIDERS[0];
+  if (!provider) return DEFAULT_SETTINGS;
+  const rememberKey = v.rememberKey === true;
+  return {
+    kind: provider.id,
+    baseURL: normalizeBaseURL(String(v.baseURL ?? "")) || (provider.defaultBaseURL ?? ""),
+    model: typeof v.model === "string" ? v.model : "",
+    apiKey: rememberKey && typeof v.apiKey === "string" ? v.apiKey : "",
+    rememberKey,
+  };
 };
 
-export const serializeSettings = (s: AiSettings): string =>
-  JSON.stringify({ ...s, apiKey: s.rememberKey ? s.apiKey : "" });
-
-/** Settings from localStorage; a key held in memory by `keep` wins. */
+/** Settings from storage; a key held in memory by `keep` wins. */
 export const loadSettings = (keep?: AiSettings): AiSettings => {
-  let raw: string | null = null;
-  try {
-    raw = localStorage.getItem(STORAGE_KEY);
-  } catch {
-    /* storage blocked */
-  }
-  const loaded = parseSettings(raw);
+  const loaded = parseSettings(store.get<unknown>(STORAGE_KEY));
   return keep && !loaded.apiKey && keep.kind === loaded.kind
     ? { ...loaded, apiKey: keep.apiKey }
     : loaded;
 };
 
 export const saveSettings = (s: AiSettings): void => {
-  try {
-    localStorage.setItem(STORAGE_KEY, serializeSettings(s));
-  } catch {
-    /* storage blocked: settings live for this page only */
-  }
+  store.set(STORAGE_KEY, { ...s, apiKey: s.rememberKey ? s.apiKey : "" });
 };
 
 // ---- Provider access -------------------------------------------------------
 
 export const headersFor = (s: AiSettings): Record<string, string> => {
   const key = s.apiKey.trim();
-  if (s.kind === "anthropic") {
-    return {
-      "x-api-key": key,
-      "anthropic-version": "2023-06-01",
-      "anthropic-dangerous-direct-browser-access": "true",
-    };
-  }
+  const p = providerOf(s.kind);
+  if (p.headers) return p.headers(key);
   return key === "" ? {} : { authorization: `Bearer ${key}` };
 };
 
@@ -165,7 +113,7 @@ const NOT_TEXT = /embed|whisper|tts|dall-e|image|moderation|transcribe|realtime|
 export const fetchCatalog = async (s: AiSettings, signal?: AbortSignal): Promise<CatalogResult> => {
   const base = normalizeBaseURL(s.baseURL);
   if (!base) return { ok: false, models: [], error: "Not a valid http(s) URL." };
-  const url = `${base}/models${s.kind === "anthropic" ? "?limit=1000" : ""}`;
+  const url = `${base}/models${providerOf(s.kind).modelsQuery ? `?${providerOf(s.kind).modelsQuery}` : ""}`;
   try {
     const timeout = AbortSignal.timeout(8000);
     const res = await fetch(url, {
@@ -192,31 +140,13 @@ export const fetchCatalog = async (s: AiSettings, signal?: AbortSignal): Promise
   }
 };
 
-/** Creates a LanguageModel for the settings. Loads the provider package on demand. */
-export const createModel = async (s: AiSettings): Promise<LanguageModel> => {
-  const baseURL = normalizeBaseURL(s.baseURL);
-  const apiKey = s.apiKey.trim();
-  const model = s.model.trim();
-  if (s.kind === "anthropic") {
-    const { createAnthropic } = await import("@ai-sdk/anthropic");
-    return createAnthropic({
-      apiKey,
-      baseURL,
-      headers: { "anthropic-dangerous-direct-browser-access": "true" },
-    })(model);
-  }
-  if (s.kind === "openai") {
-    const { createOpenAI } = await import("@ai-sdk/openai");
-    return createOpenAI({ apiKey, baseURL })(model);
-  }
-  const { createOpenAICompatible } = await import("@ai-sdk/openai-compatible");
-  return createOpenAICompatible({
-    name: s.kind,
-    baseURL,
-    ...(apiKey === "" ? {} : { apiKey }),
-    includeUsage: true,
-  })(model);
-};
+/** Creates a LanguageModel for the settings. The adapter loads its SDK package on demand. */
+export const createModel = (s: AiSettings): Promise<LanguageModel> =>
+  providerOf(s.kind).create({
+    baseURL: normalizeBaseURL(s.baseURL),
+    apiKey: s.apiKey.trim(),
+    model: s.model.trim(),
+  });
 
 /** Turns a thrown provider/network error into a plain message plus a hint. */
 export const explainError = (
@@ -230,21 +160,11 @@ export const explainError = (
   );
   const authFail = /401|403|invalid.*key|unauthori[sz]ed|api key/u.test(lower);
   if (network) {
-    if (s.kind === "ollama") {
-      return {
-        message,
-        hint: "Could not reach Ollama. Is it running? The browser also needs permission: start it with OLLAMA_ORIGINS=* (or this site's origin), e.g. `OLLAMA_ORIGINS=* ollama serve`.",
-      };
-    }
-    if (s.kind === "lmstudio") {
-      return {
-        message,
-        hint: 'Could not reach LM Studio. Start its local server and switch on "Enable CORS" in the server settings.',
-      };
-    }
     return {
       message,
-      hint: "The browser could not reach the endpoint. Check the base URL, your connection, and that the server allows cross-origin requests (CORS).",
+      hint:
+        providerOf(s.kind).networkHint ??
+        "The browser could not reach the endpoint. Check the base URL, your connection, and that the server allows cross-origin requests (CORS).",
     };
   }
   if (authFail)

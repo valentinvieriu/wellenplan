@@ -4,7 +4,9 @@ import { renderMarkdown } from "./markdown.ts";
 import { simulateReadableStream } from "ai";
 import { MockLanguageModelV4 } from "ai/test";
 import { runAgent, type AgentEvent } from "./agent.ts";
-import { listCandidates, parseKp, parseFlux } from "./tools.ts";
+import config from "../../wellenplan.config.ts";
+import { getRadioTips, listCandidates } from "./tools.ts";
+import { buildSystemPrompt } from "./prompt.ts";
 
 describe("renderMarkdown", () => {
   it("escapes HTML and rejects non-http links", () => {
@@ -55,7 +57,7 @@ describe("tool shaping", () => {
           score: best,
           level: best > 60 ? "likely" : "unlikely",
           reasons: [
-            { effect: 10, text: "a" },
+            { effect: 10, text: "a", code: "target-match" },
             { effect: -30, text: "b" },
             { effect: 1, text: "c" },
           ],
@@ -78,17 +80,22 @@ describe("tool shaping", () => {
     expect(r.candidates).toHaveLength(1);
     expect(r.candidates[0]).toMatchObject({ id: "3", language: "German", km: 520 });
     expect(r.candidates[0].why).toEqual(["b", "a"]);
+    expect(r.candidates[0].beamedHere).toBe(true);
+    expect(r.candidates[0].schedule).toBeUndefined();
   });
-  it("parses both Kp shapes and flux", () => {
-    expect(
-      parseKp([
-        ["time_tag", "Kp"],
-        ["x", "1.00"],
-        ["y", "3.33"],
-      ]),
-    ).toBe(3.33);
-    expect(parseKp([{ time_tag: "x", Kp: 2 }])).toBe(2);
-    expect(parseFlux([{ flux: 95 }, { flux: 101 }])).toBe(101);
+  it("takes receiver tips from the config, with a tuning hint", () => {
+    const r = getRadioTips({ mode: "AM", khz: 6100 });
+    expect(r.receiver).toBe(config.receiver.label);
+    expect(r.tips).toBe(config.receiver.assistantTips.AM);
+    expect(r.tuning).toMatchObject({ khz: 6100 });
+  });
+  it("builds the prompt from the config", () => {
+    const p = buildSystemPrompt({
+      place: { label: "t" },
+      window: { from: new Date(), to: new Date() },
+    } as unknown as AssistantContext);
+    expect(p).toContain(config.receiver.label);
+    expect(p).toContain(config.region.label);
   });
 });
 

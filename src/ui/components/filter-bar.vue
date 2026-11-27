@@ -3,8 +3,15 @@ import { computed } from "vue";
 import type { Filters } from "../helpers.ts";
 
 const filters = defineModel<Filters>({ required: true });
-defineProps<{ total: number; likely: number; possible: number; region?: string }>();
+defineProps<{
+  total: number;
+  likely: number;
+  possible: number;
+  /** Label of the configured region, for the "Beamed to ..." filter. */
+  regionLabel: string;
+}>();
 
+// Language quick chips: EiBi-style language codes; edit this list for another audience.
 const QUICK: { code: string; label: string }[] = [
   { code: "E", label: "English" },
   { code: "G", label: "German" },
@@ -72,16 +79,13 @@ function toggleMode(m: "AM" | "FM" | "SSB") {
           {{ m }}
         </button>
       </div>
-      <label
-        class="check"
-        :title="region ? `Targets containing: ${region}` : 'Based on the propagation reasons'"
-      >
+      <label class="check" title="Broadcasts whose target area includes your region">
         <input
           type="checkbox"
           :checked="filters.beamed"
           @change="patch({ beamed: ($event.target as HTMLInputElement).checked })"
         />
-        Beamed to my region<span v-if="region"> ({{ region }})</span>
+        Beamed to {{ regionLabel }}
       </label>
     </div>
     <div class="row">

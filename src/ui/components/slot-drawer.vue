@@ -1,9 +1,18 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
-import type { Place, PredictionSample, RuntimeSchedule, Slot } from "../../domain/types.ts";
+import { computed, reactive, ref, watch } from "vue";
+import { withBase } from "vitepress";
+import type {
+  ListItem,
+  Mode,
+  Place,
+  PredictionSample,
+  RuntimeSchedule,
+  Slot,
+} from "../../domain/types.ts";
+import type { ReceiverProfile } from "../../ports/index.ts";
+import { BANDS } from "../../domain/bands.ts";
 import { codeName, lastHeardText, scheduleText, statusText } from "../../domain/schedule.ts";
 import {
-  asciiFold,
   bearing,
   compass,
   copyText,
@@ -14,11 +23,6 @@ import {
   focusSample,
   LEVEL_LABEL,
   levelColor,
-  memFields,
-  memLine,
-  shortLabel,
-  userLine,
-  type ListItem,
   type Selection,
 } from "../helpers.ts";
 
@@ -29,6 +33,9 @@ const props = defineProps<{
   place: Place;
   list: readonly ListItem[];
   canAsk: boolean;
+  receiver: ReceiverProfile;
+  /** The assistant panel is open next to the drawer (wide screens). */
+  shift?: boolean;
 }>();
 const emit = defineEmits<{
   close: [];
@@ -38,7 +45,7 @@ const emit = defineEmits<{
   select: [Slot];
 }>();
 
-const memSlot = ref(50);
+const optionValues = reactive<Record<string, number>>({});
 const copied = ref("");
 watch(
   () => props.selection,
@@ -50,7 +57,6 @@ async function copy(id: string, text: string) {
   copied.value = ok ? id : "failed";
   setTimeout(() => (copied.value = ""), 1800);
 }
-const memN = computed(() => Math.min(64, Math.max(1, Math.round(memSlot.value) || 1)));
 
 // ------------------------------------------------------------ slot data
 const slot = computed(() => (props.selection.kind === "slot" ? props.selection.slot : undefined));
@@ -128,69 +134,92 @@ const chart = computed(() => {
 });
 
 // ---------------------------------------------------------- tune data
-const tune = computed(() => {
+/** The list item this selection stands for, and the band it sits in. */
+const target = computed(() => {
   if (fm.value) {
-    const item = { khz: fm.value.mhz * 1000, ...memFields("fm", fm.value.mhz * 1000, "FM") };
-    return {
+    const khz = Math.round(fm.value.mhz * 1000);
+    const item: ListItem = {
+      key: `fm${fm.value.mhz}`,
+      kind: "fm",
+      khz,
       mode: "FM",
-      step: "100 kHz",
-      bw: "auto",
-      item,
-      user: undefined as string | undefined,
-      kind: "fm" as const,
+      label: fm.value.name,
     };
+    return { item, band: BANDS.find((b) => b.kind === "fm")! };
   }
   if (act.value) {
     const a = act.value;
-    const sideband = a.fromKhz < 10000 ? "LSB" : "USB";
-    const mode = a.mode === "AM" || a.mode === "FM" ? sideband : a.mode;
-    return {
+    // Single sideband: LSB below 10 MHz, USB above, when the lane says plain AM.
+    const mode: Mode =
+      a.mode === "AM" || a.mode === "FM" ? (a.fromKhz < 10000 ? "LSB" : "USB") : a.mode;
+    const item: ListItem = {
+      key: `act${a.id}`,
+      kind: "activity",
+      khz: a.fromKhz,
       mode,
-      step: "0.1 kHz (fine tuning / BFO)",
-      bw: "2.2 to 3 kHz",
-      item: { khz: a.fromKhz, ...memFields("activity", a.fromKhz, mode) },
-      user: undefined as string | undefined,
-      kind: "activity" as const,
+      label: a.label,
     };
+    return { item, band: a.band };
   }
   const s = slot.value!;
-  const khz = s.broadcast.khz;
-  return {
+  const item: ListItem = {
+    key: `b${s.broadcast.station}@${s.broadcast.khz}`,
+    kind: "broadcast",
+    khz: s.broadcast.khz,
     mode: "AM",
-    step: s.band.kind === "mw" ? "9 kHz" : "5 kHz",
-    bw: "about 4 kHz",
-    item: { khz, ...memFields("broadcast", khz, "AM") },
-    user: userLine(khz, s.broadcast.station),
-    kind: "broadcast" as const,
+    label: s.broadcast.station,
   };
+  return { item, band: s.band };
 });
-const memText = computed(() => memLine(memN.value, tune.value.item));
+const item = computed(() => target.value.item);
+const hint = computed(() =>
+  props.receiver.tuningHint({
+    khz: item.value.khz,
+    mode: item.value.mode,
+    band: target.value.band,
+  }),
+);
+const stepText = computed(() => `${hint.value.stepKhz} kHz`);
 
-const itemKey = computed(() => {
-  if (fm.value) return `fm${fm.value.mhz}`;
-  if (act.value) return `act${act.value.id}`;
-  return `b${slot.value!.broadcast.station}@${slot.value!.broadcast.khz}`;
-});
-const inList = computed(() => props.list.some((i) => i.key === itemKey.value));
+const optKey = (eid: string, oid: string) => `${eid}.${oid}`;
+/** The single-item output of each exporter: data lines only (the header line is dropped). */
+const lines = computed(() =>
+  props.receiver.exporters.map((e) => {
+    const options: Record<string, number> = {};
+    for (const o of e.options ?? []) {
+      const v = Math.round(optionValues[optKey(e.id, o.id)] ?? o.default);
+      options[o.id] = Math.min(
+        o.max ?? Infinity,
+        Math.max(o.min ?? -Infinity, Number.isFinite(v) ? v : o.default),
+      );
+    }
+    const out = e.build([item.value], options);
+    const all = out.text.split("\n").filter(Boolean);
+    // A header line only counts when something follows it; with nothing to write the exporter's warnings say why.
+    const data = all.length > 1 ? all.slice(1) : out.warnings.length ? [] : all;
+    return { exporter: e, text: data.join("\n"), warnings: out.warnings };
+  }),
+);
+
+const inList = computed(() => props.list.some((i) => i.key === item.value.key));
 function toggleList() {
-  if (inList.value) return emit("remove", itemKey.value);
-  const t = tune.value;
-  const label = fm.value
-    ? fm.value.name
-    : act.value
-      ? act.value.label
-      : slot.value!.broadcast.station;
-  emit("add", { key: itemKey.value, kind: t.kind, label: shortLabel(label), ...t.item });
+  if (inList.value) return emit("remove", item.value.key);
+  emit("add", item.value);
 }
 
 const lang = (c: string) => codeName(props.schedule.labels.lang, c);
 const country = (c: string) => codeName(props.schedule.labels.country, c);
-const target = (c: string) => codeName(props.schedule.labels.target, c);
-const ascii = asciiFold;
+const targetName = (c: string) => codeName(props.schedule.labels.target, c);
 </script>
 
 <template>
-  <aside class="drawer" role="dialog" aria-label="Details" @keydown.esc.stop="emit('close')">
+  <aside
+    class="drawer"
+    :class="{ shift }"
+    role="dialog"
+    aria-label="Details"
+    @keydown.esc.stop="emit('close')"
+  >
     <header class="d-head">
       <div>
         <h3>{{ title }}</h3>
@@ -267,7 +296,8 @@ const ascii = asciiFold;
           <dd>{{ lang(slot.broadcast.lang) }} <small>({{ slot.broadcast.lang }})</small></dd>
           <dt>Target</dt>
           <dd>
-            {{ target(slot.broadcast.target.key) }} <small>({{ slot.broadcast.target.key }})</small>
+            {{ targetName(slot.broadcast.target.key) }}
+            <small>({{ slot.broadcast.target.key }})</small>
           </dd>
           <dt>Country</dt>
           <dd>
@@ -334,59 +364,51 @@ const ascii = asciiFold;
 
       <!-- tuning -->
       <section class="tune">
-        <h4>Tune it on the ATS Mini</h4>
+        <h4>Tune it on your {{ receiver.label }}</h4>
         <table>
           <tbody>
             <tr>
-              <th>Band</th>
-              <td>{{ fm ? "FM" : "ALL" }}</td>
-            </tr>
-            <tr>
               <th>Mode</th>
-              <td>{{ tune.mode }}</td>
+              <td>{{ hint.mode }}</td>
             </tr>
             <tr>
               <th>Step</th>
-              <td>{{ tune.step }}</td>
+              <td>{{ stepText }}</td>
             </tr>
-            <tr>
+            <tr v-if="hint.bandwidth">
               <th>Bandwidth</th>
-              <td>{{ tune.bw }}</td>
+              <td>{{ hint.bandwidth }}</td>
             </tr>
           </tbody>
         </table>
-
-        <div v-if="tune.user" class="copy">
-          <label>user.txt line</label>
-          <div class="line">
-            <code>{{ tune.user }}</code
-            ><button @click="copy('user', tune.user!)">
-              {{ copied === "user" ? "Copied" : "Copy" }}
-            </button>
-          </div>
-          <p v-if="slot && ascii(slot.broadcast.station) !== slot.broadcast.station" class="hint">
-            Label folded to ASCII.
-          </p>
-        </div>
-        <p v-else-if="fm" class="hint">
-          FM names are not stored in user.txt; the radio reads RDS. Use a memory slot instead.
+        <ul v-if="hint.notes.length" class="notes">
+          <li v-for="n in hint.notes" :key="n">{{ n }}</li>
+        </ul>
+        <p v-if="receiver.docsPath" class="hint">
+          <a :href="withBase(receiver.docsPath)">More about this radio</a>
         </p>
 
-        <div class="copy">
-          <label
-            >mem.txt line, slot
-            <input v-model.number="memSlot" type="number" min="1" max="64" />
+        <div v-for="l in lines" :key="l.exporter.id" class="copy">
+          <label>
+            {{ l.exporter.label }}
+            <template v-for="o in l.exporter.options ?? []" :key="o.id">
+              , {{ o.label.toLowerCase() }}
+              <input
+                v-model.number="optionValues[optKey(l.exporter.id, o.id)]"
+                type="number"
+                :min="o.min"
+                :max="o.max"
+                :placeholder="String(o.default)"
+              />
+            </template>
           </label>
-          <div class="line">
-            <code>{{ memText }}</code
-            ><button @click="copy('mem', memText)">
-              {{ copied === "mem" ? "Copied" : "Copy" }}
+          <div v-if="l.text" class="line">
+            <code>{{ l.text }}</code
+            ><button @click="copy(l.exporter.id, l.text)">
+              {{ copied === l.exporter.id ? "Copied" : "Copy" }}
             </button>
           </div>
-          <p class="hint">
-            Preserve your existing slots: check your latest memo.txt first and pick an unused number
-            (01 to 64).
-          </p>
+          <p v-for="(w, i) in l.warnings" :key="i" class="hint">{{ w }}</p>
         </div>
         <p v-if="copied === 'failed'" class="warn">
           Copy failed; select the text and copy it by hand.
@@ -406,6 +428,19 @@ const ascii = asciiFold;
 </template>
 
 <style scoped>
+.drawer.shift {
+  right: 0;
+}
+@media (min-width: 1500px) {
+  .drawer.shift {
+    right: min(460px, 100vw);
+  }
+}
+.notes {
+  margin: 4px 0 0;
+  padding-left: 18px;
+  font-size: 12.5px;
+}
 .drawer {
   position: fixed;
   z-index: 50;

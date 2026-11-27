@@ -38,11 +38,11 @@ export function usePlan(
       const res = await fetch(withBase("/data/manifest.json"));
       if (!res.ok) throw new Error(`Could not load the data manifest (${res.status})`);
       const m = (await res.json()) as DataManifest;
+      manifest.value = m; // source names are known before the schedules arrive
       const loaded = await Promise.all(
         m.sources.map((src) => loadSchedule(withBase(`/data/${src.file}`))),
       );
       if (!loaded.length) throw new Error("No schedule sources in the data manifest");
-      manifest.value = m;
       schedule.value = mergeSchedules(loaded);
     } catch (e) {
       loadError.value = e instanceof Error ? e.message : String(e);

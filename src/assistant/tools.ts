@@ -1,13 +1,22 @@
 // The assistant's tools. Each one reads the AssistantContext (or fetches live
-// data directly from a CORS-enabled public API) and returns a COMPACT object:
+// data through the configured ports) and returns a COMPACT object:
 // capped rows, rounded numbers, so small local models cope.
 
 import { z } from "zod";
-import type { Activity, AssistantContext, Reason, Slot, WeatherHour } from "../domain/types.ts";
-import { scheduleText } from "../domain/schedule.ts";
+import config from "../../wellenplan.config.ts";
+import { fetchConditions, summarizeConditions } from "../app/conditions.ts";
+import type {
+  Activity,
+  AssistantContext,
+  Band,
+  Conditions,
+  Reason,
+  Slot,
+  WeatherHour,
+} from "../domain/types.ts";
+import { codeName, scheduleText, statusText } from "../domain/schedule.ts";
 import { sunTimes } from "../domain/sun.ts";
 import { hhmm, localZone } from "./format.ts";
-import { RADIO_TIPS } from "./tips.ts";
 
 // ---- helpers ---------------------------------------------------------------
 
@@ -46,6 +55,11 @@ export interface CandidateRow {
   readonly level: string;
   readonly km?: number;
   readonly why: string[];
+  /** Schedule days/dates/validity, only when not simply daily. */
+  readonly schedule?: string;
+  readonly status?: string;
+  readonly lastHeard?: string;
+  readonly beamedHere?: true;
   readonly activity?: true;
 }
 
@@ -76,8 +90,11 @@ const bandMatches = (label: string, id: string, query: string | undefined): bool
 export const candidateRow = (slot: Slot, ctx: AssistantContext): CandidateRow => {
   const b = slot.broadcast;
   const best = bestSample(slot);
-  const lang = ctx.schedule.labels.lang[b.lang] ?? b.lang;
-  const target = ctx.schedule.labels.target[b.target.key] ?? b.target.key;
+  const lang = codeName(ctx.schedule.labels.lang, b.lang);
+  const target = codeName(ctx.schedule.labels.target, b.target.key);
+  const days = scheduleText(b);
+  const status = statusText(b);
+  const beamed = (best?.prediction.reasons ?? []).some((r) => r.code === "target-match");
   return {
     id: b.id,
     kHz: b.khz,
@@ -92,6 +109,10 @@ export const candidateRow = (slot: Slot, ctx: AssistantContext): CandidateRow =>
       ? {}
       : { km: round(best.prediction.distanceKm, -1) }),
     why: topReasons(best?.prediction.reasons ?? []),
+    ...(days === "Daily" ? {} : { schedule: days }),
+    ...(status ? { status } : {}),
+    ...(b.lastHeard ? { lastHeard: b.lastHeard } : {}),
+    ...(beamed ? { beamedHere: true as const } : {}),
   };
 };
 
@@ -139,7 +160,7 @@ export const listCandidates = (input: ListInput, ctx: AssistantContext) => {
     .filter((s) => {
       if (!lang) return true;
       const b = s.broadcast;
-      const name = (ctx.schedule.labels.lang[b.lang] ?? "").toLowerCase();
+      const name = codeName(ctx.schedule.labels.lang, b.lang).toLowerCase();
       return name.includes(lang) || b.lang.toLowerCase() === lang;
     })
     .toSorted((a, b) => b.best - a.best);
@@ -194,7 +215,7 @@ export const getBroadcast = (input: { id: string }, ctx: AssistantContext) => {
     .map((s) => ({
       id: s.broadcast.id,
       station: s.broadcast.station,
-      language: ctx.schedule.labels.lang[s.broadcast.lang] ?? s.broadcast.lang,
+      language: codeName(ctx.schedule.labels.lang, s.broadcast.lang),
       local: `${hhmm(s.from)}-${hhmm(s.to)}`,
     }));
   const neighbours = ctx.slots
@@ -210,7 +231,7 @@ export const getBroadcast = (input: { id: string }, ctx: AssistantContext) => {
     .map((s) => `${s.broadcast.khz} kHz ${s.broadcast.station}`);
   return {
     ...candidateRow(slot, ctx),
-    country: ctx.schedule.labels.country[b.country] ?? b.country,
+    country: codeName(ctx.schedule.labels.country, b.country),
     days: scheduleText(b),
     transmitterSite: b.siteKey ? { key: b.siteKey, guessed: b.siteGuessed === true } : undefined,
     bearingDeg:
@@ -270,38 +291,26 @@ export const getLocation = async (ctx: AssistantContext) => {
   return out;
 };
 
-// ---- get_weather -----------------------------------------------------------
+// ---- get_weather / get_space_weather ----------------------------------------
 
-interface OpenMeteo {
-  hourly?: {
-    time?: string[];
-    weather_code?: number[];
-    cape?: number[];
-    precipitation?: number[];
-    temperature_2m?: number[];
-    wind_speed_10m?: number[];
-  };
-}
-
-const fetchWeather = async (
+/** The context's conditions; fetched once through the configured ports if the planner has none. */
+const conditionsFor = async (
   ctx: AssistantContext,
   signal?: AbortSignal,
-): Promise<WeatherHour[]> => {
-  const { lat, lon } = ctx.place;
-  const url =
-    `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(3)}&longitude=${lon.toFixed(3)}` +
-    "&hourly=weather_code,cape,precipitation,temperature_2m,wind_speed_10m&timezone=UTC&forecast_days=2";
-  const res = await fetch(url, signal ? { signal } : {});
-  if (!res.ok) throw new Error(`Open-Meteo HTTP ${res.status}`);
-  const h = ((await res.json()) as OpenMeteo).hourly;
-  const times = h?.time ?? [];
-  return times.map((t, i) => ({
-    time: `${t}:00Z`.replace(/:00:00Z$/u, ":00Z"),
-    code: h?.weather_code?.[i] ?? 0,
-    ...(h?.cape?.[i] === undefined ? {} : { cape: h.cape[i] }),
-    ...(h?.precipitation?.[i] === undefined ? {} : { precipitationMm: h.precipitation[i] }),
-    ...(h?.temperature_2m?.[i] === undefined ? {} : { temperatureC: h.temperature_2m[i] }),
-  }));
+): Promise<{ c: Conditions; fetchedLive: boolean }> => {
+  const c = ctx.conditions;
+  const haveSpace = c.sfi !== undefined || c.kp !== undefined;
+  if (haveSpace && c.weather?.length) return { c, fetchedLive: false };
+  const fresh = await fetchConditions(ctx.place, ctx.window, config.live, signal);
+  return {
+    c: {
+      ...fresh,
+      sfi: c.sfi ?? fresh.sfi,
+      kp: c.kp ?? fresh.kp,
+      weather: c.weather?.length ? c.weather : fresh.weather,
+    },
+    fetchedLive: true,
+  };
 };
 
 const WMO: [number, string][] = [
@@ -327,8 +336,10 @@ export const summariseWeather = (hours: readonly WeatherHour[], ctx: AssistantCo
   });
   if (inWin.length === 0) return { available: false, note: "No weather hours cover the window." };
   const thunder = inWin.filter((h) => h.code >= 95 && h.code <= 99);
-  const capes = inWin.map((h) => h.cape ?? 0);
-  const maxCape = Math.max(...capes);
+  const maxCape = Math.max(...inWin.map((h) => h.cape ?? 0));
+  const lightning = inWin.flatMap((h) =>
+    h.lightningPotential === undefined ? [] : [h.lightningPotential],
+  );
   const precip = inWin.reduce((a, h) => a + (h.precipitationMm ?? 0), 0);
   const temps = inWin.flatMap((h) => (h.temperatureC === undefined ? [] : [h.temperatureC]));
   return {
@@ -343,6 +354,7 @@ export const summariseWeather = (hours: readonly WeatherHour[], ctx: AssistantCo
         : maxCape >= 300
           ? "some convective energy"
           : "stable air",
+    ...(lightning.length > 0 ? { maxLightningPotentialJkg: round(Math.max(...lightning), 1) } : {}),
     totalPrecipMm: round(precip, 1),
     ...(temps.length > 0
       ? { tempC: `${round(Math.min(...temps))}..${round(Math.max(...temps))}` }
@@ -354,50 +366,22 @@ export const summariseWeather = (hours: readonly WeatherHour[], ctx: AssistantCo
       mm: round(h.precipitationMm ?? 0, 1),
     })),
     meaning:
-      "Weather barely affects the ionosphere. It mostly affects local NOISE: thunderstorms within a few hundred km add crackling static, strongest on LW/MW and low shortwave (below ~8 MHz) and in the evening.",
+      "Weather barely affects the ionosphere. It mostly affects local NOISE: thunderstorms within a few hundred km add crackling static (lightning), strongest on LW/MW and low shortwave (below ~8 MHz) and in the evening.",
   };
 };
 
 export const getWeather = async (ctx: AssistantContext, signal?: AbortSignal) => {
-  let hours = ctx.conditions.weather;
-  let refetched = false;
-  if (!hours || hours.length === 0) {
-    try {
-      hours = await fetchWeather(ctx, signal);
-      refetched = true;
-    } catch (error) {
-      return { available: false, error: error instanceof Error ? error.message : String(error) };
-    }
+  const { c, fetchedLive } = await conditionsFor(ctx, signal);
+  const source = config.live.weather.meta.name;
+  if (!c.weather?.length) {
+    return { available: false, source, problems: c.errors.slice(0, 3) };
   }
-  return { ...summariseWeather(hours, ctx), ...(refetched ? { fetchedLive: true } : {}) };
-};
-
-// ---- get_space_weather -----------------------------------------------------
-
-const lastNumber = (rows: unknown[], pick: (row: unknown) => unknown): number | undefined => {
-  for (let i = rows.length - 1; i >= 0; i--) {
-    const v = Number(pick(rows[i]));
-    if (Number.isFinite(v) && pick(rows[i]) !== null && pick(rows[i]) !== "") return v;
-  }
-  return undefined;
-};
-
-export const parseFlux = (json: unknown): number | undefined =>
-  Array.isArray(json) ? lastNumber(json, (r) => (r as { flux?: unknown } | null)?.flux) : undefined;
-
-export const parseKp = (json: unknown): number | undefined => {
-  if (!Array.isArray(json) || json.length === 0) return undefined;
-  if (Array.isArray(json[0])) {
-    const header = (json[0] as unknown[]).map((x) => String(x).toLowerCase());
-    const idx = Math.max(header.indexOf("kp"), 1);
-    return lastNumber(json.slice(1), (r) => (r as unknown[])[idx]);
-  }
-  return lastNumber(
-    json,
-    (r) =>
-      (r as { Kp?: unknown; kp_index?: unknown } | null)?.Kp ??
-      (r as { kp_index?: unknown } | null)?.kp_index,
-  );
+  return {
+    source,
+    ...summariseWeather(c.weather, ctx),
+    summary: summarizeConditions({ ...c, sfi: undefined, kp: undefined }, ctx.window),
+    ...(fetchedLive ? { fetchedLive: true } : {}),
+  };
 };
 
 const sfiMeaning = (v: number): string =>
@@ -415,50 +399,57 @@ const kpMeaning = (v: number): string =>
       : "quiet: no geomagnetic disturbance expected";
 
 export const getSpaceWeather = async (ctx: AssistantContext, signal?: AbortSignal) => {
-  let { sfi, kp } = ctx.conditions;
-  let live = false;
-  const opt = signal ? { signal } : {};
-  if (sfi === undefined) {
-    try {
-      const r = await fetch("https://services.swpc.noaa.gov/json/f107_cm_flux.json", opt);
-      sfi = parseFlux(await r.json());
-      live = true;
-    } catch {
-      /* leave undefined */
-    }
-  }
-  if (kp === undefined) {
-    try {
-      const r = await fetch(
-        "https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json",
-        opt,
-      );
-      kp = parseKp(await r.json());
-      live = true;
-    } catch {
-      /* leave undefined */
-    }
-  }
+  const { c, fetchedLive } = await conditionsFor(ctx, signal);
+  const { sfi, kp } = c;
   return {
     sfi: sfi === undefined ? "unavailable" : round(sfi),
     ...(sfi === undefined ? {} : { sfiMeaning: sfiMeaning(sfi) }),
     kp: kp === undefined ? "unavailable" : round(kp, 1),
     ...(kp === undefined ? {} : { kpMeaning: kpMeaning(kp) }),
-    source: "NOAA SWPC",
-    ...(live ? { fetchedLive: true } : {}),
-    ...(ctx.conditions.errors.length > 0
-      ? { fetchProblems: ctx.conditions.errors.slice(0, 3) }
-      : {}),
+    summary: summarizeConditions({ ...c, weather: undefined }, ctx.window),
+    source: config.live.spaceWeather.meta.name,
+    ...(fetchedLive ? { fetchedLive: true } : {}),
+    ...(c.errors.length > 0 ? { fetchProblems: c.errors.slice(0, 3) } : {}),
   };
 };
 
 // ---- get_radio_tips --------------------------------------------------------
 
-export const getRadioTips = (input: { mode: "AM" | "FM" | "USB" | "LSB" | "MW" }) => ({
-  mode: input.mode,
-  tips: RADIO_TIPS[input.mode],
-  general: RADIO_TIPS.general,
-});
+export interface TipsInput {
+  mode?: string | undefined;
+  khz?: number | undefined;
+}
+
+export const getRadioTips = (input: TipsInput) => {
+  const rx = config.receiver;
+  const tips = rx.assistantTips;
+  const modes = Object.keys(tips);
+  const out: Record<string, unknown> = { receiver: rx.label };
+  const key = input.mode;
+  if (key !== undefined && tips[key] === undefined) {
+    out.error = `No tip for "${key}". Available topics: ${modes.join(", ")}.`;
+  } else if (key !== undefined) {
+    out.mode = key;
+    out.tips = tips[key];
+  }
+  if (tips.files) out.files = tips.files;
+  if (input.khz !== undefined) {
+    const band = config.region.bandPlan.find(
+      (b) => input.khz! >= b.fromKhz && input.khz! <= b.toKhz,
+    );
+    if (band) {
+      const mode = (
+        input.mode && ["AM", "FM", "USB", "LSB"].includes(input.mode) ? input.mode : band.mode
+      ) as Band["mode"];
+      out.tuning = {
+        khz: input.khz,
+        band: band.label,
+        ...rx.tuningHint({ khz: input.khz, mode, band }),
+      };
+    } else out.tuning = { error: `${input.khz} kHz is not in a known band of this region.` };
+  }
+  return out;
+};
 
 // ---- Tool specs ------------------------------------------------------------
 
@@ -480,20 +471,25 @@ export const SCHEMAS = {
     limit: z.number().int().min(1).max(40).optional().describe("Default 15, max 40"),
   }),
   get_broadcast: z.object({ id: z.string().describe("id from list_candidates") }),
-  get_radio_tips: z.object({ mode: z.enum(["AM", "FM", "USB", "LSB", "MW"]) }),
+  get_radio_tips: z.object({
+    mode: z
+      .string()
+      .optional()
+      .describe(`Topic or mode: ${Object.keys(config.receiver.assistantTips).join(", ")}`),
+    khz: z.number().optional().describe("Also return the exact tuning hint for this frequency"),
+  }),
 } as const;
 
 export const DESCRIPTIONS: Record<keyof typeof SCHEMAS, string> = {
   get_location:
     "The receiver's location, local time zone, the evening window, and local sunset/dusk times.",
-  get_weather:
-    "Hourly weather near the receiver for the window: thunderstorms, CAPE, precipitation. Mainly matters for local noise.",
-  get_space_weather: "Current solar flux (SFI) and planetary Kp index, with plain meaning.",
+  get_weather: `Hourly weather near the receiver for the window (${config.live.weather.meta.name}): thunderstorms, CAPE, lightning potential, precipitation. Mainly matters for local noise.`,
+  get_space_weather: `Current solar flux (SFI) and planetary Kp index (${config.live.spaceWeather.meta.name}), with plain meaning.`,
   list_candidates:
     "Top broadcasts and ham/utility activity for the window, best first, with local times, kHz, language and reasons. Optional filters.",
   get_broadcast:
     "Full detail for one broadcast id: score over time, reasons, MUF, other broadcasts on the same frequency.",
-  get_radio_tips: "Concise settings for the ATS Mini V4 (Berndt firmware) for a given mode.",
+  get_radio_tips: `Concise settings for the configured receiver (${config.receiver.label}) for a mode or topic, and for a given kHz.`,
 };
 
 /** Runs a tool by name against a context. Used by the agent and by tests. */
@@ -516,6 +512,6 @@ export const runTool = async (
     case "get_broadcast":
       return getBroadcast(parsed as { id: string }, ctx);
     case "get_radio_tips":
-      return getRadioTips(parsed as { mode: "AM" | "FM" | "USB" | "LSB" | "MW" });
+      return getRadioTips(parsed as TipsInput);
   }
 };

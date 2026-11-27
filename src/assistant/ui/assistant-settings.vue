@@ -2,11 +2,11 @@
 import { computed, onBeforeUnmount, ref, watch } from "vue";
 import {
   type AiSettings,
-  KINDS,
-  type ProviderKind,
-  TEMPLATES,
+  PROVIDERS,
   fetchCatalog,
   isConfigured,
+  keyMode,
+  providerOf,
   testConnection,
   type TestResult,
 } from "../settings.ts";
@@ -19,7 +19,8 @@ const emit = defineEmits<{
 }>();
 
 const draft = ref<AiSettings>({ ...props.modelValue });
-const tpl = computed(() => TEMPLATES[draft.value.kind]);
+const provider = computed(() => providerOf(draft.value.kind));
+const key = computed(() => keyMode(provider.value));
 const models = ref<readonly string[]>(props.catalog);
 const listing = ref<"idle" | "busy" | "ok" | "fail">("idle");
 const listError = ref("");
@@ -28,22 +29,22 @@ const test = ref<TestResult | undefined>();
 let controller: AbortController | undefined;
 
 const choices = computed(() => {
-  const s = new Set<string>([...(tpl.value.suggested ?? []), ...models.value]);
+  const s = new Set<string>([...(provider.value.defaultModels ?? []), ...models.value]);
   return [...s];
 });
 
-const kindChanged = (kind: ProviderKind) => {
-  const t = TEMPLATES[kind];
+const kindChanged = (kind: string) => {
+  const p = providerOf(kind);
   draft.value = {
     ...draft.value,
     kind,
-    baseURL: t.baseURL,
-    model: t.defaultModel ?? "",
+    baseURL: p.defaultBaseURL ?? "",
+    model: p.defaultModels?.[0] ?? "",
   };
   models.value = [];
   test.value = undefined;
   listing.value = "idle";
-  if (t.key !== "required") void loadModels();
+  if (keyMode(p) !== "required") void loadModels();
 };
 
 const loadModels = async () => {
@@ -74,7 +75,7 @@ watch(
   () => props.modelValue,
   (v) => (draft.value = { ...v }),
 );
-if (draft.value.kind !== "anthropic" && draft.value.kind !== "openai") void loadModels();
+if (key.value !== "required") void loadModels();
 onBeforeUnmount(() => controller?.abort());
 </script>
 
@@ -86,11 +87,8 @@ onBeforeUnmount(() => controller?.abort());
 
     <label class="as-field">
       <span>Provider</span>
-      <select
-        :value="draft.kind"
-        @change="kindChanged(($event.target as HTMLSelectElement).value as ProviderKind)"
-      >
-        <option v-for="k in KINDS" :key="k" :value="k">{{ TEMPLATES[k].name }}</option>
+      <select :value="draft.kind" @change="kindChanged(($event.target as HTMLSelectElement).value)">
+        <option v-for="p in PROVIDERS" :key="p.id" :value="p.id">{{ p.label }}</option>
       </select>
     </label>
 
@@ -105,17 +103,17 @@ onBeforeUnmount(() => controller?.abort());
       />
     </label>
 
-    <label v-if="tpl.key !== 'none'" class="as-field">
-      <span>API key{{ tpl.key === "optional" ? " (optional)" : "" }}</span>
+    <label v-if="key !== 'none'" class="as-field">
+      <span>API key{{ key === "optional" ? " (optional)" : "" }}</span>
       <input
         v-model="draft.apiKey"
         type="password"
         autocomplete="off"
         spellcheck="false"
-        @change="tpl.key === 'required' ? loadModels() : undefined"
+        @change="key === 'required' ? loadModels() : undefined"
       />
     </label>
-    <label v-if="tpl.key !== 'none'" class="as-check">
+    <label v-if="key !== 'none'" class="as-check">
       <input v-model="draft.rememberKey" type="checkbox" />
       Remember key on this device
       <small>Otherwise it is kept in memory until you close the page.</small>
@@ -144,17 +142,7 @@ onBeforeUnmount(() => controller?.abort());
       <small v-else-if="listing === 'ok'">{{ models.length }} models found.</small>
     </label>
 
-    <p v-if="tpl.kind === 'ollama'" class="as-hint">
-      Ollama must allow this page: run it with <code>OLLAMA_ORIGINS=*</code> (or this site's
-      origin). Choose a model that supports tool calling.
-    </p>
-    <p v-else-if="tpl.kind === 'lmstudio'" class="as-hint">
-      In LM Studio start the local server and switch on <b>Enable CORS</b>. Use a tool-capable
-      model.
-    </p>
-    <p v-else-if="tpl.kind === 'anthropic'" class="as-hint">
-      Your key is sent only to api.anthropic.com, with the direct-browser-access header.
-    </p>
+    <p v-if="provider.setupHint" class="as-hint">{{ provider.setupHint }}</p>
 
     <div class="as-actions">
       <button type="button" class="as-btn" :disabled="!canSave || testing" @click="runTest">

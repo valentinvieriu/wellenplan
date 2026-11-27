@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { withBase } from "vitepress";
-import type { AssistantContext, FmEntry, Slot } from "../../domain/types.ts";
+import type { AssistantContext, Slot } from "../../domain/types.ts";
 import { codeName } from "../../domain/schedule.ts";
 import config from "../../../wellenplan.config.ts";
 import { createStore } from "../../app/storage.ts";
@@ -9,10 +9,12 @@ import { usePlace } from "../composables/use-place.ts";
 import { useConditions } from "../composables/use-conditions.ts";
 import { usePlan } from "../composables/use-plan.ts";
 import { useList } from "../composables/use-list.ts";
+import { useImported } from "../composables/use-imported.ts";
 import BandCalendar from "./band-calendar.vue";
 import FilterBar from "./filter-bar.vue";
 import SlotDrawer from "./slot-drawer.vue";
 import MyListDialog from "./my-list-dialog.vue";
+import ImportDialog from "./import-dialog.vue";
 import {
   bestLevelOf,
   dateInputValue,
@@ -24,7 +26,6 @@ import {
   makeWindow,
   modeGroup,
   PRESETS,
-  regionFor,
   type Filters,
   type Selection,
 } from "../helpers.ts";
@@ -54,8 +55,11 @@ const assistantOpen = ref(false);
 const assistantEver = ref(false);
 const assistantFocus = ref<Slot>();
 const listOpen = ref(false);
-/** Stations imported from the receiver's own scans (filled by the receiver UI). */
-const measuredFm = ref<readonly FmEntry[]>([]);
+const importOpen = ref(false);
+// Below this width the drawer and the assistant take turns instead of sitting side by side.
+const WIDE = 1500;
+const wide = ref(true);
+const receiver = config.receiver;
 
 const win = computed(() =>
   makeWindow(dateStr.value, PRESETS.find((p) => p.id === presetId.value) ?? PRESETS[0]),
@@ -73,14 +77,11 @@ const {
   applyManual,
   openPlace,
 } = usePlace(DEFAULT_PLACE, store, () => (selection.value = undefined));
+const imported = useImported(store, place);
+const { measuredFm, measuredOther } = imported;
 const { conditions, condLoading, condLines, sunText: sun } = useConditions(place, win, config.live);
-const { schedule, loadError, slots, activities, computing, computeError, fm, ready } = usePlan(
-  place,
-  win,
-  conditions,
-  config,
-  measuredFm,
-);
+const { schedule, manifest, loadError, slots, activities, computing, computeError, fm, ready } =
+  usePlan(place, win, conditions, config, measuredFm);
 const { list, restore: restoreList, addToList, removeFromList, clearList } = useList(store);
 
 // ------------------------------------------------------------ lifecycle
@@ -88,18 +89,34 @@ let tick: ReturnType<typeof setInterval> | undefined;
 onMounted(() => {
   restorePlace();
   restoreList();
+  imported.restore();
+  onResize();
+  window.addEventListener("resize", onResize);
   tick = setInterval(() => (now.value = new Date()), 60_000);
   window.addEventListener("keydown", onKey);
 });
 onBeforeUnmount(() => {
   clearInterval(tick);
   window.removeEventListener("keydown", onKey);
+  window.removeEventListener("resize", onResize);
 });
-watch(assistantOpen, (o) => o && (assistantEver.value = true));
+function onResize() {
+  wide.value = window.innerWidth >= WIDE;
+}
+watch(assistantOpen, (o) => {
+  if (!o) return;
+  assistantEver.value = true;
+  // Narrow screens: the assistant would cover the drawer, so close the drawer.
+  if (!wide.value) selection.value = undefined;
+});
+watch(selection, (sel) => {
+  if (sel && assistantOpen.value && !wide.value) assistantOpen.value = false;
+});
 
 function onKey(e: KeyboardEvent) {
   if (e.key !== "Escape") return;
-  if (listOpen.value) listOpen.value = false;
+  if (importOpen.value) importOpen.value = false;
+  else if (listOpen.value) listOpen.value = false;
   else if (placeOpen.value) placeOpen.value = false;
   else if (selection.value) selection.value = undefined;
 }
@@ -125,7 +142,7 @@ function hay(s: Slot): string {
   }
   return h;
 }
-const region = computed(() => regionFor(place.value));
+const measuredKhz = computed(() => measuredOther.value.map((s) => s.khz));
 
 /** Everything but the audibility level, so the counts can show likely/possible. */
 const pool = computed(() => {
@@ -138,11 +155,7 @@ const pool = computed(() => {
     if (!f.modes[modeGroup(s.band.mode)]) return false;
     if (q && !hay(s).includes(q)) return false;
     if (langs.size && !langs.has(s.broadcast.lang)) return false;
-    if (
-      f.beamed &&
-      !isBeamedHere(s, codeName(ds.labels.target, s.broadcast.target.key), region.value)
-    )
-      return false;
+    if (f.beamed && !isBeamedHere(s, config.region.targetTags)) return false;
     return true;
   });
 });
@@ -210,7 +223,7 @@ const windowText = computed(
 </script>
 
 <template>
-  <div class="planner" :class="{ 'with-drawer': !!selection }">
+  <div class="planner" :class="{ 'with-drawer': !!selection, 'with-assistant': assistantOpen }">
     <!-- header bar -->
     <header class="bar">
       <div class="where">
@@ -281,6 +294,9 @@ const windowText = computed(
       </div>
 
       <div class="actions">
+        <button v-if="receiver.importers.length" @click="importOpen = true">
+          Import from radio
+        </button>
         <button @click="listOpen = true">My list ({{ list.length }})</button>
         <button class="ai" :aria-pressed="assistantOpen" @click="toggleAssistant">
           Ask the assistant
@@ -302,7 +318,7 @@ const windowText = computed(
     <p v-if="loadError" class="msg err">Could not load the schedule data: {{ loadError }}</p>
     <p v-if="computeError" class="msg err">Could not compute the schedule: {{ computeError }}</p>
 
-    <FilterBar v-model="filters" v-bind="counts" :region="region" />
+    <FilterBar v-model="filters" v-bind="counts" :region-label="config.region.label" />
 
     <details class="legend">
       <summary>How to read this</summary>
@@ -336,11 +352,16 @@ const windowText = computed(
       :modes="filters.modes"
       :selected="selection"
       :now="now"
+      :measured-khz="measuredKhz"
       :loading="!ready || computing"
       @select="select"
     />
     <p v-if="ready && computing" class="msg" role="status">Calculating audibility…</p>
-    <p v-if="!ready && !loadError" class="msg" role="status">Loading the schedule…</p>
+    <p v-if="!ready && !loadError" class="msg" role="status">
+      Loading the schedule<template v-if="manifest">
+        ({{ manifest.sources.map((s) => s.meta.name).join(", ") }})</template
+      >…
+    </p>
 
     <SlotDrawer
       v-if="selection && schedule"
@@ -350,6 +371,8 @@ const windowText = computed(
       :place="place"
       :list="list"
       :can-ask="!!AssistantPanel"
+      :receiver="receiver"
+      :shift="assistantOpen"
       @close="selection = undefined"
       @add="addToList"
       @remove="removeFromList"
@@ -360,9 +383,21 @@ const windowText = computed(
     <MyListDialog
       v-if="listOpen"
       :items="list"
+      :receiver="receiver"
       @close="listOpen = false"
       @remove="removeFromList"
       @clear="clearList"
+    />
+
+    <ImportDialog
+      v-if="importOpen"
+      :receiver="receiver"
+      :place-label="place.label"
+      :fm-count="measuredFm.length"
+      :other="measuredOther"
+      @close="importOpen = false"
+      @import="imported.importStations"
+      @clear="imported.clearImported"
     />
 
     <aside v-if="assistantEver" v-show="assistantOpen" class="assistant" aria-label="Assistant">
@@ -392,6 +427,15 @@ const windowText = computed(
 @media (min-width: 721px) {
   .planner.with-drawer {
     margin-right: 436px;
+  }
+}
+/* Wide screens: drawer and assistant sit side by side, the calendar keeps the rest. */
+@media (min-width: 1500px) {
+  .planner.with-assistant {
+    margin-right: 476px;
+  }
+  .planner.with-drawer.with-assistant {
+    margin-right: 912px;
   }
 }
 .bar {

@@ -7,6 +7,7 @@ import { bavaria } from "./regions/bavaria/region.ts";
 import { atsMiniBerndt } from "./src/adapters/receivers/ats-mini-berndt/index.ts";
 import { openMeteo } from "./src/adapters/live/open-meteo-dwd.ts";
 import { noaaSwpc } from "./src/adapters/live/noaa-swpc.ts";
+import { defaultProviders } from "./src/adapters/llm/index.ts";
 import { heuristicIonosphere } from "./src/adapters/live/heuristic-ionosphere.ts";
 
 export default defineConfig({
@@ -23,7 +24,6 @@ export default defineConfig({
     spaceWeather: noaaSwpc(),
     ionosphere: heuristicIonosphere(),
   },
-  // Filled by the assistant refactor (src/adapters/llm/).
-  assistant: { providers: [] },
+  assistant: { providers: defaultProviders() },
   storagePrefix: "wellenplan",
 });

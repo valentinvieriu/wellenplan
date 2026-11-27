@@ -26,6 +26,8 @@ const props = defineProps<{
   selected?: Selection;
   now: Date;
   loading?: boolean;
+  /** Frequencies (kHz) of non-FM stations imported from the radio: rows within 1 kHz get a badge. */
+  measuredKhz?: readonly number[];
 }>();
 const emit = defineEmits<{ select: [Selection] }>();
 
@@ -122,6 +124,7 @@ interface Row {
   height: number;
   blocks: Block[];
   fm?: FmStation;
+  measured?: boolean;
 }
 interface Lane {
   band: Band;
@@ -249,6 +252,7 @@ const lanes = computed<Lane[]>(() => {
         gutter: String(khz),
         height: Math.max(1, ends.length) * ROW_H + 2,
         blocks,
+        measured: (props.measuredKhz ?? []).some((m) => Math.abs(m - khz) <= 1),
       });
     }
     for (const a of acts) {
@@ -383,7 +387,10 @@ function rangeText(b: Band): string {
                 <div class="note-text">{{ fmNote ?? "No FM list for this location yet" }}</div>
               </div>
               <div v-for="r in l.rows" :key="r.key" class="row">
-                <div class="gut">{{ r.gutter }}</div>
+                <div class="gut">
+                  {{ r.gutter }}
+                  <i v-if="r.measured" class="meas" title="Measured on your radio (imported)" />
+                </div>
                 <div class="track" :style="{ height: r.height + 'px' }">
                   <button
                     v-if="r.fm"
@@ -435,6 +442,14 @@ function rangeText(b: Band): string {
 </template>
 
 <style scoped>
+.meas {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-left: 3px;
+  border-radius: 50%;
+  background: var(--vp-c-brand-1);
+}
 .cal {
   --head-w: 132px;
   --gut-w: 54px;

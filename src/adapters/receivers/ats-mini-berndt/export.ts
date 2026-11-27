@@ -1,5 +1,5 @@
 // Exporters: My list -> user.txt (station directory) and mem.txt (memories).
-// Formats: README-ATS-Mini-Berndt.md sections 3 and 4.
+// Formats: docs/receivers/ats-mini-berndt/files.md (user.txt, mem.txt).
 
 import type { Exporter } from "../../../ports/index.ts";
 import type { ListItem, Mode } from "../../../domain/types.ts";

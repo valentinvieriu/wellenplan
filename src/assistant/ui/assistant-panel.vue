@@ -7,7 +7,7 @@ import { renderMarkdown, toolLabel } from "../markdown.ts";
 import {
   type AiSettings,
   DEFAULT_SETTINGS,
-  TEMPLATES,
+  providerOf,
   createModel,
   explainError,
   isConfigured,
@@ -64,7 +64,7 @@ onBeforeUnmount(() => {
 });
 
 const prompts = computed(() => suggestedPrompts(props.focus));
-const providerName = computed(() => TEMPLATES[settings.value.kind].name);
+const providerName = computed(() => providerOf(settings.value.kind).label);
 const statusText = computed(() => {
   const s = `${elapsed.value}s`;
   switch (phase.value) {
@@ -258,8 +258,7 @@ const chip = (p: Extract<Part, { kind: "tool" }>): string =>
             Forecast my evening
           </button>
           <p class="as-note">
-            Predictions are heuristic. The EiBi schedule says what is on air, not what you will
-            hear.
+            Predictions are heuristic. A schedule says what is on air, not what you will hear.
           </p>
           <div class="as-prompts">
             <button v-for="p in prompts" :key="p" type="button" class="as-chipbtn" @click="send(p)">

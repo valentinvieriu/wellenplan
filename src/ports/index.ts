@@ -156,6 +156,16 @@ export interface LlmProvider {
   readonly defaultBaseURL?: string;
   readonly defaultModels?: readonly string[];
   create(s: AiSettingsLike): Promise<LanguageModel>;
+  /** The key may be left empty but is accepted (custom endpoints). */
+  readonly keyOptional?: boolean;
+  /** Auth headers for the provider's /models listing. Default: Bearer token. */
+  readonly headers?: (apiKey: string) => Record<string, string>;
+  /** Query string for the /models listing (no leading "?"). */
+  readonly modelsQuery?: string;
+  /** Shown in the settings form (setup, CORS, privacy). */
+  readonly setupHint?: string;
+  /** Shown when a request fails with a network error. */
+  readonly networkHint?: string;
 }
 
 /** Everything about the area the app is tuned for. Plain data, bundled. */

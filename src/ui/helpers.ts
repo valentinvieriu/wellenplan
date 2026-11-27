@@ -3,8 +3,6 @@ import type {
   Activity,
   FmStation,
   Level,
-  Place,
-  RuntimeBroadcast,
   PredictionSample,
   Slot,
   Window,
@@ -173,154 +171,17 @@ export function focusSample(
   return samples.reduce((a, b) => (b.prediction.score > a.prediction.score ? b : a));
 }
 
-// -------------------------------------------------------------- region/beam
+// -------------------------------------------------------------------- beam
 
-/** Crude region name for a place; matched against EiBi target names. */
-export function regionFor(p: Place): string | undefined {
-  const { lat, lon } = p;
-  if (lat > 34 && lat < 72 && lon > -25 && lon < 45) return "Europe";
-  if (lat > 5 && lon > -170 && lon < -50) return "America";
-  if (lat < 15 && lon > -90 && lon < -30) return "America";
-  if (lat > -36 && lat < 38 && lon > -20 && lon < 52) return "Africa";
-  if (lat > 12 && lat < 45 && lon > 25 && lon < 62) return "Middle East";
-  if (lon >= 60 && lat > -12) return "Asia";
-  if (lat < -10 && lon > 110) return "Australia";
-  return undefined;
-}
-
-/** True when the broadcast is aimed at the listener's region. One place for this rule. */
-export function isBeamedHere(
-  slot: Slot,
-  targetName: string,
-  region: string | undefined,
-  sample?: PredictionSample,
-): boolean {
-  const reasons = (sample ?? focusSample(slot.samples))?.prediction.reasons ?? [];
-  if (reasons.some((r) => r.effect > 0 && /target|beam|aimed|directed/i.test(r.text))) return true;
-  if (region && targetName.toLowerCase().includes(region.toLowerCase())) return true;
-  return false;
-}
-
-// -------------------------------------------------------------- name tools
-
-const FOLD: Record<string, string> = {
-  ß: "ss",
-  æ: "ae",
-  Æ: "AE",
-  ø: "o",
-  Ø: "O",
-  œ: "oe",
-  Œ: "OE",
-  đ: "d",
-  Đ: "D",
-  ł: "l",
-  Ł: "L",
-  ı: "i",
-  þ: "th",
-};
-/** ASCII-fold umlauts and accents, drop commas and control characters. */
-export function asciiFold(s: string): string {
-  return s
-    .replace(/[ßæÆøØœŒđĐłŁıþ]/g, (c) => FOLD[c] ?? "")
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .replace(/,/g, " ")
-    .replace(/[^\x20-\x7e]/g, "")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-export function shortLabel(name: string, max = 16): string {
-  const s = asciiFold(name);
-  return s.length <= max ? s : s.slice(0, max).trim();
-}
-
-// ---------------------------------------------------------- receiver lines
-
-const pad5 = (n: number) => String(Math.round(n)).padStart(5, "0");
-const pad2s = (n: number) => String(n).padStart(2, "0");
-
-export interface ListItem {
-  /** Dedup key for the list: kind + frequency. */
-  key: string;
-  kind: "broadcast" | "fm" | "activity";
-  /** AM/SW frequency in kHz, or FM in MHz*1000 for sorting (kHz scale). */
-  khz: number;
-  label: string;
-  /** mem.txt fields. */
-  memFreq: number;
-  memBand: number;
-  memMode: number;
-}
-
-export function memFields(kind: ListItem["kind"], khz: number, mode: "AM" | "FM" | "USB" | "LSB") {
-  if (kind === "fm") return { memFreq: Math.round(khz / 10), memBand: 0, memMode: 0 };
-  const memMode = mode === "LSB" ? 1 : mode === "USB" ? 2 : 3;
-  return { memFreq: Math.round(khz), memBand: 19, memMode };
-}
-
-export function memLine(
-  slot: number,
-  it: Pick<ListItem, "memFreq" | "memBand" | "memMode">,
-): string {
-  return `${pad2s(slot)},${pad5(it.memFreq)},${it.memBand},${it.memMode},0`;
-}
-export function userLine(khz: number, label: string): string {
-  return `${Math.round(khz)},${shortLabel(label)}`;
-}
-
-export function buildUserTxt(items: readonly ListItem[]): string {
-  const byKhz = new Map<number, string[]>();
-  for (const it of items) {
-    if (it.kind !== "broadcast") continue;
-    const k = Math.round(it.khz);
-    const l = byKhz.get(k) ?? [];
-    const lab = asciiFold(it.label);
-    if (lab && !l.includes(lab)) l.push(lab);
-    byKhz.set(k, l);
-  }
-  const lines = [...byKhz.entries()]
-    .sort((a, b) => a[0] - b[0])
-    .map(
-      ([k, labels]) =>
-        `${k},${labels.length === 1 ? shortLabel(labels[0]) : shortLabel(labels.join("/"), 18)}`,
-    );
-  return ["9998", ...lines].join("\n");
-}
-
-export function buildMemTxt(
-  items: readonly ListItem[],
-  startSlot: number,
-): { text: string; overflow: boolean } {
-  const seen = new Set<string>();
-  const sorted = [...items]
-    .sort((a, b) => a.khz - b.khz)
-    .filter((it) => {
-      const k = `${it.memBand}:${it.memFreq}:${it.memMode}`;
-      if (seen.has(k)) return false;
-      seen.add(k);
-      return true;
-    });
-  const lines = sorted.map((it, i) => memLine(startSlot + i, it));
-  const overflow = startSlot + sorted.length - 1 > 64;
-  return { text: ["9999", ...lines].join("\n"), overflow };
-}
-
-// ------------------------------------------------------------- persistence
-
-export function loadJson<T>(key: string): T | undefined {
-  try {
-    const raw = localStorage.getItem(key);
-    return raw ? (JSON.parse(raw) as T) : undefined;
-  } catch {
-    return undefined;
-  }
-}
-export function saveJson(key: string, value: unknown): void {
-  try {
-    localStorage.setItem(key, JSON.stringify(value));
-  } catch {
-    /* storage may be blocked */
-  }
+/**
+ * True when the broadcast is aimed at the listener's region: its target tags
+ * overlap the region's tags, or the best sample has a "target-match" reason.
+ */
+export function isBeamedHere(slot: Slot, regionTags: readonly string[]): boolean {
+  if (slot.broadcast.target.tags.some((t) => regionTags.includes(t))) return true;
+  let best: PredictionSample | undefined;
+  for (const s of slot.samples) if (!best || s.prediction.score > best.prediction.score) best = s;
+  return !!best?.prediction.reasons.some((r) => r.code === "target-match");
 }
 
 export async function copyText(text: string): Promise<boolean> {
@@ -344,10 +205,6 @@ export async function copyText(text: string): Promise<boolean> {
   }
 }
 
-export function metreBandLabel(b: Pick<RuntimeBroadcast, "khz">, bandLabel: string): string {
-  return `${b.khz} kHz (${bandLabel})`;
-}
-
 // ----------------------------------------------------------------- filters
 
 export interface Filters {
@@ -366,3 +223,15 @@ export const defaultFilters = (): Filters => ({
 });
 export const modeGroup = (m: "AM" | "FM" | "USB" | "LSB"): "AM" | "FM" | "SSB" =>
   m === "AM" ? "AM" : m === "FM" ? "FM" : "SSB";
+
+/** Offer a text as a file download (a normal browser; some sandboxes block this). */
+export function downloadText(filename: string, text: string): void {
+  const url = URL.createObjectURL(new Blob([text], { type: "text/plain;charset=utf-8" }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
