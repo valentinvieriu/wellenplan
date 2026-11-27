@@ -1,0 +1,372 @@
+// Heuristic "can I hear it?" model. This is a rule-of-thumb score, not a
+// propagation simulation. Everything is additive: start at 50, add signed
+// reasons, clamp to 0..100. >= 65 likely, >= 40 possible, else unlikely.
+//
+// CONSTANTS (the docs page mirrors these)
+//  Path:    7 sample points on the great circle. dark = elev < -6 deg;
+//           daylight = elev > 0 (between -6 and 0 counts half).
+//  LW/MW (< 1710 kHz):
+//    d < 150 km            groundwave                      +40
+//    daylight > 0.5        sky wave absorbed               -35
+//    else (darkness x)     sky wave: +25 to 1500 km, fading to 0 at 3000 km,
+//                          -15 beyond; scaled by the dark fraction
+//  SW (1710..30000 kHz):
+//    foF2 (MHz)  = night 3.0 .. day 7.5 (smooth in sun elevation -12..+15 deg)
+//                  x (1 + 0.006 (SFI - 70)); SFI default 100
+//    control pts : midpoint if d <= 4000 km, else 2000 km from each end;
+//                  the lowest foF2 wins
+//    MUF         = foF2 x (1 + 2.4 sqrt(min(d,4000)/4000))   (NVIS ~ foF2, 4000 km ~ 3.4x)
+//    f > MUF -45 | 0.85 MUF < f <= MUF -5 | f <= 0.85 MUF +15
+//    D-layer absorption = -(daylight x k), k = 30 (<7 MHz), 18 (<10), 8 (<15), 3
+//    skip zone   : 150 < d < 600 sqrt((f/foF2_mid)^2 - 1) km  -> -20
+//    groundwave  : d < 80 km +20
+//    distance    : beyond 1000 km, -2.5 per 1000 km, max -25
+//  Target area : listener inside the beamed region +15; "Glo"/unknown 0;
+//    other regions -8; domestic (country code) far away (> 3000 km) -10
+//  Space weather (SW): Kp >= 5 -15 (path above 55 deg latitude) else -6; Kp 4 -5
+//  Local weather: thunderstorm code -15 (< 10 MHz) / -5; CAPE > 1000 -5 (< 7 MHz)
+//  irr/test/tent -10; heard in the last 12 months +5
+//  No transmitter site: score 40.
+
+import type { Broadcast, Conditions, Level, Place, Prediction, Reason, Site } from "./types.ts";
+import { bearingDeg, distanceKm, intermediatePoint, pathPoints } from "./geo.ts";
+import { solarElevationDeg } from "./sun.ts";
+
+export interface PathInput {
+  khz: number;
+  tx?: { lat: number; lon: number };
+  rx: Place;
+  at: Date;
+  conditions: Conditions;
+  targetCode?: string;
+  days?: string;
+  lastHeard?: string;
+}
+
+/** lat/lon boxes [latMin, latMax, lonMin, lonMax] for EiBi target-area codes. */
+const REGIONS: Record<string, readonly [number, number, number, number]> = {
+  Eu: [30, 72, -12, 50],
+  WEu: [36, 62, -12, 15],
+  CEu: [44, 56, 5, 25],
+  EEu: [44, 60, 20, 45],
+  SEu: [34, 48, -10, 30],
+  SEE: [36, 48, 13, 30],
+  NEu: [53, 72, -10, 35],
+  ME: [12, 42, 25, 60],
+  NAf: [15, 38, -18, 35],
+  Af: [-36, 38, -18, 52],
+  WAf: [4, 20, -18, 15],
+  CAf: [-12, 10, 8, 32],
+  EAf: [-12, 18, 28, 52],
+  SAf: [-36, -10, 10, 42],
+  As: [-10, 55, 25, 150],
+  CAs: [35, 55, 50, 90],
+  SAs: [5, 38, 60, 95],
+  In: [5, 36, 60, 95],
+  NIn: [22, 36, 68, 90],
+  SIn: [5, 22, 68, 90],
+  SEA: [-10, 25, 92, 130],
+  FE: [18, 55, 95, 145],
+  Sib: [50, 75, 60, 180],
+  CIS: [40, 75, 20, 180],
+  Cau: [38, 46, 36, 50],
+  Tib: [27, 37, 78, 100],
+  NAm: [25, 70, -170, -55],
+  ENA: [25, 50, -85, -55],
+  WNA: [30, 55, -130, -105],
+  CNA: [25, 50, -105, -85],
+  Am: [-55, 70, -170, -35],
+  LAm: [-55, 30, -120, -35],
+  SAm: [-55, 12, -82, -35],
+  CAm: [8, 22, -93, -77],
+  Car: [10, 28, -90, -60],
+  Oc: [-48, 0, 110, 180],
+  WOc: [-48, 0, 110, 135],
+  NOc: [-20, 0, 120, 180],
+  SOc: [-48, -25, 110, 180],
+  EOc: [-30, 0, 150, 180],
+  NAO: [20, 65, -65, -10],
+  SAO: [-45, 0, -50, 10],
+  WIO: [-30, 10, 40, 80],
+};
+
+/** Rough boxes for countries that are common domestic targets (ITU codes). */
+const COUNTRIES: Record<string, readonly [number, number, number, number]> = {
+  D: [47, 55.5, 5.5, 15.5],
+  F: [41, 51.5, -5, 9.5],
+  G: [49.5, 60, -8, 2],
+  I: [36, 47.5, 6, 19],
+  E: [36, 43.8, -9.5, 3.5],
+  POR: [36.8, 42.2, -9.6, -6],
+  HOL: [50.7, 53.6, 3.3, 7.3],
+  BEL: [49.5, 51.5, 2.5, 6.4],
+  AUT: [46.3, 49, 9.5, 17.2],
+  SUI: [45.8, 47.8, 5.9, 10.5],
+  POL: [49, 54.9, 14, 24.2],
+  CZE: [48.5, 51.1, 12, 18.9],
+  SVK: [47.7, 49.6, 16.8, 22.6],
+  HNG: [45.7, 48.6, 16, 22.9],
+  ROU: [43.6, 48.3, 20.2, 29.7],
+  BUL: [41.2, 44.2, 22.4, 28.6],
+  UKR: [44.3, 52.4, 22, 40.2],
+  BLR: [51.2, 56.2, 23.2, 32.8],
+  FIN: [59.8, 70.1, 20.5, 31.6],
+  NOR: [58, 71, 4.5, 31],
+  S: [55.3, 69, 11, 24.2],
+  DNK: [54.5, 57.8, 8, 15.2],
+  GRC: [34.8, 41.8, 19.4, 28.3],
+  TUR: [36, 42.1, 26, 44.8],
+  SRB: [42.2, 46.2, 18.8, 23],
+  HRV: [42.4, 46.6, 13.5, 19.4],
+  SVN: [45.4, 46.9, 13.4, 16.6],
+  RUS: [41, 70, 28, 180],
+  USA: [24, 50, -125, -66],
+  CAN: [42, 70, -140, -53],
+  CHN: [18, 54, 73, 135],
+  IND: [8, 35, 68, 97],
+  J: [30, 46, 129, 146],
+  AUS: [-44, -10, 112, 154],
+  B: [-33, 5, -74, -35],
+  ARG: [-55, -22, -73, -53],
+  EGY: [22, 32, 25, 35],
+  IRN: [25, 40, 44, 63],
+};
+
+const LOCAL_WARNING_KM = 3000;
+
+const clamp = (x: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, x));
+const inBox = (b: readonly [number, number, number, number], lat: number, lon: number, m = 5) =>
+  lat >= b[0] - m && lat <= b[1] + m && lon >= b[2] - m && lon <= b[3] + m;
+
+function levelOf(score: number): Level {
+  return score >= 65 ? "likely" : score >= 40 ? "possible" : "unlikely";
+}
+
+/** F2-layer critical frequency (MHz): follows the Sun, scaled by solar flux. */
+function foF2(elevDeg: number, sfi: number): number {
+  const t = clamp((elevDeg + 12) / 27, 0, 1);
+  const s = t * t * (3 - 2 * t);
+  return (3.0 + 4.5 * s) * (1 + 0.006 * (sfi - 70));
+}
+
+/** How much the D layer (daytime absorber) is present at a point, 0..1. */
+function daylightAt(elev: number): number {
+  return elev > 0 ? 1 : elev > -6 ? 0.5 : 0;
+}
+
+function nearestWeather(c: Conditions, at: Date) {
+  let best: NonNullable<Conditions["weather"]>[number] | undefined;
+  let bestDt = 3 * 3600000;
+  for (const w of c.weather ?? []) {
+    const dt = Math.abs(Date.parse(w.time) - at.getTime());
+    if (dt <= bestDt) {
+      bestDt = dt;
+      best = w;
+    }
+  }
+  return best;
+}
+
+function heardRecently(lastHeard: string | undefined, at: Date): boolean {
+  if (!lastHeard || !/^\d{4}$/.test(lastHeard)) return false;
+  const mm = Number(lastHeard.slice(0, 2));
+  const yy = 2000 + Number(lastHeard.slice(2));
+  if (mm < 1 || mm > 12) return false;
+  const months = (at.getUTCFullYear() - yy) * 12 + (at.getUTCMonth() + 1 - mm);
+  return months >= 0 && months <= 12;
+}
+
+function targetReason(target: string, rx: Place, d: number): Reason | undefined {
+  const t = target.trim();
+  if (!t || t === "Glo" || t === "ALL") return undefined;
+  const region = REGIONS[t];
+  if (region) {
+    return inBox(region, rx.lat, rx.lon)
+      ? { effect: 15, text: `Beamed at ${t}, an area that covers your location.` }
+      : { effect: -8, text: `Beamed at ${t}, which does not include your location.` };
+  }
+  const country = COUNTRIES[t];
+  if (country) {
+    if (inBox(country, rx.lat, rx.lon, 2)) {
+      return { effect: 15, text: `Aimed at ${t}, where you are.` };
+    }
+    return d > LOCAL_WARNING_KM
+      ? { effect: -10, text: `Aimed at a domestic audience (${t}), far from you.` }
+      : { effect: -8, text: `Aimed at ${t}, not at your location.` };
+  }
+  // Unknown code: only complain when the path is long.
+  return d > LOCAL_WARNING_KM
+    ? { effect: -10, text: `Aimed at ${t}, probably not at you.` }
+    : undefined;
+}
+
+export function predictPath(input: PathInput): Prediction {
+  const { khz, tx, rx, at, conditions: c } = input;
+  const f = khz / 1000; // MHz
+  const reasons: Reason[] = [];
+  const add = (effect: number, text: string) => reasons.push({ effect, text });
+
+  const irregular = /^(irr|test|tent)/i.test(input.days ?? "");
+  const recent = heardRecently(input.lastHeard, at);
+
+  if (!tx) {
+    let score = 40;
+    add(0, "Transmitter site unknown, so the path cannot be judged.");
+    if (irregular) {
+      score -= 10;
+      add(-10, "Irregular or test broadcast: it may not be on air.");
+    }
+    if (recent) {
+      score += 5;
+      add(5, "Reported heard recently.");
+    }
+    score = clamp(Math.round(score), 0, 100);
+    return { score, level: levelOf(score), reasons };
+  }
+
+  let score = 50;
+  const d = distanceKm(tx.lat, tx.lon, rx.lat, rx.lon);
+  const bearing = bearingDeg(rx.lat, rx.lon, tx.lat, tx.lon);
+  const pts = pathPoints(tx, rx, 7);
+  const elevs = pts.map((p) => solarElevationDeg(p.lat, p.lon, at));
+  const darkness = elevs.filter((e) => e < -6).length / elevs.length;
+  const daylight = elevs.reduce((s, e) => s + daylightAt(e), 0) / elevs.length;
+  const maxLat = Math.max(...pts.map((p) => Math.abs(p.lat)));
+  const km = Math.round(d);
+  let mufKhz: number | undefined;
+  const eff = (n: number, text: string) => {
+    score += n;
+    add(n, text);
+  };
+
+  if (khz < 1710) {
+    // Long/medium wave: groundwave by day, ionospheric sky wave only in the dark.
+    if (d < 150) {
+      eff(40, `Only ${km} km away: the ground wave carries it, day or night.`);
+    } else if (daylight > 0.5) {
+      eff(
+        -35,
+        "Mediumwave sky wave is absorbed in daylight, so only the local ground wave is left.",
+      );
+    } else {
+      const reach = d <= 1500 ? 25 : d <= 3000 ? 25 * (1 - (d - 1500) / 1500) : -15;
+      const scaled = Math.round(reach * (reach > 0 ? Math.max(darkness, 0.3) : 1));
+      if (reach > 0) {
+        eff(scaled, `Path is dark: the ionosphere reflects mediumwave ${km} km.`);
+      } else if (reach < 0) {
+        eff(scaled, `${km} km is too far for a mediumwave sky wave.`);
+      } else {
+        add(0, `${km} km is at the edge of mediumwave sky-wave range.`);
+      }
+    }
+  } else {
+    // Shortwave: is the frequency below the MUF, and does the D layer eat it?
+    const sfi = c.sfi ?? 100;
+    const ctrl: { lat: number; lon: number }[] = [];
+    const mid = intermediatePoint(tx.lat, tx.lon, rx.lat, rx.lon, 0.5);
+    if (d <= 4000) ctrl.push(mid);
+    else {
+      ctrl.push(intermediatePoint(tx.lat, tx.lon, rx.lat, rx.lon, 2000 / d));
+      ctrl.push(intermediatePoint(tx.lat, tx.lon, rx.lat, rx.lon, 1 - 2000 / d));
+    }
+    const fos = ctrl.map((p) => foF2(solarElevationDeg(p.lat, p.lon, at), sfi));
+    const fo = Math.min(...fos);
+    const foMid = foF2(solarElevationDeg(mid.lat, mid.lon, at), sfi);
+    const muf = fo * (1 + 2.4 * Math.sqrt(Math.min(d, 4000) / 4000));
+    mufKhz = Math.round(muf * 1000);
+    const mufTxt = muf.toFixed(1);
+    if (f > muf) {
+      eff(
+        -45,
+        `${f} MHz is above the maximum usable frequency (about ${mufTxt} MHz) on this path: the signal passes through the ionosphere.`,
+      );
+    } else if (f > 0.85 * muf) {
+      eff(-5, `${f} MHz is right at the maximum usable frequency (about ${mufTxt} MHz): marginal.`);
+    } else {
+      eff(15, `The ionosphere supports ${f} MHz on this path (usable up to about ${mufTxt} MHz).`);
+    }
+
+    const k = f < 7 ? 30 : f < 10 ? 18 : f < 15 ? 8 : 3;
+    const absorb = Math.round(daylight * k);
+    if (absorb >= 1) eff(-absorb, "Daylight on the path: the D layer absorbs this frequency.");
+    else if (darkness > 0.5) add(0, "Path is mostly dark: no daytime absorption.");
+
+    if (d > 150 && f > foMid) {
+      const skip = 600 * Math.sqrt((f / foMid) ** 2 - 1);
+      if (d < skip) {
+        eff(
+          -20,
+          `You are inside the skip zone (about ${Math.round(skip)} km): the signal jumps over you.`,
+        );
+      }
+    }
+    if (d < 80) eff(20, `Only ${km} km away: the ground wave helps.`);
+    if (d > 1000) {
+      const pen = Math.min(25, (2.5 * (d - 1000)) / 1000);
+      eff(-Math.round(pen), `${km} km is a long way: more hops, more loss.`);
+    }
+
+    const kp = c.kp;
+    if (kp !== undefined) {
+      if (kp >= 5) {
+        const polar = maxLat > 55;
+        eff(
+          polar ? -15 : -6,
+          polar
+            ? `Geomagnetic storm (Kp ${kp}) and the path crosses high latitudes.`
+            : `Geomagnetic storm (Kp ${kp}), though the path stays at lower latitudes.`,
+        );
+      } else if (kp >= 4) {
+        eff(-5, `Active geomagnetic field (Kp ${kp}).`);
+      }
+    }
+  }
+
+  if (input.targetCode !== undefined) {
+    const t = targetReason(input.targetCode, rx, d);
+    if (t) eff(t.effect, t.text);
+  }
+
+  const w = nearestWeather(c, at);
+  if (w) {
+    if (w.code >= 95 && w.code <= 99) {
+      if (f < 10) eff(-15, "Thunderstorm near you: static crashes from lightning.");
+      else eff(-5, "Thunderstorm near you: some static.");
+    } else if ((w.cape ?? 0) > 1000 && f < 7) {
+      eff(-5, "Thunderstorms possible near you: expect extra static.");
+    }
+  }
+  if (irregular) eff(-10, "Irregular or test broadcast: it may not be on air.");
+  if (recent) eff(5, "Reported heard recently.");
+
+  score = clamp(Math.round(score), 0, 100);
+  return {
+    score,
+    level: levelOf(score),
+    reasons,
+    distanceKm: d,
+    bearingDeg: bearing,
+    darkness,
+    mufKhz,
+  };
+}
+
+/** Score a scheduled EiBi broadcast at one moment. */
+export function predict(
+  b: Broadcast,
+  site: Site | undefined,
+  rx: Place,
+  at: Date,
+  c: Conditions,
+): Prediction {
+  return predictPath({
+    khz: b.khz,
+    tx: site ? { lat: site.lat, lon: site.lon } : undefined,
+    rx,
+    at,
+    conditions: c,
+    targetCode: b.target,
+    days: b.days,
+    lastHeard: b.lastHeard,
+  });
+}

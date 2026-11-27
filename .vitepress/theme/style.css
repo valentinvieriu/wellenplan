@@ -1,0 +1,47 @@
+/*
+ * Neutral first-draft theme. Design is revisited later; keep colours as
+ * tokens here so the tool and the pages share them.
+ */
+:root {
+  --vp-c-brand-1: #0f766e;
+  --vp-c-brand-2: #0d9488;
+  --vp-c-brand-3: #14b8a6;
+  --vp-c-brand-soft: rgba(20, 184, 166, 0.14);
+
+  /* Audibility scale, used by the calendar and the detail drawer. */
+  --ex-likely: #16a34a;
+  --ex-possible: #ca8a04;
+  --ex-unlikely: #94a3b8;
+  --ex-likely-soft: rgba(22, 163, 74, 0.18);
+  --ex-possible-soft: rgba(202, 138, 4, 0.18);
+  --ex-unlikely-soft: rgba(148, 163, 184, 0.16);
+  /* The AI assistant's one colour. */
+  --ex-ai: #7c3aed;
+  --ex-ai-soft: rgba(124, 58, 237, 0.12);
+  /* Night shading on the time axis. */
+  --ex-night: rgba(30, 41, 59, 0.07);
+}
+
+.dark {
+  --vp-c-brand-1: #2dd4bf;
+  --vp-c-brand-2: #14b8a6;
+  --vp-c-brand-3: #0d9488;
+  --ex-likely: #4ade80;
+  --ex-possible: #facc15;
+  --ex-unlikely: #64748b;
+  --ex-likely-soft: rgba(74, 222, 128, 0.16);
+  --ex-possible-soft: rgba(250, 204, 21, 0.14);
+  --ex-unlikely-soft: rgba(100, 116, 139, 0.18);
+  --ex-ai: #a78bfa;
+  --ex-ai-soft: rgba(167, 139, 250, 0.14);
+  --ex-night: rgba(148, 163, 184, 0.07);
+}
+
+/* A tool page uses the full width. */
+.tool-page .VPPage,
+.tool-page .VPContent.is-page .container {
+  max-width: none;
+}
+.tool-page .VPContent.is-page {
+  padding: 16px 16px 48px;
+}

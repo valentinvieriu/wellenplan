@@ -1,0 +1,10 @@
+.DS_Store
+node_modules/
+.playwright-mcp
+**/.vitepress/dist
+**/.vitepress/cache
+# Raw downloads from eibispace.de (re-fetched by `vp run data`)
+data/raw/
+# The owner's radio files
+backup-radio/
+.claude/settings.local.json

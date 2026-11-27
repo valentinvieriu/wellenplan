@@ -1,0 +1,120 @@
+name: Pages
+
+# Builds and deploys the site to GitHub Pages (Settings > Pages > Source: GitHub Actions).
+#
+# - push to main: check, test, build, deploy.
+# - weekly schedule / manual run: refresh the EiBi data first. The script only
+#   rewrites docs/public/data/eibi.json when eibispace.de changed, so the commit
+#   (and the deploy) happens only when there is something new. A push made with
+#   GITHUB_TOKEN does not start other workflows, which is why the refresh and the
+#   deploy live in this one workflow.
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    # Mondays 05:17 UTC. EiBi updates every few weeks; the season switches at the
+    # end of March and October.
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+    inputs:
+      force_deploy:
+        description: Deploy even if the data did not change
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    name: Refresh EiBi data
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.commit.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          run_install: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Fetch schedule
+        run: pnpm run data
+      - name: Commit if changed
+        id: commit
+        run: |
+          if git diff --quiet -- docs/public/data/eibi.json; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "EiBi data unchanged."
+          else
+            season=$(node -e 'console.log(JSON.parse(require("fs").readFileSync("docs/public/data/eibi.json","utf8")).season)')
+            git config user.name "github-actions[bot]"
+            git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+            git add docs/public/data/eibi.json
+            git commit -m "Refresh EiBi data (${season})"
+            git push
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  build:
+    name: Check, test, build
+    needs: refresh
+    # Runs on push (refresh skipped), or after a refresh that changed the data.
+    if: >-
+      always() && needs.refresh.result != 'failure' &&
+      (github.event_name == 'push' || needs.refresh.outputs.changed == 'true' || inputs.force_deploy)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # After a refresh, build the commit it just pushed.
+          ref: ${{ github.ref }}
+      - uses: pnpm/action-setup@v4
+        with:
+          run_install: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # Long output can make `vp check` fail with EAGAIN on a pipe; log to a file first.
+      - name: Check
+        run: |
+          status=0
+          pnpm run lint > "$RUNNER_TEMP/lint.log" 2>&1 || status=$?
+          cat "$RUNNER_TEMP/lint.log"
+          exit "$status"
+      - name: Test
+        run: pnpm exec vp test
+      - id: pages
+        uses: actions/configure-pages@v5
+      - name: Build
+        env:
+          BASE_PATH: ${{ steps.pages.outputs.base_path }}/
+        run: pnpm run build
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .vitepress/dist
+
+  deploy:
+    name: Deploy
+    needs: build
+    if: always() && needs.build.result == 'success'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
