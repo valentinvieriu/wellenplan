@@ -9,7 +9,7 @@ import {
   isConfigured,
   testConnection,
   type TestResult,
-} from "../settings";
+} from "../settings.ts";
 
 const props = defineProps<{ modelValue: AiSettings; catalog: readonly string[] }>();
 const emit = defineEmits<{

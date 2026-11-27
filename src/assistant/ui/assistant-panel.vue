@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from "vue";
 import type { ModelMessage } from "ai";
-import type { AssistantContext, Slot } from "../../core/types";
-import { FORECAST_PROMPT, suggestedPrompts } from "../prompt";
-import { renderMarkdown, toolLabel } from "../markdown";
+import type { AssistantContext, Slot } from "../../domain/types.ts";
+import { FORECAST_PROMPT, suggestedPrompts } from "../prompt.ts";
+import { renderMarkdown, toolLabel } from "../markdown.ts";
 import {
   type AiSettings,
   DEFAULT_SETTINGS,
@@ -13,7 +13,7 @@ import {
   isConfigured,
   loadSettings,
   saveSettings,
-} from "../settings";
+} from "../settings.ts";
 import AssistantSettings from "./assistant-settings.vue";
 
 const props = defineProps<{ getContext: () => AssistantContext; focus?: Slot }>();
@@ -109,7 +109,7 @@ const send = async (text: string) => {
   void scrollDown();
   try {
     const [{ runAgent }, model] = await Promise.all([
-      import("../agent"),
+      import("../agent.ts"),
       createModel(settings.value),
     ]);
     const result = await runAgent({

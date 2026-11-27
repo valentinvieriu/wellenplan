@@ -1,5 +1,5 @@
-import type { AssistantContext, Slot } from "../core/types";
-import { hhmm, localZone } from "./format";
+import type { AssistantContext, Slot } from "../domain/types.ts";
+import { hhmm, localZone } from "./format.ts";
 
 export const FORECAST_PROMPT =
   "Forecast my evening: what can I realistically hear tonight, and what should I try first?";

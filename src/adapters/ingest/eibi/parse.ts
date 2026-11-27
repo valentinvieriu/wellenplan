@@ -1,5 +1,5 @@
 // Pure parsers for the EiBi CSV schedule and README code tables.
-import type { Broadcast, Codes, Site } from "./types.ts";
+import type { Broadcast, Codes, Site } from "../../../domain/types.ts";
 
 // ---------------------------------------------------------------- coordinates
 

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vite-plus/test";
-import { parseCoord, parseReadme, parseSkedCsv, resolveSites } from "./eibi-parse.ts";
+import { parseCoord, parseReadme, parseSkedCsv, resolveSites } from "./parse.ts";
 
 describe("parseCoord", () => {
   it("parses degrees-minutes and seconds, signs by hemisphere", () => {

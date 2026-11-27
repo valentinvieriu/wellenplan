@@ -8,6 +8,6 @@ export default defineConfig({
     ignorePatterns: [".vitepress/dist", ".vitepress/cache", "docs/public/data"],
   },
   test: {
-    include: [".vitepress/**/*.test.ts"],
+    include: ["src/**/*.test.ts", "regions/**/*.test.ts"],
   },
 });

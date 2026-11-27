@@ -1,7 +1,7 @@
 // Live conditions: solar flux, Kp and local weather. Every source may fail;
 // failures become strings in `errors`, never exceptions.
 
-import type { Conditions, Window, WeatherHour, Place } from "./types.ts";
+import type { Conditions, Window, WeatherHour, Place } from "../domain/types.ts";
 
 const TIMEOUT_MS = 8000;
 

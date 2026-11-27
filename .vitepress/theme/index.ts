@@ -9,7 +9,7 @@ const theme: Theme = {
     // The tool loads only on its own page.
     app.component(
       "EveningPlanner",
-      defineAsyncComponent(() => import("./tools/evening/ui/evening-planner.vue")),
+      defineAsyncComponent(() => import("../../src/ui/components/evening-planner.vue")),
     );
   },
 };

@@ -11,13 +11,9 @@ import { existsSync } from "node:fs";
 import { mkdir, readFile, writeFile, stat } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import {
-  parseReadme,
-  parseSkedCsv,
-  resolveSites,
-} from "../.vitepress/theme/tools/evening/core/eibi-parse.ts";
-import type { EibiDataset, Site } from "../.vitepress/theme/tools/evening/core/types.ts";
-import { previousSeason, seasonFor } from "./season.ts";
+import { parseReadme, parseSkedCsv, resolveSites } from "../src/adapters/ingest/eibi/parse.ts";
+import type { EibiDataset, Site } from "../src/domain/types.ts";
+import { previousSeason, seasonFor } from "../src/adapters/ingest/eibi/season.ts";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const args = process.argv.slice(2);

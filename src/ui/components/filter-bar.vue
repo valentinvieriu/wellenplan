@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import type { Filters } from "./helpers";
+import type { Filters } from "../helpers.ts";
 
 const filters = defineModel<Filters>({ required: true });
 defineProps<{ total: number; likely: number; possible: number; region?: string }>();

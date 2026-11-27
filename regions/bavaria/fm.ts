@@ -1,4 +1,4 @@
-import type { FmStation, Place } from "./types.ts";
+import type { FmStation, Place } from "../../src/domain/types.ts";
 
 export interface FmList {
   id: string;

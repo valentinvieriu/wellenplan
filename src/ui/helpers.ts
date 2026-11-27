@@ -8,7 +8,7 @@ import type {
   PredictionSample,
   Slot,
   Window,
-} from "../core/types";
+} from "../domain/types.ts";
 
 // ---------------------------------------------------------------- selection
 

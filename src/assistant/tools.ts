@@ -3,10 +3,10 @@
 // capped rows, rounded numbers, so small local models cope.
 
 import { z } from "zod";
-import type { Activity, AssistantContext, Reason, Slot, WeatherHour } from "../core/types";
-import { sunTimes } from "../core/sun";
-import { hhmm, localZone } from "./format";
-import { RADIO_TIPS } from "./tips";
+import type { Activity, AssistantContext, Reason, Slot, WeatherHour } from "../domain/types.ts";
+import { sunTimes } from "../domain/sun.ts";
+import { hhmm, localZone } from "./format.ts";
+import { RADIO_TIPS } from "./tips.ts";
 
 // ---- helpers ---------------------------------------------------------------
 

@@ -3,9 +3,9 @@
 
 import type { LanguageModel, ModelMessage } from "ai";
 import { isStepCount, streamText, tool } from "ai";
-import type { AssistantContext, Slot } from "../core/types";
-import { buildSystemPrompt } from "./prompt";
-import { DESCRIPTIONS, runTool, SCHEMAS } from "./tools";
+import type { AssistantContext, Slot } from "../domain/types.ts";
+import { buildSystemPrompt } from "./prompt.ts";
+import { DESCRIPTIONS, runTool, SCHEMAS } from "./tools.ts";
 
 export type AgentEvent =
   | { readonly type: "status"; readonly phase: "waiting" | "thinking" | "tool" | "writing" }

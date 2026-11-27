@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
-import { buildMemTxt, buildUserTxt, copyText, type ListItem } from "./helpers";
+import { buildMemTxt, buildUserTxt, copyText, type ListItem } from "../helpers.ts";
 
 const props = defineProps<{ items: readonly ListItem[] }>();
 const emit = defineEmits<{ close: []; remove: [string]; clear: [] }>();

@@ -17,13 +17,13 @@ import type {
   FmStation,
   Place,
   Slot,
-} from "../core/types";
-import { buildSlots, codeName, loadDataset } from "../core/schedule";
-import { predict } from "../core/propagation";
-import { buildActivities } from "../core/bands";
-import { fmFor } from "../core/fm";
-import { fetchConditions, summarizeConditions } from "../core/conditions";
-import { sunTimes } from "../core/sun";
+} from "../../domain/types.ts";
+import { buildSlots, codeName, loadDataset } from "../../domain/schedule.ts";
+import { predict } from "../../domain/propagation.ts";
+import { buildActivities } from "../../domain/bands.ts";
+import { fmFor } from "../../../regions/bavaria/fm.ts";
+import { fetchConditions, summarizeConditions } from "../../app/conditions.ts";
+import { sunTimes } from "../../domain/sun.ts";
 import BandCalendar from "./band-calendar.vue";
 import FilterBar from "./filter-bar.vue";
 import SlotDrawer from "./slot-drawer.vue";
@@ -45,7 +45,7 @@ import {
   type Filters,
   type ListItem,
   type Selection,
-} from "./helpers";
+} from "../helpers.ts";
 
 const PLACE_KEY = "eibi-explorer:place";
 const LIST_KEY = "eibi-explorer:list";
@@ -58,7 +58,7 @@ const DEFAULT_PLACE: Place = {
 
 // The assistant code loads only when opened. import.meta.glob keeps the build
 // working even if the panel file is not there yet.
-const panelLoaders = import.meta.glob("../assistant/ui/assistant-panel.vue");
+const panelLoaders = import.meta.glob("../../assistant/ui/assistant-panel.vue");
 const panelLoader = Object.values(panelLoaders)[0];
 const AssistantPanel = panelLoader
   ? defineAsyncComponent({

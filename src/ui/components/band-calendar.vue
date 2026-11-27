@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from "vue";
-import type { Activity, Band, FmStation, Level, Place, Slot, Window } from "../core/types";
-import { BANDS } from "../core/bands";
-import { sunTimes } from "../core/sun";
+import type { Activity, Band, FmStation, Level, Place, Slot, Window } from "../../domain/types.ts";
+import { BANDS } from "../../domain/bands.ts";
+import { sunTimes } from "../../domain/sun.ts";
 import {
   bestLevelOf,
   fmtLocal,
@@ -12,7 +12,7 @@ import {
   selectionKey,
   slotKey,
   type Selection,
-} from "./helpers";
+} from "../helpers.ts";
 
 const props = defineProps<{
   window: Window;

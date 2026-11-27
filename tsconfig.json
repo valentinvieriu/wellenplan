@@ -8,13 +8,17 @@
     "checkJs": true,
     "noEmit": true,
     "allowImportingTsExtensions": true,
-    "skipLibCheck": true
+    "skipLibCheck": true,
+    "erasableSyntaxOnly": true
   },
   "include": [
     ".vitepress/**/*.ts",
     ".vitepress/**/*.d.ts",
     ".vitepress/**/*.vue",
+    "src/**/*.ts",
+    "src/**/*.vue",
+    "regions/**/*.ts",
     "scripts/**/*.ts",
-    "vite.config.ts"
+    "*.ts"
   ]
 }

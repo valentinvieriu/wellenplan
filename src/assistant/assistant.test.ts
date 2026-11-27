@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vite-plus/test";
-import type { AssistantContext, Band, Slot } from "../core/types";
-import { renderMarkdown } from "./markdown";
+import type { AssistantContext, Band, Slot } from "../domain/types.ts";
+import { renderMarkdown } from "./markdown.ts";
 import { simulateReadableStream } from "ai";
 import { MockLanguageModelV4 } from "ai/test";
-import { runAgent, type AgentEvent } from "./agent";
-import { listCandidates, parseKp, parseFlux } from "./tools";
+import { runAgent, type AgentEvent } from "./agent.ts";
+import { listCandidates, parseKp, parseFlux } from "./tools.ts";
 
 describe("renderMarkdown", () => {
   it("escapes HTML and rejects non-http links", () => {

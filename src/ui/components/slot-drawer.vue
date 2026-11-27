@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
-import type { EibiDataset, Place, PredictionSample, Slot } from "../core/types";
-import { codeName, isUnusual } from "../core/schedule";
+import type { EibiDataset, Place, PredictionSample, Slot } from "../../domain/types.ts";
+import { codeName, isUnusual } from "../../domain/schedule.ts";
 import {
   asciiFold,
   bearing,
@@ -22,7 +22,7 @@ import {
   userLine,
   type ListItem,
   type Selection,
-} from "./helpers";
+} from "../helpers.ts";
 
 const props = defineProps<{
   selection: Selection;
