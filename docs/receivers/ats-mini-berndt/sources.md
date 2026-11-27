@@ -5,8 +5,9 @@
 1. H. J. Berndt, [Mini-Radio-Firmware development log](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html), snapshot through November 2026. The anchor links throughout these pages point to the relevant sections of the original site; they may change in a newer revision.
 2. Exports from a V4 unit running the firmware: `stations.txt` (header `9998`, many factory AM labels), `memo.txt` (header `9999`, actual mode/band/frequency/BFO records) and `etm.txt` (FM scan hits, only some with a decoded RDS name, clock at the Unix epoch).
 3. [EiBiSpace](http://www.eibispace.de/): official schedule and code files.
-4. [ATS Mini project](https://atsmini.github.io/): hardware context. The official ATS Mini firmware is a different software project and its settings are not interchangeable with Berndt's custom version.
-5. [TinySA integration page](http://www.hjberndt.de/dvb/TinaSA_MiniRadio.html) by the same author.
+4. [In-depth guide to the Berndt V4 firmware](https://1c3d.com/howtos/hjberndt-firmware-ats-mini-v4-indepth-guide) (1c3d): secondary overview of flashing, ETM, decoders, flash-drive files and V4 hardware notes. Where it disagrees with the devlog, the devlog is preferred; differences are flagged inline.
+5. [ATS Mini project](https://atsmini.github.io/): hardware context. The official ATS Mini firmware is a different software project and its settings are not interchangeable with Berndt's custom version.
+6. [TinySA integration page](http://www.hjberndt.de/dvb/TinaSA_MiniRadio.html) by the same author.
 
 ### Devlog anchors {#anchors}
 
@@ -28,9 +29,29 @@ All under `http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html`:
 | Playlist, buffer, greyscale                       | [`#playlist`](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#playlist), [`#buffer`](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#buffer), [`#greyscale`](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#greyscale)                                                                                                                                                                                                                            |
 | Serial, file extensions, remote control, BLE      | [`#serial`](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#serial), [`#serial2`](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#serial2), [`#remote`](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#remote), [`#ble`](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#ble)                                                                                                                                                         |
 
+Last checked: 27 November 2026. The full devlog (German) and the 1c3d guide were both read in that check; the devlog is preferred where they disagree.
+
+### Firmware download and recent changes {#history}
+
+The devlog page links the current firmware (a zip of about 417 kB containing one `.bin`, flashed at offset 0x0), a previous build and the May 2025 legacy build, plus a separate BLE test build. The author notes the download links are not permanent while the page address stays the same, so check [the page](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html) for the current version rather than relying on a saved link. Highlights of its "latest changes" and chronology, as documented there:
+
+| When         | Change                                                                                                                                          |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| May 2025     | Original-firmware source (March 2025) compiled; first RTTY decode on 20 May 2025 with a V3 and 76 cm rod                                        |
+| Aug-Oct 2025 | Stereo blend, channel mute, forced mono, AFC; FM/AM/SSB waterfalls; preview scanner; serial data export and import (September)                  |
+| Dec 2025     | USB flash-drive mode, EiBi support, greyscale/inverse/rotate, tint, replay ring buffer, memory scan                                             |
+| Jan-Feb 2026 | NumPad, band monitor, SEEK Up/Down, transmitter site and distance, manual time, Slow/Fast CPU mode                                              |
+| Mar 2026     | IBP, EiBi/RDS logger, file view in terminal, playlist, save indicator, serial copy/type/remove/rename                                           |
+| Apr-Jun 2026 | Decoder update (Instant Tuning/Level, noise threshold); INMP441 I2S microphone, SSTV, WeFax (May-June); I2S spectrum waterfall; Gain/AGC rename |
+| Jul 2026     | SSTV auto-detect, Scottie and Raw B/W; millisecond EiBi lookup; southern-hemisphere coordinates fixed                                           |
+| Sep-Oct 2026 | BLE build trimmed (I2S removed); serial remote control; ETM memory scan of temporary entries (Backlight 36)                                     |
+| Nov 2026     | TinySA link over 3.3 V UART (bidirectional frequency control and spectrum display)                                                              |
+
+Anchors used for this table: [`#latest`](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#latest), [`#remote`](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#remote), [`#sstv`](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#sstv), [`#download`](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#download), [`#alltag`](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#alltag) (everyday sessions), [`#peakwater`](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#peakwater).
+
 ## What is established versus uncertain {#confidence}
 
-- **Documented:** headers 9997/9998/9999, import/export filenames, station-directory replacement, 64 memory slots, selective setting/memory overrides, menu functions, the SoftMute export/display distinction, EiBi lookup and clock caveat, and the other features described in the saved developer log.
+- **Documented:** headers 9997/9998/9999, import/export filenames, station-directory replacement, 64 memory slots, selective setting/memory overrides, menu functions, the SoftMute export/display distinction, EiBi lookup and clock caveat, and the other features described in the developer log. Items from the 1c3d guide that the devlog does not mention are marked as reported.
 - **Observed on a V4 unit in testing:** a minimal `user.txt` worked; actual FM memory and ETM record formats. Not every feature was hardware-tested.
 - **Inferred or recommended:** some non-FM band indices, safe text-format conventions, starting audio settings, tentative shortwave identities, regional frequency selection and the listening workflow. These are marked as such where they appear. Full numeric settings enums are unavailable without a current `settings.txt` export from your specific radio.
 - **Not verified:** live broadcast changes beyond the November 2026 snapshot, actual reception of any named station, every example import on physical hardware, V4 internal wiring, or the current availability of the author's download links. Do not treat candidate station names as guaranteed current broadcasts.

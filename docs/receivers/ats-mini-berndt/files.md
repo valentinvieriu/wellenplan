@@ -74,6 +74,7 @@ This is an illustrative frequency-label directory, not a complete, live or recep
 
 - The `Station` menu selects a named frequency and sets band ALL, mode AM.
 - Directory stations can be indicated with yellow markers; serially imported custom station markers are described as mirrored in the devlog.
+- The built-in directory was compiled in from the author's own band scans in western Europe, so it is a personal log, not a general frequency table. A leading apostrophe marks a relay broadcast (for example `'VoA`), a trailing apostrophe a sporadic station ([#station](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#station)). Importing replaces this list; a serially imported list persists until overwritten or erased.
 - `user.txt` **replaces** the internal AM directory; it does not append. Delete `user.txt` and reboot to restore the original list (for a USB-file import).
 - FM station names are normally obtained from RDS. **Do not put FM values such as `9550,Charivari` here**: they collide with genuine shortwave frequencies in kHz. The correct FM preset mechanism is [`mem.txt`](#mem-txt).
 - The label does not store a mode, BFO, bandwidth, programme language, time or measured signal strength. Even if a label says USB/LSB, selecting it through Station is documented as AM. Use a memory or switch mode manually.
@@ -217,7 +218,7 @@ Plain text, one line per scheduled playback: time in local HH:MM, memory slot, d
 20:00 22 30
 ```
 
-Example only: slots must exist, and these times are not a researched broadcast timetable. This plays memory 01 at 19:00 for 30 minutes, then 22 at 20:00 for 30 minutes. The file activates at startup and is checked once a minute. The timer mutes audio at the end even after manual retuning; it does not necessarily power off. Backlight 55 + Freeze toggles activation when SoftMute is nonzero, or displays the file at SoftMute 0. Remove the file and restart if unwanted. RDS clock synchronisation is important, because the playlist uses local time.
+Example only: slots must exist, and these times are not a researched broadcast timetable. This plays memory 01 at 19:00 for 30 minutes, then 22 at 20:00 for 30 minutes. Per the devlog ([#playlist](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#playlist)) the file lives only on the USB drive, can be created with serial `copy`, keeps its duration even if you tune manually (so the radio still mutes at the end), and `09:00 21 60` plays memory 21 for an hour. SoftMute 0 + Backlight 55 + Freeze displays it. The file activates at startup and is checked once a minute. The timer mutes audio at the end even after manual retuning; it does not necessarily power off. Backlight 55 + Freeze toggles activation when SoftMute is nonzero, or displays the file at SoftMute 0. Remove the file and restart if unwanted. RDS clock synchronisation is important, because the playlist uses local time.
 
 ## eibi.txt and README.txt {#eibi}
 

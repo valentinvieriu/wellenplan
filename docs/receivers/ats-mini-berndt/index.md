@@ -6,6 +6,10 @@ A practical reference for the ATS Mini V4 running H. J. Berndt's custom firmware
 The firmware author says he tests mainly **V1/V3** hardware. At the time of this snapshot he had not been supplied with an ATS Mini **V4** or an official V4 schematic. A V4 unit can run this firmware (a minimal `user.txt` import was confirmed to work on one), but individual features and hardware modifications have not all been tested on V4. Do not modify V4 hardware based on V1/V3 wiring assumptions.
 :::
 
+::: warning Personal firmware, closed binaries
+The author calls this a "personal firmware" built for his own needs, not a polished product for a wide audience, and recommends radio amateurs use the community ats-mini firmware instead. He publishes only compiled builds, and the devlog says it is "not a manual" and may contain errors ([#Start](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#Start)). The devlog also warns that free support for newer commercial hardware revisions cannot be guaranteed. Download links on his page are not permanent, so use the page address, not a saved link.
+:::
+
 ::: tip The official ATS Mini firmware is a different project
 The official ATS Mini firmware ([atsmini.github.io](https://atsmini.github.io/)) is separate software. Its settings and files are not interchangeable with Berndt's version.
 :::

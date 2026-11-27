@@ -73,6 +73,13 @@ copy setting.txt
 battery 1
 ```
 
+## Serial details from the devlog {#serial-details}
+
+- Unsolicited output: FM sends filtered RadioText, AM sends RSSI and SNR separated by a tab. A connected data cable (for example to a power bank) can flood the firmware so badly that decoders and the UI stall; use a charge-only cable. The author suggests a USB-to-USB isolator (ADUM3160 type) for connected operation ([#usbc](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#usbc)).
+- Screenshot: after `1` the radio sends a BMP header and 320x170x2 bytes of image data, a complete uncompressed BMP of 163,254 bytes. Turn off unsolicited output with `3` first and rename the captured file to `.bmp`; capture as binary (for example with RealTerm) ([#capture](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#capture)).
+- An `#` is not part of the protocol; in the author's apps it stands for a 3000 ms pause between macro lines.
+- Single raw characters work without Enter; any other character historically started the ETM export (see the caveat above).
+
 ## BLE variant {#ble}
 
 The BLE test firmware can switch USB/BLE serial with Backlight 43 + Freeze. It supports compatible Nordic UART/GATT terminal apps. The developer recommends the `noserial` flag to suppress unsolicited traffic; a `ble` flag starts BLE after approximately 30 seconds if the encoder has not moved.
@@ -80,5 +87,7 @@ The BLE test firmware can switch USB/BLE serial with Backlight 43 + Freeze. It s
 ::: warning Not equivalent to the standard build
 The experimental BLE build has low RAM, a small ring buffer and no I2S image decoding; BLE has higher power usage and can become unstable. For a working V4, ordinary USB drive transfers (see [Quick start](./quick-start.md#usb-drive)) are the simplest reliable route unless remote control is specifically needed.
 :::
+
+BLE details from the devlog ([#ble](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#ble)): advantages are no reception interference while connected and free-moving control with multi-line macros; disadvantages are higher power use (Slow mode still works), very little RAM without PSRAM, a ring buffer of only about 2000 characters and no simultaneous I2S. The build was trimmed to one binary without OPI/SPI distinction; in September 2026 I2S was removed from it entirely to save about 20 kB. The author expects it not to be developed further and calls it an emergency tool for radios with failing encoders. Any BLE terminal supporting the Nordic UART-style GATT profile works; Android examples are Serial Bluetooth Terminal and Serial USB Terminal (button configurations can be imported and exported), and a Windows BLE terminal is in the author's GitHub archive. A grey BLE icon turns blue when connected. If RAM is too low for BLE to start, the files `noserial` and `ble` on the drive made it work again. The BLE test build is about 525 kB zipped, installs at 0x0 and was tested on V1/V3 only. The devlog also gives a one-button "DWD" macro (menu and decoder navigation commands sent every 3 s) that ends in the terminal view ([#downloadble](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#downloadble)).
 
 Sources: [serial](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#serial), [serial file extensions](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#serial2), [remote control](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#remote), [BLE](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#ble).

@@ -51,6 +51,17 @@ The context matters: in NumPad, long press deletes a character; in a locked deco
 - `LOCK`: prevents unwanted tuning, but still allows menu access. Use TUNE to unlock.
 - NumPad: select TUNE and long press for direct frequency or clock input. Frequency decimal input is documented for FM only. SSB may need BFO correction afterwards.
 
+## Menu behaviour notes {#menu-notes}
+
+From the devlog ([#agc](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#agc), [#recall](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#recall), [#tune](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#tune), [#timer](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#timer), [#automute](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#automute)):
+
+- **Gain/AGC:** the control was inverted for shortwave listeners (a gain slider as on classic receivers instead of attenuation), without changing the chip behaviour underneath. Gain shows as a thin green line above the word Signal.
+- **Timer:** switches off amplifier, display and radio and puts the ESP32 to sleep; power cycling resumes normal operation.
+- **Recall:** rotating tunes immediately but needs a click to leave; field strength, clock and battery do not update meanwhile. In TUNE MEM the amplifier is briefly switched off when changing between FM memories to avoid clicks.
+- **AutoMute TIME:** lets private local stations through at the full or half hour (Sundays and holidays considered); a traffic announcement ending mutes again, and a 5-minute silence timeout applies when no announcement comes. When an option is active, VOL appears grey with the option's first letter appended, and red when muted.
+- **Classic/Info:** the author states Classic restores the original operation of the March 2025 official firmware, not the ats-mini firmware.
+- **Hardcopy and Freeze:** Backlight 50 + Freeze saves the display as a BMP on the drive; some units show offset lines at the top, which a drive format may cure. Use at your own risk.
+
 ## AutoMute {#automute}
 
 | Option   | Behaviour                                                   |
