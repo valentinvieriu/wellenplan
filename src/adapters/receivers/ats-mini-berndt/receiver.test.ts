@@ -72,6 +72,18 @@ describe("importers", () => {
       [9770, "AM"],
     ]);
   });
+  it("etm with +-fenced RDS names", () => {
+    expect(im("etm-txt").parse(fx("etm-fm-plus.txt"))).toEqual([
+      { khz: 87400, mode: "FM", level: 39 },
+      { khz: 90000, mode: "FM", level: 47, label: "Test 5", pi: "D312" },
+      { khz: 89400, mode: "FM", level: 54, label: "NEWS89.4", pi: "DD9F" },
+    ]);
+    const am = im("etm-txt").parse(fx("etm-am-plus.txt"));
+    expect(am.map((x) => [x.khz, x.mode, x.label])).toEqual([
+      [648, "AM", undefined],
+      [6175, "AM", undefined],
+    ]);
+  });
   it("memo.txt", () => {
     const s = im("memo-txt").parse(fx("memo.txt"));
     expect(s.map((x) => [x.khz, x.mode])).toEqual([

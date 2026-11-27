@@ -16,12 +16,15 @@ interface Row {
   level: number;
 }
 
-/** `01 D312 Bayern 2  8840  45` or `15 0000           9550  88`; PI-less `01 9550 45` also accepted. */
+/**
+ * `01 D312 Bayern 2  8840  45` or `15 0000           9550  88`; PI-less `01 9550 45` also accepted.
+ * Some firmware builds fence the 8-character RDS name with `+`: `01 D312 +Bayern 2+  8840  45`.
+ */
 function parseRow(line: string): Row | undefined {
   const m = /^\s*\d+\s+([0-9A-Fa-f]{4})(?:\s+(.*?))?\s+(\d+)\s+(\d+)\s*$/.exec(line);
   if (m) {
     const pi = m[1].toUpperCase();
-    const name = m[2]?.trim();
+    const name = m[2]?.replace(/^\+([^+]*)\+$/, "$1").trim();
     return {
       pi: pi === "0000" ? undefined : pi,
       name: name || undefined,
