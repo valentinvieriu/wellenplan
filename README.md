@@ -10,7 +10,7 @@ The one tool is the **Planner**. It opens on the current time and the next 12 ho
 - a detail drawer with tuning hints and export of your picks in your radio's file format,
 - an optional AI assistant (bring your own model) that checks weather and sky and tells you what to try first.
 
-The guide in `docs/guide/` explains the challenge, the sources, the model and how to fork. `docs/receivers/` documents the ATS Mini.
+The guide in `docs/guide/` explains the challenge, the sources, the model, how to fork and how to keep it current ([Maintenance](docs/guide/maintenance.md): dependencies, new firmware builds, FM rescans). `docs/receivers/` documents the ATS Mini.
 
 ## Quick start
 
@@ -49,7 +49,7 @@ src/ui/                     Vue components and composables
 src/assistant/              AI assistant (loaded lazily)
 scripts/                    ingest.ts, radio-backup.ts
 docs/                       VitePress content (guide/, receivers/, tools/)
-  public/data/              generated schedule.json and manifest.json
+  public/data/              generated <source-id>.json and manifest.json
 data/raw/                   raw schedule downloads (not committed)
 radio-backups/              your radio snapshots (not committed)
 ```

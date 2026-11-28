@@ -22,7 +22,7 @@ Wellenplan is a small **ports and adapters** (hexagonal) app. The reference setu
    |              app             |             |
    |  plan, conditions, my list   |             v
    +-------+---------------+------+      docs/public/data/
-           |               |             schedule.json, manifest.json
+           |               |             <source>.json, manifest.json
            v               v
    +-------+-------+   +---+--------------------------+
    |    domain     |   |           ports              |
@@ -285,3 +285,5 @@ copies the files named by your receiver profile into `radio-backups/<receiver>/<
 3. `vp run build` passes (dead links fail the build). Try `BASE_PATH=/<repo>/ vp run build` too.
 4. Docs match the code, especially [How we calculate](./how-we-calculate.md) if you changed the model.
 5. No personal radio files, keys or backups in the repository.
+
+Once your fork runs, [Maintenance](./maintenance.md) lists what to do when dependencies, the firmware or the FM stations around you change.

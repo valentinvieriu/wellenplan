@@ -151,7 +151,7 @@ Bundled with the app from `regions/bavaria/`, curated by hand, never scraped.
 vp run ingest
 ```
 
-reads `wellenplan.ingest.ts`, downloads each source (raw files are cached in `data/raw/`) and writes `docs/public/data/schedule.json` and `manifest.json`. An output is rewritten only when its content hash changes (raw bytes plus adapter version), so a weekly run with nothing new leaves no diff.
+reads `wellenplan.ingest.ts`, downloads each source (raw files are cached in `data/raw/`) and writes `docs/public/data/<source-id>.json` (for example `eibi.json`) and `manifest.json`. An output is rewritten only when its content hash changes (raw bytes plus adapter version), so a weekly run with nothing new leaves no diff.
 
 On GitHub, the `Pages` workflow runs this every Monday and on manual runs, commits the changed data and redeploys. Weather and solar data need no refresh: the browser fetches them live.
 

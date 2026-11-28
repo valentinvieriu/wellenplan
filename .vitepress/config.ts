@@ -11,6 +11,7 @@ const guide = [
   { text: "How We Calculate", link: "/guide/how-we-calculate" },
   { text: "Your Radio", link: "/guide/your-radio" },
   { text: "Fork & Adapt", link: "/guide/fork-and-adapt" },
+  { text: "Maintenance", link: "/guide/maintenance" },
 ];
 
 const atsMini = "/receivers/ats-mini-berndt/";

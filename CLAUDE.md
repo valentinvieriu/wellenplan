@@ -76,3 +76,7 @@ Keep it minimal: a few unit tests next to the code (`*.test.ts`, under `src/`, `
 2. `vp test` passes.
 3. `vp run build` passes.
 4. Docs match the code, especially the model page and `docs/guide/fork-and-adapt.md`.
+
+## Maintenance
+
+`docs/guide/maintenance.md` is the playbook for recurring updates: dependencies, a new firmware build, an FM rescan, the radio's `eibi.txt`. Follow it for those jobs, and update it in the same change when a procedure changes.
