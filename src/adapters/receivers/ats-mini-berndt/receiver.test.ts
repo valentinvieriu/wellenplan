@@ -40,10 +40,10 @@ describe("exporters", () => {
     expect(out.text).toBe(
       [
         "9999",
-        "50,01323,19,3,0",
-        "51,06175,19,3,0",
-        "52,07100,19,1,0",
-        "53,14250,19,2,0",
+        "50,01323,2,3,0",
+        "51,06175,6,3,0",
+        "52,07100,7,1,0",
+        "53,14250,12,2,0",
         "54,09550,0,0,0",
       ].join("\n"),
     );
@@ -109,5 +109,63 @@ describe("tuningHint", () => {
     expect(r.tuningHint({ khz: 900, mode: "AM", band }).stepKhz).toBe(9);
     expect(r.tuningHint({ khz: 95500, mode: "FM", band }).stepKhz).toBe(100);
     expect(r.tuningHint({ khz: 4583, mode: "USB", band }).notes.join()).toMatch(/4581\.82/);
+  });
+});
+
+describe("tuning hint band note", () => {
+  const rx = atsMiniBerndt();
+  const band = {
+    id: "x",
+    label: "x",
+    kind: "sw",
+    fromKhz: 0,
+    toKhz: 0,
+    mode: "AM",
+    stepKhz: 5,
+  } as const;
+  it("names the narrowest preset, or the catch-all", () => {
+    expect(rx.tuningHint({ khz: 6090, mode: "AM", band }).notes[0]).toBe(
+      "Band SW2 (5500–6500 kHz)",
+    );
+    expect(rx.tuningHint({ khz: 24000, mode: "AM", band }).notes[0]).toBe(
+      "Band ALL (named SW in newer builds)",
+    );
+    expect(rx.tuningHint({ khz: 7100, mode: "LSB", band }).notes[0]).toBe(
+      "Band 40M (6500–7300 kHz)",
+    );
+  });
+});
+
+describe("mem.txt band codes", () => {
+  const line = (rx: ReturnType<typeof atsMiniBerndt>, khz: number, mode: "AM" | "FM" = "AM") =>
+    rx.exporters
+      .find((e) => e.id === "mem-txt")!
+      .build([item(mode === "FM" ? "fm" : "broadcast", khz, mode, "x")], { firstSlot: 1 })
+      .text.split("\n")[1];
+  it("writes the index of the narrowest preset", () => {
+    const rx = atsMiniBerndt();
+    expect(line(rx, 1755)).toBe("01,01755,3,3,0");
+    expect(line(rx, 6090)).toBe("01,06090,6,3,0");
+    expect(line(rx, 7250)).toBe("01,07250,7,3,0");
+    expect(line(rx, 9005)).toBe("01,09005,8,3,0");
+    expect(line(rx, 18950)).toBe("01,18950,19,3,0");
+    expect(line(rx, 648)).toBe("01,00648,2,3,0");
+    expect(line(rx, 198)).toBe("01,00198,1,3,0");
+    expect(line(rx, 95500, "FM")).toBe("01,09550,0,0,0");
+  });
+  it('memBand "all" writes the catch-all index for AM and SSB', () => {
+    const rx = atsMiniBerndt({ memBand: "all" });
+    expect(line(rx, 6090)).toBe("01,06090,19,3,0");
+    expect(line(rx, 198)).toBe("01,00198,19,3,0");
+    expect(line(rx, 95500, "FM")).toBe("01,09550,0,0,0");
+  });
+  it("names the codes used, in preset mode only", () => {
+    const build = (m: "preset" | "all") =>
+      atsMiniBerndt({ memBand: m })
+        .exporters.find((e) => e.id === "mem-txt")!
+        .build(items, { firstSlot: 1 })
+        .warnings.join(" ");
+    expect(build("preset")).toContain("(0 = FM, 2 = MW2, 6 = SW2, 7 = 40M, 12 = 20M)");
+    expect(build("all")).not.toContain("BAND menu");
   });
 });

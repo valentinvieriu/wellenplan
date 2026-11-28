@@ -13,7 +13,7 @@ import type {
 import type { ReceiverProfile } from "../../ports/index.ts";
 import { BANDS } from "../../domain/bands.ts";
 import { codeName, lastHeardText, scheduleText, statusText } from "../../domain/schedule.ts";
-import StationTonight from "./station-tonight.vue";
+import StationOverview from "./station-overview.vue";
 import {
   bearing,
   compass,
@@ -74,7 +74,7 @@ const fm = computed(() => (props.selection.kind === "fm" ? props.selection.stati
 
 const sample = computed<PredictionSample | undefined>(() => {
   const s = slot.value?.samples ?? act.value?.samples;
-  return s ? focusSample(s) : undefined;
+  return s ? focusSample(s, props.at) : undefined;
 });
 const reasons = computed(() =>
   [...(sample.value?.prediction.reasons ?? [])].sort(
@@ -288,7 +288,7 @@ const siteName = (key: string | undefined) => (key ? props.schedule.sites[key]?.
       <section v-if="slot">
         <h4>Broadcast</h4>
         <dl>
-          <dt>On air tonight</dt>
+          <dt>On air</dt>
           <dd>
             {{ fmtLocal(slot.from) }}–{{ fmtLocal(slot.to) }} local<br /><small
               >{{ fmtUtc(slot.from) }}–{{ fmtUtc(slot.to) }} UTC</small
@@ -375,7 +375,7 @@ const siteName = (key: string | undefined) => (key ? props.schedule.sites[key]?.
       <!-- the whole station -->
       <section v-if="slot">
         <h4>{{ slot.broadcast.station }} in this window</h4>
-        <StationTonight
+        <StationOverview
           :slot="slot"
           :all-slots="allSlots"
           :window="window"

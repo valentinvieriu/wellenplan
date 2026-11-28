@@ -23,21 +23,27 @@ From the transmitter site and your location we compute:
 - the **great-circle distance** and bearing,
 - the sun's elevation at **7 points** along the path,
 - the **darkness share**: the fraction of those points where the sun is below -6 degrees,
-- the **daylight share**: each point counts 1 if the sun is above the horizon, 0.5 if it is between -6 and 0 degrees (twilight), and 0 below that, averaged over the 7 points.
+- the **daylight share**: each point counts 1 if the sun is above the horizon, 0.5 if it is between -6 and 0 degrees (twilight), and 0 below that, averaged over the 7 points,
+- the **sun height**: each point counts `sin(elevation)^0.75` while the sun is up (1 with the sun overhead, about 0.45 at a Bavarian winter noon, 0 at sunrise and below the horizon), averaged over the 7 points. It drives shortwave absorption (step 3).
 
 A broadcast with an unknown transmitter site gets a flat score of 40 (plus the irregular and heard-recently adjustments below).
 
 ## Step 2: long and medium wave (below 1,710 kHz)
 
-| Rule                                            | Points              |
-| ----------------------------------------------- | ------------------- |
-| Groundwave: distance under 150 km               | +40                 |
-| Daylight share above 0.5 (sky wave absorbed)    | -35                 |
-| Otherwise, dark enough: sky wave up to 1,500 km | +25                 |
-| Sky wave from 1,500 to 3,000 km                 | fades from +25 to 0 |
-| Sky wave beyond 3,000 km                        | -15                 |
+The ground wave carries further at lower frequencies. Its reliable reach **R** is **600 km on LW** (below 300 kHz). On MW it is **300 km at 531 kHz**, falling in a straight line to **150 km at 1,710 kHz** (about 240 km at 1,000 kHz).
 
-The night bonus is scaled by the darkness share, but never below 30 percent of its value (a twilight floor), so a path that is only partly dark still gets credit. The -15 beyond 3,000 km is not scaled. Space weather does not apply to LW/MW in this model.
+| Rule                                                       | Points                                 |
+| ---------------------------------------------------------- | -------------------------------------- |
+| Ground wave: distance under R                              | +40                                    |
+| Ground wave fading: distance from R to 2R                  | 40 - 75 x (d - R) / R, +40 down to -35 |
+| Daylight share above 0.5, beyond R: the fading ground wave | as above, at least -35                 |
+| Otherwise, dark enough: sky wave up to 1,500 km            | +25                                    |
+| Sky wave from 1,500 to 3,000 km                            | fades from +25 to 0                    |
+| Sky wave beyond 3,000 km                                   | -15                                    |
+
+By day, beyond R only the fading ground wave is left; at 2R and beyond that is -35 (the sky wave is absorbed). At night the planner takes the sky wave, unless the fading ground wave scores higher. The night bonus is scaled by the darkness share, but never below 30 percent of its value (a twilight floor), so a path that is only partly dark still gets credit. The -15 beyond 3,000 km is not scaled. Space weather does not apply to LW/MW in this model.
+
+Example: a longwave station on 225 kHz 700 km away at noon gets 40 - 75 x 100 / 600 = **+28** from the ground wave. A mediumwave station on 1,000 kHz at the same distance is past 2R (480 km) and gets **-35**.
 
 ## Step 3: shortwave (1,710 to 30,000 kHz)
 
@@ -65,7 +71,7 @@ with d in km. A short path (NVIS) gives about foF2, a 4,000 km path about 3.4 ti
 
 | Rule                                                                                                              | Points                         |
 | ----------------------------------------------------------------------------------------------------------------- | ------------------------------ |
-| D-layer absorption: daylight share times 30 (below 7 MHz), 18 (below 10), 8 (below 15), 3 (above)                 | minus that                     |
+| D-layer absorption: k x min(1, sun height x slant), see below                                                     | minus that                     |
 | Skip zone: distance between 150 km and 600 x sqrt((f / foF2 at the midpoint)^2 - 1) km, when f is above that foF2 | -20                            |
 | Distance beyond 1,000 km                                                                                          | -2.5 per 1,000 km, at most -25 |
 | Groundwave under 80 km                                                                                            | +20                            |
@@ -74,6 +80,18 @@ with d in km. A short path (NVIS) gives about foF2, a 4,000 km path about 3.4 ti
 | Kp 4                                                                                                              | -5                             |
 
 Space weather only affects shortwave, and only through Kp and path latitude.
+
+### Daytime absorption
+
+The D layer (60 to 90 km up) forms when the sun is up and absorbs low frequencies hardest. How much it absorbs depends on how high the sun is, roughly `cos(zenith)^0.75`, so a low winter sun absorbs about half as much as a high summer one. That is why the regional 49 m stations are often audible on a winter day and hard to hear at a summer noon.
+
+`absorption = k x min(1, sun height x slant)`
+
+- **k** by frequency: **45** below 4 MHz, **30** below 7 MHz, **18** below 10 MHz, **8** below 15 MHz, **3** above.
+- **sun height** from step 1: 0 when the sun is down on the whole path, so dusk and dawn (the grey line) carry no absorption.
+- **slant** = `1 + min(d, 2000) / 2000`: a long hop crosses the D layer at a flatter angle, so it loses more (1.2 at 400 km, 2 at 2,000 km and beyond).
+
+The cap at 1 means a high sun on a long path costs the full k.
 
 ## Step 4: for every band
 
@@ -108,24 +126,24 @@ Weather is taken from the nearest forecast hour, up to 3 hours away. **Lightning
 
 Every reason in the detail view has a stable code, so filters and tests do not depend on the English text.
 
-| Code                | Meaning                                                         |
-| ------------------- | --------------------------------------------------------------- |
-| `target-match`      | You are inside a region the broadcast is aimed at               |
-| `target-elsewhere`  | The broadcast is aimed somewhere else                           |
-| `below-muf`         | Frequency comfortably below the MUF                             |
-| `near-muf`          | Frequency close to the MUF                                      |
-| `above-muf`         | Frequency above the MUF                                         |
-| `absorption`        | D-layer absorption in daylight (or none, when the path is dark) |
-| `skip-zone`         | You are inside the skip zone                                    |
-| `distance`          | Long path (shortwave) or too far for a mediumwave sky wave      |
-| `groundwave`        | Close enough for the ground wave                                |
-| `night-skywave`     | Mediumwave sky wave on a dark path                              |
-| `day-absorption-mw` | Mediumwave sky wave absorbed in daylight                        |
-| `space-weather`     | Elevated Kp                                                     |
-| `thunderstorm`      | Thunderstorm code, lightning potential or high CAPE near you    |
-| `irregular`         | Marked irregular, test or tentative                             |
-| `heard-recently`    | Reported heard within the last 12 months                        |
-| `site-unknown`      | No transmitter site, so the path cannot be judged               |
+| Code                | Meaning                                                                        |
+| ------------------- | ------------------------------------------------------------------------------ |
+| `target-match`      | You are inside a region the broadcast is aimed at                              |
+| `target-elsewhere`  | The broadcast is aimed somewhere else                                          |
+| `below-muf`         | Frequency comfortably below the MUF                                            |
+| `near-muf`          | Frequency close to the MUF                                                     |
+| `above-muf`         | Frequency above the MUF                                                        |
+| `absorption`        | D-layer absorption in daylight, by sun height (or none, when the path is dark) |
+| `skip-zone`         | You are inside the skip zone                                                   |
+| `distance`          | Long path (shortwave), or too far for a LW/MW sky wave or ground wave          |
+| `groundwave`        | Close enough for the ground wave (full, or fading on LW/MW)                    |
+| `night-skywave`     | Mediumwave sky wave on a dark path                                             |
+| `day-absorption-mw` | LW/MW sky wave absorbed in daylight, beyond the ground wave                    |
+| `space-weather`     | Elevated Kp                                                                    |
+| `thunderstorm`      | Thunderstorm code, lightning potential or high CAPE near you                   |
+| `irregular`         | Marked irregular, test or tentative                                            |
+| `heard-recently`    | Reported heard within the last 12 months                                       |
+| `site-unknown`      | No transmitter site, so the path cannot be judged                              |
 
 ## The ionosphere port
 
@@ -151,20 +169,20 @@ Radio Romania International on 6,000 kHz from Tiganesti (44.75 N, 26.08 E), aime
 
 Score **80**, **likely**.
 
-**At 12:00 UTC** (a hypothetical, since this broadcast is not on air then) the path is in full daylight.
+**At 12:00 UTC** (a hypothetical, since this broadcast is not on air then) the path is in daylight, with the November sun about 19 degrees high.
 
-| Step      | Calculation                                                            | Points |
-| --------- | ---------------------------------------------------------------------- | ------ |
-| Start     |                                                                        | 50     |
-| MUF       | foF2 = 7.5 x 1.18 = 8.85 MHz, so MUF = 20.3 MHz. 6 MHz is far below it | +15    |
-| D layer   | full daylight, below 7 MHz                                             | -30    |
-| Skip zone | 6 MHz is below foF2: does not apply                                    | 0      |
-| Distance  | rounds to 0                                                            | 0      |
-| Target    | Europe                                                                 | +15    |
+| Step      | Calculation                                                                                       | Points |
+| --------- | ------------------------------------------------------------------------------------------------- | ------ |
+| Start     |                                                                                                   | 50     |
+| MUF       | foF2 = 7.5 x 1.18 = 8.85 MHz, so MUF = 20.3 MHz. 6 MHz is far below it                            | +15    |
+| D layer   | sun height sin(19°)^0.75 = 0.44, slant 1 + 1,171 / 2,000 = 1.59, so 30 x min(1, 0.69) = 20.7, -21 | -21    |
+| Skip zone | 6 MHz is below foF2: does not apply                                                               | 0      |
+| Distance  | rounds to 0                                                                                       | 0      |
+| Target    | Europe                                                                                            | +15    |
 
-Score **50**, **possible**. The absorption by the D layer pulls it down by 30 points, and nothing at 6 MHz can make up for it.
+Score **59**, **possible**. On 21 June at the same hour the sun is about 62 degrees high, the sun height is 0.91, the cap applies and the D layer takes the full 30: score **50**.
 
-With a solar flux of 120 the MUF rises (9.0 MHz at night, 22.4 MHz at noon) but the scores stay 80 and 50: both are already on the same side of the thresholds.
+With a solar flux of 120 the MUF rises (9.0 MHz at night, 22.4 MHz at noon) but the levels stay the same.
 
 ## Activities: amateur bands and DWD weather RTTY
 
@@ -188,6 +206,7 @@ This is a display rule (`CLOSE_CALL` in `src/ui/dial.ts`), not part of the score
 - **No transmitter power**, no antenna gain and no noise model. A strong and a weak transmitter at the same distance look the same.
 - **Day and night dominate.** The model reacts mostly to where the sun is.
 - **Absorption uses solar elevation only.** There is no solar X-ray flare or polar-cap absorption.
+- **foF2 has no season and no evening lag.** It is symmetric about noon, so summer evenings close the high bands too early.
 - **foF2 is a smooth curve** scaled by solar flux. It is not today's measured ionosphere (see [sources](./sources.md#not-used-yet)).
 - **Kp acts only through a latitude penalty**, on shortwave paths.
 - **Indoor noise** often decides, and the model cannot see it.
@@ -200,10 +219,10 @@ This is a display rule (`CLOSE_CALL` in `src/ui/dial.ts`), not part of the score
 
 The model is a guess until you compare it with what you hear.
 
-1. Sync the clock of your radio first (see [your radio](./your-radio.md)), then run an **ETM scan** in the evening on the bands you care about. Export `etm.txt` (Backlight 53 plus Freeze).
+1. Sync the clock of your radio first (see [your radio](./your-radio.md)), then run an **ETM scan** on the bands you care about, in the evening and also around midday. Export `etm.txt` (Backlight 53 plus Freeze).
 2. Note the date, time and location with each scan.
-3. Open the planner for the same evening and time. List what it marked likely, possible and unlikely.
+3. Open the planner at the same time (click the clock above the schedule, then Other time). List what it marked likely, possible and unlikely.
 4. Compare. Strong signals that the tool called unlikely tell you a rule is too harsh. Silent channels marked likely tell you the opposite.
-5. Repeat on a few evenings, ideally with different solar flux and Kp.
+5. Repeat on a few days, by day and after dark, ideally with different solar flux and Kp.
 
 Patterns matter more than single misses. If you find constants that fit your place better, they are plain numbers in `propagation.ts`.

@@ -7,6 +7,7 @@ import type {
   Slot,
   Window,
 } from "../domain/types.ts";
+import { sunTimes } from "../domain/sun.ts";
 
 // ---------------------------------------------------------------- selection
 
@@ -47,26 +48,66 @@ export function dateInputValue(d: Date): string {
   return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
 }
 
-export interface Preset {
-  id: string;
-  label: string;
-  startHour: number;
-  endHour: number;
-}
-export const PRESETS: readonly Preset[] = [
-  { id: "evening", label: "Evening 17–01", startHour: 17, endHour: 25 },
-  { id: "late", label: "Late 20–02", startHour: 20, endHour: 26 },
-  { id: "night", label: "Night 00–06", startHour: 0, endHour: 6 },
-  { id: "day", label: "Full day 00–24", startHour: 0, endHour: 24 },
-];
+/** How many hours the schedule shows, and how many of them lie before the selected time. */
+export const WINDOW_HOURS = 12;
+const LEAD_HOURS = 1;
+const HOUR = 3600_000;
 
-/** Local-time window: `endHour` may exceed 24 to roll into the next day. */
-export function makeWindow(dateStr: string, preset: Preset): Window {
-  const [y, m, d] = dateStr.split("-").map(Number);
-  return {
-    from: new Date(y, m - 1, d, preset.startHour, 0, 0, 0),
-    to: new Date(y, m - 1, d, preset.endHour, 0, 0, 0),
-  };
+/**
+ * The window around a moment: from the top of its hour, minus the lead, for
+ * WINDOW_HOURS. No calendar dates, so midnight is not an edge.
+ */
+export function windowAround(t: Date, hours = WINDOW_HOURS): Window {
+  const top = new Date(t);
+  top.setMinutes(0, 0, 0);
+  const from = new Date(top.getTime() - LEAD_HOURS * HOUR);
+  return { from, to: new Date(from.getTime() + hours * HOUR) };
+}
+
+/**
+ * Where "Tonight" starts: an hour before sunset of the evening in progress or
+ * ahead (until 06:00 local, that is the previous day's), on a 5-minute mark.
+ * Without a sunset (polar day or night) it is 17:00.
+ */
+export function tonightStart(lat: number, lon: number, now: Date): Date {
+  const ref = new Date(now.getTime() - 6 * HOUR);
+  const noon = new Date(ref.getFullYear(), ref.getMonth(), ref.getDate(), 12);
+  const sunset = sunTimes(lat, lon, noon).sunset;
+  const t = sunset
+    ? sunset.getTime() - HOUR
+    : new Date(ref.getFullYear(), ref.getMonth(), ref.getDate(), 17).getTime();
+  return new Date(Math.floor(t / (5 * 60_000)) * 5 * 60_000);
+}
+
+/** Night at the place (dusk to dawn) inside the window, as 0..1 fractions of it. */
+export function nightSpans(lat: number, lon: number, win: Window): { a: number; b: number }[] {
+  const w0 = win.from.getTime();
+  const span = Math.max(1, win.to.getTime() - w0);
+  const frac = (t: number) => (t - w0) / span;
+  const events: { t: number; kind: "dusk" | "dawn" }[] = [];
+  for (let d = -1; d <= Math.ceil(span / (24 * HOUR)) + 1; d++) {
+    const s = sunTimes(lat, lon, new Date(w0 + d * 24 * HOUR));
+    const dusk = s.dusk ?? s.sunset;
+    const dawn = s.dawn ?? s.sunrise;
+    if (dusk) events.push({ t: dusk.getTime(), kind: "dusk" });
+    if (dawn) events.push({ t: dawn.getTime(), kind: "dawn" });
+  }
+  events.sort((x, y) => x.t - y.t);
+  const out: { a: number; b: number }[] = [];
+  for (let i = 0; i < events.length; i++) {
+    if (events[i].kind !== "dusk") continue;
+    const dawn = events.slice(i + 1).find((e) => e.kind === "dawn");
+    if (!dawn) continue;
+    const a = Math.max(frac(events[i].t), 0);
+    const b = Math.min(frac(dawn.t), 1);
+    if (b > a) out.push({ a, b });
+  }
+  return out;
+}
+
+/** The value of an `<input type="datetime-local">` for a local time. */
+export function dateTimeInputValue(d: Date): string {
+  return `${dateInputValue(d)}T${fmtLocal(d)}`;
 }
 
 // --------------------------------------------------------------------- geo
@@ -160,7 +201,7 @@ export function bestLevelOf(samples: readonly PredictionSample[]): Level {
   return best;
 }
 
-/** The sample to explain: the one at "now" when inside, else the best one. */
+/** The sample to explain: the one at the selected time when inside, else the best one. */
 export function focusSample(
   samples: readonly PredictionSample[],
   now = new Date(),

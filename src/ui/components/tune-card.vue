@@ -4,6 +4,8 @@
 import { computed } from "vue";
 import type { FmStation, RuntimeSchedule, Slot } from "../../domain/types.ts";
 import { bandFor } from "../../domain/bands.ts";
+import type { Lanes } from "../lanes.ts";
+import PresetTag from "./preset-tag.vue";
 import { candidatesAt, isCloseCall } from "../dial.ts";
 import { fmtLocal, fmtUtc, LEVEL_RANK, type Selection } from "../helpers.ts";
 
@@ -14,6 +16,8 @@ const props = defineProps<{
   slots: readonly Slot[];
   fm: readonly FmStation[];
   schedule: RuntimeSchedule;
+  /** How frequencies are grouped: the radio's band menu or the broadcast bands. */
+  lanes: Lanes;
   at: Date;
   windowEnd: Date;
   langName: (code: string) => string;
@@ -39,6 +43,23 @@ const here = computed(() => byKhz.value.get(props.khz) ?? []);
 const cands = computed(() => candidatesAt(here.value, props.at.getTime()));
 const close = computed(() => isCloseCall(cands.value));
 const band = computed(() => bandFor(props.khz));
+/**
+ * The two names of a frequency: the radio's preset (tag) and the broadcast band.
+ * Which comes first depends on how the planner is grouped. A name that only
+ * repeats the other one (FM) is dropped.
+ */
+const names = computed(() => {
+  const l = props.lanes;
+  const lane = l.laneOf(props.khz);
+  const sec = l.secondaryOf(props.khz);
+  const preset = l.by === "receiver" ? lane?.label : sec?.label;
+  const bandName = l.by === "receiver" ? sec?.label : (lane?.label ?? band.value?.label);
+  return {
+    preset: preset && preset.toLowerCase() !== bandName?.toLowerCase() ? preset : undefined,
+    band: bandName,
+    presetFirst: l.by === "receiver",
+  };
+});
 
 const rows = computed(() =>
   cands.value.map((c) => {
@@ -86,12 +107,17 @@ const above = computed(() => near(1));
   <section class="tcard" aria-label="Tuned frequency">
     <header>
       <b class="k">{{ isFm ? (khz / 1000).toFixed(1) + " MHz" : khz + " kHz" }}</b>
+      <!-- Phone: the tag sits right after the frequency and never shrinks. -->
+      <PresetTag v-if="names.preset" class="ptm" :label="names.preset" />
       <span class="sub">
-        <template v-if="isFm">FM</template>
-        <template v-else>
-          <template v-if="band">{{ band.label }}</template
-          ><span class="at"> · at {{ fmtLocal(at) }}</span>
+        <template v-if="!names.presetFirst">{{ names.band }}</template>
+        <template v-if="names.preset">
+          <span class="rb">{{ names.presetFirst ? "" : " · " }}Radio band </span
+          ><PresetTag class="ptd" :label="names.preset" />
         </template>
+        <template v-if="names.presetFirst && names.band"
+          ><span v-if="names.preset" class="rb"> · </span>{{ names.band }}</template
+        ><span v-if="!isFm" class="at"> · at {{ fmtLocal(at) }}</span>
       </span>
       <span v-if="!isFm" class="steps">
         <button
@@ -201,6 +227,9 @@ header {
 }
 .k {
   font: 700 18px/1.1 var(--mono);
+}
+header .ptm {
+  display: none;
 }
 .sub {
   font-size: 12.5px;
@@ -342,8 +371,14 @@ button:focus-visible {
   header {
     flex-wrap: nowrap;
   }
-  .at {
+  .at,
+  .rb,
+  header .ptd {
     display: none;
+  }
+  header .ptm {
+    display: inline-block;
+    flex: none;
   }
   .sub {
     min-width: 0;

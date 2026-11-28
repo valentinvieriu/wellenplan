@@ -8,8 +8,8 @@ const theme: Theme = {
   enhanceApp({ app }) {
     // The tool loads only on its own page.
     app.component(
-      "EveningPlanner",
-      defineAsyncComponent(() => import("../../src/ui/components/evening-planner.vue")),
+      "Planner",
+      defineAsyncComponent(() => import("../../src/ui/components/planner.vue")),
     );
   },
 };

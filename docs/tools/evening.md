@@ -1,11 +1,15 @@
 ---
-layout: page
-pageClass: tool-page
-title: Evening Planner
-description: What your radio can pick up this evening, by band and time.
-footer: false
+title: Planner (moved)
+description: The Evening Planner is now the Planner.
 ---
 
-<ClientOnly>
-  <EveningPlanner />
-</ClientOnly>
+<script setup>
+import { onMounted } from "vue";
+import { withBase } from "vitepress";
+// Old bookmarks: GitHub Pages has no redirects, so the page forwards itself.
+onMounted(() => location.replace(withBase("/tools/planner") + location.search + location.hash));
+</script>
+
+# The Evening Planner moved
+
+It is now the [Planner](./planner.md), and it opens on what you can hear right now.

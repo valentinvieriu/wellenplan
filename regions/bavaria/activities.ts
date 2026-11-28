@@ -11,7 +11,7 @@ export const activities = [
   {
     id: "act-ham-80",
     bandId: "ham-80",
-    label: "Amateur voice (evening, regional)",
+    label: "Amateur voice (regional)",
     fromKhz: 3650,
     toKhz: 3750,
     mode: "LSB",

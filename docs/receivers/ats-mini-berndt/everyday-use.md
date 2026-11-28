@@ -41,7 +41,7 @@ Expected activity, from the author's experience: in the morning there are usuall
 
 To leave the fast ETM and search by hand, press menu **19 TUNE** several times until **TUNE FREQ** appears (Fast Tune mode), then examine the range manually.
 
-**Mediumwave.** In the dark, or by day with a large mediumwave antenna (such as a Tecsun loop), scan or search manually. Menu **10 BAND** gives **MW2**, with 9 kHz spacing, valid in Europe and many other countries. An ETM scan (menu 22) examines the whole MW2 band and stores the finds temporarily.
+**Mediumwave.** In the dark, or by day with a large mediumwave antenna (such as a Tecsun loop), scan or search manually. Menu **10 BAND** gives **MW2** (see [Bands and presets](./bands.md)), with 9 kHz spacing, valid in Europe and many other countries. An ETM scan (menu 22) examines the whole MW2 band and stores the finds temporarily.
 
 ## Everyday session with SSB {#ssb}
 

@@ -76,7 +76,7 @@ const overlapsLocal = (from: Date, to: Date, fromMin?: number, toMin?: number): 
   const lo = fromMin ?? 0;
   let hi = toMin ?? 24 * 60;
   if (hi <= lo) hi += 24 * 60;
-  // Test the slot as-is and shifted by a day, so evenings crossing midnight match.
+  // Test the slot as-is and shifted by a day, so windows crossing midnight match.
   return [0, 1440].some((shift) => a + shift < hi && b + shift > lo);
 };
 
@@ -278,16 +278,25 @@ export const getLocation = async (ctx: AssistantContext) => {
     window: `${hhmm(window.from)}-${hhmm(window.to)} local`,
     windowUtc: `${window.from.toISOString().slice(11, 16)}-${window.to.toISOString().slice(11, 16)} UTC`,
   };
-  const t = sunTimes(place.lat, place.lon, window.from);
-  const sun: Record<string, string> = {};
-  for (const k of ["sunrise", "sunset", "dusk", "dawn"] as const) {
-    const d = asDate(t[k]);
-    if (d) sun[k] = hhmm(d);
+  if (ctx.at) out.selectedTime = `${hhmm(ctx.at)} local`;
+  // The sun events inside the window, in order (it may cross midnight).
+  const from = window.from.getTime();
+  const to = window.to.getTime();
+  const events: { t: Date; k: string }[] = [];
+  for (let d = -1; d <= 1; d++) {
+    const t = sunTimes(place.lat, place.lon, new Date(from + d * 86_400_000));
+    for (const k of ["dawn", "sunrise", "sunset", "dusk"] as const) {
+      const at = asDate(t[k]);
+      if (at && at.getTime() >= from && at.getTime() < to) events.push({ t: at, k });
+    }
   }
+  events.sort((a, b) => a.t.getTime() - b.t.getTime());
   out.sunLocal =
-    Object.keys(sun).length > 0 ? sun : "no sunrise/sunset on this day (polar day or night)";
+    events.length > 0
+      ? events.map((e) => `${e.k} ${hhmm(e.t)}`)
+      : "no sunrise or sunset in this window";
   out.sunNote =
-    "dusk = end of civil twilight; shortwave bands from ~7 MHz down open as the sun sets over the path.";
+    "dusk = end of civil twilight. Shortwave from ~7 MHz down opens as the sun sets over the path; by day the bands above ~13 MHz carry and mediumwave is ground wave only.";
   return out;
 };
 
@@ -366,7 +375,7 @@ export const summariseWeather = (hours: readonly WeatherHour[], ctx: AssistantCo
       mm: round(h.precipitationMm ?? 0, 1),
     })),
     meaning:
-      "Weather barely affects the ionosphere. It mostly affects local NOISE: thunderstorms within a few hundred km add crackling static (lightning), strongest on LW/MW and low shortwave (below ~8 MHz) and in the evening.",
+      "Weather barely affects the ionosphere. It mostly affects local NOISE: thunderstorms within a few hundred km add crackling static (lightning), strongest on LW/MW and low shortwave (below ~8 MHz), and worst in the afternoon and evening.",
   };
 };
 
@@ -482,7 +491,7 @@ export const SCHEMAS = {
 
 export const DESCRIPTIONS: Record<keyof typeof SCHEMAS, string> = {
   get_location:
-    "The receiver's location, local time zone, the evening window, and local sunset/dusk times.",
+    "The receiver's location, local time zone, the window (the next hours), the selected time, and the sun events in the window.",
   get_weather: `Hourly weather near the receiver for the window (${config.live.weather.meta.name}): thunderstorms, CAPE, lightning potential, precipitation. Mainly matters for local noise.`,
   get_space_weather: `Current solar flux (SFI) and planetary Kp index (${config.live.spaceWeather.meta.name}), with plain meaning.`,
   list_candidates:

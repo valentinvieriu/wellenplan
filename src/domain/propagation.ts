@@ -6,10 +6,15 @@
 //  Path:    7 sample points on the great circle. dark = elev < -6 deg;
 //           daylight = elev > 0 (between -6 and 0 counts half).
 //  LW/MW (< 1710 kHz):
-//    d < 150 km            groundwave                      +40
-//    daylight > 0.5        sky wave absorbed               -35
+//    ground-wave reach R = 600 km on LW (< 300 kHz); on MW 300 km at 531 kHz
+//                          falling linearly to 150 km at 1710 kHz
+//    d < R                 groundwave                      +40
+//    R..2R                 ground wave fading: 40 - 75 (d - R)/R  (+40 .. -35)
+//    daylight > 0.5        beyond R: the fading ground wave, at least -35
+//                          (sky wave absorbed)
 //    else (darkness x)     sky wave: +25 to 1500 km, fading to 0 at 3000 km,
-//                          -15 beyond; scaled by the dark fraction
+//                          -15 beyond; scaled by the dark fraction; the
+//                          fading ground wave instead when it scores higher
 //  SW (1710..30000 kHz):
 //    foF2 (MHz)  = night 3.0 .. day 7.5 (smooth in sun elevation -12..+15 deg)
 //                  x (1 + 0.006 (SFI - 70)); SFI default 100
@@ -17,7 +22,9 @@
 //                  the lowest foF2 wins
 //    MUF         = foF2 x (1 + 2.4 sqrt(min(d,4000)/4000))   (NVIS ~ foF2, 4000 km ~ 3.4x)
 //    f > MUF -45 | 0.85 MUF < f <= MUF -5 | f <= 0.85 MUF +15
-//    D-layer absorption = -(daylight x k), k = 30 (<7 MHz), 18 (<10), 8 (<15), 3
+//    D-layer absorption = -(k x min(1, sun x oblique)), k = 45 (<4 MHz), 30 (<7), 18 (<10), 8 (<15), 3
+//                  sun     = mean over the path of sin(elev)^0.75 (0 when the sun is down)
+//                  oblique = 1 + min(d, 2000)/2000  (longer hops cross the D layer at a slant)
 //    skip zone   : 150 < d < 600 sqrt((f/foF2_mid)^2 - 1) km  -> -20
 //    groundwave  : d < 80 km +20
 //    distance    : beyond 1000 km, -2.5 per 1000 km, max -25
@@ -161,6 +168,21 @@ function daylightAt(elev: number): number {
   return elev > 0 ? 1 : elev > -6 ? 0.5 : 0;
 }
 
+/**
+ * How strongly the D layer absorbs at a point, 0..1: it follows the height of
+ * the sun (absorption goes roughly with cos(zenith)^0.75), so a low winter sun
+ * absorbs about half as much as a high summer one, and none once it has set.
+ */
+function absorptionAt(elev: number): number {
+  return elev > 0 ? Math.sin((elev * Math.PI) / 180) ** 0.75 : 0;
+}
+
+/** Ground-wave reach (km) on LW and MW: longer at lower frequencies. */
+export function groundwaveKm(khz: number): number {
+  if (khz < 300) return 600;
+  return Math.round(150 + 150 * clamp((1710 - khz) / 1180, 0, 1));
+}
+
 function nearestWeather(c: Conditions, at: Date) {
   let best: NonNullable<Conditions["weather"]>[number] | undefined;
   let bestDt = 3 * 3600000;
@@ -266,19 +288,31 @@ export function predictPath(input: PathInput): Prediction {
   };
 
   if (khz < 1710) {
-    // Long/medium wave: groundwave by day, ionospheric sky wave only in the dark.
-    if (d < 150) {
+    // Long/medium wave: ground wave day and night, sky wave only in the dark.
+    const name = khz < 300 ? "longwave" : "mediumwave";
+    const R = groundwaveKm(khz);
+    const t = (d - R) / R;
+    const ground = Math.max(-35, Math.round(40 - 75 * t));
+    const groundText =
+      ground >= 0
+        ? `${km} km: the ${name} ground wave still reaches you (reliable to about ${R} km), weaker with distance.`
+        : `${km} km is past the ${name} ground wave's reliable reach (about ${R} km).`;
+    if (d < R) {
       eff("groundwave", 40, `Only ${km} km away: the ground wave carries it, day or night.`);
     } else if (daylight > 0.5) {
-      eff(
-        "day-absorption-mw",
-        -35,
-        "Mediumwave sky wave is absorbed in daylight, so only the local ground wave is left.",
-      );
+      if (ground > -35) eff(ground >= 0 ? "groundwave" : "day-absorption-mw", ground, groundText);
+      else
+        eff(
+          "day-absorption-mw",
+          -35,
+          `The ${name} sky wave is absorbed in daylight, and ${km} km is beyond the ground wave.`,
+        );
     } else {
       const reach = d <= 1500 ? 25 : d <= 3000 ? 25 * (1 - (d - 1500) / 1500) : -15;
       const scaled = Math.round(reach * (reach > 0 ? Math.max(darkness, 0.3) : 1));
-      if (reach > 0) {
+      if (ground > scaled && ground > -35) {
+        eff(ground >= 0 ? "groundwave" : "distance", ground, groundText);
+      } else if (reach > 0) {
         eff("night-skywave", scaled, `Path is dark: the ionosphere reflects mediumwave ${km} km.`);
       } else if (reach < 0) {
         eff("distance", scaled, `${km} km is too far for a mediumwave sky wave.`);
@@ -322,10 +356,19 @@ export function predictPath(input: PathInput): Prediction {
       );
     }
 
-    const k = f < 7 ? 30 : f < 10 ? 18 : f < 15 ? 8 : 3;
-    const absorb = Math.round(daylight * k);
+    const k = f < 4 ? 45 : f < 7 ? 30 : f < 10 ? 18 : f < 15 ? 8 : 3;
+    const sun = elevs.reduce((s, e) => s + absorptionAt(e), 0) / elevs.length;
+    const oblique = 1 + Math.min(d, 2000) / 2000;
+    const load = Math.min(1, sun * oblique);
+    const absorb = Math.round(load * k);
     if (absorb >= 1)
-      eff("absorption", -absorb, "Daylight on the path: the D layer absorbs this frequency.");
+      eff(
+        "absorption",
+        -absorb,
+        load < 0.6
+          ? "Low sun on the path: the D layer absorbs only part of this frequency."
+          : "Daylight on the path: the D layer absorbs this frequency.",
+      );
     else if (darkness > 0.5) add("absorption", 0, "Path is mostly dark: no daytime absorption.");
 
     if (d > 150 && f > foMid) {

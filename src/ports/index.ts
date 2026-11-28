@@ -18,6 +18,7 @@ import type {
   NormalizedSchedule,
   Place,
   Prediction,
+  ReceiverPreset,
   SourceMeta,
   WeatherHour,
   Window,
@@ -138,6 +139,8 @@ export interface ReceiverProfile {
     readonly memorySlots?: number;
   };
   tuningHint(t: { khz: number; mode: Mode; band: Band }): TuningHint;
+  /** The device's band menu, if it has one. The UI shows the preset a frequency falls in. */
+  readonly presets?: readonly ReceiverPreset[];
   readonly exporters: readonly Exporter[];
   readonly importers: readonly Importer[];
   /** Short tips the assistant may quote, keyed by mode or topic. */
@@ -201,6 +204,14 @@ export interface WellenplanConfig {
     readonly ionosphere: IonospherePort;
   };
   readonly assistant: { readonly providers: readonly LlmProvider[] };
+  readonly planner?: {
+    /**
+     * What the planner's band chips and sections are. "receiver": the receiver
+     * profile's `presets` (its band menu), falling back to "bands" when it has
+     * none. "bands": the broadcast bands of the region. Default: "receiver".
+     */
+    readonly groupBy?: "receiver" | "bands";
+  };
   /** Prefix for localStorage keys. */
   readonly storagePrefix: string;
 }

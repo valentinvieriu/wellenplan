@@ -61,11 +61,16 @@ Last checked: 27 November 2026. The full devlog (German) and the 1c3d guide were
 
 The devlog page links the current firmware (a zip of about 417 kB containing one `.bin`, flashed at offset 0x0), a previous build as fallback and the May 2025 legacy build, plus a separate BLE test build (about 525 kB zip, no I2S). The author notes the download links are not permanent while the page address stays the same, so check [the page](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#download) for the current version rather than relying on a saved link. The dated list of changes, with an anchor for each entry, is on the [Changelog](./changelog.md) page. The devlog also contains a chronological extension list near its start; every item of it is covered by the table above.
 
+### Firmware images {#firmware-images}
+
+The band tables on [Bands and presets](./bands.md) were read from two firmware images linked in the devlog download section (downloaded 28 November 2026): `targetRemoteNoBLE.bin` from `targetTinySA.zip` (November 2026) and `targetSEEK.bin` from `targetSEEK.zip` (February 2026). Sizes, dates and SHA-256 hashes are listed [there](./bands.md#method). The tables were located as constant data and read by hand; no code was disassembled or run. The images are not rehosted. The reading is automated by `scripts/firmware-info.ts` (`vp run firmware path/to/image`), and what it finds beyond the band tables is on [Inside the firmware image](./firmware-image.md).
+
 ## What is established versus uncertain {#confidence}
 
 - **Documented:** headers 9997/9998/9999, import/export filenames, station-directory replacement, 64 memory slots, selective setting/memory overrides, menu functions, the SoftMute export/display distinction, EiBi lookup and clock caveat, and the other features described in the developer log. Items from the 1c3d guide that the devlog does not mention are marked as reported.
 - **Observed on a V4 unit in testing:** a minimal `user.txt` worked; actual FM memory and ETM record formats. Not every feature was hardware-tested.
-- **Inferred or recommended:** some non-FM band indices, safe text-format conventions, starting audio settings, tentative shortwave identities, regional frequency selection and the listening workflow. These are marked as such where they appear. Full numeric settings enums are unavailable without a current `settings.txt` export from your specific radio.
+- **Read from the firmware images:** the BAND preset table (index, name, limits, default frequency) and the label table on [Bands and presets](./bands.md), identical in the February and November 2026 builds. Not confirmed by the author, not checked on a physical radio, and the meaning of the band-type and category fields is inferred.
+- **Inferred or recommended:** safe text-format conventions, starting audio settings, tentative shortwave identities, regional frequency selection and the listening workflow. These are marked as such where they appear. Full numeric settings enums are unavailable without a current `settings.txt` export from your specific radio.
 - **Not verified:** live broadcast changes beyond the November 2026 snapshot, actual reception of any named station, every example import on physical hardware, V4 internal wiring, or the current availability of the author's download links. Do not treat candidate station names as guaranteed current broadcasts.
 
 ## Takeaway {#takeaway}

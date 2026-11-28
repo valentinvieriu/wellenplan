@@ -1,14 +1,14 @@
 # Wellenplan
 
-**What can I hear tonight?** Wellenplan (German for "frequency plan") ranks shortwave, mediumwave and FM broadcasts for your place, the hour and today's space weather. The reference setup is **Germany/Bavaria** with an **ATS Mini V4** (H. J. Berndt's firmware), and it is built so you can fork it for your own region and radio.
+**What can I hear right now?** Wellenplan (German for "frequency plan") ranks shortwave, mediumwave and FM broadcasts for your place, the hour and today's space weather. The reference setup is **Germany/Bavaria** with an **ATS Mini V4** (H. J. Berndt's firmware), and it is built so you can fork it for your own region and radio.
 
-The one tool is the **Evening Planner**:
+The one tool is the **Planner**. It opens on the current time and the next 12 hours, by day or by night:
 
 - two views of the schedule: **By frequency** (the dial left to right through LW, MW, the metre bands, ham bands and FM, hours running down) and **On air now** (one ranked row per frequency),
 - blocks coloured likely, possible or unlikely, with the reasons,
 - "Tune to": type the number on your radio's display and see what should be there,
 - a detail drawer with tuning hints and export of your picks in your radio's file format,
-- an optional AI assistant (bring your own model) that checks weather and sky and writes an evening plan.
+- an optional AI assistant (bring your own model) that checks weather and sky and tells you what to try first.
 
 The guide in `docs/guide/` explains the challenge, the sources, the model and how to fork. `docs/receivers/` documents the ATS Mini.
 

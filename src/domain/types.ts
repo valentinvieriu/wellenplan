@@ -1,4 +1,4 @@
-// Shared contract for the Evening Planner. Every module (data, propagation,
+// Shared contract for the Planner. Every module (data, propagation,
 // UI, assistant) codes against these types. Change them here first.
 
 /** A receiver position. */
@@ -40,6 +40,18 @@ export interface Band {
   readonly mode: Mode;
   /** Tuning step suggestion for the ATS Mini, in kHz. */
   readonly stepKhz: number;
+}
+
+/** One entry of a receiver's band menu: a tuning range the user selects on the device. */
+export interface ReceiverPreset {
+  /** Name as shown on the device, e.g. "SW2". */
+  readonly label: string;
+  readonly fromKhz: number;
+  readonly toKhz: number;
+  /** The device's own index for this preset, if its file formats use one. */
+  readonly index?: number;
+  /** A catch-all range (e.g. "ALL"): used only when no narrower preset contains the frequency. */
+  readonly catchAll?: boolean;
 }
 
 /** Live conditions; every field optional because every fetch can fail. */
@@ -98,7 +110,7 @@ export interface PredictionSample {
   readonly prediction: Prediction;
 }
 
-/** The planning window the UI shows ("this evening"). */
+/** The planning window the UI shows (the next hours around the selected time). */
 export interface Window {
   readonly from: Date;
   readonly to: Date;
@@ -145,6 +157,8 @@ export interface AssistantContext {
   readonly fm: readonly FmStation[];
   /** The slot open in the detail drawer, if any. */
   readonly focus?: Slot;
+  /** The time the listener is looking at; absent means now. */
+  readonly at?: Date;
 }
 
 // ---------------------------------------------------------------------------

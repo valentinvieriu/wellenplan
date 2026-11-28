@@ -24,6 +24,8 @@ const receivers = [
       { text: "Everyday Use", link: `${atsMini}everyday-use` },
       { text: "Files and Formats", link: `${atsMini}files` },
       { text: "Controls", link: `${atsMini}controls` },
+      { text: "Bands and Presets", link: `${atsMini}bands` },
+      { text: "Inside the Firmware Image", link: `${atsMini}firmware-image` },
       { text: "Scanning", link: `${atsMini}scanning` },
       { text: "Decoders", link: `${atsMini}decoders` },
       { text: "Image Decoders", link: `${atsMini}image-decoders` },
@@ -54,7 +56,7 @@ export default defineConfig({
     nav: [
       { text: "Guide", link: guide[0].link, activeMatch: "^/guide/" },
       { text: "Receivers", link: atsMini, activeMatch: "^/receivers/" },
-      { text: "Evening Planner", link: "/tools/evening", activeMatch: "^/tools/" },
+      { text: "Planner", link: "/tools/planner", activeMatch: "^/tools/" },
     ],
     sidebar: {
       "/guide/": [{ text: "Guide", items: guide }],

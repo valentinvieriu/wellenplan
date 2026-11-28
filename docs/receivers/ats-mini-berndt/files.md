@@ -34,26 +34,27 @@ Erasing all flash also removes stored memories and user data, so back them up fi
 
 ## File overview {#overview}
 
-| Name on radio                    | Direction       | Header                     | Purpose / behaviour                                                                  |
-| -------------------------------- | --------------- | -------------------------- | ------------------------------------------------------------------------------------ |
-| `user.txt`                       | Import          | `9998`                     | Replaces the complete internal AM station directory on startup                       |
-| `stations.txt`                   | Export          | `9998`                     | Built-in station directory; Backlight 52 + Freeze                                    |
-| `mem.txt`                        | Import          | `9999`                     | Selectively overwrites specified permanent memory slots on startup                   |
-| `memo.txt`                       | Export          | `9999`                     | Permanent memories; Backlight 51 + Freeze                                            |
-| `setting.txt`                    | Import          | `9997`                     | Selectively overrides settings on startup (singular filename)                        |
-| `settings.txt`                   | Export          | `9997`                     | Export of supported settings (experimental); Backlight 54 + Freeze (plural filename) |
-| `etm.txt`                        | Export          | None of the above          | Temporary scan results; Backlight 53 + Freeze                                        |
-| `eibi.txt`                       | Import / lookup | Original EiBi text header  | Frequency-sorted schedule; keep original fixed-width structure                       |
-| `README.txt`                     | Import / lookup | Original EiBi file         | EiBi station/transmitter site codes and coordinates                                  |
-| `playlist.txt`                   | Import          | No magic header documented | Time, memory slot, duration; activated on boot; Backlight 55 + Freeze                |
-| screenshot `.bmp`                | Export          | BMP                        | Screenshot of the secondary screen; Backlight 50 + Freeze, hardware dependent        |
-| `logfile.txt`                    | Export          | Text                       | Replay / ring-buffer log (experimental); Backlight 66 + Freeze                       |
-| `greyscale`, `inverse`, `rotate` | Flags           | Empty files                | Optional display changes, no extensions                                              |
-| `noserial`                       | Flag            | Empty file                 | Suppresses many unsolicited serial outputs                                           |
-| `ble`                            | Flag            | Empty file                 | Auto-activate BLE after startup on BLE test builds                                   |
-| `test.txt`                       | Generated       | Text                       | Storage test file on initialisation                                                  |
+| Name on radio                    | Direction       | Header                     | Purpose / behaviour                                                                                                                          |
+| -------------------------------- | --------------- | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `user.txt`                       | Import          | `9998`                     | Replaces the complete internal AM station directory on startup                                                                               |
+| `stations.txt`                   | Export          | `9998`                     | Built-in station directory; Backlight 52 + Freeze                                                                                            |
+| `mem.txt`                        | Import          | `9999`                     | Selectively overwrites specified permanent memory slots on startup                                                                           |
+| `memo.txt`                       | Export          | `9999`                     | Permanent memories; Backlight 51 + Freeze                                                                                                    |
+| `setting.txt`                    | Import          | `9997`                     | Selectively overrides settings on startup (singular filename)                                                                                |
+| `settings.txt`                   | Export          | `9997`                     | Export of supported settings (experimental); Backlight 54 + Freeze (plural filename)                                                         |
+| `etm.txt`                        | Export          | None of the above          | Temporary scan results; Backlight 53 + Freeze                                                                                                |
+| `eibi.txt`                       | Import / lookup | Original EiBi text header  | Frequency-sorted schedule; keep original fixed-width structure                                                                               |
+| `README.txt`                     | Import / lookup | Original EiBi file         | EiBi station/transmitter site codes and coordinates                                                                                          |
+| `playlist.txt`                   | Import          | No magic header documented | Time, memory slot, duration; activated on boot; Backlight 55 + Freeze                                                                        |
+| screenshot `.bmp`                | Export          | BMP                        | Screenshot of the secondary screen; Backlight 50 + Freeze, hardware dependent                                                                |
+| `logfile.txt`                    | Export          | Text                       | Replay / ring-buffer log (experimental); Backlight 66 + Freeze                                                                               |
+| `greyscale`, `inverse`, `rotate` | Flags           | Empty files                | Optional display changes, no extensions                                                                                                      |
+| `noserial`                       | Flag            | Empty file                 | Suppresses many unsolicited serial outputs                                                                                                   |
+| `ble`                            | Flag            | Empty file                 | Auto-activate BLE after startup on BLE test builds                                                                                           |
+| `test.txt`                       | Generated       | Text                       | Storage test file on initialisation                                                                                                          |
+| `eibi.idx`, `eibi.chk`           | Unknown         | Unknown                    | Names present only in the November 2026 image. The purpose is inferred from the names (index and checksum for `eibi.txt`) and not documented |
 
-The devlog never names the screenshot file in text. The author's own Explorer picture above shows it as `capture.bmp`, and our earlier pages said `hardcopy.bmp`. Treat the name as unconfirmed; it is a `.bmp` in the drive root.
+The devlog never names the screenshot file in text, and the author's own Explorer picture above shows it as `capture.bmp`. Both firmware images contain the string `/hardcopy.bmp` (read, see [Inside the firmware image](./firmware-image.md#files)), so that is the name the firmware uses; it is a `.bmp` in the drive root.
 
 ### Magic headers {#magic-headers}
 
@@ -177,20 +178,24 @@ The record examples support zero-padded five-digit frequencies and two-digit mem
 
 ### Band codes {#band-codes}
 
-Mappings from the developer examples and exports from a V4 unit. The author's sample export is shown [below](#mem-sample).
+The band code is the index of the preset in the BAND menu. The table below was read from two firmware images (November 2026 and February 2026) and is identical in both, apart from the name of index 19. The ranges, default frequencies and the broadcast bands inside each preset are on [Bands and presets](./bands.md#presets). The author has not confirmed the table and it was not checked on a physical radio.
 
-| Band code | Band                   | Evidence                                                                                  |
-| --------: | ---------------------- | ----------------------------------------------------------------------------------------- |
-|         0 | FM                     | Documentation and actual export                                                           |
-|         1 | Long/mediumwave edge   | Author's sample export: 490 and 518 kHz in USB; exact band name not verified              |
-|         2 | Mediumwave region      | Seen in an export (632 kHz record); exact firmware band name not verified                 |
-|         6 | Shortwave region       | Author's sample export: 5800 kHz in AM; exact band name not verified                      |
-|         7 | 41 m region            | Seen in an export (7254 kHz record); inferred                                             |
-|         9 | 31 m region            | Seen in an export (9500 kHz record); inferred                                             |
-|        10 | 25 m region            | Seen in an export (11895 kHz record); inferred                                            |
-|        19 | ALL / wide AM-SW range | Author's documented import example; also holds 3741, 5195, 14250 and 27230 kHz in samples |
+| Band code | Name | Band code | Name     |
+| --------: | ---- | --------: | -------- |
+|         0 | FM   |        10 | SW5      |
+|         1 | MW1  |        11 | SW6      |
+|         2 | MW2  |        12 | 20M      |
+|         3 | MW3  |        13 | SW7      |
+|         4 | 80M  |        14 | SW8      |
+|         5 | SW1  |        15 | 15M      |
+|         6 | SW2  |        16 | SW9      |
+|         7 | 40M  |        17 | CB       |
+|         8 | SW3  |        18 | 10M      |
+|         9 | SW4  |        19 | SW (ALL) |
 
-Other band indices and numeric menu enums should be established by saving known states on your particular firmware build and inspecting an export, not guessed from the official ATS Mini firmware.
+Index 19 is the all-band preset (145 to 30000 kHz). It is called `SW` in the November 2026 build and `ALL` in the February 2026 build.
+
+The exports agree with this table. The author's sample export uses code 1 for 490 and 518 kHz and code 6 for 5800 kHz. Exports from a V4 unit used 2, 7, 9, 10 and 19 for 632, 7254, 9500 and 11895 kHz and for wide-range entries. Code 19 remains the documented safe value for imports, because it accepts any frequency from 145 to 30000 kHz. Wellenplan's `mem.txt` export writes the preset index of each frequency by default, as the radio does in its own exports; importing narrow codes this way has not been confirmed on a device. Setting `memBand: "all"` in the adapter options makes it write 19 for every non-FM entry. Other firmware builds may number the presets differently; if you run another build, check the names in its BAND menu or save a known state and inspect an export.
 
 ### Author's sample export {#mem-sample}
 
@@ -327,9 +332,9 @@ The radio then starts with a grey tone and the battery in percent. The devlog sa
 
 Other values may be exported depending on the build. Do not treat the table as an exhaustive key list or assume that a menu setting's displayed value equals its serialised index.
 
-A community export was reported to include the following additional fields. They are useful names to look for, **not a verified numeric schema for this receiver**:
+The firmware images confirm these names: both builds contain the keys below as strings next to the settings file names (see [Inside the firmware image](./firmware-image.md#files)). The image also holds the keys `home`, `slow` and `seek` documented above, and in the November build `play`, `noise` and `detect` (the last three are not documented in the devlog text used here). A key name says nothing about its numeric values, so this is **not a verified numeric schema for this receiver**:
 
-| Area            | Possible keys                                                     |
+| Area            | Keys in the image                                                 |
 | --------------- | ----------------------------------------------------------------- |
 | Tuning          | `frequency`, `band`, `mode`, `bfo`, `stepAM`, `stepFM`, `stepSSB` |
 | Filters         | `bandwidthAM`, `bandwidthFM`, `bandwidthSSB`                      |

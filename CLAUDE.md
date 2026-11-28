@@ -1,6 +1,6 @@
 # Wellenplan: instructions for coding agents
 
-Wellenplan (formerly "EiBi Explorer") is a VitePress 2 site with one tool, the Evening Planner: which shortwave, mediumwave and FM broadcasts can a listener probably hear this evening. Reference setup: Germany/Bavaria, ATS Mini V4 (Berndt firmware). It is a forkable ports and adapters scaffold. EiBi is the name of one schedule _source_.
+Wellenplan (formerly "EiBi Explorer") is a VitePress 2 site with one tool, the Planner: which shortwave, mediumwave and FM broadcasts can a listener probably hear right now and over the next hours, by day or by night. Reference setup: Germany/Bavaria, ATS Mini V4 (Berndt firmware). It is a forkable ports and adapters scaffold. EiBi is the name of one schedule _source_.
 
 ## Stack
 
@@ -20,14 +20,14 @@ src/adapters/          ingest/ live/ receivers/ llm/
 src/app/               use cases (plan, conditions, My list, storage)
 src/ui/                Vue components, composables
 src/assistant/         AI assistant (lazy)
-scripts/               ingest.ts, radio-backup.ts
-docs/                  content: index.md, guide/, receivers/, tools/evening.md
+scripts/               ingest.ts, radio-backup.ts, firmware-info.ts, lib/ (parsers and their tests)
+docs/                  content: index.md, guide/, receivers/, tools/planner.md (tools/evening.md forwards old links)
 ```
 
 ## Rules
 
 - `src/domain/` and `src/ports/` never import adapters.
-- The UI never checks which receiver or weather adapter is configured; it renders what the receiver profile (exporters, importers, tuning hints) offers.
+- The UI never checks which receiver or weather adapter is configured; it renders what the receiver profile (exporters, importers, tuning hints, band presets) offers. The planner's band chips and sections come from `planner.groupBy` in `wellenplan.config.ts` (`"receiver"`: the profile's `presets`, falling back to the region's bands; `"bands"`: the region's broadcast bands).
 - Adapters that run in the browser must not import `node:*`. Build-time code (ingest, scripts) gets `fetch` and the file cache from the runner.
 - Code shared between Node and the browser uses explicit `.ts` import extensions and erasable syntax only (Node runs it with type stripping).
 - `src/ports/index.ts` is the contract. Change it there first, then update the adapters and code that use it.
@@ -50,24 +50,25 @@ The model lives in `src/domain/propagation.ts`. **`docs/guide/how-we-calculate.m
 
 ## Testing
 
-Keep it minimal: a few unit tests next to the code (`*.test.ts`). No evals, no UI snapshot suites. Fixtures are synthetic.
+Keep it minimal: a few unit tests next to the code (`*.test.ts`, under `src/`, `regions/` or `scripts/lib/`). No evals, no UI snapshot suites. Fixtures are synthetic.
 
 ## Privacy
 
-`radio-backups/` holds snapshots of the owner's radio and is git-ignored personal data. Never commit the owner's radio files, never copy them into fixtures or docs verbatim; fixtures are synthetic. `data/raw/` is generated and ignored too.
+`radio-backups/` holds snapshots of the owner's radio and is git-ignored personal data. Never commit the owner's radio files, never copy them into fixtures or docs verbatim; fixtures are synthetic. `data/raw/` is generated and ignored too. Firmware images are third-party binaries: never commit them or paste their contents wholesale into docs; `vp run firmware` reads a local file and writes only to stdout or the git-ignored `data/raw/`.
 
 ## Commands
 
-| Command                         | Purpose                                       |
-| ------------------------------- | --------------------------------------------- |
-| `vp install`                    | Install dependencies                          |
-| `vp run ingest`                 | Fetch schedules, write `docs/public/data/`    |
-| `vp run dev`                    | Dev server                                    |
-| `vp run build`                  | Production build (fails on dead links)        |
-| `vp run preview`                | Preview the build                             |
-| `vp run backup -- /Volumes/<R>` | Back up the radio's files to `radio-backups/` |
-| `vp check`                      | Lint, format check, types                     |
-| `vp test`                       | Run unit tests                                |
+| Command                                  | Purpose                                                                                                     |
+| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `vp install`                             | Install dependencies                                                                                        |
+| `vp run ingest`                          | Fetch schedules, write `docs/public/data/`                                                                  |
+| `vp run dev`                             | Dev server                                                                                                  |
+| `vp run build`                           | Production build (fails on dead links)                                                                      |
+| `vp run preview`                         | Preview the build                                                                                           |
+| `vp run backup -- /Volumes/<R>`          | Back up the radio's files to `radio-backups/`                                                               |
+| `vp run firmware -- <image.bin or .zip>` | Read tables and strings from a receiver firmware image (research; output to stdout or `data/raw/firmware/`) |
+| `vp check`                               | Lint, format check, types                                                                                   |
+| `vp test`                                | Run unit tests                                                                                              |
 
 ## Before you finish
 

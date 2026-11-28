@@ -12,30 +12,32 @@ After a short splash screen the Info mode shows as much information as possible.
 
 A single click opens the menu in Info mode. In Classic mode a single click switches the band and a double click opens the menu. The author labels the menu "11+11": items 01-11 come from the original firmware he started from, items 12-22 were added by his extension. Because the firmware is still in development, the order mostly follows the time at which functions were added, not a functional hierarchy ([devlog #menu](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#menu)).
 
-|   # | Menu                        | Origin   | Function                                                                                                     |
-| --: | --------------------------- | -------- | ------------------------------------------------------------------------------------------------------------ |
-|  01 | VOLUME                      | original | Audio level; changing it cancels any muting                                                                  |
-|  02 | Step                        | original | Tuning increment; mode-dependent (SSB steps below 1 kHz, see [SSB tuning](#ssb-tuning))                      |
-|  03 | Mode                        | original | FM, AM, USB, LSB as applicable                                                                               |
-|  04 | Bfo                         | original | Beat-frequency / SSB fine adjustment                                                                         |
-|  05 | Bandwidth                   | original | Reception filter width                                                                                       |
-|  06 | Gain/AGC (formerly AGC/Att) | original | Gain slider or automatic gain, see [Gain/AGC](#gain-agc)                                                     |
-|  07 | SoftMute\*                  | original | Weak-signal behaviour; also threshold and parameter for other functions, see [SoftMute](#softmute)           |
-|  08 | SeekUp                      | original | Seek upwards; in Info mode an ETM-style search since February 2026 (experimental), see [Seek](#seek)         |
-|  09 | SeekDn                      | original | Seek downwards; Classic mode keeps the original behaviour                                                    |
-|  10 | BAND                        | original | Select radio band; ALL is useful for wide AM/SW coverage; MW2 with 9 kHz spacing is reachable here           |
-|  11 | Mute                        | original | Mute output                                                                                                  |
-|  12 | Backlight\*                 | added    | Brightness 0-99 and function switches, see [Backlight](#backlight)                                           |
-|  13 | Timer                       | added    | Sleep timer in minutes; power cycle to resume                                                                |
-|  14 | Battery                     | added    | Voltage, percent or off; the original icon stays selectable; ESP32 core temperature in Info mode             |
-|  15 | AutoMute                    | added    | Automatic mute logic, see [AutoMute](#automute)                                                              |
-|  16 | Classic/Info                | added    | Original or enriched display and operation                                                                   |
-|  17 | Store                       | added    | Save current frequency with its parameters in a permanent slot, see [Store and Recall](#store-recall)        |
-|  18 | Recall                      | added    | Browse permanent memories; changed March 2026, must be left with a click                                     |
-|  19 | TUNE                        | added    | Change what encoder rotation does; NumPad access, see [TUNE states](#tune)                                   |
-|  20 | Decoder                     | added    | CW/RTTY/Replay and the I2S image decoders, see [Decoders](./decoders.md)                                     |
-|  21 | Station                     | added    | Pick a station from the built-in directory; tunes it using band ALL                                          |
-|  22 | ETM                         | added    | Scan, preview scanner, waterfall, monitor or memory scan depending on context, see [Scanning](./scanning.md) |
+|   # | Menu                        | Origin   | Function                                                                                                                    |
+| --: | --------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------- |
+|  01 | VOLUME                      | original | Audio level; changing it cancels any muting                                                                                 |
+|  02 | Step                        | original | Tuning increment; mode-dependent (SSB steps below 1 kHz, see [SSB tuning](#ssb-tuning))                                     |
+|  03 | Mode                        | original | FM, AM, USB, LSB as applicable                                                                                              |
+|  04 | Bfo                         | original | Beat-frequency / SSB fine adjustment                                                                                        |
+|  05 | Bandwidth                   | original | Reception filter width                                                                                                      |
+|  06 | Gain/AGC (formerly AGC/Att) | original | Gain slider or automatic gain, see [Gain/AGC](#gain-agc)                                                                    |
+|  07 | SoftMute\*                  | original | Weak-signal behaviour; also threshold and parameter for other functions, see [SoftMute](#softmute)                          |
+|  08 | SeekUp                      | original | Seek upwards; in Info mode an ETM-style search since February 2026 (experimental), see [Seek](#seek)                        |
+|  09 | SeekDn                      | original | Seek downwards; Classic mode keeps the original behaviour                                                                   |
+|  10 | BAND                        | original | Select radio band; ALL is useful for wide AM/SW coverage; MW2 with 9 kHz spacing is reachable here; see [Bands](./bands.md) |
+|  11 | Mute                        | original | Mute output                                                                                                                 |
+|  12 | Backlight\*                 | added    | Brightness 0-99 and function switches, see [Backlight](#backlight)                                                          |
+|  13 | Timer                       | added    | Sleep timer in minutes; power cycle to resume                                                                               |
+|  14 | Battery                     | added    | Voltage, percent or off; the original icon stays selectable; ESP32 core temperature in Info mode                            |
+|  15 | AutoMute                    | added    | Automatic mute logic, see [AutoMute](#automute)                                                                             |
+|  16 | Classic/Info                | added    | Original or enriched display and operation                                                                                  |
+|  17 | Store                       | added    | Save current frequency with its parameters in a permanent slot, see [Store and Recall](#store-recall)                       |
+|  18 | Recall                      | added    | Browse permanent memories; changed March 2026, must be left with a click                                                    |
+|  19 | TUNE                        | added    | Change what encoder rotation does; NumPad access, see [TUNE states](#tune)                                                  |
+|  20 | Decoder                     | added    | CW/RTTY/Replay and the I2S image decoders, see [Decoders](./decoders.md)                                                    |
+|  21 | Station                     | added    | Pick a station from the built-in directory; tunes it using band ALL                                                         |
+|  22 | ETM                         | added    | Scan, preview scanner, waterfall, monitor or memory scan depending on context, see [Scanning](./scanning.md)                |
+
+The on-screen strings in the firmware differ slightly from the devlog names used in this table: the image stores `Seek Up`, `Seek Dn`, `= TUNE =`, `- ETM -` and `Info`, and in the February 2026 build item 6 reads `AGC/Att`. See [Inside the firmware image](./firmware-image.md#menu).
 
 The asterisks on SoftMute and Backlight are the author's own. Both items carry extra functions on top of their classic meaning (see their sections below); the devlog does not say more about the asterisk.
 

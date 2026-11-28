@@ -15,7 +15,7 @@ export default defineConfig({
     name: "Wellenplan",
     title: "Wellenplan",
     description:
-      "What can I hear on my radio this evening? Shortwave, mediumwave and FM for Bavaria, ranked for your place, time and conditions.",
+      "What can I hear on my radio right now? Shortwave, mediumwave and FM for Bavaria, ranked for your place, time and conditions.",
   },
   region: bavaria,
   receiver: atsMiniBerndt(),
@@ -25,5 +25,7 @@ export default defineConfig({
     ionosphere: heuristicIonosphere(),
   },
   assistant: { providers: defaultProviders() },
+  // Chips and sections follow the radio's band menu ("bands": the broadcast meter bands).
+  planner: { groupBy: "receiver" },
   storagePrefix: "wellenplan",
 });

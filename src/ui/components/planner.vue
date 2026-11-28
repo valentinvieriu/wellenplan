@@ -1,7 +1,15 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import {
+  computed,
+  defineAsyncComponent,
+  onBeforeUnmount,
+  onMounted,
+  ref,
+  shallowRef,
+  watch,
+} from "vue";
 import { withBase } from "vitepress";
-import type { AssistantContext, Slot } from "../../domain/types.ts";
+import type { AssistantContext, Slot, Window } from "../../domain/types.ts";
 import { codeName } from "../../domain/schedule.ts";
 import config from "../../../wellenplan.config.ts";
 import { createStore } from "../../app/storage.ts";
@@ -10,6 +18,8 @@ import { useConditions } from "../composables/use-conditions.ts";
 import { usePlan } from "../composables/use-plan.ts";
 import { useList } from "../composables/use-list.ts";
 import { useImported } from "../composables/use-imported.ts";
+import { BANDS } from "../../domain/bands.ts";
+import { buildLanes } from "../lanes.ts";
 import FrequencyView from "./frequency-view.vue";
 import NowView from "./now-view.vue";
 import TuneCard from "./tune-card.vue";
@@ -22,17 +32,13 @@ import MyListDialog from "./my-list-dialog.vue";
 import ImportDialog from "./import-dialog.vue";
 import {
   bestLevelOf,
-  dateInputValue,
   defaultFilters,
-  fmtDay,
-  fmtLocal,
   isBeamedHere,
   langShort,
   LEVEL_RANK,
-  makeWindow,
   modeGroup,
-  PRESETS,
   shortName,
+  windowAround,
   type Filters,
   type Selection,
 } from "../helpers.ts";
@@ -53,8 +59,6 @@ const AssistantPanel = panelLoader
   : undefined;
 
 // --------------------------------------------------------------- state
-const dateStr = ref(dateInputValue(new Date()));
-const presetId = ref("evening");
 const filters = ref<Filters>(defaultFilters());
 const now = ref(new Date());
 const selection = ref<Selection>();
@@ -74,39 +78,46 @@ const helpOpen = ref(false);
 const condOpen = ref(false);
 const moreOpen = ref(false);
 const receiver = config.receiver;
+// What the chips and sections are: the radio's band menu or the broadcast bands.
+const lanes = buildLanes({
+  bands: BANDS,
+  presets: receiver.presets,
+  groupBy: config.planner?.groupBy,
+});
 
-const win = computed(() =>
-  makeWindow(dateStr.value, PRESETS.find((p) => p.id === presetId.value) ?? PRESETS[0]),
-);
-
-// The selected time: follows the clock while it is inside the window, until the user moves it.
-const at = ref(new Date());
+// Time: live follows the clock; any move pins a moment. The window is the
+// next hours around it and only changes when the time leaves it (live: on the
+// hour), so the plan is recomputed about once an hour.
 const live = ref(true);
-const nowInWindow = computed(() => now.value >= win.value.from && now.value < win.value.to);
-watch(
-  [win, now],
-  () => {
-    if (live.value && nowInWindow.value) {
-      at.value = now.value;
-      return;
-    }
-    if (at.value < win.value.from || at.value >= win.value.to) {
-      live.value = nowInWindow.value;
-      at.value = nowInWindow.value ? now.value : win.value.from;
-    }
-  },
-  { immediate: true },
-);
+const pinned = ref(new Date());
+const at = computed(() => (live.value ? now.value : pinned.value));
+const win = shallowRef<Window>(windowAround(now.value));
+function setWin(w: Window) {
+  if (w.from.getTime() !== win.value.from.getTime()) win.value = w;
+}
+const inWin = (d: Date) => d >= win.value.from && d < win.value.to;
+watch(now, (n) => {
+  if (live.value) setWin(windowAround(n));
+});
 function setAt(d: Date) {
-  const last = win.value.to.getTime() - 60_000;
-  at.value = new Date(Math.max(win.value.from.getTime(), Math.min(last, d.getTime())));
+  pinned.value = d;
   live.value = false;
+  if (!inWin(d)) setWin(windowAround(d));
+}
+/** A jump re-anchors the window, so the hours after the target are in view. */
+function jumpTo(d: Date) {
+  pinned.value = d;
+  live.value = false;
+  setWin(windowAround(d));
 }
 function goLive() {
   now.value = new Date();
-  if (!nowInWindow.value) return;
-  at.value = now.value;
   live.value = true;
+  setWin(windowAround(now.value));
+}
+// A tab coming back from the background catches up with the clock at once.
+function onVisible() {
+  if (document.visibilityState === "visible") now.value = new Date();
 }
 
 const {
@@ -125,11 +136,32 @@ const { measuredFm, measuredOther } = imported;
 const { conditions, condLoading, condNotes, sunText, sunShort } = useConditions(
   place,
   win,
+  at,
   config.live,
 );
 const { schedule, manifest, loadError, slots, activities, computing, computeError, fm, ready } =
   usePlan(place, win, conditions, config, measuredFm);
 const { list, restore: restoreList, addToList, removeFromList, clearList } = useList(store);
+
+// A recompute (the window moved, new conditions) makes new slot objects: point
+// an open drawer at the same broadcast in the new plan, or keep the old one.
+watch([slots, activities], ([ss, acts]) => {
+  const sel = selection.value;
+  if (sel?.kind === "slot") {
+    const id = sel.slot.broadcast.id;
+    const a = sel.slot.from.getTime();
+    const b = sel.slot.to.getTime();
+    const t = at.value.getTime();
+    const same = ss.filter(
+      (s) => s.broadcast.id === id && s.from.getTime() < b && s.to.getTime() > a,
+    );
+    const next = same.find((s) => s.from.getTime() <= t && t < s.to.getTime()) ?? same[0];
+    if (next && next !== sel.slot) selection.value = { kind: "slot", slot: next };
+  } else if (sel?.kind === "activity") {
+    const next = acts.find((x) => x.id === sel.activity.id);
+    if (next && next !== sel.activity) selection.value = { kind: "activity", activity: next };
+  }
+});
 
 // ------------------------------------------------------------ lifecycle
 let tick: ReturnType<typeof setInterval> | undefined;
@@ -142,10 +174,12 @@ onMounted(() => {
   onResize();
   window.addEventListener("resize", onResize);
   tick = setInterval(() => (now.value = new Date()), 60_000);
+  document.addEventListener("visibilitychange", onVisible);
   window.addEventListener("keydown", onKey);
 });
 onBeforeUnmount(() => {
   clearInterval(tick);
+  document.removeEventListener("visibilitychange", onVisible);
   window.removeEventListener("keydown", onKey);
   window.removeEventListener("resize", onResize);
 });
@@ -279,12 +313,10 @@ function getContext(): AssistantContext {
     activities: activities.value,
     fm: fm.value,
     focus: selection.value?.kind === "slot" ? selection.value.slot : assistantFocus.value,
+    at: at.value,
   };
 }
 
-const preset = computed(() => PRESETS.find((p) => p.id === presetId.value) ?? PRESETS[0]);
-const isToday = computed(() => dateStr.value === dateInputValue(now.value));
-const dayLabel = computed(() => (isToday.value ? "Today" : fmtDay(win.value.from)));
 const quietMain = computed(() =>
   condNotes.value
     .filter((n) => n.id !== "weather")
@@ -293,10 +325,6 @@ const quietMain = computed(() =>
 );
 const warnNotes = computed(() => condNotes.value.filter((n) => n.warn));
 const errorCount = computed(() => conditions.value.errors.length);
-const windowText = computed(
-  () =>
-    `${fmtDay(win.value.from)} ${fmtLocal(win.value.from)} to ${fmtDay(win.value.to)} ${fmtLocal(win.value.to)}`,
-);
 </script>
 
 <template>
@@ -306,13 +334,9 @@ const windowText = computed(
   >
     <!-- context row -->
     <div class="ctx">
-      <PopButton v-model:open="placeOpen" label="Place and time" btn-class="cbtn pill">
+      <PopButton v-model:open="placeOpen" label="Place" btn-class="cbtn pill">
         <template #trigger>
-          <span class="ellip" :class="{ off: !isToday }">
-            {{ place.label }}
-            <span class="hide-sm"> · {{ dayLabel }} · {{ preset.label }}</span>
-            <span v-if="!isToday" class="show-sm"> · {{ dayLabel }}</span>
-          </span>
+          <span class="ellip">{{ place.label }}</span>
           <span class="caret" aria-hidden="true" />
         </template>
         <section class="grp" aria-label="Where">
@@ -357,28 +381,6 @@ const windowText = computed(
             </div>
           </form>
           <p v-if="geoMsg" class="msg" role="status">{{ geoMsg }}</p>
-        </section>
-        <section class="grp" aria-label="When">
-          <h4>When</h4>
-          <div class="row">
-            <label class="date">Date <input v-model="dateStr" type="date" /></label>
-            <button v-if="!isToday" type="button" @click="dateStr = dateInputValue(new Date())">
-              Today
-            </button>
-          </div>
-          <div class="seg" role="group" aria-label="Time window">
-            <button
-              v-for="p in PRESETS"
-              :key="p.id"
-              type="button"
-              :class="{ on: presetId === p.id }"
-              :aria-pressed="presetId === p.id"
-              @click="presetId = p.id"
-            >
-              {{ p.label }}
-            </button>
-          </div>
-          <span class="win">{{ windowText }}</span>
         </section>
       </PopButton>
 
@@ -516,9 +518,11 @@ const windowText = computed(
         :window="win"
         :at="at"
         :live="live"
-        :can-live="nowInWindow"
+        :now="now"
+        :place="place"
         @update:at="setAt"
         @live="goLive"
+        @jump="jumpTo"
       />
       <FrequencyView
         v-if="view === 'freq'"
@@ -529,6 +533,7 @@ const windowText = computed(
         :fm="shownFm"
         :fm-note="fm.length ? 'No FM station matches the filters' : undefined"
         :place="place"
+        :lanes="lanes"
         :modes="filters.modes"
         :selected="selection"
         :at="at"
@@ -543,6 +548,7 @@ const windowText = computed(
       <NowView
         v-else
         :window="win"
+        :lanes="lanes"
         :slots="pool"
         :min-rank="minRank"
         :activities="shownActivities"
@@ -566,6 +572,7 @@ const windowText = computed(
         :slots="slots"
         :fm="fm"
         :schedule="schedule"
+        :lanes="lanes"
         :at="at"
         :window-end="win.to"
         :lang-name="langName"
@@ -753,12 +760,6 @@ const windowText = computed(
   border-width: 0 1.5px 1.5px 0;
   transform: rotate(45deg);
 }
-.ctx :deep(.ellip.off) {
-  color: var(--vp-c-brand-1);
-}
-.ctx :deep(.pill:has(.off)) {
-  border-color: var(--vp-c-brand-1);
-}
 .ctx :deep(.cond) {
   max-width: 100%;
   border-color: transparent;
@@ -902,17 +903,6 @@ input {
   color: var(--vp-c-text-1);
   font-size: 13px;
 }
-.date {
-  display: inline-flex;
-  gap: 6px;
-  align-items: center;
-  font-size: 12.5px;
-  color: var(--vp-c-text-2);
-}
-.win {
-  font-size: 12px;
-  color: var(--vp-c-text-3);
-}
 button {
   padding: 4px 11px;
   border: 1px solid var(--vp-c-divider);
@@ -940,27 +930,6 @@ button.primary {
 .ctx :deep(.ai[aria-pressed="true"]) {
   background: var(--ex-ai);
   color: #fff;
-}
-.seg {
-  display: inline-flex;
-  flex-wrap: wrap;
-  border: 1px solid var(--vp-c-divider);
-  border-radius: 6px;
-  overflow: hidden;
-}
-.seg button {
-  border: 0;
-  border-radius: 0;
-  border-right: 1px solid var(--vp-c-divider);
-  color: var(--vp-c-text-2);
-}
-.seg button:last-child {
-  border-right: 0;
-}
-.seg button.on {
-  background: var(--vp-c-brand-soft);
-  color: var(--vp-c-brand-1);
-  font-weight: 600;
 }
 button:focus-visible,
 input:focus-visible {

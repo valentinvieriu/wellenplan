@@ -1,9 +1,10 @@
 <script setup lang="ts">
 // On air now: one row per frequency for the selected moment, in dial order.
 // A shared frequency stays one row, its candidates ranked by audibility.
-import { computed, nextTick, ref, watch } from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import type { Activity, Band, FmStation, Level, Slot, Window } from "../../domain/types.ts";
-import { BANDS } from "../../domain/bands.ts";
+import type { Lane, Lanes, Secondary } from "../lanes.ts";
+import PresetTag from "./preset-tag.vue";
 import { candidatesAt, isCloseCall, rangeLabel, sampleAt, type Candidate } from "../dial.ts";
 import {
   fmtLocal,
@@ -16,6 +17,8 @@ import {
 
 const props = defineProps<{
   window: Window;
+  /** How frequencies are grouped: the radio's band menu or the broadcast bands. */
+  lanes: Lanes;
   /** Everything the filters let through, at any audibility level. */
   slots: readonly Slot[];
   /** A frequency is listed when its strongest candidate reaches this rank right now. */
@@ -44,15 +47,13 @@ const cur = computed(() => `${Math.min(100, Math.max(0, pct(props.at.getTime()))
 const endText = (d: Date) => (d.getTime() >= w1.value ? `${fmtLocal(d)}+` : fmtLocal(d));
 
 // ---------------------------------------------------------------- index
-/** Slots by band, then by frequency. */
+/** Slots by frequency. */
 const index = computed(() => {
-  const out = new Map<string, Map<number, Slot[]>>();
+  const out = new Map<number, Slot[]>();
   for (const s of props.slots) {
-    let band = out.get(s.band.id);
-    if (!band) out.set(s.band.id, (band = new Map()));
-    const l = band.get(s.broadcast.khz);
+    const l = out.get(s.broadcast.khz);
     if (l) l.push(s);
-    else band.set(s.broadcast.khz, [s]);
+    else out.set(s.broadcast.khz, [s]);
   }
   return out;
 });
@@ -65,7 +66,7 @@ interface Seg {
   shared: boolean;
   title: string;
 }
-// The evening of one frequency: who wins when. Rebuilt only when the slots change.
+// The window on one frequency: who wins when. Rebuilt only when the slots change.
 const stripCache = new Map<number, Seg[]>();
 watch([() => props.slots, w0, w1], () => stripCache.clear());
 function stripFor(khz: number, slots: readonly Slot[]): Seg[] {
@@ -117,9 +118,12 @@ interface Row {
   fm?: FmStation;
   activity?: Activity;
   level?: Level;
+  /** The strongest candidate is "likely"; the runner-up is audible too. */
+  isLikely?: boolean;
+  isShared?: boolean;
 }
 interface Group {
-  band: Band;
+  lane: Lane;
   rows: Row[];
   likely: number;
   shared: number;
@@ -143,34 +147,36 @@ const groups = computed<Group[]>(() => {
   const t = props.at.getTime();
   const measured = props.measuredKhz ?? [];
   const blank = { named: [], rest: [], close: false, until: "", after: "", measured: false };
-  const out: Group[] = [];
-  for (const band of BANDS) {
-    if (!props.modes[modeGroup(band.mode)]) continue;
-    const g: Group = { band, rows: [], likely: 0, shared: 0 };
-    if (band.kind === "fm") {
-      props.fm.forEach((st, i) =>
-        g.rows.push({
-          ...blank,
-          key: `fm${st.mhz}:${i}`,
-          khz: Math.round(st.mhz * 1000),
-          kind: "fm",
-          until: "all day",
-          strip: [],
-          fm: st,
-        }),
-      );
+  const { lanes } = props;
+  const out = new Map<string, Group>(
+    lanes.groups.map((lane) => [lane.id, { lane, rows: [], likely: 0, shared: 0 }]),
+  );
+  // A row is listed under every group that holds its frequency: its band
+  // ("bands") or every preset whose range contains it ("receiver").
+  // Bands: the band's own mode decides. Receiver groups: each row's mode.
+  const add = (row: Row, mode: "AM" | "FM" | "USB" | "LSB", band?: Band) => {
+    for (const lane of lanes.membersOf(row.khz, band)) {
+      if (!props.modes[modeGroup(lane.kind === "band" ? lane.mode! : mode)]) continue;
+      out.get(lane.id)!.rows.push(row);
     }
-    for (const [khz, slots] of index.value.get(band.id) ?? []) {
-      const c = candidatesAt(slots, t);
-      if (!c.length || LEVEL_RANK[c[0].level] < props.minRank) continue;
-      const named: Candidate[] = [];
-      const rest: Candidate[] = [];
-      for (const x of c.slice(1)) {
-        (LEVEL_RANK[x.level] >= props.minRank && named.length < 2 ? named : rest).push(x);
-      }
-      if (c[0].level === "likely") g.likely++;
-      if (c.length > 1 && LEVEL_RANK[c[1].level] >= 1) g.shared++;
-      g.rows.push({
+  };
+  props.fm.forEach((st, i) => {
+    const khz = Math.round(st.mhz * 1000);
+    add(
+      { ...blank, key: `fm${st.mhz}:${i}`, khz, kind: "fm", until: "all day", strip: [], fm: st },
+      "FM",
+    );
+  });
+  for (const [khz, slots] of index.value) {
+    const c = candidatesAt(slots, t);
+    if (!c.length || LEVEL_RANK[c[0].level] < props.minRank) continue;
+    const named: Candidate[] = [];
+    const rest: Candidate[] = [];
+    for (const x of c.slice(1)) {
+      (LEVEL_RANK[x.level] >= props.minRank && named.length < 2 ? named : rest).push(x);
+    }
+    add(
+      {
         key: `k${khz}`,
         khz,
         kind: "slot",
@@ -182,53 +188,125 @@ const groups = computed<Group[]>(() => {
         after: thenText(slots, c[0]),
         measured: measured.some((m) => Math.abs(m - khz) <= 1),
         strip: stripFor(khz, slots),
-      });
-    }
-    for (const a of props.activities) {
-      if (a.band.id !== band.id) continue;
-      const level = sampleAt(a.samples, t)?.prediction.level ?? "unlikely";
-      if (LEVEL_RANK[level] < props.minRank) continue;
-      g.rows.push({
-        ...blank,
-        key: `act${a.id}`,
-        khz: a.fromKhz,
-        kind: "act",
-        strip: [],
-        activity: a,
-        level,
-      });
-    }
-    g.rows.sort((a, b) => a.khz - b.khz);
-    out.push(g);
+        isLikely: c[0].level === "likely",
+        isShared: c.length > 1 && LEVEL_RANK[c[1].level] >= 1,
+      },
+      slots[0].band.mode,
+      slots[0].band,
+    );
   }
-  return out;
+  for (const a of props.activities) {
+    const level = sampleAt(a.samples, t)?.prediction.level ?? "unlikely";
+    if (LEVEL_RANK[level] < props.minRank) continue;
+    add(
+      { ...blank, key: `act${a.id}`, khz: a.fromKhz, kind: "act", strip: [], activity: a, level },
+      a.mode,
+      a.band,
+    );
+  }
+  const list: Group[] = [];
+  for (const g of out.values()) {
+    g.rows.sort((a, b) => a.khz - b.khz);
+    g.likely = g.rows.filter((r) => r.isLikely).length;
+    g.shared = g.rows.filter((r) => r.isShared).length;
+    list.push(g);
+  }
+  return list;
 });
+
+/**
+ * A group's rows with a slim sub-header wherever the secondary label changes:
+ * the radio's preset in "bands" mode, the broadcast band in "receiver" mode.
+ */
+type Item = { kind: "row"; row: Row } | { kind: "sub"; key: string; sec: Secondary; count: number };
+interface View {
+  group: Group;
+  /** Set when every row has the same secondary label: shown in the group header. */
+  sec?: Secondary;
+  items: Item[];
+}
+const secOf = (r: Row): Secondary | undefined =>
+  props.lanes.secondaryOf(r.khz, r.top?.slot.band ?? r.activity?.band);
+function viewOf(group: Group): View {
+  const ss = group.rows.map(secOf);
+  const first = ss[0];
+  if (first && ss.every((x) => x?.key === first.key)) {
+    return { group, sec: first, items: group.rows.map((row) => ({ kind: "row", row })) };
+  }
+  const items: Item[] = [];
+  let run: (Item & { kind: "sub" }) | undefined;
+  group.rows.forEach((row, i) => {
+    const x = ss[i];
+    if (x && x.key !== run?.sec.key) {
+      run = { kind: "sub", key: `${group.lane.id}:${x.key}:${row.khz}`, sec: x, count: 0 };
+      items.push(run);
+    }
+    if (x && run) run.count++;
+    items.push({ kind: "row", row });
+  });
+  return { group, items };
+}
 
 // ------------------------------------------------------------------ band
 /** "all", a band id, or undefined until the first data picks the band with the most to hear. */
 const band = ref<string>();
+/** With a catch-all preset ("ALL" on the radio) there is no separate "All bands" chip. */
+const catchAll = computed(() => props.lanes.groups.find((l) => l.catchAll));
+/** The selected group: "all", or a lane id. Before the first pick the catch-all, if there is one. */
+const sel = computed(() => band.value ?? catchAll.value?.id ?? "all");
 watch(
   groups,
   (g) => {
     if (band.value !== undefined || !props.slots.length) return;
+    // The group (by narrowest band) with the most "likely" rows.
+    const likely = new Map<string, number>();
+    for (const x of g) {
+      for (const r of x.rows) {
+        if (r.isLikely && props.lanes.laneOf(r.khz, r.top?.slot.band)?.id === x.lane.id) {
+          likely.set(x.lane.id, (likely.get(x.lane.id) ?? 0) + 1);
+        }
+      }
+    }
     let best: Group | undefined;
     for (const x of g) {
-      if (x.band.kind === "sw" && x.likely > (best?.likely ?? 0)) best = x;
+      const l = x.lane;
+      const eligible = l.kind === "band" ? l.bandKind === "sw" : !l.fm && !l.catchAll;
+      if (eligible && (likely.get(l.id) ?? 0) > (likely.get(best?.lane.id ?? "") ?? 0)) best = x;
     }
-    band.value = best ? best.band.id : "all";
+    band.value = best ? best.lane.id : (catchAll.value?.id ?? "all");
   },
   { immediate: true },
 );
-const chips = computed(() => groups.value.filter((g) => g.rows.length || g.band.id === band.value));
-const shown = computed(() =>
-  band.value === undefined || band.value === "all"
-    ? groups.value.filter((g) => g.rows.length)
-    : groups.value.filter((g) => g.band.id === band.value),
-);
-const total = computed(() => groups.value.reduce((n, g) => n + g.rows.length, 0));
+const chips = computed(() => groups.value.filter((g) => g.rows.length || g.lane.id === sel.value));
+/** The group with its rows cut down to `rows`. */
+const slice = (g: Group, rows: Row[]): Group => ({
+  ...g,
+  rows,
+  likely: rows.filter((r) => r.isLikely).length,
+  shared: rows.filter((r) => r.isShared).length,
+});
+const shown = computed<View[]>(() => {
+  if (sel.value !== "all") {
+    return groups.value.filter((g) => g.lane.id === sel.value).map(viewOf);
+  }
+  // "All bands": every row once, under its narrowest group.
+  const { lanes } = props;
+  return groups.value
+    .map((g) =>
+      lanes.by === "receiver"
+        ? slice(
+            g,
+            g.rows.filter((r) => lanes.laneOf(r.khz, r.top?.slot.band)?.id === g.lane.id),
+          )
+        : g,
+    )
+    .filter((g) => g.rows.length)
+    .map(viewOf);
+});
+const total = computed(() => new Set(groups.value.flatMap((g) => g.rows.map((r) => r.key))).size);
 const summary = computed(() => {
-  const rows = shown.value.reduce((n, g) => n + g.rows.length, 0);
-  const shared = shown.value.reduce((n, g) => n + g.shared, 0);
+  const rows = shown.value.reduce((n, v) => n + v.group.rows.length, 0);
+  const shared = shown.value.reduce((n, v) => n + v.group.shared, 0);
   return `On air at ${fmtLocal(props.at)} · ${rows} ${rows === 1 ? "frequency" : "frequencies"}${shared ? `, ${shared} shared` : ""}`;
 });
 
@@ -248,15 +326,44 @@ watch(
   (t) => {
     if (!t) return;
     // Follow the tuned frequency to its band, unless every band is shown anyway.
-    if (band.value !== "all") {
-      const g = groups.value.find((x) => x.rows.some((r) => isTuned(r.khz)));
-      const home =
-        g?.band ?? BANDS.find((b) => b.id !== "sw-other" && t.khz >= b.fromKhz && t.khz <= b.toKhz);
-      if (home) band.value = home.id;
+    if (sel.value !== "all") {
+      if (props.lanes.by === "receiver") {
+        // Inside the selected preset's range (e.g. while ALL is selected): stay.
+        const cur = props.lanes.groups.find((l) => l.id === sel.value);
+        if (!cur || t.khz < cur.fromKhz || t.khz > cur.toKhz) {
+          const home = props.lanes.laneOf(t.khz);
+          if (home) band.value = home.id;
+        }
+      } else {
+        const g = groups.value.find((x) => x.rows.some((r) => isTuned(r.khz)));
+        const l = props.lanes.laneOf(t.khz);
+        const home = g?.lane ?? (l && l.id !== "sw-other" ? l : undefined);
+        if (home) band.value = home.id;
+      }
     }
     void nextTick(() => list.value?.querySelector(".row.hit")?.scrollIntoView({ block: "center" }));
   },
   { immediate: true },
+);
+
+// The preset sub-header sticks right below the band header, whose height varies
+// when it wraps on a narrow screen: measure it and expose it as --bh.
+const bhH = ref(28);
+let ro: ResizeObserver | undefined;
+function measureBh() {
+  const h = list.value?.querySelector<HTMLElement>(".bh")?.offsetHeight;
+  if (h) bhH.value = h;
+}
+onMounted(() => {
+  if (list.value && typeof ResizeObserver !== "undefined") {
+    ro = new ResizeObserver(measureBh);
+    ro.observe(list.value);
+  }
+});
+onBeforeUnmount(() => ro?.disconnect());
+watch(
+  () => [shown.value, props.lanes],
+  () => void nextTick(measureBh),
 );
 
 function pickBand(id: string) {
@@ -269,8 +376,23 @@ function onStrip(e: MouseEvent) {
   const step = 5 * 60_000;
   emit("update:at", new Date(w0.value + Math.round((f * spanMs.value) / step) * step));
 }
-function bandRange(b: Band): string {
-  return b.kind === "fm" ? "87.5–108 MHz · FM" : `${rangeLabel(b.fromKhz, b.toKhz)} · ${b.mode}`;
+/** Presets are shown the way the radio does: kHz (MHz only for FM). */
+function presetRange(from: number, to: number): string {
+  return to > 30000 ? `${from / 1000}–${to / 1000} MHz` : `${from}–${to} kHz`;
+}
+function laneRange(l: Lane): string {
+  if (l.kind === "band") {
+    return l.fm ? "87.5–108 MHz · FM" : `${rangeLabel(l.fromKhz, l.toKhz)} · ${l.mode}`;
+  }
+  return presetRange(l.fromKhz, l.toKhz);
+}
+const sameLabel = (x: Secondary, l: Lane) => x.label.toLowerCase() === l.label.toLowerCase();
+/** "5900–6200 kHz · 12 on air", or just the count when the label has no range. */
+function subText(x: Secondary, count: number, l: Lane): string {
+  if (x.catchAll) return "no narrower band on the radio";
+  const range =
+    x.fromKhz === undefined || x.toKhz === undefined ? "" : presetRange(x.fromKhz, x.toKhz);
+  return [range, `${count} ${l.fm ? "local" : "on air"}`].filter(Boolean).join(" · ");
 }
 const pickSlot = (slot: Slot) => emit("select", { kind: "slot", slot });
 </script>
@@ -278,27 +400,27 @@ const pickSlot = (slot: Slot) => emit("select", { kind: "slot", slot });
 <template>
   <div class="nview" :style="{ '--cur': cur }">
     <nav class="bands" aria-label="Band">
-      <button class="chip" :class="{ on: band === 'all' }" @click="pickBand('all')">
+      <button v-if="!catchAll" class="chip" :class="{ on: sel === 'all' }" @click="pickBand('all')">
         All bands <small>{{ total }}</small>
       </button>
       <button
         v-for="g in chips"
-        :key="g.band.id"
+        :key="g.lane.id"
         class="chip"
-        :class="{ on: band === g.band.id }"
-        @click="pickBand(g.band.id)"
+        :class="{ on: sel === g.lane.id }"
+        @click="pickBand(g.lane.id)"
       >
-        {{ g.band.label }} <small>{{ g.rows.length }}</small>
+        {{ g.lane.label }} <small>{{ g.rows.length }}</small>
       </button>
     </nav>
 
-    <div ref="list" class="list">
+    <div ref="list" class="list" :style="{ '--bh': bhH + 'px' }">
       <div class="cols">
         <div class="c-k">kHz</div>
         <div>{{ summary }}</div>
         <div>until</div>
         <div class="c-next">then</div>
-        <div class="c-strip">this window</div>
+        <div class="c-strip">next hours</div>
       </div>
 
       <p v-if="loading && !slots.length" class="empty">Loading schedule…</p>
@@ -306,133 +428,159 @@ const pickSlot = (slot: Slot) => emit("select", { kind: "slot", slot });
         Nothing matches these filters at {{ fmtLocal(at) }}.
       </p>
 
-      <section v-for="g in shown" :key="g.band.id">
+      <section v-for="{ group: g, sec, items } in shown" :key="g.lane.id">
         <h3 class="bh">
-          <b>{{ g.band.label }}</b>
-          <span>{{ bandRange(g.band) }}</span>
+          <b>{{ g.lane.label }}</b>
+          <span>{{ laneRange(g.lane) }}</span>
+          <template v-if="sec && !sameLabel(sec, g.lane)">
+            <span v-if="sec.tag" class="rb">Radio band <PresetTag :label="sec.label" /></span>
+            <span v-else class="rb">{{ sec.label }}</span>
+          </template>
           <span class="cnt">
-            {{ g.rows.length }} {{ g.band.kind === "fm" ? "local" : "on air"
+            {{ g.rows.length }} {{ g.lane.fm ? "local" : "on air"
             }}<template v-if="g.shared"> · {{ g.shared }} shared</template>
           </span>
         </h3>
-        <p v-if="g.band.kind === 'fm' && !g.rows.length" class="empty">
+        <p v-if="g.lane.fm && !g.rows.length" class="empty">
           {{ fmNote ?? "No FM list for this location yet" }}
         </p>
         <p v-else-if="!g.rows.length" class="empty">
-          Nothing at this level on {{ g.band.label }} at {{ fmtLocal(at) }}. Try "All", another
+          Nothing at this level on {{ g.lane.label }} at {{ fmtLocal(at) }}. Try "All", another
           band, or move the time.
         </p>
 
-        <div
-          v-for="r in g.rows"
-          :key="r.key"
-          class="row"
-          :class="{ hit: isTuned(r.khz), sel: rowSelected(r) }"
-        >
-          <template v-if="r.kind === 'slot' && r.top">
-            <button class="k" :title="`Everything on ${r.khz} kHz`" @click="emit('tune', r.khz)">
-              {{ r.khz
-              }}<i v-if="r.measured" class="meas" title="Measured on your radio (imported)" />
-            </button>
-            <div class="who">
-              <div class="p1">
-                <i
-                  class="m"
-                  :class="r.top.level"
-                  :style="{ '--s': r.top.score + '%' }"
-                  :title="`${r.top.level} (${Math.round(r.top.score)} of 100)`"
+        <template v-for="it in items" :key="it.kind === 'row' ? it.row.key : it.key">
+          <div v-if="it.kind === 'sub'" class="sub">
+            <PresetTag v-if="it.sec.tag" :label="it.sec.label" />
+            <b v-else class="sn">{{ it.sec.label }}</b>
+            {{ subText(it.sec, it.count, g.lane) }}
+          </div>
+          <div v-else class="row" :class="{ hit: isTuned(it.row.khz), sel: rowSelected(it.row) }">
+            <template v-if="it.row.kind === 'slot' && it.row.top">
+              <button
+                class="k"
+                :title="`Everything on ${it.row.khz} kHz`"
+                @click="emit('tune', it.row.khz)"
+              >
+                {{ it.row.khz
+                }}<i
+                  v-if="it.row.measured"
+                  class="meas"
+                  title="Measured on your radio (imported)"
                 />
-                <button class="stn" title="Details" @click="pickSlot(r.top.slot)">
-                  {{ r.top.slot.broadcast.station }}
-                </button>
-                <span class="lang">{{ langName(r.top.slot.broadcast.lang) }}</span>
-                <span v-if="r.top.slot.broadcast.target.key" class="tgt">
-                  to {{ targetName(r.top.slot.broadcast.target.key) }}
-                </span>
-                <span
-                  v-if="r.close"
-                  class="tag"
-                  title="The top two are within 10 points: the language you hear settles it"
-                  >close call</span
-                >
-              </div>
-              <div v-if="r.named.length || r.rest.length" class="alts">
-                <span>also here</span>
-                <span v-for="x in r.named" :key="slotKey(x.slot)" class="alt">
-                  <i class="dot" :class="x.level" :title="`${x.level} (${Math.round(x.score)})`" />
-                  <button class="stn" title="Details" @click="pickSlot(x.slot)">
-                    {{ x.slot.broadcast.station }}
+              </button>
+              <div class="who">
+                <div class="p1">
+                  <i
+                    class="m"
+                    :class="it.row.top.level"
+                    :style="{ '--s': it.row.top.score + '%' }"
+                    :title="`${it.row.top.level} (${Math.round(it.row.top.score)} of 100)`"
+                  />
+                  <button class="stn" title="Details" @click="pickSlot(it.row.top.slot)">
+                    {{ it.row.top.slot.broadcast.station }}
                   </button>
-                  <span>{{ langName(x.slot.broadcast.lang) }}</span>
-                </span>
-                <button
-                  v-if="r.rest.length"
-                  class="more"
-                  :title="r.rest.map((x) => `${x.slot.broadcast.station} (${x.level})`).join(', ')"
-                  @click="emit('tune', r.khz)"
-                >
-                  +{{ r.rest.length }} {{ r.named.length ? "more" : "weaker" }}
-                </button>
+                  <span class="lang">{{ langName(it.row.top.slot.broadcast.lang) }}</span>
+                  <span v-if="it.row.top.slot.broadcast.target.key" class="tgt">
+                    to {{ targetName(it.row.top.slot.broadcast.target.key) }}
+                  </span>
+                  <span
+                    v-if="it.row.close"
+                    class="tag"
+                    title="The top two are within 10 points: the language you hear settles it"
+                    >close call</span
+                  >
+                </div>
+                <div v-if="it.row.named.length || it.row.rest.length" class="alts">
+                  <span>also here</span>
+                  <span v-for="x in it.row.named" :key="slotKey(x.slot)" class="alt">
+                    <i
+                      class="dot"
+                      :class="x.level"
+                      :title="`${x.level} (${Math.round(x.score)})`"
+                    />
+                    <button class="stn" title="Details" @click="pickSlot(x.slot)">
+                      {{ x.slot.broadcast.station }}
+                    </button>
+                    <span>{{ langName(x.slot.broadcast.lang) }}</span>
+                  </span>
+                  <button
+                    v-if="it.row.rest.length"
+                    class="more"
+                    :title="
+                      it.row.rest.map((x) => `${x.slot.broadcast.station} (${x.level})`).join(', ')
+                    "
+                    @click="emit('tune', it.row.khz)"
+                  >
+                    +{{ it.row.rest.length }} {{ it.row.named.length ? "more" : "weaker" }}
+                  </button>
+                </div>
               </div>
-            </div>
-            <div class="until">{{ r.until }}</div>
-            <div class="next">{{ r.after }}</div>
-            <div class="strip" title="Click to move the time" @click="onStrip">
-              <i
-                v-for="(s, i) in r.strip"
-                :key="i"
-                class="sg"
-                :class="[s.level, { sh: s.shared }]"
-                :style="{ left: s.left, width: s.width }"
-                :title="s.title"
-              />
-            </div>
-          </template>
+              <div class="until">{{ it.row.until }}</div>
+              <div class="next">{{ it.row.after }}</div>
+              <div class="strip" title="Click to move the time" @click="onStrip">
+                <i
+                  v-for="(s, i) in it.row.strip"
+                  :key="i"
+                  class="sg"
+                  :class="[s.level, { sh: s.shared }]"
+                  :style="{ left: s.left, width: s.width }"
+                  :title="s.title"
+                />
+              </div>
+            </template>
 
-          <template v-else-if="r.fm">
-            <div class="k plain">{{ r.fm.mhz.toFixed(1) }}</div>
-            <div class="who">
-              <div class="p1">
-                <button
-                  class="stn"
-                  title="Details"
-                  @click="emit('select', { kind: 'fm', station: r.fm })"
-                >
-                  {{ r.fm.name }}
-                </button>
-                <span v-if="r.fm.note" class="tgt">{{ r.fm.note }}</span>
+            <template v-else-if="it.row.fm">
+              <div class="k plain">{{ it.row.fm.mhz.toFixed(1) }}</div>
+              <div class="who">
+                <div class="p1">
+                  <button
+                    class="stn"
+                    title="Details"
+                    @click="emit('select', { kind: 'fm', station: it.row.fm })"
+                  >
+                    {{ it.row.fm.name }}
+                  </button>
+                  <span v-if="it.row.fm.note" class="tgt">{{ it.row.fm.note }}</span>
+                </div>
               </div>
-            </div>
-            <div class="until">{{ r.until }}</div>
-            <div class="next" />
-            <div class="strip plain"><i class="sg fm" style="left: 0; width: 100%" /></div>
-          </template>
+              <div class="until">{{ it.row.until }}</div>
+              <div class="next" />
+              <div class="strip plain"><i class="sg fm" style="left: 0; width: 100%" /></div>
+            </template>
 
-          <template v-else-if="r.activity">
-            <div class="k plain" :title="`${r.activity.fromKhz}–${r.activity.toKhz} kHz`">
-              {{ r.activity.fromKhz }}
-            </div>
-            <div class="who">
-              <div class="p1">
-                <i class="dot" :class="r.level" :title="r.level" />
-                <button
-                  class="stn act"
-                  title="Details"
-                  @click="emit('select', { kind: 'activity', activity: r.activity })"
-                >
-                  {{ r.activity.label }}
-                </button>
-                <span class="lang"
-                  >{{ r.activity.mode }}, {{ r.activity.fromKhz }}–{{ r.activity.toKhz }} kHz</span
-                >
-                <span class="tag plain">activity, not a schedule</span>
+            <template v-else-if="it.row.activity">
+              <div
+                class="k plain"
+                :title="`${it.row.activity.fromKhz}–${it.row.activity.toKhz} kHz`"
+              >
+                {{ it.row.activity.fromKhz }}
               </div>
-            </div>
-            <div class="until" />
-            <div class="next" />
-            <div class="strip plain" />
-          </template>
-        </div>
+              <div class="who">
+                <div class="p1">
+                  <i class="dot" :class="it.row.level" :title="it.row.level" />
+                  <button
+                    class="stn act"
+                    title="Details"
+                    @click="emit('select', { kind: 'activity', activity: it.row.activity })"
+                  >
+                    {{ it.row.activity.label }}
+                  </button>
+                  <span class="lang"
+                    >{{ it.row.activity.mode }}, {{ it.row.activity.fromKhz }}–{{
+                      it.row.activity.toKhz
+                    }}
+                    kHz</span
+                  >
+                  <span class="tag plain">activity, not a schedule</span>
+                </div>
+              </div>
+              <div class="until" />
+              <div class="next" />
+              <div class="strip plain" />
+            </template>
+          </div>
+        </template>
       </section>
     </div>
   </div>
@@ -542,6 +690,29 @@ const pickSlot = (slot: Slot) => emit("select", { kind: "slot", slot });
 .bh span {
   font-size: 11.5px;
   font-weight: 400;
+  color: var(--vp-c-text-3);
+}
+.bh .rb {
+  display: inline-flex;
+  gap: 5px;
+  align-items: baseline;
+}
+.sub .sn {
+  font-weight: 600;
+  color: var(--vp-c-text-2);
+}
+.sub {
+  position: sticky;
+  top: calc(28px + var(--bh, 28px));
+  z-index: 1;
+  background: var(--vp-c-bg);
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  padding: 2px 12px;
+  border-bottom: 1px solid var(--line2);
+  font-size: 11px;
+  line-height: 18px;
   color: var(--vp-c-text-3);
 }
 .bh .cnt {

@@ -61,16 +61,20 @@ const byId = (id: string) => BANDS.find((b) => b.id === id)!;
 /**
  * The broadcast lane for a frequency (never a ham lane). Exact broadcast bands
  * first, then LW/MW, else "Other SW". Below 148 kHz or in the 283-526 kHz
- * beacon gap there is no lane.
+ * beacon gap there is no lane. Limits come from the BANDS table, so 1607 kHz
+ * and up (the radio's MW label ends at 1606) is "Other SW".
  */
 export function bandFor(khz: number): Band | undefined {
-  if (khz >= 87500 && khz <= 108000) return byId("fm");
+  const inside = (b: Band) => khz >= b.fromKhz && khz <= b.toKhz;
+  const fm = byId("fm");
+  if (inside(fm)) return fm;
   for (const b of BANDS) {
-    if (b.kind === "sw" && b.id !== "sw-other" && khz >= b.fromKhz && khz <= b.toKhz) return b;
+    if (b.kind === "sw" && b.id !== "sw-other" && inside(b)) return b;
   }
-  if (khz >= 148 && khz <= 283) return byId("lw");
-  if (khz >= 526 && khz <= 1710) return byId("mw");
-  if (khz >= 1607 && khz <= 29999) return byId("sw-other");
+  for (const id of ["lw", "mw", "sw-other"]) {
+    const b = byId(id);
+    if (inside(b)) return b;
+  }
   return undefined;
 }
 

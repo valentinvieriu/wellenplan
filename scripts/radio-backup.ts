@@ -33,7 +33,8 @@ function parseArgs(argv: string[]) {
   const o: { path?: string; receiver?: string; label?: string } = {};
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
-    if (a === "--receiver") o.receiver = argv[++i];
+    if (a === "--") continue; // separator passed through by `vp run`
+    else if (a === "--receiver") o.receiver = argv[++i];
     else if (a === "--label") o.label = argv[++i];
     else if (a.startsWith("--receiver=")) o.receiver = a.slice(11);
     else if (a.startsWith("--label=")) o.label = a.slice(8);

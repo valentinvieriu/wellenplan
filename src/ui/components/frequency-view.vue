@@ -4,14 +4,15 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from "vue";
 import type { Activity, FmStation, Level, Place, Slot, Window } from "../../domain/types.ts";
 import { BANDS } from "../../domain/bands.ts";
-import { sunTimes } from "../../domain/sun.ts";
 import { buildDial, candidatesAt, layoutLanes, rangeLabel, type DialSegment } from "../dial.ts";
+import type { Lane, Lanes } from "../lanes.ts";
 import {
   bestLevelOf,
   fmtLocal,
   LEVEL_RANK,
   levelGradient,
   modeGroup,
+  nightSpans,
   selectionKey,
   slotKey,
   type Selection,
@@ -28,6 +29,8 @@ const props = defineProps<{
   /** Shown in the FM band when it has no stations. */
   fmNote?: string;
   place: Place;
+  /** How frequencies are grouped: the radio's band menu or the broadcast bands. */
+  lanes: Lanes;
   modes: { AM: boolean; FM: boolean; SSB: boolean };
   selected?: Selection;
   /** The selected time. */
@@ -76,27 +79,12 @@ const ticks = computed(() => {
   return out;
 });
 
-const nights = computed(() => {
-  const events: { t: number; kind: "dusk" | "dawn" }[] = [];
-  for (let d = -1; d <= Math.ceil(hours.value / 24) + 1; d++) {
-    const s = sunTimes(props.place.lat, props.place.lon, new Date(w0.value + d * 86400_000));
-    const dusk = s.dusk ?? s.sunset;
-    const dawn = s.dawn ?? s.sunrise;
-    if (dusk) events.push({ t: dusk.getTime(), kind: "dusk" });
-    if (dawn) events.push({ t: dawn.getTime(), kind: "dawn" });
-  }
-  events.sort((a, b) => a.t - b.t);
-  const out: { top: number; height: number }[] = [];
-  for (let i = 0; i < events.length; i++) {
-    if (events[i].kind !== "dusk") continue;
-    const dawn = events.slice(i + 1).find((e) => e.kind === "dawn");
-    if (!dawn) continue;
-    const a = Math.max(frac(events[i].t), 0) * 100;
-    const b = Math.min(frac(dawn.t), 1) * 100;
-    if (b > a) out.push({ top: a, height: b - a });
-  }
-  return out;
-});
+const nights = computed(() =>
+  nightSpans(props.place.lat, props.place.lon, props.window).map((n) => ({
+    top: n.a * 100,
+    height: (n.b - n.a) * 100,
+  })),
+);
 
 // ----------------------------------------------------------------- model
 interface BlockView {
@@ -354,11 +342,68 @@ const spy = computed(() => {
   return hit;
 });
 
+// ------------------------------------------------- chips for the radio's band menu
+/** Every dial column once, with the radio group it belongs to and whether it is audible. */
+const laneCols = computed(() => {
+  const out: { khz: number; laneId?: string; audible: boolean; likely: boolean }[] = [];
+  const t = props.at.getTime();
+  for (const sg of model.value) {
+    if (!sg.src) {
+      for (const c of sg.cols) {
+        out.push({
+          khz: c.khz,
+          laneId: props.lanes.laneOf(c.khz)?.id,
+          audible: false,
+          likely: false,
+        });
+      }
+      continue;
+    }
+    for (const c of sg.src.columns) {
+      const lane = props.lanes.laneOf(c.khz, c.slots[0]?.band);
+      const audible =
+        !!c.fm || !!c.activity || c.slots.some((s) => LEVEL_RANK[s.bestLevel] >= props.minRank);
+      const likely = !c.fm && !c.activity && candidatesAt(c.slots, t)[0]?.level === "likely";
+      out.push({ khz: c.khz, laneId: lane?.id, audible, likely });
+    }
+  }
+  return out;
+});
+/** The radio lists a frequency under every band whose range holds it. */
+const inLane = (lane: Lane, khz: number) => khz >= lane.fromKhz && khz <= lane.toKhz;
+/** One chip per preset that has any column, in the radio's menu order. */
+const laneChips = computed(() => {
+  if (props.lanes.by !== "receiver") return [];
+  return props.lanes.groups
+    .map((lane) => {
+      const mine = laneCols.value.filter((c) => inLane(lane, c.khz));
+      return { lane, total: mine.length, audible: mine.filter((c) => c.audible).length };
+    })
+    .filter((c) => c.total > 0);
+});
+/** The frequency at the left edge of the view. */
+const edgeKhz = computed(() => {
+  const x = scrollX.value + 1;
+  for (const sg of model.value) {
+    if (sg.x + sg.w <= x) continue;
+    return sg.cols.find((c) => sg.x + c.x + c.w > x)?.khz ?? sg.fromKhz;
+  }
+  return undefined;
+});
+const activeLane = computed(() =>
+  edgeKhz.value === undefined ? undefined : props.lanes.laneOf(edgeKhz.value),
+);
+/** Bring the first column of a group to the left edge. */
+function scrollToLane(lane: Lane) {
+  const first = laneCols.value.find((c) => inLane(lane, c.khz));
+  void scrollToKhz(first ? first.khz : lane.fromKhz, "start");
+}
+
 function scrollToSeg(sg: SegView) {
   if (scroller.value) scroller.value.scrollLeft = sg.x;
 }
 /** Bring the column at (or just above) a frequency into view, opening a folded stretch if needed. */
-async function scrollToKhz(khz: number) {
+async function scrollToKhz(khz: number, align: "centre" | "start" = "centre") {
   const folded = model.value.find(
     (s) => s.gap && !s.open && s.total > 0 && khz > s.fromKhz && khz < s.toKhz,
   );
@@ -371,7 +416,8 @@ async function scrollToKhz(khz: number) {
   for (const sg of model.value) {
     for (const c of sg.cols) {
       if (c.khz < khz - 0.05) continue;
-      el.scrollLeft = sg.x + c.x - Math.max(0, (el.clientWidth - GUTTER - c.w) / 2);
+      el.scrollLeft =
+        sg.x + c.x - (align === "start" ? 0 : Math.max(0, (el.clientWidth - GUTTER - c.w) / 2));
       return;
     }
   }
@@ -408,6 +454,22 @@ watch(model, (next, prev) => {
     started = true;
     if (props.tuned) return;
     const t = props.at.getTime();
+    if (props.lanes.by === "receiver") {
+      const likely = new Map<string, number>();
+      for (const c of laneCols.value) {
+        if (c.likely && c.laneId) likely.set(c.laneId, (likely.get(c.laneId) ?? 0) + 1);
+      }
+      let pick: Lane | undefined;
+      for (const l of props.lanes.groups) {
+        if (l.fm || l.catchAll) continue;
+        if ((likely.get(l.id) ?? 0) > (likely.get(pick?.id ?? "") ?? 0)) pick = l;
+      }
+      if (pick) {
+        const lane = pick;
+        void nextTick(() => scrollToLane(lane));
+      }
+      return;
+    }
     let best: SegView | undefined;
     let most = 0;
     for (const sg of next) {
@@ -469,6 +531,15 @@ function onGutter(e: MouseEvent) {
 // ------------------------------------------------------------ dial strip
 // Drawn like the radio's own scale for the band in view: a mark for every
 // station on air at the selected time, a pointer on the tuned frequency.
+/** "49 m" or "between bands"; with the radio's group first when the planner follows it. */
+function stripName(sg: SegView): string {
+  if (props.lanes.by === "receiver") {
+    const l = activeLane.value;
+    const band = sg.gap ? "between bands" : sg.label;
+    return l && l.label.toLowerCase() !== band.toLowerCase() ? `${l.label} · ${band}` : band;
+  }
+  return `${sg.label}${sg.gap ? " · between bands" : ""}`;
+}
 const strip = computed(() => {
   const sg = spy.value;
   const src = sg?.src;
@@ -552,7 +623,7 @@ const strip = computed(() => {
   return {
     a,
     span,
-    label: `${sg.label}${sg.gap ? " · between bands" : ""} · on air at ${fmtLocal(props.at)}`,
+    label: `${stripName(sg)} · on air at ${fmtLocal(props.at)}`,
     ticks: scale,
     marks,
     ranges,
@@ -572,7 +643,16 @@ function onStrip(e: MouseEvent) {
   <div class="fview">
     <nav class="bands" aria-label="Jump to a band">
       <button
-        v-for="sg in bandSegs"
+        v-for="c in laneChips"
+        :key="c.lane.id"
+        class="chip"
+        :class="{ on: activeLane?.id === c.lane.id, none: !c.audible }"
+        @click="scrollToLane(c.lane)"
+      >
+        {{ c.lane.label }} <small>{{ c.audible }}</small>
+      </button>
+      <button
+        v-for="sg in lanes.by === 'receiver' ? [] : bandSegs"
         :key="sg.key"
         class="chip"
         :class="{ on: spy?.key === sg.key, none: !sg.wide }"

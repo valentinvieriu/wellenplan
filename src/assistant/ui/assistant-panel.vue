@@ -255,7 +255,7 @@ const chip = (p: Extract<Part, { kind: "tool" }>): string =>
             :disabled="running"
             @click="send(FORECAST_PROMPT)"
           >
-            Forecast my evening
+            What can I hear now?
           </button>
           <p class="as-note">
             Predictions are heuristic. A schedule says what is on air, not what you will hear.

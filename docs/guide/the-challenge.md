@@ -1,6 +1,6 @@
 # The challenge
 
-"What can I hear tonight?" sounds like a lookup. It is not.
+"What can I hear right now?" sounds like a lookup. It is not.
 
 A broadcast schedule tells you when a station _transmits_. It says nothing about whether the signal reaches your living room, and whether it is strong enough to beat the noise there. The same transmitter can boom in on Tuesday and be gone on Wednesday.
 

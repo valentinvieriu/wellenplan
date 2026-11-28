@@ -1,4 +1,4 @@
-// The evening plan: load the schedule, then score every broadcast and activity
+// The plan: load the schedule, then score every broadcast and activity
 // in the window for the place and conditions (debounced).
 
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch, type Ref } from "vue";

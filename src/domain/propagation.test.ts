@@ -2,7 +2,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { activities } from "../../regions/bavaria/activities.ts";
 import { destinationPoint } from "./geo.ts";
 import { bandFor, buildActivities } from "./bands.ts";
-import { predictPath } from "./propagation.ts";
+import { groundwaveKm, predictPath } from "./propagation.ts";
 import { solarElevationDeg, sunTimes } from "./sun.ts";
 import type { Conditions, Place } from "./types.ts";
 
@@ -30,6 +30,25 @@ describe("propagation sanity", () => {
     const tx = destinationPoint(rx, 90, 2000);
     const p = predictPath({ khz: 21500, tx, rx, at: at(22), conditions: cond });
     expect(p.level).toBe("unlikely");
+  });
+  it("6000 kHz from 450 km at noon: winter is easier than summer", () => {
+    const tx = destinationPoint(rx, 300, 450);
+    const run = (d: Date) => predictPath({ khz: 6000, tx, rx, at: d, conditions: cond });
+    const winter = run(at(11));
+    const summer = run(new Date(Date.UTC(2026, 5, 21, 11)));
+    expect(winter.score).toBeGreaterThan(summer.score + 10);
+    expect(winter.level).not.toBe("unlikely");
+  });
+  it("ground-wave reach falls with frequency", () => {
+    expect(groundwaveKm(225)).toBe(600);
+    expect(groundwaveKm(531)).toBe(300);
+    expect(groundwaveKm(1700)).toBeLessThan(160);
+  });
+  it("LW ground wave carries further than MW by day", () => {
+    const tx = destinationPoint(rx, 30, 700);
+    const run = (khz: number) => predictPath({ khz, tx, rx, at: at(12), conditions: cond });
+    expect(run(225).reasons.some((r) => r.code === "groundwave")).toBe(true);
+    expect(run(225).score).toBeGreaterThan(run(1000).score + 30);
   });
   it("unknown site scores 40", () => {
     expect(predictPath({ khz: 6000, rx, at: at(20), conditions: cond }).score).toBe(40);

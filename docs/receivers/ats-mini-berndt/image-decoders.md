@@ -116,9 +116,48 @@ The author's material gives two different Pinneberg frequencies for the same ETM
 | [Devlog #wefax](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#wefax)  | 3853.200 kHz | "Daytime" route above                                                                                      |
 | [WeatherFax subpage](http://www.hjberndt.de/dvb/wfax.html), screenshot `wefax2.jpg` | 7878.200 kHz | Daytime route for the phone method; the devlog menu screenshot also shows 7878 kHz with the name Pinneberg |
 
-The preset list probably differs between firmware versions, or the author uses a night frequency in one place and a day frequency in the other. The source does not say. Take the frequency and slot from your own radio's ETM list. A 7880 kHz nominal carrier would fit a 7878.2 kHz USB dial setting, because the author tunes USB below the carrier (see [decoders](./decoders.md)), but that is our inference, not a statement in the source.
+Both values fit the DWD fax list. DWD sends the same charts on 3855 (DDH3), 7880 (DDK3) and 13882.5 kHz (DDK6). With white at 2250 Hz in USB the dial sits 1.825 kHz below the nominal frequency, which gives 3853.175 and 7878.175 kHz. So the author's two settings are two of the three DWD fax frequencies, and the ETM slot probably changed between firmware versions. That is our inference; the source does not say. Take the frequency and slot from your own radio's ETM list. See [DWD weather fax](#wefax-dwd) for all three.
 
-The author's material has no DWD Pinneberg transmission schedule. For official times and frequencies use the [DWD maritime radio service](https://www.dwd.de/EN/specialusers/shipping/shipping_node.html). The page also calls the daytime UK station "Northwich", while the devlog says Northwood. Northwood is the likely intended name.
+The author's material has no DWD Pinneberg transmission schedule; [DWD weather fax](#wefax-dwd) below has one. The page also calls the daytime UK station "Northwich", while the devlog says Northwood. Northwood is the likely intended name.
+
+### DWD weather fax {#wefax-dwd}
+
+DWD sends the same charts at the same times on three frequencies from Pinneberg, near Hamburg (about 600 km from southern Bavaria). Signal: F1C, 120 rpm (matches the decoder's 120 lines per minute), IOC 576, black at −425 Hz and white at +425 Hz around the nominal frequency, 10 kW each. Source: [DWD fax schedule, September 2023](https://www.dwd.de/EN/specialusers/shipping/broadcast_en/broadcast_fax_092023.pdf?__blob=publicationFile) (PDF).
+
+| Nominal (kHz) | Call sign | Dial in USB (kHz), our arithmetic | Author's preset (kHz) | When it usually works (rule of thumb, ~600 km) |
+| ------------: | --------- | --------------------------------: | --------------------: | ---------------------------------------------- |
+|          3855 | DDH3      |                          3853.175 |              3853.200 | Evening, night, winter days                    |
+|          7880 | DDK3      |                          7878.175 |              7878.200 | Daytime                                        |
+|       13882.5 | DDK6      |                         13880.675 |                       | Around midday                                  |
+
+The dial value is nominal + 425 Hz − 2250 Hz, so the white tone lands on the decoder's 2250 Hz. That matches the author's presets within 25 Hz. The "when" column is general shortwave behaviour, not a measurement.
+
+Chart times (UTC; add one hour in winter, two in summer):
+
+| UTC         | Chart                                                                    |
+| ----------- | ------------------------------------------------------------------------ |
+| 04:30       | Surface analysis, North Atlantic and Europe                              |
+| 05:12       | 36 h surface pressure forecast                                           |
+| 05:25       | Surface pressure analysis with movement arrows, significant weather, ice |
+| 06:51-07:43 | 500 hPa and 850 hPa forecasts, 48 h and 60 h surface pressure            |
+| 08:04-08:17 | 84 h and 108 h surface pressure forecasts                                |
+| 08:30-09:06 | Wave height and 10 m wind, 24 to 96 h                                    |
+| 09:45       | Sea surface temperature, North Sea (the chart in the photo above)        |
+| 10:07       | Ice, western Baltic (when the ice situation needs it)                    |
+| 10:29       | 48 h wave prediction, North Atlantic                                     |
+| 10:50       | Surface analysis                                                         |
+| 12:36-13:56 | Repeats of the morning charts                                            |
+| 14:25/14:45 | The fax schedule itself, parts 1 and 2                                   |
+| 15:08-15:40 | Ice: northwest Atlantic, Baltic, European Arctic                         |
+| 16:36       | Surface analysis                                                         |
+| 18:00       | Surface pressure analysis with significant weather                       |
+| 18:21       | Tropical storms, North Atlantic (in season)                              |
+| 18:34-19:00 | 48, 60 and 84 h surface pressure forecasts                               |
+| 19:13-19:39 | Wave height and 10 m wind, 24 to 72 h                                    |
+| 21:00-21:36 | Ice (northwest Atlantic, Baltic), 48 h wave prediction                   |
+| 22:00       | Surface analysis, last chart of the day                                  |
+
+Each chart takes roughly 10 to 20 minutes. The schedule pauses for the spoken sea weather report on 5905 and 6180 kHz (05:55-06:35, 11:55-12:35, 15:55-16:35, 19:55-20:35). For a winter evening in Bavaria, 3855 kHz between 18:00 and 19:40 UTC (19:00 to 20:40 CET) is a good first try. Between charts DWD sends the white idle tone (see [Decoder states](#wefax-states)). Other fax stations worldwide, including Northwood: [NWS Worldwide Marine Radiofacsimile Broadcast Schedules](https://www.weather.gov/media/marine/rfax.pdf) (PDF). DWD's RTTY, NAVTEX and voice broadcasts: [Everything Pinneberg sends](./decoders.md#pinneberg).
 
 ### WeFax with a phone or tablet {#wefax-phone}
 

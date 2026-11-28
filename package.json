@@ -8,6 +8,7 @@
     "preview": "vitepress preview",
     "ingest": "node scripts/ingest.ts",
     "backup": "node scripts/radio-backup.ts",
+    "firmware": "node scripts/firmware-info.ts",
     "lint": "vp check",
     "lint:fix": "vp check --fix"
   },

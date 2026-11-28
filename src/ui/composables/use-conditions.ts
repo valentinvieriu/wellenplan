@@ -1,4 +1,5 @@
-// Live conditions for the current place and window, refetched (debounced) on change.
+// Live conditions for the current place and window, refetched (debounced) on change,
+// and the sun events ahead of the selected time.
 
 import { computed, onBeforeUnmount, ref, shallowRef, watch, type Ref } from "vue";
 import type { Conditions, Place, Window } from "../../domain/types.ts";
@@ -7,7 +8,12 @@ import { fetchConditions, conditionNotes } from "../../app/conditions.ts";
 import { sunTimes } from "../../domain/sun.ts";
 import { fmtLocal } from "../helpers.ts";
 
-export function useConditions(place: Ref<Place>, win: Ref<Window>, live: WellenplanConfig["live"]) {
+export function useConditions(
+  place: Ref<Place>,
+  win: Ref<Window>,
+  at: Ref<Date>,
+  live: WellenplanConfig["live"],
+) {
   const conditions = shallowRef<Conditions>({ fetched: "", errors: [] });
   const condLoading = ref(false);
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -43,29 +49,31 @@ export function useConditions(place: Ref<Place>, win: Ref<Window>, live: Wellenp
       return [];
     }
   });
-  const sunParts = computed(() => {
-    const from = win.value.from.getTime();
-    const find = (k: "sunset" | "dusk" | "sunrise" | "dawn", after: number) => {
-      let best: Date | undefined;
-      for (let d = -1; d <= 2; d++) {
-        const t = sunTimes(place.value.lat, place.value.lon, new Date(from + d * 86400_000))[k];
-        if (t && t.getTime() >= after && (!best || t < best)) best = t;
+  // The sun events in the 24 h after the selected time, in order.
+  const SUN_LABEL = { dawn: "Dawn", sunrise: "Sunrise", sunset: "Sunset", dusk: "Dusk" } as const;
+  const sunEvents = computed(() => {
+    const t0 = at.value.getTime();
+    const out: { kind: keyof typeof SUN_LABEL; t: Date }[] = [];
+    for (let d = -1; d <= 1; d++) {
+      const s = sunTimes(place.value.lat, place.value.lon, new Date(t0 + d * 86400_000));
+      for (const kind of ["dawn", "sunrise", "sunset", "dusk"] as const) {
+        const t = s[kind];
+        if (t && t.getTime() >= t0 && t.getTime() < t0 + 86400_000) out.push({ kind, t });
       }
-      return best;
-    };
-    const sunset = find("sunset", from - 6 * 3600_000);
-    const dusk = find("dusk", from - 6 * 3600_000);
-    const dawn = find("dawn", (dusk ?? sunset)?.getTime() ?? from);
-    return { sunset, dusk, dawn };
+    }
+    return out.sort((a, b) => a.t.getTime() - b.t.getTime());
   });
   const sunText = computed(() => {
-    const { sunset, dusk, dawn } = sunParts.value;
-    const f = (d?: Date) => (d ? fmtLocal(d) : "none");
-    return `Sunset ${f(sunset)}, dusk ${f(dusk)}, dawn ${f(dawn)} local`;
+    const ev = sunEvents.value;
+    if (!ev.length) return "No sunrise or sunset in the next 24 hours.";
+    const first = ev.map(
+      (e, i) => `${i ? SUN_LABEL[e.kind].toLowerCase() : SUN_LABEL[e.kind]} ${fmtLocal(e.t)}`,
+    );
+    return `Next: ${first.join(", ")} local`;
   });
   const sunShort = computed(() => {
-    const { sunset } = sunParts.value;
-    return sunset ? `Sunset ${fmtLocal(sunset)}` : "";
+    const e = sunEvents.value.find((x) => x.kind === "sunrise" || x.kind === "sunset");
+    return e ? `${SUN_LABEL[e.kind]} ${fmtLocal(e.t)}` : "";
   });
 
   return { conditions, condLoading, condNotes, sunText, sunShort };

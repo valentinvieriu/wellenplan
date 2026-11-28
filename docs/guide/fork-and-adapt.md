@@ -45,7 +45,7 @@ Wellenplan is a small **ports and adapters** (hexagonal) app. The reference setu
 | Domain   | `src/domain/`     | Pure TypeScript: types, geometry, sun, band plan, the propagation model. No I/O.                                                          |
 | Ports    | `src/ports/`      | Interfaces only. Domain and ports never import an adapter.                                                                                |
 | Adapters | `src/adapters/`   | `ingest/` (schedules, build time), `live/` (weather, space weather, ionosphere), `receivers/` (your radio), `llm/` (assistant providers). |
-| App      | `src/app/`        | Use cases: plan the evening, fetch conditions (one path for planner and assistant), My list, storage.                                     |
+| App      | `src/app/`        | Use cases: plan the next hours, fetch conditions (one path for planner and assistant), My list, storage.                                  |
 | UI       | `src/ui/`         | Vue components. The UI renders what the receiver profile offers and never checks which receiver or weather adapter is configured.         |
 | Region   | `regions/<name>/` | Plain data: place, bounds, band plan, FM stations, activities.                                                                            |
 
@@ -161,6 +161,11 @@ export function myRadio(): ReceiverProfile {
       bandwidth: "about 4 kHz",
       notes: ["AGC on"],
     }),
+    // Optional: the radio's band menu. The UI tags each frequency with its preset.
+    presets: [
+      { label: "SW1", fromKhz: 3000, toKhz: 6000 },
+      { label: "ALL", fromKhz: 150, toKhz: 30000, catchAll: true },
+    ],
     // One button per exporter on "My list".
     exporters: [
       {
@@ -183,7 +188,9 @@ export function myRadio(): ReceiverProfile {
 }
 ```
 
-Register it in `wellenplan.config.ts` (`receiver: myRadio()`). The UI picks up exporters and importers automatically. Receiver adapters run in the browser: no `node:*`. Add a unit test with a **synthetic** fixture, never your real radio files.
+Register it in `wellenplan.config.ts` (`receiver: myRadio()`). The UI picks up exporters and importers automatically. If the profile has `presets`, the planner's chips and sections are those presets, in menu order. A chip lists every frequency inside its preset's range, like the radio's own band menu (overlapping presets list the same frequency; the `catchAll` entry lists everything but FM). The tune dock, the tuning hint and the `mem.txt` band code use the narrowest preset that contains the frequency, with the `catchAll` entry only as a fallback. The broadcast band becomes the secondary label. Set `planner: { groupBy: "bands" }` in `wellenplan.config.ts` to group by the broadcast bands instead (the default is `"receiver"`). A profile without `presets` always groups by bands.
+
+The ATS Mini adapter takes the table as an option: `atsMiniBerndt({ presets })`; `memBand: "all"` makes the `mem.txt` export write the all-band code for every non-FM memory instead of the preset index. The default is `atsMiniBerndtPresets` in `src/adapters/receivers/ats-mini-berndt/presets.ts`, which a fork can copy and edit. After a firmware update, compare the new build's table (`vp run firmware -- <image>` prints it) with that file and edit the entries. Receiver adapters run in the browser: no `node:*`. Add a unit test with a **synthetic** fixture, never your real radio files.
 
 ### 4. Add a schedule source
 
