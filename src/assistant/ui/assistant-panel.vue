@@ -495,6 +495,36 @@ const chip = (p: Extract<Part, { kind: "tool" }>): string =>
 .as-md {
   overflow-wrap: anywhere;
 }
+.as-md :deep(.md-table) {
+  margin: 0 0 8px;
+  overflow-x: auto;
+}
+.as-md :deep(table) {
+  display: table;
+  width: 100%;
+  margin: 0;
+  border-collapse: collapse;
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+.as-md :deep(th),
+.as-md :deep(td) {
+  padding: 3px 6px;
+  border: 1px solid var(--vp-c-divider);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+.as-md :deep(tr) {
+  background: transparent;
+}
+.as-md :deep(th),
+.as-md :deep(td:first-child) {
+  font-weight: 600;
+  white-space: nowrap;
+  background: var(--vp-c-bg-soft);
+}
 .as-tool {
   font-size: 12px;
 }

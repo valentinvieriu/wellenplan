@@ -11,9 +11,11 @@ import type {
   Band,
   Conditions,
   Reason,
+  RuntimeBroadcast,
   Slot,
   WeatherHour,
 } from "../domain/types.ts";
+import { bearingDeg, distanceKm } from "../domain/geo.ts";
 import { codeName, scheduleText, statusText } from "../domain/schedule.ts";
 import { sunTimes } from "../domain/sun.ts";
 import { hhmm, localZone } from "./format.ts";
@@ -34,6 +36,41 @@ const parseHHMM = (s: string | undefined): number | undefined => {
   const m = /^(\d{1,2}):(\d{2})$/u.exec(s?.trim() ?? "");
   return m ? Number(m[1]) * 60 + Number(m[2]) : undefined;
 };
+
+const COMPASS = [
+  "N",
+  "NNE",
+  "NE",
+  "ENE",
+  "E",
+  "ESE",
+  "SE",
+  "SSE",
+  "S",
+  "SSW",
+  "SW",
+  "WSW",
+  "W",
+  "WNW",
+  "NW",
+  "NNW",
+];
+const compass = (deg: number): string =>
+  COMPASS[Math.round((((deg % 360) + 360) % 360) / 22.5) % 16] ?? "N";
+
+/** Minutes after 00:00 UTC → "HH:MM". */
+const utcHM = (min: number): string =>
+  `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
+const utcRange = (b: { startUtc: number; endUtc: number }): string =>
+  `${utcHM(b.startUtc)}-${utcHM(b.endUtc)} UTC`;
+
+/** What no schedule source tells us; the prompt forbids filling these in. */
+export const NOT_IN_DATA = [
+  "transmitter power",
+  "antenna type and beam direction",
+  "programme content, titles and presenters",
+  "stream or website",
+] as const;
 
 const topReasons = (reasons: readonly Reason[], n = 2): string[] =>
   reasons
@@ -229,13 +266,71 @@ export const getBroadcast = (input: { id: string }, ctx: AssistantContext) => {
     )
     .slice(0, 4)
     .map((s) => `${s.broadcast.khz} kHz ${s.broadcast.station}`);
+  const labels = ctx.schedule.labels;
+  const site = b.siteKey ? ctx.schedule.sites[b.siteKey] : undefined;
+  const { place } = ctx;
+  const hasPlace = Number.isFinite(place?.lat) && Number.isFinite(place?.lon);
+  const transmitterSite = site
+    ? {
+        key: site.key,
+        name: site.name,
+        country: codeName(labels.country, site.country),
+        lat: round(site.lat, 2),
+        lon: round(site.lon, 2),
+        ...(b.siteGuessed ? { guessed: true } : {}),
+        ...(hasPlace
+          ? (() => {
+              const toSite = bearingDeg(place.lat, place.lon, site.lat, site.lon);
+              const toYou = bearingDeg(site.lat, site.lon, place.lat, place.lon);
+              return {
+                distanceKm: round(distanceKm(place.lat, place.lon, site.lat, site.lon), -1),
+                bearingFromYou: `${round(toSite)}° ${compass(toSite)}`,
+                azimuthTowardYou: `${round(toYou)}° ${compass(toYou)}`,
+              };
+            })()
+          : {}),
+      }
+    : b.siteKey
+      ? { key: b.siteKey, note: "site code not in the site list" }
+      : undefined;
+  const sameStation = ctx.schedule.broadcasts.filter(
+    (x) => x.id !== b.id && x.station === b.station,
+  );
+  // Most useful first: beamed at this region, then nearest in time to this broadcast.
+  const here = new Set(config.region.targetTags);
+  const beamed = (x: RuntimeBroadcast) => (x.target.tags.some((t) => here.has(t)) ? 0 : 1);
+  const apart = (x: RuntimeBroadcast) => {
+    const d = Math.abs(x.startUtc - b.startUtc) % 1440;
+    return Math.min(d, 1440 - d);
+  };
+  const alsoOn = sameStation
+    .toSorted((x, y) => beamed(x) - beamed(y) || apart(x) - apart(y) || x.khz - y.khz)
+    .slice(0, 12)
+    .map((x) => {
+      const days = scheduleText(x);
+      const xSite = x.siteKey ? ctx.schedule.sites[x.siteKey] : undefined;
+      return {
+        kHz: x.khz,
+        utc: utcRange(x),
+        language: codeName(labels.lang, x.lang).split(":")[0],
+        target: codeName(labels.target, x.target.key),
+        ...(xSite ? { site: xSite.name } : {}),
+        ...(days === "Daily" ? {} : { days }),
+      };
+    });
   return {
     ...candidateRow(slot, ctx),
-    country: codeName(ctx.schedule.labels.country, b.country),
+    languageCode: b.lang,
+    targetCode: b.target.key,
+    country: codeName(labels.country, b.country),
     days: scheduleText(b),
-    transmitterSite: b.siteKey ? { key: b.siteKey, guessed: b.siteGuessed === true } : undefined,
-    bearingDeg:
-      best?.prediction.bearingDeg === undefined ? undefined : round(best.prediction.bearingDeg),
+    utc: utcRange(b),
+    ...(b.valid ? { valid: `${b.valid.from} to ${b.valid.to}` } : {}),
+    scheduleSource: ctx.schedule.id,
+    transmitterSite,
+    stationEntriesInSchedule: sameStation.length + 1,
+    sameStationOtherEntries: alsoOn,
+    notInData: NOT_IN_DATA,
     mufMHz: first?.mufKhz === undefined ? undefined : round(first.mufKhz / 1000, 1),
     mode: slot.band.mode,
     stepKhz: slot.band.stepKhz,
@@ -497,7 +592,7 @@ export const DESCRIPTIONS: Record<keyof typeof SCHEMAS, string> = {
   list_candidates:
     "Top broadcasts and ham/utility activity for the window, best first, with local times, kHz, language and reasons. Optional filters.",
   get_broadcast:
-    "Full detail for one broadcast id: score over time, reasons, MUF, other broadcasts on the same frequency.",
+    "Everything the schedule says about one broadcast id: decoded language, target and country, UTC and local times, validity, status, last heard, the transmitter site (name, coordinates, distance, bearing from the listener, azimuth toward the listener), the station's other schedule entries, score over time, reasons, MUF, other broadcasts on the same and nearby frequencies, and what the data does not contain.",
   get_radio_tips: `Concise settings for the configured receiver (${config.receiver.label}) for a mode or topic, and for a given kHz.`,
 };
 

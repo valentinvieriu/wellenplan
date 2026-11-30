@@ -46,7 +46,7 @@ The model lives in `src/domain/propagation.ts`. **`docs/guide/how-we-calculate.m
 - Bring your own key. Keep it in memory unless the user chooses to remember it. The ChatGPT plan's tokens stay on the dev server; the page never sees them.
 - Load the AI code lazily; the planner must work without it.
 - AI output is marked with the `--ex-ai` colour.
-- The assistant never invents stations. It reports only what tools return (location, weather, space weather, candidate list).
+- The assistant never invents stations. It reports only what tools return (location, weather, space weather, candidate list, broadcast detail). Its own knowledge goes only into the labelled "Background" part of the broadcast profile (`src/assistant/prompt.ts`), never as power, antenna, programme titles or URLs (`NOT_IN_DATA` in `tools.ts`).
 
 ## Testing
 

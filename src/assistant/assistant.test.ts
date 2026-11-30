@@ -5,7 +5,7 @@ import { simulateReadableStream } from "ai";
 import { MockLanguageModelV4 } from "ai/test";
 import { runAgent, type AgentEvent } from "./agent.ts";
 import config from "../../wellenplan.config.ts";
-import { getRadioTips, listCandidates } from "./tools.ts";
+import { getBroadcast, getRadioTips, listCandidates } from "./tools.ts";
 import { buildSystemPrompt } from "./prompt.ts";
 
 describe("renderMarkdown", () => {
@@ -18,6 +18,20 @@ describe("renderMarkdown", () => {
     expect(html).toContain("<strong>bold</strong>");
     expect(html).not.toContain("href");
     expect(html).toContain("<code>&lt;b&gt;</code>");
+  });
+  it("renders tables, and skips an empty header row", () => {
+    const html = renderMarkdown(
+      "Before\n| | |\n|---|---|\n| **Path** | 1,140 km; 92° E |\n| Pipe | a \\| b |\nAfter",
+    );
+    expect(html).toContain("<p>Before</p>");
+    expect(html).not.toContain("<thead>");
+    expect(html).toContain("<tr><td><strong>Path</strong></td><td>1,140 km; 92° E</td></tr>");
+    expect(html).toContain("<td>a | b</td>");
+    expect(html).toContain("<p>After</p>");
+    expect(renderMarkdown("| A | B |\n|:--|--:|\n| 1 |")).toContain(
+      "<thead><tr><th>A</th><th>B</th></tr></thead><tbody><tr><td>1</td><td></td></tr>",
+    );
+    expect(renderMarkdown("| not | a table |")).toBe("<p>| not | a table |</p>");
   });
   it("renders lists and links", () => {
     const html = renderMarkdown("Intro\n\n- one\n- two\n\n1. a\n2. [s](https://e.org)");
@@ -88,6 +102,46 @@ describe("tool shaping", () => {
     expect(r.receiver).toBe(config.receiver.label);
     expect(r.tips).toBe(config.receiver.assistantTips.AM);
     expect(r.tuning).toMatchObject({ khz: 6100 });
+  });
+  it("describes one broadcast with its site, path and other entries", () => {
+    const slot = mk("1", 6000, 40);
+    const b = { ...slot.broadcast, siteKey: "X-a", startUtc: 1140, endUtc: 1170 };
+    const other = { ...b, id: "9", khz: 7300, startUtc: 1200, endUtc: 1230, siteKey: "X-a" };
+    const far = {
+      ...other,
+      id: "8",
+      khz: 9500,
+      startUtc: 0,
+      endUtc: 60,
+      target: { key: "Am", tags: ["Am"] },
+    };
+    const r = getBroadcast({ id: "1" }, {
+      ...ctx,
+      place: { label: "t", lat: 48, lon: 11 },
+      schedule: {
+        ...ctx.schedule,
+        id: "test",
+        sites: { "X-a": { key: "X-a", country: "D", name: "Site A", lat: 48, lon: 21 } },
+        broadcasts: [far, b, other],
+      },
+      slots: [{ ...slot, broadcast: b }],
+    } as unknown as AssistantContext);
+    expect(r).toMatchObject({
+      utc: "19:00-19:30 UTC",
+      languageCode: "G",
+      transmitterSite: {
+        name: "Site A",
+        distanceKm: 740,
+        bearingFromYou: "86° E",
+        azimuthTowardYou: "274° W",
+      },
+      stationEntriesInSchedule: 3,
+      sameStationOtherEntries: [
+        { kHz: 7300, utc: "20:00-20:30 UTC", site: "Site A" },
+        { kHz: 9500 },
+      ],
+    });
+    expect(r).toHaveProperty("notInData");
   });
   it("builds the prompt from the config", () => {
     const p = buildSystemPrompt({
