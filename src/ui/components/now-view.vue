@@ -252,8 +252,18 @@ function viewOf(group: Group): View {
 const band = ref<string>();
 /** With a catch-all preset ("ALL" on the radio) there is no separate "All bands" chip. */
 const catchAll = computed(() => props.lanes.groups.find((l) => l.catchAll));
-/** The selected group: "all", or a lane id. Before the first pick the catch-all, if there is one. */
-const sel = computed(() => band.value ?? catchAll.value?.id ?? "all");
+/** Where "all bands" lives: the catch-all preset ("ALL"), or the separate "all" chip. */
+const allId = computed(() => catchAll.value?.id ?? "all");
+/**
+ * The selected group: "all", or a lane id. Before the first pick the catch-all,
+ * if there is one. A band that a filter (a language, say) has emptied falls back
+ * to all bands; the choice is kept, so the band returns when the filter is cleared.
+ */
+const sel = computed(() => {
+  const want = band.value ?? allId.value;
+  if (want === "all") return want;
+  return groups.value.some((g) => g.lane.id === want && g.rows.length) ? want : allId.value;
+});
 watch(
   groups,
   (g) => {

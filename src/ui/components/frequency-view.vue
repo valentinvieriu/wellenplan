@@ -390,12 +390,23 @@ const edgeKhz = computed(() => {
   }
   return undefined;
 });
-const activeLane = computed(() =>
-  edgeKhz.value === undefined ? undefined : props.lanes.laneOf(edgeKhz.value),
-);
-/** Bring the first column of a group to the left edge. */
+/** The chip last clicked; it stays lit while the left edge is inside its range. */
+const jumped = ref<Lane>();
+const activeLane = computed(() => {
+  const khz = edgeKhz.value;
+  if (khz === undefined) return undefined;
+  if (jumped.value && inLane(jumped.value, khz)) return jumped.value;
+  return props.lanes.laneOf(khz);
+});
+/**
+ * Bring a group's first column with something at the chosen level to the left
+ * edge; a group with nothing audible opens at its first column. With a filter
+ * on, the start of a wide group (ALL begins in LW) is often empty.
+ */
 function scrollToLane(lane: Lane) {
-  const first = laneCols.value.find((c) => inLane(lane, c.khz));
+  const mine = laneCols.value.filter((c) => inLane(lane, c.khz));
+  const first = mine.find((c) => c.audible) ?? mine[0];
+  jumped.value = lane;
   void scrollToKhz(first ? first.khz : lane.fromKhz, "start");
 }
 
