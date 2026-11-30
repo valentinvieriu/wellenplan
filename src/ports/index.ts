@@ -178,6 +178,37 @@ export interface LlmProvider {
   readonly setupHint?: string;
   /** Shown when a request fails with a network error. */
   readonly networkHint?: string;
+  /**
+   * Signing in to an account replaces the base URL and key (e.g. a ChatGPT
+   * plan through the local dev server). The settings form then shows a sign-in
+   * button instead of those fields.
+   */
+  readonly signIn?: LlmSignIn;
+}
+
+/** The state of a provider sign-in. */
+export interface LlmSession {
+  readonly connected: boolean;
+  /** A sign-in was started and waits for the user in the other tab. */
+  readonly pending: boolean;
+  /** The signed-in account, for display. */
+  readonly account?: string;
+  readonly error?: string;
+}
+
+export interface LlmSignIn {
+  /** Text of the sign-in button, e.g. "Continue with ChatGPT". */
+  readonly label: string;
+  /** Why signing in cannot work on this page, or undefined when it can. */
+  unavailable(): string | undefined;
+  /** The base URL the signed-in provider is served from on this page. */
+  baseURL(): string;
+  status(signal?: AbortSignal): Promise<LlmSession>;
+  /** Starts a sign-in and returns the URL of the provider's sign-in page. */
+  start(): Promise<string>;
+  signOut(): Promise<void>;
+  /** Where the user checks the account's usage and limits. */
+  readonly manageURL?: string;
 }
 
 /** Everything about the area the app is tuned for. Plain data, bundled. */

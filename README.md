@@ -8,7 +8,7 @@ The one tool is the **Planner**. It opens on the current time and the next 12 ho
 - blocks coloured likely, possible or unlikely, with the reasons,
 - "Tune to": type the number on your radio's display and see what should be there,
 - a detail drawer with tuning hints and export of your picks in your radio's file format,
-- an optional AI assistant (bring your own model) that checks weather and sky and tells you what to try first.
+- an optional AI assistant (bring your own model, or sign in with a ChatGPT plan on the local dev server) that checks weather and sky and tells you what to try first.
 
 The guide in `docs/guide/` explains the challenge, the sources, the model, how to fork and how to keep it current ([Maintenance](docs/guide/maintenance.md): dependencies, new firmware builds, FM rescans). `docs/receivers/` documents the ATS Mini.
 
@@ -52,6 +52,7 @@ docs/                       VitePress content (guide/, receivers/, tools/)
   public/data/              generated <source-id>.json and manifest.json
 data/raw/                   raw schedule downloads (not committed)
 radio-backups/              your radio snapshots (not committed)
+.wellenplan/                dev-server sign-ins, e.g. the ChatGPT plan (not committed)
 ```
 
 ## Deployment and data refresh

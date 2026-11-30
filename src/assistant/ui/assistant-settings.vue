@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from "vue";
+import type { LlmSession } from "../../ports/index.ts";
 import {
   type AiSettings,
   PROVIDERS,
@@ -33,6 +34,82 @@ const choices = computed(() => {
   return [...s];
 });
 
+// Sign-in providers (provider.signIn) replace the base URL and key with an account.
+const signIn = computed(() => provider.value.signIn);
+const unavailable = computed(() => signIn.value?.unavailable());
+const session = ref<LlmSession | undefined>();
+const signInError = ref("");
+const signingIn = ref(false);
+let poll: ReturnType<typeof setTimeout> | undefined;
+let sessionRead = 0;
+
+const readSession = async () => {
+  clearTimeout(poll);
+  const s = signIn.value;
+  const read = ++sessionRead;
+  if (!s || unavailable.value) {
+    session.value = undefined;
+    return;
+  }
+  try {
+    const next = await s.status();
+    if (read !== sessionRead) return;
+    const wasConnected = session.value?.connected === true;
+    session.value = next;
+    signInError.value = next.error ?? "";
+    if (next.connected && !wasConnected) void loadModels();
+    if (next.pending) poll = setTimeout(() => void readSession(), 1000);
+  } catch (error) {
+    if (read === sessionRead)
+      signInError.value = error instanceof Error ? error.message : String(error);
+  }
+};
+
+const startSignIn = async () => {
+  const s = signIn.value;
+  if (!s) return;
+  // Open the tab inside the click, or the browser blocks it as a pop-up.
+  const tab = window.open("about:blank", "_blank");
+  if (!tab) {
+    signInError.value = "Allow pop-ups for this page to sign in.";
+    return;
+  }
+  tab.opener = null;
+  signInError.value = "";
+  signingIn.value = true;
+  try {
+    tab.location.replace(await s.start());
+    await readSession();
+  } catch (error) {
+    tab.close();
+    signInError.value = error instanceof Error ? error.message : String(error);
+  } finally {
+    signingIn.value = false;
+  }
+};
+
+const signOut = async () => {
+  const s = signIn.value;
+  if (!s) return;
+  signingIn.value = true;
+  try {
+    await s.signOut();
+    models.value = [];
+    listing.value = "idle";
+  } catch (error) {
+    signInError.value = error instanceof Error ? error.message : String(error);
+  } finally {
+    signingIn.value = false;
+    await readSession();
+  }
+};
+
+/** Lists models now, or after reading the session when the provider signs in. */
+const refresh = () => {
+  if (signIn.value) void readSession();
+  else if (key.value !== "required") void loadModels();
+};
+
 const kindChanged = (kind: string) => {
   const p = providerOf(kind);
   draft.value = {
@@ -44,7 +121,9 @@ const kindChanged = (kind: string) => {
   models.value = [];
   test.value = undefined;
   listing.value = "idle";
-  if (keyMode(p) !== "required") void loadModels();
+  session.value = undefined;
+  signInError.value = "";
+  refresh();
 };
 
 const loadModels = async () => {
@@ -75,13 +154,17 @@ watch(
   () => props.modelValue,
   (v) => (draft.value = { ...v }),
 );
-if (key.value !== "required") void loadModels();
-onBeforeUnmount(() => controller?.abort());
+refresh();
+onBeforeUnmount(() => {
+  controller?.abort();
+  clearTimeout(poll);
+  sessionRead += 1;
+});
 </script>
 
 <template>
   <form class="as-form" @submit.prevent="emit('save', draft)">
-    <p class="as-lead">
+    <p v-if="!signIn" class="as-lead">
       Pick a model. The browser talks to it directly: this site has no backend and ships no key.
     </p>
 
@@ -92,7 +175,34 @@ onBeforeUnmount(() => controller?.abort());
       </select>
     </label>
 
-    <label class="as-field">
+    <div v-if="signIn" class="as-signin">
+      <p v-if="unavailable" class="as-warn">{{ unavailable }}</p>
+      <template v-else-if="session?.connected">
+        <p>
+          Signed in<template v-if="session.account"> as {{ session.account }}</template>.
+          <a v-if="signIn.manageURL" :href="signIn.manageURL" target="_blank" rel="noopener">
+            Manage usage
+          </a>
+        </p>
+        <button type="button" class="as-btn" :disabled="signingIn" @click="signOut">
+          Sign out
+        </button>
+      </template>
+      <template v-else>
+        <p v-if="session?.pending">Finish signing in in the new tab.</p>
+        <button
+          type="button"
+          class="as-btn as-primary"
+          :disabled="signingIn || session?.pending"
+          @click="startSignIn"
+        >
+          {{ signIn.label }}
+        </button>
+      </template>
+      <small v-if="signInError" class="as-warn">{{ signInError }}</small>
+    </div>
+
+    <label v-if="!signIn" class="as-field">
       <span>Base URL</span>
       <input
         v-model="draft.baseURL"
@@ -103,7 +213,7 @@ onBeforeUnmount(() => controller?.abort());
       />
     </label>
 
-    <label v-if="key !== 'none'" class="as-field">
+    <label v-if="key !== 'none' && !signIn" class="as-field">
       <span>API key{{ key === "optional" ? " (optional)" : "" }}</span>
       <input
         v-model="draft.apiKey"
@@ -113,7 +223,7 @@ onBeforeUnmount(() => controller?.abort());
         @change="key === 'required' ? loadModels() : undefined"
       />
     </label>
-    <label v-if="key !== 'none'" class="as-check">
+    <label v-if="key !== 'none' && !signIn" class="as-check">
       <input v-model="draft.rememberKey" type="checkbox" />
       Remember key on this device
       <small>Otherwise it is kept in memory until you close the page.</small>
@@ -215,6 +325,18 @@ small {
 }
 .as-warn {
   color: var(--ex-possible);
+}
+.as-signin {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+.as-signin p {
+  margin: 0;
+}
+.as-signin a {
+  color: var(--ex-ai);
 }
 .as-hint {
   margin: 0;

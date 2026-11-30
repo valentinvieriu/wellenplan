@@ -1,9 +1,14 @@
+import { resolve } from "node:path";
 import { defineConfig } from "vitepress";
+import { CHATGPT_PATH } from "../src/adapters/llm/chatgpt-plan.ts";
 import wellenplan from "../wellenplan.config.ts";
 
 // GitHub Pages serves a project site under /<repo>/; the workflow sets BASE_PATH
 // from actions/configure-pages. Locally it is "/".
 const base = process.env.BASE_PATH ?? "/";
+
+// Local, git-ignored state of the dev server (the ChatGPT plan sign-in).
+const LOCAL_DIR = ".wellenplan";
 
 const guide = [
   { text: "The Challenge", link: "/guide/the-challenge" },
@@ -49,6 +54,35 @@ export default defineConfig({
   title: wellenplan.site.title,
   description: wellenplan.site.description,
   cleanUrls: true,
+  vite: {
+    server: {
+      fs: {
+        // An explicit deny list replaces Vite's defaults; keep those and add the local state.
+        deny: [
+          ".env",
+          ".env.*",
+          "*.{crt,pem,key,p12,pfx,cer,der}",
+          "**/.git/**",
+          `**/${LOCAL_DIR}/**`,
+        ],
+      },
+      watch: { ignored: [`**/${LOCAL_DIR}/**`] },
+    },
+    plugins: [
+      // A ChatGPT plan for the assistant, in `vp run dev` only, never in the build
+      // (.vitepress/chatgpt/server.ts, src/adapters/llm/chatgpt-plan.ts).
+      {
+        name: "chatgpt-plan",
+        apply: "serve",
+        async configureServer(server) {
+          // VitePress serves docs/ as the Vite root.
+          const directory = resolve(server.config.root, "..", LOCAL_DIR, "chatgpt");
+          const { chatGPTHandler } = await import("./chatgpt/server.ts");
+          server.middlewares.use(CHATGPT_PATH, chatGPTHandler(directory));
+        },
+      },
+    ],
+  },
   lastUpdated: true,
   head: [["link", { rel: "icon", type: "image/svg+xml", href: `${base}icon.svg` }]],
   themeConfig: {

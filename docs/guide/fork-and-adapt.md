@@ -261,6 +261,17 @@ export function myStations(): StationSource {
 
 The reference implementation is `src/adapters/ingest/wikipedia-fm-de/`. Check the source's terms first.
 
+### 6. Choose the assistant's providers
+
+`assistant.providers` in `wellenplan.config.ts` lists the models the assistant settings offer. `defaultProviders()` (`src/adapters/llm/`) gives Ollama, LM Studio, OpenAI, a ChatGPT plan, Anthropic and any OpenAI-compatible server; pass a subset or add your own `LlmProvider`. The browser calls the provider directly with the user's key, which stays in memory unless the user ticks "Remember key on this device".
+
+A provider with `signIn` replaces the base URL and key with an account sign-in, and the settings form shows its sign-in button instead of those fields. The one that ships, `chatgptPlan()`, uses a ChatGPT subscription and works only on the local `vp run dev` server:
+
+- The dev server (`.vitepress/chatgpt/`, a Vite plugin that never reaches the build) signs in to OpenAI with PKCE, keeps the tokens in `.wellenplan/chatgpt/` (git-ignored, mode 700, blocked from the browser) and forwards `/__chatgpt/v1/models` and `/__chatgpt/v1/responses` with the plan's token. The page never sees a token.
+- It answers only `localhost` requests from the same origin that carry the `x-wellenplan: chatgpt` header.
+- **Sign out** revokes the token and keeps the app's registration, so the next sign-in is shorter. Delete `.wellenplan/chatgpt/` to forget it too.
+- On the published site, the provider says it needs the dev server. Hosting it would need a backend that holds each user's tokens, which this project avoids.
+
 ## The weekly workflow
 
 `.github/workflows/pages.yml`:
@@ -284,6 +295,6 @@ copies the files named by your receiver profile into `radio-backups/<receiver>/<
 2. `vp test` passes.
 3. `vp run build` passes (dead links fail the build). Try `BASE_PATH=/<repo>/ vp run build` too.
 4. Docs match the code, especially [How we calculate](./how-we-calculate.md) if you changed the model.
-5. No personal radio files, keys or backups in the repository.
+5. No personal radio files, keys, backups or `.wellenplan/` sign-ins in the repository.
 
 Once your fork runs, [Maintenance](./maintenance.md) lists what to do when dependencies, the firmware or the FM stations around you change.

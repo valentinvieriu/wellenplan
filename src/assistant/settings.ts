@@ -58,12 +58,23 @@ export const normalizeBaseURL = (input: string): string => {
   }
 };
 
-/** A model is configured when the provider, URL, model id and (if required) key are present. */
+/** The base URL in use: the provider's own when it signs in, else the field's. */
+export const baseOf = (s: AiSettings): string => {
+  const signIn = providerOf(s.kind).signIn;
+  return signIn ? signIn.baseURL() : normalizeBaseURL(s.baseURL);
+};
+
+/**
+ * A model is configured when the provider, URL, model id and (if required) key
+ * are present. A sign-in provider needs only the model; whether the account is
+ * signed in shows when it is called.
+ */
 export const isConfigured = (s: AiSettings): boolean =>
   PROVIDERS.length > 0 &&
   s.model.trim() !== "" &&
-  normalizeBaseURL(s.baseURL) !== "" &&
-  (keyMode(providerOf(s.kind)) !== "required" || s.apiKey.trim() !== "");
+  (providerOf(s.kind).signIn !== undefined ||
+    (normalizeBaseURL(s.baseURL) !== "" &&
+      (keyMode(providerOf(s.kind)) !== "required" || s.apiKey.trim() !== "")));
 
 export const parseSettings = (raw: unknown): AiSettings => {
   if (!raw || typeof raw !== "object") return DEFAULT_SETTINGS;
@@ -111,7 +122,9 @@ const NOT_TEXT = /embed|whisper|tts|dall-e|image|moderation|transcribe|realtime|
 
 /** Lists models from the provider's /models endpoint. */
 export const fetchCatalog = async (s: AiSettings, signal?: AbortSignal): Promise<CatalogResult> => {
-  const base = normalizeBaseURL(s.baseURL);
+  const unavailable = providerOf(s.kind).signIn?.unavailable();
+  if (unavailable) return { ok: false, models: [], error: unavailable };
+  const base = baseOf(s);
   if (!base) return { ok: false, models: [], error: "Not a valid http(s) URL." };
   const url = `${base}/models${providerOf(s.kind).modelsQuery ? `?${providerOf(s.kind).modelsQuery}` : ""}`;
   try {
@@ -125,7 +138,11 @@ export const fetchCatalog = async (s: AiSettings, signal?: AbortSignal): Promise
         ok: false,
         models: [],
         error:
-          res.status === 401 || res.status === 403 ? "The key was rejected." : `HTTP ${res.status}`,
+          res.status === 401 || res.status === 403
+            ? providerOf(s.kind).signIn
+              ? "Not signed in."
+              : "The key was rejected."
+            : `HTTP ${res.status}`,
       };
     }
     const body = (await res.json()) as { data?: { id?: unknown }[]; models?: { name?: unknown }[] };
@@ -143,7 +160,7 @@ export const fetchCatalog = async (s: AiSettings, signal?: AbortSignal): Promise
 /** Creates a LanguageModel for the settings. The adapter loads its SDK package on demand. */
 export const createModel = (s: AiSettings): Promise<LanguageModel> =>
   providerOf(s.kind).create({
-    baseURL: normalizeBaseURL(s.baseURL),
+    baseURL: baseOf(s),
     apiKey: s.apiKey.trim(),
     model: s.model.trim(),
   });
@@ -167,8 +184,14 @@ export const explainError = (
         "The browser could not reach the endpoint. Check the base URL, your connection, and that the server allows cross-origin requests (CORS).",
     };
   }
-  if (authFail)
-    return { message, hint: "The provider rejected the API key. Check it in the settings." };
+  if (authFail) {
+    return {
+      message,
+      hint: providerOf(s.kind).signIn
+        ? "The provider declined the sign-in. Sign in again in the settings."
+        : "The provider rejected the API key. Check it in the settings.",
+    };
+  }
   if (/404|not found/u.test(lower)) {
     return {
       message,

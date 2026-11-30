@@ -9,3 +9,5 @@ data/raw/
 # Layout: radio-backups/<receiver-id>/<YYYY-MM-DD>[-HHMM]/ + manifest.json
 radio-backups/
 .claude/settings.local.json
+# Local dev-server state: the ChatGPT plan sign-in (tokens). Never commit.
+/.wellenplan/

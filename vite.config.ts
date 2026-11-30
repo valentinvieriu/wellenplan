@@ -8,6 +8,11 @@ export default defineConfig({
     ignorePatterns: [".vitepress/dist", ".vitepress/cache", "docs/public/data"],
   },
   test: {
-    include: ["src/**/*.test.ts", "regions/**/*.test.ts", "scripts/**/*.test.ts"],
+    include: [
+      "src/**/*.test.ts",
+      "regions/**/*.test.ts",
+      "scripts/**/*.test.ts",
+      ".vitepress/chatgpt/*.test.ts",
+    ],
   },
 });

@@ -34,7 +34,7 @@ docs/                  content: index.md, guide/, receivers/, tools/planner.md (
 
 ## Data
 
-`vp run ingest` runs `wellenplan.ingest.ts`: it fetches each schedule source (raw files cached in `data/raw/`) and writes `docs/public/data/<source-id>.json` (e.g. `eibi.json`) and `manifest.json`. An output is rewritten only when its content hash changes (raw bytes plus the adapter's `version`; bump `version` when a parser changes). `.github/workflows/pages.yml` runs it weekly and redeploys only on change; a push to `main` deploys. `.vitepress/config.ts` reads `BASE_PATH` (the workflow sets `/<repo>/`); use `withBase()` for any absolute URL in components. eibispace.de has no CORS headers, so schedules are fetched at build time, never in the browser. Weather and space weather are fetched live through the configured ports (`config.live`; today Open-Meteo DWD ICON and NOAA SWPC); every field of `Conditions` can be missing. LLM providers are adapters in `src/adapters/llm/` listed in `config.assistant.providers`.
+`vp run ingest` runs `wellenplan.ingest.ts`: it fetches each schedule source (raw files cached in `data/raw/`) and writes `docs/public/data/<source-id>.json` (e.g. `eibi.json`) and `manifest.json`. An output is rewritten only when its content hash changes (raw bytes plus the adapter's `version`; bump `version` when a parser changes). `.github/workflows/pages.yml` runs it weekly and redeploys only on change; a push to `main` deploys. `.vitepress/config.ts` reads `BASE_PATH` (the workflow sets `/<repo>/`); use `withBase()` for any absolute URL in components. eibispace.de has no CORS headers, so schedules are fetched at build time, never in the browser. Weather and space weather are fetched live through the configured ports (`config.live`; today Open-Meteo DWD ICON and NOAA SWPC); every field of `Conditions` can be missing. LLM providers are adapters in `src/adapters/llm/` listed in `config.assistant.providers`. The ChatGPT plan provider (`chatgpt-plan.ts`) is the one exception to "no backend": it works only on `vp run dev`, whose Vite plugin (`.vitepress/chatgpt/`, Node only, never in the build) signs in to OpenAI and forwards the calls.
 
 ## The model
 
@@ -42,19 +42,19 @@ The model lives in `src/domain/propagation.ts`. **`docs/guide/how-we-calculate.m
 
 ## AI assistant rules
 
-- Runs in the browser, straight to the provider (Ollama/LM Studio locally, OpenAI or Anthropic with the user's key). No backend.
-- Bring your own key. Keep it in memory unless the user chooses to remember it.
+- Runs in the browser, straight to the provider (Ollama/LM Studio locally, OpenAI or Anthropic with the user's key). No backend. Exception: the ChatGPT plan goes through the local dev server, never the published site.
+- Bring your own key. Keep it in memory unless the user chooses to remember it. The ChatGPT plan's tokens stay on the dev server; the page never sees them.
 - Load the AI code lazily; the planner must work without it.
 - AI output is marked with the `--ex-ai` colour.
 - The assistant never invents stations. It reports only what tools return (location, weather, space weather, candidate list).
 
 ## Testing
 
-Keep it minimal: a few unit tests next to the code (`*.test.ts`, under `src/`, `regions/` or `scripts/lib/`). No evals, no UI snapshot suites. Fixtures are synthetic.
+Keep it minimal: a few unit tests next to the code (`*.test.ts`, under `src/`, `regions/`, `scripts/lib/` or `.vitepress/chatgpt/`). No evals, no UI snapshot suites. Fixtures are synthetic.
 
 ## Privacy
 
-`radio-backups/` holds snapshots of the owner's radio and is git-ignored personal data. Never commit the owner's radio files, never copy them into fixtures or docs verbatim; fixtures are synthetic. `data/raw/` is generated and ignored too. Firmware images are third-party binaries: never commit them or paste their contents wholesale into docs; `vp run firmware` reads a local file and writes only to stdout or the git-ignored `data/raw/`.
+`.wellenplan/` holds the dev server's ChatGPT plan sign-in (OAuth tokens) and is git-ignored; never commit it, read it into fixtures or print its contents. `radio-backups/` holds snapshots of the owner's radio and is git-ignored personal data. Never commit the owner's radio files, never copy them into fixtures or docs verbatim; fixtures are synthetic. `data/raw/` is generated and ignored too. Firmware images are third-party binaries: never commit them or paste their contents wholesale into docs; `vp run firmware` reads a local file and writes only to stdout or the git-ignored `data/raw/`.
 
 ## Commands
 
