@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 370" width="640" height="370" font-family="ui-monospace, Menlo, Consolas, monospace">
+<rect width="640" height="370" rx="10" fill="#111"/>
+<text x="16" y="22" font-size="12" fill="#999">AM memory: the author's example</text>
+<g transform="translate(50 0)"><text x="115.0" y="72" font-size="28" fill="#999" text-anchor="middle">,</text></g>
+<g transform="translate(50 0)"><text x="255.0" y="72" font-size="28" fill="#999" text-anchor="middle">,</text></g>
+<g transform="translate(50 0)"><text x="354.3" y="72" font-size="28" fill="#999" text-anchor="middle">,</text></g>
+<g transform="translate(50 0)"><text x="450.0" y="72" font-size="28" fill="#999" text-anchor="middle">,</text></g>
+<g transform="translate(50 0)"><text x="70" y="72" font-size="28" fill="#fff" text-anchor="middle">22</text></g>
+<g transform="translate(50 0)"><path d="M53 84 v6 H87 v-6 M70 90 v8" fill="none" stroke="#999" stroke-width="2"/></g>
+<g transform="translate(50 0)"><text x="70" y="116" font-size="13" fill="#fff" text-anchor="middle">slot</text></g>
+<g transform="translate(50 0)"><text x="70" y="133" font-size="12" fill="#ccc" text-anchor="middle">memory 22</text></g>
+<g transform="translate(50 0)"><text x="185" y="72" font-size="28" fill="#fff" text-anchor="middle">06000</text></g>
+<g transform="translate(50 0)"><path d="M143 84 v6 H227 v-6 M185 90 v8" fill="none" stroke="#999" stroke-width="2"/></g>
+<g transform="translate(50 0)"><text x="185" y="116" font-size="13" fill="#fff" text-anchor="middle">frequency</text></g>
+<g transform="translate(50 0)"><text x="185" y="133" font-size="12" fill="#ccc" text-anchor="middle">6000 kHz</text></g>
+<g transform="translate(50 0)"><text x="300" y="72" font-size="28" fill="#fff" text-anchor="middle">19</text></g>
+<g transform="translate(50 0)"><path d="M283 84 v6 H317 v-6 M300 90 v8" fill="none" stroke="#999" stroke-width="2"/></g>
+<g transform="translate(50 0)"><text x="300" y="116" font-size="13" fill="#fff" text-anchor="middle">band code</text></g>
+<g transform="translate(50 0)"><text x="300" y="133" font-size="12" fill="#ccc" text-anchor="middle">19 = ALL</text></g>
+<g transform="translate(50 0)"><text x="400" y="72" font-size="28" fill="#fff" text-anchor="middle">3</text></g>
+<g transform="translate(50 0)"><path d="M391.6 84 v6 H408.4 v-6 M400 90 v8" fill="none" stroke="#999" stroke-width="2"/></g>
+<g transform="translate(50 0)"><text x="400" y="116" font-size="13" fill="#fff" text-anchor="middle">mode</text></g>
+<g transform="translate(50 0)"><text x="400" y="133" font-size="12" fill="#ccc" text-anchor="middle">3 = AM</text></g>
+<g transform="translate(50 0)"><text x="500" y="72" font-size="28" fill="#fff" text-anchor="middle">0</text></g>
+<g transform="translate(50 0)"><path d="M491.6 84 v6 H508.4 v-6 M500 90 v8" fill="none" stroke="#999" stroke-width="2"/></g>
+<g transform="translate(50 0)"><text x="500" y="116" font-size="13" fill="#fff" text-anchor="middle">BFO</text></g>
+<g transform="translate(50 0)"><text x="500" y="133" font-size="12" fill="#ccc" text-anchor="middle">0</text></g>
+<text x="16" y="198" font-size="12" fill="#999">FM memory: the unit is 10 kHz</text>
+<g transform="translate(50 0)"><text x="115.0" y="248" font-size="28" fill="#999" text-anchor="middle">,</text></g>
+<g transform="translate(50 0)"><text x="259.3" y="248" font-size="28" fill="#999" text-anchor="middle">,</text></g>
+<g transform="translate(50 0)"><text x="350.0" y="248" font-size="28" fill="#999" text-anchor="middle">,</text></g>
+<g transform="translate(50 0)"><text x="450.0" y="248" font-size="28" fill="#999" text-anchor="middle">,</text></g>
+<g transform="translate(50 0)"><text x="70" y="248" font-size="28" fill="#fff" text-anchor="middle">05</text></g>
+<g transform="translate(50 0)"><path d="M53 260 v6 H87 v-6 M70 266 v8" fill="none" stroke="#999" stroke-width="2"/></g>
+<g transform="translate(50 0)"><text x="70" y="292" font-size="13" fill="#fff" text-anchor="middle">slot</text></g>
+<g transform="translate(50 0)"><text x="70" y="309" font-size="12" fill="#ccc" text-anchor="middle">memory 05</text></g>
+<g transform="translate(50 0)"><text x="185" y="248" font-size="28" fill="#ff3" text-anchor="middle">09550</text></g>
+<g transform="translate(50 0)"><path d="M143 260 v6 H227 v-6 M185 266 v8" fill="none" stroke="#ff3" stroke-width="2"/></g>
+<g transform="translate(50 0)"><text x="185" y="292" font-size="13" fill="#ff3" text-anchor="middle">frequency</text></g>
+<g transform="translate(50 0)"><text x="185" y="309" font-size="12" fill="#ff3" text-anchor="middle">9550 x 10 kHz</text></g>
+<g transform="translate(50 0)"><text x="185" y="324" font-size="12" fill="#ff3" text-anchor="middle">= 95.50 MHz</text></g>
+<g transform="translate(50 0)"><text x="300" y="248" font-size="28" fill="#fff" text-anchor="middle">0</text></g>
+<g transform="translate(50 0)"><path d="M291.6 260 v6 H308.4 v-6 M300 266 v8" fill="none" stroke="#999" stroke-width="2"/></g>
+<g transform="translate(50 0)"><text x="300" y="292" font-size="13" fill="#fff" text-anchor="middle">band code</text></g>
+<g transform="translate(50 0)"><text x="300" y="309" font-size="12" fill="#ccc" text-anchor="middle">0 = FM</text></g>
+<g transform="translate(50 0)"><text x="400" y="248" font-size="28" fill="#fff" text-anchor="middle">0</text></g>
+<g transform="translate(50 0)"><path d="M391.6 260 v6 H408.4 v-6 M400 266 v8" fill="none" stroke="#999" stroke-width="2"/></g>
+<g transform="translate(50 0)"><text x="400" y="292" font-size="13" fill="#fff" text-anchor="middle">mode</text></g>
+<g transform="translate(50 0)"><text x="400" y="309" font-size="12" fill="#ccc" text-anchor="middle">0 = FM</text></g>
+<g transform="translate(50 0)"><text x="500" y="248" font-size="28" fill="#fff" text-anchor="middle">0</text></g>
+<g transform="translate(50 0)"><path d="M491.6 260 v6 H508.4 v-6 M500 266 v8" fill="none" stroke="#999" stroke-width="2"/></g>
+<g transform="translate(50 0)"><text x="500" y="292" font-size="13" fill="#fff" text-anchor="middle">BFO</text></g>
+<g transform="translate(50 0)"><text x="500" y="309" font-size="12" fill="#ccc" text-anchor="middle">0</text></g>
+<line x1="12" y1="338" x2="628" y2="338" stroke="#444"/>
+<text x="16" y="358" font-size="12" fill="#999">mode: 0 FM, 1 LSB, 2 USB, 3 AM.   Slots: 01 to 64.</text>
+</svg>

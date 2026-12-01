@@ -1,5 +1,46 @@
 # TinySA link
 
+## In short {#short}
+
+**What this is.** A **spectrum analyser** is an instrument that **sweeps** across a range of frequencies (one pass from a start to a stop frequency) and plots how strong the signal is at each one. The [tinySA](https://www.tinysa.org/wiki/) is a cheap handheld one with a waterfall: a picture of the last sweeps, so you see stations appear and fade over time. With this firmware feature the radio and the tinySA talk over a serial cable: the tinySA shows the band around the radio's frequency, and you can put a **marker** (a movable pointer that reads out one frequency) on a peak on the tinySA and the radio tunes there.
+
+**What it needs.**
+
+- A tinySA Basic, and a firmware build with the feature (November 2026 or later; a separate zip on the author's site).
+- Three wires between the two devices: TX, RX and ground, on the radio's UART0 pads and the tinySA's UART header. Both sides use 3.3 V signals. This is the author's "hardware modification III", so it means connecting wires to pads on the radio board (the author does not say how).
+- One antenna feeding both devices (the author uses a T adapter).
+
+**Which hardware revision.** The author's test unit was a V3 (with a defective second encoder). The devlog and his page say nothing about V4, so it is not known where, or whether, the UART0 pads can be reached on a V4. The official ATS Mini hardware notes list GPIO43 (TXD0) and GPIO44 (RXD0) of the ESP32-S3 as not connected on the original board; whether the author's pads are those, and whether a V4 exposes them, is not stated (our inference). Do not solder anything before you have identified the pads on your own board.
+
+**Shortest path to a first success** (steps from [Start-up](#start-up-and-setting-up-the-tinysa) and [Control keys](#control-keys-on-the-radio)):
+
+1. Wire TX to RX, RX to TX and ground to ground.
+2. Start the radio first, then switch on the tinySA, so it skips the radio's boot messages.
+3. On the tinySA: `CONFIG / MORE / CONNECTION / SERIAL`.
+4. On the radio, in the AM range, set Backlight 56 and long-press Freeze: the tinySA toggles between Pause and Sweep. That proves the radio-to-tinySA wire works.
+5. Set SoftMute 3 and the tinySA SPAN to 400 kHz: the tinySA follows the radio's frequency and the two scales match.
+6. Set SoftMute 4: the radio follows tinySA marker 1. Turning the encoder stops it. Restore your normal SoftMute afterwards.
+
+![Block diagram: one antenna feeds the SMA socket of the Mini-Radio and the SMA LOW socket of the tinySA. The radio's TX goes to the tinySA RX carrying Pause/Resume and the centre frequency. The tinySA TX goes to the radio RX carrying the frequency of marker 1. A common ground joins the two.](./img/tinysa-link.svg)
+
+_Who sends what. The radio does the listening; the tinySA draws the spectrum and supplies a marker position. Illustration, after the author's block diagram below._
+
+### Terms used on this page {#terms}
+
+| Term                  | Meaning                                                                                                           |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Spectrum analyser     | An instrument that shows signal strength against frequency over a range, here from 0 Hz to just under 1 GHz.      |
+| Sweep                 | One pass of the analyser from the start to the stop frequency. Pause stops the sweeps and keeps the last picture. |
+| Span, centre (CENTER) | The width of the range shown and the frequency in its middle. A 400 kHz span matches the radio's scale.           |
+| Marker                | A pointer on the trace that reads out the frequency and level at one point. Marker 1 steers the radio.            |
+| Waterfall             | The sweeps drawn one under the other over time, brightness or colour for strength.                                |
+| UART, serial, TX, RX  | A simple two-wire data link: each device's TX output goes to the other's RX input. Here it replaces USB.          |
+| SMA, SMA LOW          | The antenna sockets. On the tinySA, LOW is the input for the lower frequency range.                               |
+| SoftMute, Backlight   | Radio settings that the firmware also uses as function selectors, see [Controls](./controls.md#backlight).        |
+| AM, FM                | Reception modes. See [radio basics](/guide/radio-basics#modes). The link works in the AM range only.              |
+
+## Background {#background}
+
 Since November 2026 the firmware can talk to a [tinySA](https://www.tinysa.org/wiki/) spectrum analyser over a plain serial (UART) link. The two devices then work together without a PC: the radio can park the tinySA on its frequency, and the tinySA can tune the radio. The author calls the concept preliminary and experimental. It mainly supports broadcast (AM) reception.
 
 Source: [TinySA meets Mini-Radio](http://www.hjberndt.de/dvb/TinaSA_MiniRadio.html) (hardware modification III in the author's numbering) and the short section in the [devlog](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#latest). The firmware build with this feature is a separate zip on the author's site (`targetTinySA.zip`, named in the devlog); it is not rehosted here.
@@ -107,7 +148,7 @@ Used to watch and hear the 49 m band in the morning and evening (see also [49 m 
 | `CONFIG / MORE / MINIMUM GRIDLINES`  | 4                                        |
 | `CONFIG / MORE / CONNECTION`         | SERIAL (required for the link)           |
 
-In the evening the mediumwave band is visible as well. Set the step to 9 kHz so the grid locks to the channel raster.
+In the evening the mediumwave band is visible as well. The author writes "Step 9 kHz" so that the grid locks to the channel raster. He does not say on which device; the radio's step in AM is our reading.
 
 ![The radio screen on 5955 kHz, AM Softrock, with the info panel and signal bar](./img/miniv4SAtinySR.jpg)
 

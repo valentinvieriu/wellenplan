@@ -1,6 +1,45 @@
 # Image decoders: SSTV, WeFax and I2S
 
-Slow-scan television (SSTV) pictures and weather-fax (WeFax) charts can be decoded on the radio itself and drawn on its 320x170 display, with no PC, phone or tablet. This needs an extra audio path: a small I2S microphone (INMP441) wired to the ESP32-S3. The devlog calls the work experimental. It was developed mostly on a modified ATS Mini **V1**, and the devlog gives no V4 wiring. See the [overview](./index.md) for the V4 warning before you open a V4.
+## In short {#short}
+
+**What this is.** **SSTV** (slow-scan television) is how radio amateurs send still colour pictures: the picture is turned into a long series of audio tones, line by line, and the receiver turns the tones back into lines. **WeatherFax** (WeFax) does the same for grey weather charts, which the German weather service **DWD** sends on shortwave. The firmware can decode both on the radio itself and draw them on its 320x170 display, with no PC, phone or tablet. A third feature, the audio spectrum and waterfall, draws which pitches are in the sound.
+
+The devlog calls the work experimental. It was developed mostly on a modified ATS Mini **V1**, and the devlog gives no V4 wiring. See the [overview](./index.md) for the V4 warning before you open a V4.
+
+**What it needs.** Not the GPIO11 wire of the [text decoders](./decoders.md#short), but a small digital microphone (INMP441) wired to the processor over **I2S** (a three-wire digital audio link between chips). It hears the radio's loudspeaker, or the speaker of a second radio or a phone.
+
+| Revision     | Microphone from the factory | What is documented                                                                                                                               |
+| ------------ | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| V1           | No                          | The devlog: wiring table and tests on a V1 ([below](#i2s))                                                                                       |
+| V3           | No                          | Devlog statements are for V1; Neufeld says his V4 fitting also suits a V3                                                                        |
+| V4, V4a, V4b | No                          | Neufeld, July 2026: placement and wiring for a V4 ([below](#i2s-v4)). One third-party source, not tested here. There is no official V4 schematic |
+
+So **your V4 needs a modification for SSTV, WeFax and the spectrum**, on any revision. Without it, the radio works as usual and these three features are not available. Nothing was measured on your unit. The one picture route that needs no modification is WeFax with a phone ([below](#wefax-phone)).
+
+![Signal chain for pictures: the SI4732 chip and amplifier feed the loudspeaker, a microphone with a converter hears it through the air, and three I2S wires carry the digital audio to the ESP32-S3, which draws the picture. A second radio, phone or tablet can play into the microphone instead.](./img/image-decoders-signal-chain.svg)
+
+_The microphone replaces the wire of the text decoders: sound goes out of a speaker and back in through the microphone. That is why a muted radio can decode a second radio. Illustration._
+
+**Shortest path to a first picture.**
+
+- Without modifying the radio: [WeFax with a phone or tablet](#wefax-phone). Tune a DWD fax frequency in USB ([times](#wefax-dwd)), let the HF WeatherFax app listen, or connect it through a TRRS splitter. On V4 and V4a a plug in the headphone socket is part of the antenna path; see [Signal and noise](./signal.md#antenna).
+- With the microphone fitted: [Quickest route to SSTV](#sstv-quick) (seven steps, best at weekends) or [Quickest route to a weather picture](#wefax-quick). With no live signal, play the [practice recordings](#sstv-practice) from a phone held near the radio.
+
+### Terms used on this page {#terms}
+
+| Term                | Meaning                                                                                                                           |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| SSTV                | Slow-scan television: still pictures as audio tones, mostly sent by radio amateurs.                                               |
+| Martin, Scottie     | Families of SSTV formats ("modes"), with numbers for the variants. Each mode has its own timing and colour order.                 |
+| WeFax, rpm          | Weather facsimile. 120 rpm means 120 lines per minute.                                                                            |
+| IOC 576             | The fax's index of cooperation, a number that fixes the picture width relative to its height.                                     |
+| I2S                 | A three-wire digital audio link between chips: clock (SCK), word select (WS) and data (SD).                                       |
+| INMP441             | A tiny digital microphone module: microphone and analogue-to-digital converter in one, delivering I2S.                            |
+| Spectrum, waterfall | A spectrum shows how strong each pitch is. A waterfall is a spectrum over time: pitch across, time down, brightness for strength. |
+| USB, LSB, AM, FM    | Reception modes. See [radio basics](/guide/radio-basics#modes).                                                                   |
+| FT4, FT8            | Weak-signal digital modes of radio amateurs, in short bursts at fixed times. The firmware displays them but does not decode them. |
+| Sigidwiki           | A public reference of pictures and sound samples of radio signals, for identifying an unknown one.                                |
+| DWD, ETM            | The German weather service (Pinneberg site). ETM is the radio's preset and scan list; see [Controls](./controls.md).              |
 
 ::: warning Experimental and hardware dependent
 Without the I2S microphone the radio works as usual, but SSTV, WeFax and the audio spectrum display are not available. The devlog lists them as firmware "version 4" features that need the extended hardware (do not confuse this with ATS Mini V4 hardware). The BLE test build has no I2S at all. The author states that WeFax via web SDR does not give stable pictures ([devlog #wefax](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#wefax)).
@@ -59,7 +98,7 @@ The devlog's seven steps, usually worth trying at weekends:
 6. Menu **Decoder**, **SSTV**, click: the detector waits for the start of a transmission.
 7. Rotate to switch between the decoders.
 
-The click counts depend on the author's preset list. Check the frequency on the display.
+The click counts depend on the author's preset list. Check the frequency on the display. Neufeld's June 2026 post lists 11 clicks left and an older "Decoder/Martin 1" entry, so the list and menu have changed since.
 
 ### Practice material {#sstv-practice}
 
@@ -215,19 +254,19 @@ This is not an FT4 decoder. It helps you identify unknown signals by their spect
 - From this release the I2S source of interference is switched off whenever no I2S function is active.
 - Same release: menu 6 is renamed **Gain/AGC** (formerly AGC/Att), and a note on editing `eibi.txt` was added ([#eibi2](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#eibi2)).
 
-The TinySA-based spectrum is a separate topic, see [decoders](./decoders.md).
+The TinySA-based spectrum is a separate topic, see [TinySA](./tinysa.md).
 
 ## I2S microphone hardware {#i2s}
 
-::: warning Hardware modification, V1 evidence only
-The author built and tested this on the ATS Mini V1. He ships no V4 schematic and the devlog says nothing verified about V4. Do not copy the wiring onto a V4 without a V4-specific schematic. Defaults in the firmware are tuned for this extension; other sound paths may need other parameters.
+::: warning Hardware modification, V1 evidence in the devlog
+The author built and tested this on the ATS Mini V1. He ships no V4 schematic and the devlog says nothing verified about V4. Do not copy the V1 wiring onto a V4 without V4-specific guidance; the only one found is Neufeld's, described [below](#i2s-v4). Defaults in the firmware are tuned for this extension; other sound paths may need other parameters.
 :::
 
 ![Round INMP441 microphone board mounted behind the speaker inside the open radio case, with red and black wires](./img/miniv3I2Smike.jpg)
 
 _INMP441 board behind the speaker in a V1 case. Image: H. J. Berndt._
 
-- In May 2026 the author test-fitted the radio with an **INMP441** I2S MEMS microphone to process incoming audio faster. A module costs about 1.50 euro and contains a microphone and an A/D converter. It delivers digital audio over its I2S pins at up to **48000 samples per second** at 14 bit resolution (as given in the devlog; see the [component page](https://components101.com/modules/inmp441-mems-omnidirectional-microphone)).
+- In May 2026 the author test-fitted the radio with an **INMP441** I2S MEMS microphone to process incoming audio faster. A module costs about 1.50 euro and contains a microphone and an A/D converter. It delivers digital audio over its I2S pins at up to **48000 samples per second** at 14 bit resolution (as given in the devlog; we did not check this against the datasheet, see the [component page](https://components101.com/modules/inmp441-mems-omnidirectional-microphone)).
 - The board is 14 mm in diameter and fits closely behind the speaker of the V1 case ([V1 description](https://xtronic.org/circuit/rf/radio-receiver/esp32-s3-si4732-pocket-multiband-receiver/)).
 - Five wires join the microphone and the ESP32-S3: three data lines plus 3.3 V and ground.
 - GPIO11 is already wired to the speaker, so the internal ADC can feed RTTY and Morse ([decoders](./decoders.md#hardware)). The three I2S lines GPIO12, 13 and 14 go to the microphone.
@@ -248,6 +287,16 @@ _Test set-up overview on the V1 board. The original schematic is on [xtronic](ht
 ![Connection table from ESP32-S3 to INMP441, the microphone board seen from the back, and a pin diagram with GPIO12, 13 and 14 marked SCK, WS and SD](./img/miniv3_i2s_esptab.jpg)
 
 _Connection summary of the hardware extension. Image: H. J. Berndt._
+
+### Fitting on a V4 {#i2s-v4}
+
+Peter Neufeld's [MiniRadio V4 I2S Mic Mod](https://peterneufeld.wordpress.com/2026/07/15/miniradio-v4-i2s-mic-mod/) (15 July 2026) describes a V4 fitting. It is one third-party source, not tested here, and the devlog does not mention it.
+
+- **Same pins, different place.** He uses the same GPIO12, 13 and 14 as the devlog and says GPIO11 stays in use for the RTTY and Morse link. VCC comes from the 3.3 V regulator of the ESP32, ground and L/R go to the corner of the ESP32 shielding can, which also holds the module.
+- **Microphone shape.** A rectangular INMP441 or MS4030 module trimmed from 10 mm to 8 mm, standing at the board edge beside the speaker-jack area with its sound port facing the speaker. The V4 speaker is taller than in earlier versions, so the module cannot lie on top. His text says the same fitting suits a V3 and that on a V1 it depends on the speaker size.
+- **Short wires.** He keeps the I2S wires very short (about 35 mm at most) and well away from the antenna input and the SMA socket, because the unshielded digital lines cause interference.
+- **Test.** Before closing the case, set Backlight to 52 with an FM station tuned: the [audio spectrum](#spectrum) shows at once whether the microphone works.
+- **Alternative.** In his [June 2026 post](https://peterneufeld.wordpress.com/2026/06/08/wefax-sstv-for-ats-miniradio-v1-to-v4b/) he notes that an I2S converter chip fed directly from the audio output could replace the microphone, at the cost of a more invasive change. The microphone has the advantage that test signals from a phone can be fed in easily.
 
 ### Interference and I2S lifetime {#i2s-interference}
 

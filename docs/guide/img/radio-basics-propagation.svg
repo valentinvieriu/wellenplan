@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 340" width="600" height="340" font-family="ui-monospace, Menlo, Consolas, monospace">
+<rect width="600" height="340" rx="10" fill="#111"/>
+<text x="300" y="26" fill="#fff" font-size="14" text-anchor="middle">Ground wave, sky wave and the skip zone</text>
+<text x="300" y="44" fill="#ccc" font-size="11" text-anchor="middle">heights and distances not to scale</text>
+<!-- ionosphere -->
+<path d="M40 149 A890 890 0 0 1 560 149" fill="none" stroke="#2a8fd6" stroke-width="14" stroke-opacity="0.55"/>
+<text x="300" y="86" fill="#2a8fd6" font-size="12" text-anchor="middle">ionosphere: reflects shortwave, depending on the sun</text>
+<!-- earth -->
+<path d="M40 265 A780 780 0 0 1 560 265 L560 300 L40 300 Z" fill="#3a3a3a"/>
+<text x="300" y="296" fill="#fff" font-size="11" text-anchor="middle" opacity="0">.</text>
+<!-- ground wave -->
+<path d="M60 258 A780 780 0 0 1 190 228" fill="none" stroke="#4f4" stroke-width="4"/>
+<text x="40" y="178" fill="#4f4" font-size="12">ground wave</text>
+<text x="40" y="194" fill="#4f4" font-size="11">(short reach)</text>
+<!-- sky wave -->
+<polyline points="60,258 330,111 500,246" fill="none" stroke="#ff3" stroke-width="3" stroke-dasharray="8 4"/>
+<text x="316" y="162" fill="#ff3" font-size="12" text-anchor="middle">sky wave</text>
+<!-- tx and rx -->
+<line x1="60" y1="258" x2="60" y2="236" stroke="#fff" stroke-width="3"/>
+<circle cx="60" cy="234" r="4" fill="#fff"/>
+<text x="60" y="324" fill="#fff" font-size="12" text-anchor="middle">transmitter</text>
+<line x1="500" y1="246" x2="500" y2="226" stroke="#fff" stroke-width="3"/>
+<text x="500" y="324" fill="#fff" font-size="12" text-anchor="middle">far listener</text>
+<!-- skip zone -->
+<path d="M192 276 L192 284 L498 284 L498 276" fill="none" stroke="#f88" stroke-width="2"/>
+<text x="345" y="278" fill="#f88" font-size="12" text-anchor="middle" dy="-8">skip zone: neither wave arrives</text>
+<text x="345" y="300" fill="#fff" font-size="11" text-anchor="middle" opacity="0"></text>
+</svg>

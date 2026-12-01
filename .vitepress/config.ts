@@ -12,6 +12,7 @@ const LOCAL_DIR = ".wellenplan";
 
 const guide = [
   { text: "The Challenge", link: "/guide/the-challenge" },
+  { text: "Radio Basics", link: "/guide/radio-basics" },
   { text: "Sources", link: "/guide/sources" },
   { text: "How We Calculate", link: "/guide/how-we-calculate" },
   { text: "Your Radio", link: "/guide/your-radio" },
@@ -25,6 +26,7 @@ const receivers = [
     text: "ATS Mini V4 (Berndt)",
     items: [
       { text: "Overview", link: atsMini },
+      { text: "How It Is Organised", link: `${atsMini}concepts` },
       { text: "Quick Start", link: `${atsMini}quick-start` },
       { text: "Flashing", link: `${atsMini}flashing` },
       { text: "Everyday Use", link: `${atsMini}everyday-use` },

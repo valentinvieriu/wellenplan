@@ -2,6 +2,15 @@
 
 The first public version of the firmware (May 2025, about 264 kB) is documented on an older devlog page, [pocketSI4735DualCoreDecoderOld](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoderOld.html), titled "Mini-Radio firmware with RTTY and CW decoder". Most of its content lives on in the current devlog. This page lists what the older page says that the current page does not, plus a few differences. Use the [current firmware](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html) unless you want the legacy build.
 
+## In short {#short}
+
+The firmware you flash today grew out of a first public build from May 2025. This page keeps what the older devlog says and the current one no longer does: the original reasoning, the early decoder checklist and the author's power measurements. Almost no one needs it. If your radio runs a current build, read [Quick start](./quick-start.md) and [Controls](./controls.md) instead. Most readers come for:
+
+- [what the May 2025 build changed](#changes) compared with the stock firmware,
+- the [decoder checklist and the DWD example](#decoder), which [Decoders](./decoders.md) has since replaced with a simpler procedure,
+- [battery and sleep-mode measurements](#power) on the author's unit,
+- [how the build was flashed](#flash) (the current procedure is on [Flashing](./flashing.md)).
+
 ![Logo: Mini-Radio custom firmware www.hjberndt.de](./img/miniradio.png)
 
 _The firmware's logo. Image: H. J. Berndt._
@@ -21,15 +30,15 @@ _Info mode on FM: 96.5 MHz Dlf Kultur with the RDS programme-type line ("Current
 
 Appearance and operation stay mostly the same, with these additions. All new displays are visible only in Info mode.
 
-| Item              | Detail                                                                                                                                                                                                                                                          |
-| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Menu time         | Raised from 2 to 5 seconds                                                                                                                                                                                                                                      |
-| Info              | Switches between old and new display/operation (double click / single click). Double click is disabled in Info mode because the author's encoder is worn out and partly broken. Band changes then work only with a single click and the menu.                   |
-| Signal display    | Numeric RSSI and SNR (Info), plus a fast "magic band" signal bar                                                                                                                                                                                                |
-| Backlight default | Raised from 20 to 90 of 100 ("summer")                                                                                                                                                                                                                          |
-| Backlight menu    | Brightness 0-99, a temporary value, not in EEPROM. At 0 the display goes dark and after the 5 s menu timeout it can only be lit again by switching off and on. Odd values dim to level 1 after one minute of encoder idle to save energy; rotation restores it. |
-| Band name         | VHF was renamed FM because RDS information needs more room                                                                                                                                                                                                      |
-| Band 292          | Added for fun: Channel 292 is often the only strong station by day at the author's location, which brought him back to shortwave                                                                                                                                |
+| Item              | Detail                                                                                                                                                                                                                                                                                                                       |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Menu time         | Raised from 2 to 5 seconds                                                                                                                                                                                                                                                                                                   |
+| Info              | Switches between old and new display/operation (double click / single click). Double click is disabled in Info mode because the author's encoder is worn out and partly broken. Band changes then work only with a single click and the menu.                                                                                |
+| Signal display    | Numeric RSSI and SNR (Info), plus a fast "magic band" signal bar                                                                                                                                                                                                                                                             |
+| Backlight default | Raised from 20 to 90 of 100 ("summer")                                                                                                                                                                                                                                                                                       |
+| Backlight menu    | Brightness 0-99, a temporary value, not in EEPROM (the small memory that keeps settings when the radio is off). At 0 the display goes dark and after the 5 s menu timeout it can only be lit again by switching off and on. Odd values dim to level 1 after one minute of encoder idle to save energy; rotation restores it. |
+| Band name         | VHF was renamed FM because RDS information needs more room                                                                                                                                                                                                                                                                   |
+| Band 292          | Added for fun: Channel 292 is often the only strong station by day at the author's location, which brought him back to shortwave                                                                                                                                                                                             |
 
 ### RDS (Info mode) {#rds}
 
@@ -51,7 +60,7 @@ Mutes at RDS programme type Pop. News (type News) and traffic announcements (TA)
 
 ### Memories and stations {#memories}
 
-- **Store:** saves the current frequency with its parameters in the selected slot. Storing 9999 kHz frees the slot, which then appears as unused.
+- **Store:** saves the current frequency with its parameters in the selected slot (the permanent memories live in EEPROM). Storing 9999 kHz frees the slot, which then appears as unused.
 - **Recall:** shows the stored frequencies and tunes them while turning; the list disappears after the menu time.
 - **Memory:** switches between frequency tuning and memory selection. In TUNE Memory the knob steps through the stored stations without the menu, and the slot appears in the left status window as a two-digit number after TUNE, for example `M05`. On FM the amplifier is briefly muted between stations to avoid clicks.
 - **AM stations:** FM names come from RDS; in the other bands an internal station table is shown as yellow rectangles in the band scale, like old dials, together with the fast signal bar ("wave-riding" retro feeling, especially with fading). The name shows in the usual place.
@@ -72,18 +81,18 @@ Experimental: with Backlight 99 a fast graphical scan of the visible scale range
 
 ## Decoder notes specific to this page {#decoder}
 
-- The checklist for decoding in order: wire IO11 to pin 8 or the speaker connection; firmware installed; good antenna; radio on an AM band; **volume 35 to 45**; a digital signal received in USB or LSB with an audible tone; then Decoder Tune/BL and RTTY or Morse. Tones near 1 kHz are recognised from volume 30.
+- The firmware also runs without the hardware change. The wire is needed only so that the ESP32 can process the tone for decoding. The checklist for decoding, in order: wire IO11 (a GPIO, a general-purpose pin of the ESP32-S3) to pin 8 of the amplifier chip or the speaker connection; firmware installed; good antenna; radio on an AM band; **volume 35 to 45**; a digital signal received in USB or LSB with an audible tone; then Decoder Tune/BL and RTTY or Morse. Tones near 1 kHz are recognised from volume 30.
 - Decoder menu options: Off, Tune/BL, RTTY, RTTY45 (amateur RTTY), RTTY75 (rare 75 baud) and Morse (with WPM detection).
 - Alternative to Tune/BL: use a smartphone spectrum-analyser app to set the right frequency. In USB the lower of the two RTTY tones counts, in LSB the reverse.
 - Example in western Europe in the afternoon: DWD RTTY on 10100 or 4582 kHz. In band SW1 set 4582, mode USB, watch Decoder Tone, set BFO to about +180 until the brightness follows the rhythm, then choose Decoder RTTY. Store keeps frequency, mode USB and BFO. On longwave (band MW1, the firmware receives down to 149 kHz), use LSB; remove interference sources near a long antenna.
 - The author used a [hamqsl.com](https://www.hamqsl.com/solar.html) solar-conditions widget on the page.
 - Morse on amateur bands is hard to decode; NDB stations at 280-420 kHz in AM are regular (still use USB or LSB to get a 1 kHz tone). RWM on 9995 kHz USB sends "RWM RWM RWM..." for 55 s from minutes :09 and :39. Even with good conditions decoding can be a challenge.
-- LOCKED: when a decoder choice is finished with a click, `LOCKED` appears in the mode window and screen updates stop, so no random refresh interrupts. In normal mode the text sometimes turns orange, showing a screen update and possible decoding errors. In locked mode everything but the scrolling text is frozen (battery, time, timer, field strength); any turn of the knob releases the lock. Both decoders also send their text to the serial port.
-- Core use: one ESP32-S3 core runs radio, display and encoder; the second core (idle in the original firmware) runs a Goertzel tone detector, preset to 1 kHz at the amplifier output.
+- LOCKED: when a decoder choice is finished with a click, `LOCKED` appears in the mode window and screen updates stop, so no random refresh interrupts. In normal mode the text sometimes turns orange, showing a screen update and possible decoding errors. In locked mode everything but the scrolling text is frozen (battery, time, timer, field strength); any operation of the knob releases the lock (the older page says "beliebige Betätigung", any actuation, not only a turn). Both decoders also send their text to the serial port (the USB data link; see [Remote control](./remote-control.md)).
+- Core use: one ESP32-S3 core runs radio, display and encoder; the second core (idle in the original firmware) runs a Goertzel tone detector (a method that checks for one tone frequency), preset to 1 kHz at the amplifier output.
 
 ## Download and flashing as described in 2025 {#flash}
 
-Firmware zip of about 264 kB with one `.bin`. Flash with the WebSerial [ESPTool](https://jason2866.github.io/WebSerial_ESPTool/): Connect, pick the serial port (vendor ID 0x303a, product ID 0x1001), wait for the stub to run. The tool reports roughly `Chip is ESP32-S3 (QFN56) (revision v0.1)`, `Features: Wi-Fi, BLE, Embedded PSRAM 8MB (AP_3v3)`, `Crystal is 40MHz`. The radio switches off. Choose the `.bin` at offset `0x0`, click Program (at your own risk), then power-cycle. If the firmware behaves oddly, erase the whole flash first. The back-up with Espressif's Flash Download Tool and the DTR/RTS reset trick are described on [Flashing](./flashing.md); recovery steps are in [Troubleshooting](./troubleshooting.md).
+Firmware zip of about 264 kB with one `.bin` (the binary firmware file). Flashing means writing it into the radio's flash memory. Use the WebSerial [ESPTool](https://jason2866.github.io/WebSerial_ESPTool/): Connect, pick the serial port (vendor ID 0x303a, product ID 0x1001), wait for the stub to run. The tool reports roughly `Chip is ESP32-S3 (QFN56) (revision v0.1)`, `Features: Wi-Fi, BLE, Embedded PSRAM 8MB (AP_3v3)`, `Crystal is 40MHz`. The radio switches off. Choose the `.bin` at offset `0x0` (the address in flash where the file starts), click Program (at your own risk), then power-cycle. If the firmware behaves oddly, erase the whole flash first. The back-up with Espressif's Flash Download Tool and the DTR/RTS reset trick are described on [Flashing](./flashing.md); recovery steps are in [Troubleshooting](./troubleshooting.md).
 
 The older page also links the author's ESP32-S3 + SI4732 pocket receiver description at [xtronic.org](https://xtronic.org/circuit/rf/radio-receiver/esp32-s3-si4732-pocket-multiband-receiver/), the source of the hardware.
 

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 250" width="640" height="250" font-family="ui-monospace, Menlo, Consolas, monospace">
+<!-- Levels: levelOf, src/domain/propagation.ts line 155-157 (65 likely, 40 possible); start 50 at line 275; unknown site 40 at line 261; examples 80, 59 and 50 from predictPath for 27 Nov 2026 20:00 and 12:00 UTC and 21 Jun 2026 12:00 UTC, Tiganesti to Munich, 6000 kHz, tag Eu. -->
+<rect width="640" height="250" rx="10" fill="#111"/>
+<rect x="30" y="76" width="232" height="36" fill="#f66"/><rect x="262" y="76" width="145" height="36" fill="#ff3"/><rect x="407" y="76" width="203" height="36" fill="#4f4"/>
+<g font-size="13" fill="#111" text-anchor="middle" font-weight="bold"><text x="146" y="99">unlikely</text><text x="334.5" y="99">possible</text><text x="508.5" y="99">likely</text></g>
+<g font-size="11" fill="#ccc" text-anchor="middle"><text x="30" y="128">0</text><text x="262" y="128">40</text><text x="407" y="128">65</text><text x="610" y="128">100</text></g>
+<g stroke="#fff" stroke-width="2"><path d="M262 72 V116 M407 72 V116"/></g>
+<g font-size="12" fill="#fff"><path d="M262 70 V52" stroke="#999" stroke-width="2"/><text x="256" y="46" text-anchor="end">site unknown: 40</text><path d="M320 70 V52" stroke="#999" stroke-width="2"/><text x="326" y="46">every score starts at 50</text></g>
+<path d="M320 142 V162" stroke="#2a8fd6" stroke-width="2"/><path d="M320 134 l-5 8 h10 z" fill="#2a8fd6"/><text x="315" y="166" font-size="12" fill="#2a8fd6" text-anchor="end">21 June, noon: 50</text>
+<path d="M372.2 142 V182" stroke="#2a8fd6" stroke-width="2"/><path d="M372.2 134 l-5 8 h10 z" fill="#2a8fd6"/><text x="377.2" y="186" font-size="12" fill="#2a8fd6" text-anchor="start">27 Nov, noon: 59</text>
+<path d="M494 142 V146" stroke="#2a8fd6" stroke-width="2"/><path d="M494 134 l-5 8 h10 z" fill="#2a8fd6"/><text x="494" y="166" font-size="12" fill="#2a8fd6" text-anchor="middle">27 Nov, 20:00 UTC: 80</text>
+<text x="30" y="24" font-size="13" fill="#fff" font-weight="bold">Score to level</text>
+<text x="30" y="222" font-size="11" fill="#999">Blue: the worked example (6,000 kHz, Tiganesti to Munich).</text>
+<text x="30" y="238" font-size="11" fill="#999">The score is rounded and kept between 0 and 100.</text>
+</svg>

@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 330" width="640" height="330" font-family="ui-monospace, Menlo, Consolas, monospace">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#ccc"/></marker></defs>
+<rect width="640" height="330" rx="10" fill="#111"/>
+<text x="320" y="24" font-size="12" fill="#fff" text-anchor="middle">one antenna feeds both devices</text>
+<path d="M320 30 L320 44 M110 44 L530 44 M110 44 L110 76 M530 44 L530 76" fill="none" stroke="#999" stroke-width="2"/>
+<text x="102" y="64" font-size="11" fill="#999" text-anchor="end">SMA</text>
+<text x="538" y="64" font-size="11" fill="#999">SMA LOW</text>
+<g fill="none" stroke="#999" stroke-width="2">
+<rect x="20" y="78" width="180" height="120" rx="8"/>
+<rect x="440" y="78" width="180" height="120" rx="8"/>
+</g>
+<g fill="#fff" text-anchor="middle">
+<text x="110" y="112" font-size="14">Mini-Radio</text>
+<text x="110" y="134" font-size="11" fill="#ccc">listens, has the</text>
+<text x="110" y="150" font-size="11" fill="#ccc">loudspeaker</text>
+<text x="530" y="112" font-size="14">tinySA</text>
+<text x="530" y="134" font-size="11" fill="#ccc">sweeps the band,</text>
+<text x="530" y="150" font-size="11" fill="#ccc">draws the waterfall</text>
+</g>
+<line x1="202" y1="98" x2="438" y2="98" stroke="#4f4" stroke-width="2" marker-end="url(#a)"/>
+<text x="320" y="90" font-size="11" fill="#4f4" text-anchor="middle">radio TX to tinySA RX</text>
+<text x="320" y="114" font-size="11" fill="#4f4" text-anchor="middle">Pause/Resume, CENTER</text>
+<text x="320" y="127" font-size="11" fill="#4f4" text-anchor="middle">= radio frequency</text>
+<line x1="438" y1="170" x2="202" y2="170" stroke="#ff3" stroke-width="2" marker-end="url(#a)"/>
+<text x="320" y="162" font-size="11" fill="#ff3" text-anchor="middle">tinySA TX to radio RX</text>
+<text x="320" y="186" font-size="11" fill="#ff3" text-anchor="middle">marker 1 frequency,</text>
+<text x="320" y="199" font-size="11" fill="#ff3" text-anchor="middle">radio tunes to it</text>
+<line x1="110" y1="200" x2="110" y2="214" stroke="#999" stroke-width="2"/><line x1="530" y1="200" x2="530" y2="214" stroke="#999" stroke-width="2"/>
+<line x1="110" y1="214" x2="530" y2="214" stroke="#999" stroke-width="2"/>
+<text x="320" y="232" font-size="11" fill="#999" text-anchor="middle">GND: a common ground must exist</text>
+<g font-size="12" fill="#fff">
+<text x="20" y="262"><tspan fill="#4f4">green</tspan>: radio to tinySA (Backlight 56 + Freeze; SoftMute 3)</text>
+<text x="20" y="282"><tspan fill="#ff3">yellow</tspan>: tinySA to radio (SoftMute 4)</text>
+</g>
+<text x="20" y="308" font-size="11" fill="#999">3.3 V logic, serial (UART), not USB. AM range only. Illustration.</text>
+</svg>

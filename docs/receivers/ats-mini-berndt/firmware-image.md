@@ -4,17 +4,28 @@ The author publishes the firmware only as compiled images. This page lists what 
 
 The band and label tables have their own page, [Bands and presets](./bands.md).
 
+## In short {#short}
+
+A firmware image is the file that gets flashed into the radio. Besides program code it holds plain text (menu names, file names) and tables of numbers (band limits, step sizes, built-in station lists). A script in this repository reads those texts and tables out of two builds without running anything, and this page reports what it found, with a tag saying how sure each reading is.
+
+**Most owners never need this page.** It exists to cross-check the other pages against the firmware and to help whoever maintains this site after a new build ([Maintenance](/guide/maintenance#firmware)). Read it if you doubt a statement elsewhere, or if you want to see exactly where a number such as a band limit comes from. Most readers who do come for:
+
+- [telling two builds apart](#builds) and what a user can notice between them,
+- [the menu names as stored](#menu), which differ slightly from the names in the devlog,
+- [the setting keys](#files) of `setting.txt` and `settings.txt`,
+- [the built-in lists](#lists): SSB frequencies, NCDXF beacons, CB channels, station directory.
+
 ## What this page is {#about}
 
-The images come from the zips linked in the devlog [download section](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#download) (for example `targetTinySA.zip` and `targetSEEK.zip`). The numbers below come from two builds, downloaded on 28 November 2026: the November 2026 build (`targetRemoteNoBLE.bin`) and the February 2026 build (`targetSEEK.bin`). Sizes and hashes are on [Bands and presets](./bands.md#method).
+The images (the `.bin` files that get flashed, see [Flashing](./flashing.md)) come from the zips linked in the devlog [download section](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#download) (for example `targetTinySA.zip` and `targetSEEK.zip`). The numbers below come from two builds, downloaded on 28 November 2026: the November 2026 build (`targetRemoteNoBLE.bin`) and the February 2026 build (`targetSEEK.bin`). Sizes and hashes are on [Bands and presets](./bands.md#method).
 
 The repository contains a research script that does the reading. Download an image yourself (the script never touches the network), then run:
 
 ```sh
-vp run firmware path/to/targetX.zip
-vp run firmware path/to/targetX.zip --json
-vp run firmware path/to/targetX.zip --out data/raw/firmware
-vp run firmware path/to/new.bin --compare path/to/old.bin
+vp run firmware -- path/to/targetX.zip
+vp run firmware -- path/to/targetX.zip --json
+vp run firmware -- path/to/targetX.zip --out data/raw/firmware
+vp run firmware -- path/to/new.bin --compare path/to/old.bin
 ```
 
 It accepts a `.bin` or a `.zip`. Without options it prints a text report; `--json` prints the same data as JSON, `--out` writes both files to a directory, `--strings` adds the raw string list and `--compare` shows what differs between two builds. Every section of the report is tagged:
@@ -51,7 +62,7 @@ All other band numbers are identical, see [Bands and presets](./bands.md#presets
 
 ## Menu strings {#menu}
 
-The 22 menu names are stored as one run of pointers that starts at `VOLUME`. Reading the run is **inferred** (it is anchored on that name); the strings themselves are read. In order:
+The 22 menu names are stored as one run of pointers (a list of addresses, each pointing at a text) that starts at `VOLUME`. Reading the run is **inferred** (it is anchored on that name); the strings themselves are read. In order:
 
 | #   | Stored string                           | #   | Stored string |
 | --- | --------------------------------------- | --- | ------------- |
@@ -134,7 +145,7 @@ The image also holds the text of a few other fixed strings, among them the flag 
 
 ### SSB frequency list {#ssb-list}
 
-A list of 35 records in the November build (30 in February), each a frequency in kHz, a mode code and a BFO offset in Hz. The record layout is **read**; that it is the list the radio offers under ETM SSB is **inferred**. The mode code is 2 on every record, which is USB in the mode order above (inferred). The last column is the frequency plus the BFO offset, in kHz. The first record, 150 kHz with an offset of -3780 Hz, gives 146.220 kHz, which matches the devlog's entry E01 (see [Decoders](./decoders.md)). In the February build the order differs and the entries marked in the last column differ; the other records are the same.
+A list of 35 records in the November build (30 in February), each a frequency in kHz, a mode code and a BFO offset in Hz. The record layout is **read**; that it is the list the radio offers under ETM SSB is **inferred**. The mode code is 2 on every record, which is USB in the mode order above (inferred). The last column is the frequency plus the BFO offset, in kHz. The first record, 150 kHz with an offset of -3780 Hz, gives 146.220 kHz, which matches the devlog's entry E01 (see [Decoders](./decoders.md)). In the February build the order differs and the entries marked in the last column differ; the other records are the same. Two cross-checks against the devlog. The WeFAX shortcut there turns the knob six times to the right after the ETM click and arrives at 3853.200 kHz ([devlog #wefax](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#wefax)); six steps up from record 1 is record 7 below, 3855 kHz with an offset of -1800 Hz, which gives exactly that. The DWD macro on [Remote control](./remote-control.md#dwd-macro) names 4581.820 kHz for the first step; record 2 gives 4581.85 kHz, 30 Hz higher. The devlog table may be rounded or from another build, and the cause is not established.
 
 | #   | kHz   | Mode | BFO Hz | Result kHz | Note               |
 | --- | ----- | ---- | ------ | ---------- | ------------------ |
@@ -176,7 +187,7 @@ A list of 35 records in the November build (30 in February), each a frequency in
 
 ### NCDXF beacons {#beacons}
 
-The November build contains 18 beacon entries, stored as one run of places and one of call signs (two equal halves). This is **inferred** to be the NCDXF/IARU international beacon project list. The February build has no such list.
+The November build contains 18 beacon entries, stored as one run of 36 text pointers: the first 18 are the places, the last 18 the call signs (two equal halves). This is **inferred** to be the NCDXF/IARU international beacon project list. The February build has no such list.
 
 | Call sign | Place       | Call sign | Place        |
 | --------- | ----------- | --------- | ------------ |
@@ -194,7 +205,7 @@ Place names are as stored. The radio's IBP beacon function is described under [S
 
 ### CB channels {#cb}
 
-A run of 40 records pairs a frequency with a channel number. It spans 26965 to 27405 kHz in steps of 10 kHz, with the jumps of the usual CB channel plan: for example channel 3 is 26985 and channel 4 is 27005, and channel 23 (27255) comes before channels 24 (27235) and 25 (27245). The records are **read**; that they are the CB channels follows from the values.
+A run of 40 records pairs a frequency with a channel number. It spans 26965 to 27405 kHz in steps of 10 kHz, with the jumps of the usual CB channel plan: for example channel 3 is 26985 and channel 4 is 27005, and channel 23 (27255) comes before channels 24 (27235) and 25 (27245). The records are **read**; that they are the CB channels follows from the values and is **inferred** (the script tags it so).
 
 ### Station directory {#directory}
 

@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 300" width="600" height="300" font-family="ui-monospace, Menlo, Consolas, monospace">
+<defs>
+<marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#4f4"/></marker>
+<marker id="y" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#ff3"/></marker>
+</defs>
+<rect width="600" height="300" rx="10" fill="#111"/>
+<g font-size="13" fill="#fff" text-anchor="middle">
+<rect x="16" y="30" width="140" height="130" rx="8" fill="#222" stroke="#999" stroke-width="2"/>
+<text x="86" y="62">Computer,</text>
+<text x="86" y="80">tablet or phone</text>
+<text x="86" y="108" fill="#ccc" font-size="12">terminal program</text>
+<text x="86" y="124" fill="#ccc" font-size="12">or app</text>
+<rect x="444" y="30" width="140" height="130" rx="8" fill="#222" stroke="#999" stroke-width="2"/>
+<text x="514" y="62">Radio</text>
+<text x="514" y="80">Berndt firmware</text>
+<text x="514" y="108" fill="#ccc" font-size="12">reads characters,</text>
+<text x="514" y="124" fill="#ccc" font-size="12">acts as if you</text>
+<text x="514" y="140" fill="#ccc" font-size="12">used the knob</text>
+</g>
+<g font-size="12" fill="#ccc" text-anchor="middle">
+<text x="300" y="46">USB cable (serial, 9600 baud)</text>
+<text x="300" y="112">BLE, wireless (separate build)</text>
+</g>
+<!-- USB lane -->
+<line x1="166" y1="62" x2="434" y2="62" stroke="#4f4" stroke-width="3" marker-end="url(#g)"/>
+<line x1="434" y1="82" x2="166" y2="82" stroke="#ff3" stroke-width="3" marker-end="url(#y)"/>
+<!-- BLE lane -->
+<line x1="166" y1="128" x2="434" y2="128" stroke="#4f4" stroke-width="3" stroke-dasharray="8 6" marker-end="url(#g)"/>
+<line x1="434" y1="148" x2="166" y2="148" stroke="#ff3" stroke-width="3" stroke-dasharray="8 6" marker-end="url(#y)"/>
+<!-- legend -->
+<g font-size="12">
+<text x="24" y="196" fill="#4f4">to the radio</text>
+<text x="24" y="214" fill="#fff">single characters, no Enter: R r V x B0 F10280 ?</text>
+<text x="24" y="230" fill="#fff">file text: copy setting.txt, lists to import (9999, 9998)</text>
+<text x="24" y="256" fill="#ff3">from the radio</text>
+<text x="24" y="274" fill="#fff">on its own: RadioText (FM), RSSI and SNR (AM)</text>
+<text x="24" y="290" fill="#fff">on request: 1 screenshot, 4 memories, 5 stations</text>
+</g>
+</svg>

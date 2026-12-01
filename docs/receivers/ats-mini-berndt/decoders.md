@@ -2,28 +2,81 @@
 
 The text decoders (RTTY and Morse), the terminal display, the tone detector and the FM RDS text and clock. Image decoders (SSTV, WeFax), the I2S spectrum and the TinySA link have their own pages: [Image decoders](./image-decoders.md) and [TinySA](./tinysa.md).
 
+## In short {#short}
+
+**What this is.** Some stations send text as sound. **RTTY** (radio teletype) sends it as two alternating audio tones, one for each of the two states of a bit, at a fixed speed. The German weather service **DWD** sends weather reports for ships this way on long wave and shortwave. The firmware listens to the radio's own audio, turns the tones into letters and prints them on the radio's screen, with no computer or phone. **Morse** (CW) is the same idea with a single tone switched on and off. On FM, the station's **RadioText** is different: it is data inside the FM signal, which the radio chip decodes and the screen shows under the station name.
+
+**What it needs.** RTTY and Morse need the audio signal to reach the ESP32-S3 processor, which is not the case on every revision. RadioText needs nothing extra (the radio chip decodes RDS; our reading, the devlog lists no hardware for it).
+
+| Revision            | Audio path to the processor                                          | Source                                                                               |
+| ------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| V1 to V3            | None from the factory. A wire from pin 8 of the amplifier IC to IO11 | [devlog #gpio11](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#gpio11) |
+| V4                  | None. The speaker signal reaches pads, but nothing is connected      | Neufeld's table (all crosses) and V4 text                                            |
+| V4a (December 2025) | A decoding resistor, no capacitor. Whether it decodes is not stated  | Neufeld's table                                                                      |
+| V4b (January 2026)  | Resistor and capacitor: IO11 connected at the factory                | Neufeld's table and June 2026 post                                                   |
+
+![Signal chain for decoding: antenna, SI4732 radio chip, audio amplifier, an audio link that differs by revision, the ESP32-S3 tone detector on IO11, and the text on the screen. A list below gives the link for V1 to V3, V4, V4a and V4b.](./img/decoders-signal-chain.svg)
+
+_The decoder only sees what arrives on IO11. Everything left of the audio link is the normal radio. Illustration._
+
+- **Known.** The firmware author tests on V1 and V3 and makes no statement about V4. Peter Neufeld, who reverse engineered the boards, states that the V1 to V4 radios needed the manual wire and that V4b has it built in ([V4XXL post](https://peterneufeld.wordpress.com/2025/12/05/v4xxl-mini-radio-to-the-max/), [WeFax and SSTV post](https://peterneufeld.wordpress.com/2026/06/08/wefax-sstv-for-ats-miniradio-v1-to-v4b/)). The 1c3d guide says V4 and V4b both decode out of the box; for V4 that contradicts Neufeld's table.
+- **Not known.** Which revision your V4 is: Neufeld notes that sellers claim there is no difference between the three, and his table identifies them only by parts on the board. Whether a V4a with only the resistor decodes. Whether the decoder works on your unit: nothing was measured on it.
+- **If your V4 has no audio path.** The radio works as usual and everything except the decoders is unaffected. Neufeld describes his own fix for the V4 in the V4XXL post: the two speaker-output pads go to the ESP32 ADC through 1 kΩ in series and 100 nF to ground. That is one third-party source, not tested here, and there is no official V4 schematic. Do not open the case on the strength of this page.
+- **The image decoders** (SSTV, WeFax) need a second modification, a microphone, on every revision: see [Image decoders](./image-decoders.md#short).
+
+**Shortest path to a first success** (the page's own steps, in [RTTY: a first decode](#rtty-quickstart)):
+
+1. Check that the audio path exists. Do the [1 kHz check](#tone-check): with a strong 1 kHz tone at volume 30 or more, the backlight should react in Decoder, Tune/BL. If it never does, there is probably no audio link (our inference).
+2. Click for the menu. Station: pick any station. Mode: USB. ETM: click. The first entry, E01, is DWD on long wave at 146.220 kHz. Turn right for more DWD frequencies.
+3. Set the volume to about 37 to 47.
+4. Decoder, Tune/BL: the backlight blinks in time with the tone. If it does not, change the frequency in 10 Hz steps until it does ([the 1000 Hz tone](#tone-1000)).
+5. Decoder, RTTY: text builds up. Click RTTY again: the display shows LOCKED and the errors fall.
+6. For a larger multi-line text window, set Backlight to 66, 68 or 70 ([terminal](#terminal)). A click leaves LOCKED.
+
+### Terms used on this page {#terms}
+
+| Term           | Meaning                                                                                                                                                |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| RTTY           | Radio teletype: text sent as two alternating audio tones.                                                                                              |
+| Baud           | Signalling speed in elements per second. RTTY runs at 45.45 (radio amateurs), 50 (DWD) or 75 baud.                                                     |
+| Shift          | The distance between the two RTTY tones in Hz. DWD uses 450 Hz on shortwave and 85 Hz on 147.3 kHz.                                                    |
+| Mark and space | The names of the two tones. The 1c3d guide and Neufeld say to tune the mark onto the detector tone; the devlog says the lower of the two in USB.       |
+| CW             | Continuous wave, the radio amateurs' name for Morse code: one tone keyed on and off.                                                                   |
+| WPM            | Words per minute, the Morse speed. The decoder works it out by itself.                                                                                 |
+| BFO            | Beat frequency oscillator: on this radio the fine pitch shift for SSB signals, set in Hz in the BFO menu.                                              |
+| USB, LSB       | Upper and lower sideband, the two ways to receive single-sideband signals. See [radio basics](/guide/radio-basics#modes), which also covers AM and FM. |
+| Tone detector  | Software on the processor's second core that checks whether one chosen pitch (1000 Hz or 880 Hz) is present. It is of the Goertzel type.               |
+| LOCKED         | A decoder state in which screen updates are switched off so that redraws cannot disturb decoding.                                                      |
+| DWD            | Deutscher Wetterdienst, the German weather service. Its Pinneberg site sends RTTY, weather fax and NAVTEX.                                             |
+| NAVTEX         | Automatic text warnings and forecasts for ships, on 490 and 518 kHz. It uses a different system from RTTY, which the decoders cannot read.             |
+| NDB            | Non-directional beacon: an aviation beacon between 280 and 420 kHz that repeats its call sign in Morse.                                                |
+| FT8            | A weak-signal digital mode of radio amateurs, sent in short bursts at fixed times in each minute. The firmware does not decode it.                     |
+| RDS            | Radio Data System: a slow data stream inside FM stations with the station name, the time, a text line and codes.                                       |
+| RadioText      | The free text line of RDS, for example artist and title.                                                                                               |
+| PI, AF         | Programme identification (a code for the station) and alternative frequencies (other transmitters of the same programme).                              |
+
 ## Hardware and build limitations {#hardware}
 
 ::: warning Check your hardware before expecting decoding
-The firmware is built for shortwave listening. The author tests the RTTY and CW audio path on V1/V3 boards with a plain wire bridge (GPIO11). Without a suitable audio connection the firmware still works as a radio, but it cannot decode. The image decoders and the fast audio FFT need the experimental I2S audio path (an INMP441 microphone in the devlog, see [Image decoders](./image-decoders.md)). Do **not** modify V4 hardware based on V1/V3 wiring assumptions; get a V4-specific schematic or verified guidance first. The BLE test build removes the I2S-related features to save RAM. Slow CPU mode disables decoding.
+The firmware is built for shortwave listening. The author tests the RTTY and CW audio path on V1/V3 boards with a plain wire bridge (GPIO11). Without a suitable audio connection the firmware still works as a radio, but it cannot decode. The image decoders and the fast audio FFT need the experimental I2S audio path (an INMP441 microphone in the devlog, see [Image decoders](./image-decoders.md)). Do **not** modify V4 hardware based on V1/V3 wiring assumptions; there is no official V4 schematic, so use V4-specific guidance only (see [In short](#short)). The BLE test build removes the I2S-related features to save RAM. Slow CPU mode disables decoding.
 :::
 
 - **Test hardware.** The devlog is a development log, not a manual. The author tests on an [ATS-Mini V1/V3](https://atsmini.github.io/) with the wire bridge, and added a temporary I2S microphone to a V1 for the newer decoders. Defaults are tuned for that setup; other audio paths may need other parameters ([devlog #Start](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#Start)).
-- **V4.** The author had no V4 and no official schematic when he wrote the devlog, so he makes no statement about V4.
-- **Checklist.** The older devlog page lists: wire IO11 to pin 8 (or the speaker connection), firmware installed, good antenna, an AM band selected, volume about 35 to 45, a digital signal in USB or LSB with an audible tone, then Decoder Tune/BL and RTTY or Morse. In good conditions the April 2026 notes decode from volume 37 (see [Morse walkthrough](#morse)).
+- **V4.** The author had no V4 and no official schematic when he wrote the devlog, so he makes no statement about V4. The statements about V4, V4a and V4b in this documentation come from Neufeld's table and posts (see [In short](#short)).
+- **Checklist.** The older devlog page lists: wire IO11 to pin 8 (or the speaker connection), firmware installed, good antenna, an AM band selected, volume about 35 to 45, a digital signal in USB or LSB with an audible tone, then Decoder Tune/BL and RTTY or Morse. In good conditions the April 2026 notes decode from volume 37 (see [Morse walkthrough](#morse)). This checklist is not in the current devlog text; it is not verified here.
 
 ::: info Where the 1c3d guide and the devlog differ
 
-- **V4 hardware:** the 1c3d guide says V4 and V4B decode RTTY and CW out of the box, and that the V1-V3 "one-wire" mod became part of the V4B design. The devlog makes no such statement. The devlog wins; treat the guide's V4 claim as unverified.
+- **V4 hardware:** the 1c3d guide says V4 and V4B decode RTTY and CW out of the box, and that the V1-V3 "one-wire" mod became part of the V4B design. The devlog makes no such statement. Neufeld's table agrees for V4B and contradicts the guide for V4 and V4a, which lack the connection. Neufeld's table wins; the guide's V4 claim is wrong for the original V4.
 - **Backlight and terminal size:** the guide says "above 66" gives a 12-line terminal. The devlog assigns 66 = small monospace, 68 = medium proportional, 70 = large proportional with only four lines ([#term](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#term)).
-- **Single-source claims, not in the devlog:** the guide's 1 kHz minimum bandwidth (0.5 kHz on mainline), "tune to the mark tone" and the 45.45 baud remark. The devlog says only that RTTY45 decodes "radio amateur teleprinter signals". The devlog's LF DWD reference is 146.220 kHz (the guide rounds to 147 kHz).
+- **Not in the devlog:** the guide's 1 kHz minimum bandwidth (0.5 kHz on mainline), "tune to the mark tone" and the 45.45 baud remark. Neufeld repeats the last two ("tune to the mark and not the neighbouring space frequency", ham radio uses 45.45 baud) and, for Morse, also says to set the bandwidth to 1 kHz, which he notes is actually 1.5 kHz. The devlog says only that RTTY45 decodes "radio amateur teleprinter signals". The devlog's LF DWD reference is 146.220 kHz (the guide rounds to 147 kHz).
 - **Confirmed by both:** the I2S microphone requirement for the image decoders, RDS clock sync and the `greyscale`/`inverse` flag files.
 
 :::
 
 ### Wire mod and dual-core design {#gpio11}
 
-The firmware also runs without a hardware modification. For the ESP32 to process the tone, an analogue input must be connected to the loudspeaker or amplifier output. A simple wire from pin 8 of the amplifier IC to IO11 (GPIO11) of the ESP32-S3 is needed so the extended firmware can detect the signals. From volume 30 upwards, tones around 1 kHz are then recognised. The author refers to a [V3 build description on xtronic.org](https://xtronic.org/circuit/rf/radio-receiver/esp32-s3-si4732-pocket-multiband-receiver/) for the board.
+The firmware also runs without a hardware modification, but it then cannot decode. For the ESP32 to process the tone, an analogue input must be connected to the loudspeaker or amplifier output. A simple wire from pin 8 of the amplifier IC to IO11 (GPIO11) of the ESP32-S3 is needed so the extended firmware can detect the signals. From volume 30 upwards, tones around 1 kHz are then recognised. The author refers to a [V3 build description on xtronic.org](https://xtronic.org/circuit/rf/radio-receiver/esp32-s3-si4732-pocket-multiband-receiver/) for the board. Neufeld adds that a resistor and a capacitor in this link (a low-pass filter against the high-frequency noise of the class-D amplifier) make the detection more sensitive ([V3XXL post](https://peterneufeld.wordpress.com/2025/09/22/ats-mini-radio-v3xxl/)); on V4b they are part of the board. For the revisions, see [In short](#short).
 
 ![Render of the ATS Mini circuit board with an orange line drawn from the amplifier area at the top right to the ESP32 module](./img/ESP32IO11.png)
 _Hardware modification with a single wire: pin 8 of the amplifier IC to IO11 of the ESP32-S3. Image: H. J. Berndt._
@@ -36,17 +89,17 @@ The three I2S lines for the microphone (GPIO12, 13 and 14) are a separate path; 
 
 Menu entry: [devlog #decoder](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#decoder). Both text decoders (RTTY and Morse) also send their text to the serial port.
 
-| Decoder menu | Purpose                                                                                                       |
-| ------------ | ------------------------------------------------------------------------------------------------------------- |
-| Off          | Tone detection and decoding inactive                                                                          |
-| Tune/BL      | Tone detection on. The backlight gets brighter when the tone frequency is recognised; helps to set BFO/tuning |
-| RTTY         | 50 baud decoder; recognised characters appear as running text (DWD weather)                                   |
-| RTTY45       | Decodes radio-amateur teleprinter signals                                                                     |
-| RTTY75       | Decodes the rare 75 baud signals                                                                              |
-| Morse        | Built-in CW decoder with automatic speed (WPM) recognition                                                    |
-| Replay       | Plays the stored messages in the terminal (ring buffer, see [Scanning](./scanning.md))                        |
-| SSTV Detect  | I2S image decoder, see [Image decoders](./image-decoders.md)                                                  |
-| WeFAX        | I2S image decoder, see [Image decoders](./image-decoders.md)                                                  |
+| Decoder menu | Purpose                                                                                                                                                                                                            |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Off          | Tone detection and decoding inactive                                                                                                                                                                               |
+| Tune/BL      | Tone detection on. The backlight gets brighter when the tone frequency is recognised; helps to set BFO/tuning. The screenshot shows the entry as "Tone/BL"; the devlog text uses both spellings for the same entry |
+| RTTY         | 50 baud decoder; recognised characters appear as running text (DWD weather)                                                                                                                                        |
+| RTTY45       | Decodes radio-amateur teleprinter signals                                                                                                                                                                          |
+| RTTY75       | Decodes the rare 75 baud signals                                                                                                                                                                                   |
+| Morse        | Built-in CW decoder with automatic speed (WPM) recognition                                                                                                                                                         |
+| Replay       | Plays the stored messages in the terminal. The ring buffer holds DWD messages between ZCZC and NNNN, Morse, EiBi hits (AM) and RDS text (FM); it needs Backlight 66, 68 or 70 (see [Scanning](./scanning.md))      |
+| SSTV Detect  | I2S image decoder (since July 2026 the entry is called SSTV), see [Image decoders](./image-decoders.md)                                                                                                            |
+| WeFAX        | I2S image decoder, see [Image decoders](./image-decoders.md)                                                                                                                                                       |
 
 SSTV Detect and WeFAX need firmware version 4 and the extended hardware. The author found that matching smartphone Morse software works better than the built-in decoder on sporadic CW such as beacon callsigns (see the IBP section in [Scanning](./scanning.md)).
 
@@ -54,7 +107,7 @@ SSTV Detect and WeFAX need firmware version 4 and the extended hardware. The aut
 
 RTTY and CW decoding exist from firmware version 2. In western Europe the DWD signal on long wave is audible in daylight with a 76 cm rod antenna if you stand near a window or outdoors. Depending on conditions, 4582 kHz and 10100 kHz on shortwave can also be heard.
 
-Starting with the radio on FM, these steps lead quickly to a result:
+Starting with the radio on FM, these steps lead quickly to a result (the audio path must exist, see [In short](#short)):
 
 1. Menu Station: pick any station.
 2. Menu Mode: switch to USB or LSB.
@@ -81,20 +134,20 @@ The DWD (German weather service) sends public weather RTTY from Pinneberg in two
 
 - **Long wave:** the firmware tunes down to 146.220 kHz (ETM SSB entry E01). Find it by hand in band MW1. In USB the RTTY signal is usually loud and clear, but remove every noise source near a long antenna.
 - **Shortwave:** the devlog names 4582 and 10100 kHz as audible; the scale in the author's screenshot carries 4583, 7646 and 10100.8 kHz. The devlog mixes 4582/4583 and 10100/10100.8. The author's own settings use offset tuning points such as 4581.820 kHz (the "next DWD frequency" in his macro) and 7644.850 kHz (as displayed in the screenshot), tuned slightly below the nominal carrier so the audio tone lands near the detector frequency. The offset can differ per radio. Station labels in a typical directory include 4582, 7645 and 10100 kHz; treat all of these as starting points.
-- **Preset order.** With firmware that has the preset SSB list: from FM, turn left to M64 (a preset local FM station for date and time), choose Station and click into the ALL range (SWRadioGold), choose Mode and click USB (SSB is loaded), then ETM and click to activate the presets. The first entry is Pinneberg on 146.220 kHz in USB, audible depending on conditions. Turning right gives more DWD frequencies, which let you judge propagation by ear. More SSB stations follow, then several FT8 frequencies spread across the band, normally active 24/7. On the author's unit the frequencies usually sit so the 1 kHz tone decodes immediately.
+- **Preset order.** With firmware that has the preset SSB list: from FM, click for the menu, click TUNE and turn left to M64 (a local FM station the author stored for date and time), choose Station and click into the ALL range (SWRadioGold), choose Mode and click USB (SSB is loaded), then ETM and click to activate the presets. The first entry is Pinneberg on 146.220 kHz in USB, audible depending on conditions. Turning right gives more DWD frequencies, which let you judge propagation by ear. More SSB stations follow, then several FT8 frequencies spread across the band, normally active 24/7. On the author's unit the frequencies usually sit so the 1 kHz tone decodes immediately.
 - **One-button start over serial or BLE:** a macro in the terminal app can run the whole sequence; see [Remote control](./remote-control.md).
 
 ### Everything Pinneberg sends {#pinneberg}
 
 The DWD site in Pinneberg, about 20 km northwest of Hamburg and about 600 km from southern Bavaria, sends weather for shipping around the clock. Frequencies and times are from the DWD schedules of September 2023; times are UTC (add one hour in winter, two in summer).
 
-| kHz                                         | What                                                                  | On this radio                                                                                                                                              |
-| ------------------------------------------- | --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 4583 (DDK2), 7646 (DDH7), 10100.8 (DDK9)    | RTTY programme 1, mostly English, 50 baud, 450 Hz shift, 24 h         | Decoder RTTY                                                                                                                                               |
-| 147.3 (DDH47), 11039 (DDH9), 14467.3 (DDH8) | RTTY programme 2, mostly German, 50 baud (85 Hz shift on 147.3), 24 h | Decoder RTTY                                                                                                                                               |
-| 3855 (DDH3), 7880 (DDK3), 13882.5 (DDK6)    | Weather fax, 120 rpm, IOC 576, same charts on all three               | Decoder WeFAX with the I2S microphone, or a phone app ([Image decoders](./image-decoders.md#wefax))                                                        |
-| 490 (L, German), 518 (S, English)           | NAVTEX: gale and nautical warnings, forecasts, ice reports            | Audible in USB, not decodable: NAVTEX is SITOR-B at 100 baud, outside the 45/50/75 baud decoders. Use a PC program such as [fldigi](http://www.w1hkj.com/) |
-| 5905, 6180                                  | Spoken sea weather report in German, AM, "technical test"             | Listen in AM ([Band notes](./band-notes.md#scan-2024))                                                                                                     |
+| kHz                                         | What                                                                                  | On this radio                                                                                                                                              |
+| ------------------------------------------- | ------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 4583 (DDK2), 7646 (DDH7), 10100.8 (DDK9)    | RTTY programme 1, mostly English, 50 baud, 450 Hz shift, 24 h                         | Decoder RTTY                                                                                                                                               |
+| 147.3 (DDH47), 11039 (DDH9), 14467.3 (DDH8) | RTTY programme 2, mostly German, 50 baud (85 Hz shift on 147.3), 24 h                 | Decoder RTTY                                                                                                                                               |
+| 3855 (DDH3), 7880 (DDK3), 13882.5 (DDK6)    | Weather fax, 120 rpm, IOC 576, same charts on all three                               | Decoder WeFAX with the I2S microphone, or a phone app ([Image decoders](./image-decoders.md#wefax))                                                        |
+| 490 (L, German), 518 (S, English)           | NAVTEX (automatic text for ships): gale and nautical warnings, forecasts, ice reports | Audible in USB, not decodable: NAVTEX is SITOR-B at 100 baud, outside the 45/50/75 baud decoders. Use a PC program such as [fldigi](http://www.w1hkj.com/) |
+| 5905, 6180                                  | Spoken sea weather report in German, AM, "technical test"                             | Listen in AM ([Band notes](./band-notes.md#scan-2024))                                                                                                     |
 
 - **RTTY content.** Gale warnings (`WODL45`) every three hours on the hour; North Sea and Baltic reports with a 12 h forecast and outlook (`FQEN70` in English, `FQEN50` in German) several times a day, for example 17:35 and 20:35 on programme 1; five-day forecasts for the Baltic, North Sea, Mediterranean and eastern Atlantic; navigational warnings at 05:15 and 17:15. Coded SYNOP, SHIP and BUOY reports are five-figure number groups: they decode, but use the plain-text reports and the `RYRY` loops to judge your tuning.
 - **Fax charts.** Chart times, signal format and dial settings are in [DWD weather fax](./image-decoders.md#wefax-dwd).
@@ -147,7 +200,11 @@ Caveat from the author: the display has no hardware support for landscape orient
 
 ## Setting the 1000 Hz detector tone {#tone-1000}
 
-In USB the lower of the two RTTY tones must be 1000 Hz so the built-in detector can evaluate it. Change the frequency in Decoder, Tune/BL until the backlight flickers in sync with the signal. If that does not work, analyse the loudspeaker tone with a smartphone; for Android the author names [Spectroid](https://play.google.com/store/apps/details?id=org.intoorbit.spectrum&hl=de). Backlight 64 + Freeze switches the detector between 1000 Hz and 880 Hz (the second tone is for people with perfect pitch; you can tune it with a guitar or piano).
+The audio coming out of the loudspeaker is what the detector listens to. In USB the lower of the two RTTY tones must be 1000 Hz so the built-in detector can evaluate it. Change the frequency in Decoder, Tune/BL until the backlight flickers in sync with the signal. If that does not work, analyse the loudspeaker tone with a smartphone; for Android the author names [Spectroid](https://play.google.com/store/apps/details?id=org.intoorbit.spectrum&hl=de). Backlight 64 + Freeze switches the detector between 1000 Hz and 880 Hz (the second tone is for people with perfect pitch; you can tune it with a guitar or piano).
+
+![Audio pitch axis from 0 to 2000 Hz in two panels. USB: the lower RTTY tone sits on the 1000 Hz detector line and the higher tone 450 Hz above it. LSB: the higher tone sits on the 1000 Hz line and the other tone 450 Hz below it.](./img/decoders-tones.svg)
+
+_The detector listens at 1000 Hz (or 880 Hz). In USB put the lower tone there; in LSB the higher one. Both are the same transmitted tone, which is our inference from the devlog's two statements. A DWD signal with 450 Hz shift is the example. Illustration._
 
 ![Phone spectrum plot of an RTTY audio signal with the lower peak marked at 1008 Hz and about -56 dB](./img/miniV3spec.png)
 _Audio spectrum of the RTTY signal, tuned so the lower peak sits at about 1000 Hz (marker 1008 Hz) in USB. Image: H. J. Berndt._
@@ -176,7 +233,7 @@ The method also reveals the individual deviation of your receiver. In theory 174
 Practice sources and results from the author:
 
 - Morse on the amateur bands is usually hard to decode, even with good propagation.
-- NDB beacons between 280 and 420 kHz in AM send regular Morse (still use USB or LSB to get a 1 kHz tone). On 29.06.2025 the beacon NDB LJ was read almost without errors in AM.
+- NDB beacons between 280 and 420 kHz in AM send regular Morse. On 29.06.2025 the beacon NDB LJ was read almost without errors in AM.
 - 9995 kHz USB is a practice tone source: the time-signal station RWM sends several patterns, including its own call in Morse. From minutes :09 and :39 it sends "RWM RWM RWM..." for 55 seconds.
 - By day, 6825 kHz USB (FAV22) usually gave a reliable CW signal with encrypted five-character groups. Occasionally it sent French military history data in plain text.
 
@@ -225,7 +282,7 @@ The I2S peak/waterfall display, the INMP441 microphone and the TinySA UART link 
 
 ## FM: RadioText and large clock {#fm-details}
 
-These come from the RDS data of an FM station. Stereo blend, mono, AFC and the save indicator are described in [Controls](./controls.md).
+These come from the RDS (Radio Data System) data of an FM station: a slow data stream with the station name, the time, a text line and codes. Stereo blend, mono, AFC and the save indicator are described in [Controls](./controls.md).
 
 - **RadioText:** the RDS RadioText appears under the station name in one, two or even three centred lines. The screen shows the data as it arrives. The same text is available on the serial port, where it is additionally filtered, so there are usually fewer text errors. Umlauts are handled ([#radiotext](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#radiotext)). The author's first goal for this was RadioText with correct umlauts, shown on Friday 13 June 2025.
-- **Large clock in FM:** the time synchronises over RDS at the full minute. This sets the internal ESP clock, which keeps running without RDS. When the time is taken over, the RDS date is received and shown as well. While the date is shown and the knob is idle, the 7-segment display shows the current time instead of the frequency. PI and AF (programme identification, alternative frequency) disappear, and the frequency appears as a number at the top left ([#zeit](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#zeit)).
+- **Large clock in FM:** the time synchronises over RDS at the full minute. This sets the internal ESP clock, which keeps running without RDS. When the time is taken over, the RDS date is received and shown as well. While the date is shown and the knob is idle, the 7-segment display shows the current time instead of the frequency. PI and AF (programme identification, a code for the station, and alternative frequencies of the same programme) disappear, and the frequency appears as a number at the top left ([#zeit](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#zeit)).

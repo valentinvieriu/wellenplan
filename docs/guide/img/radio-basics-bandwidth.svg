@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" width="600" height="400" font-family="ui-monospace, Menlo, Consolas, monospace">
+<rect width="600" height="400" rx="10" fill="#111"/>
+<text x="300" y="26" fill="#fff" font-size="14" text-anchor="middle">The filter is a window around the station</text>
+<text x="300" y="44" fill="#ccc" font-size="11" text-anchor="middle">wanted station at 0 kHz, a neighbour 5 kHz higher. Bright = what gets through.</text>
+<text x="30" y="72" fill="#fff" font-size="13" font-weight="bold">Wide window (6 kHz)</text>
+<clipPath id="c170"><rect x="160" y="80" width="180" height="90"/></clipPath>
+<path d="M160 170 L160 130 L250 110 L340 130 L340 170 Z" fill="#2a8fd6" fill-opacity="0.3"/><path d="M310 170 L310 138 L400 118 L490 138 L490 170 Z" fill="#f66" fill-opacity="0.3"/>
+<g clip-path="url(#c170)"><path d="M160 170 L160 130 L250 110 L340 130 L340 170 Z" fill="#2a8fd6"/><path d="M310 170 L310 138 L400 118 L490 138 L490 170 Z" fill="#f66"/></g>
+<rect x="160" y="80" width="180" height="90" fill="none" stroke="#ff3" stroke-width="2" stroke-dasharray="6 3"/>
+<line x1="70" y1="170" x2="540" y2="170" stroke="#999" stroke-width="1.5"/>
+<text x="250" y="188" fill="#fff" font-size="11" text-anchor="middle">0</text>
+<text x="400" y="188" fill="#fff" font-size="11" text-anchor="middle">+5 kHz</text>
+<text x="164" y="94" fill="#ff3" font-size="11">window</text>
+<text x="250" y="150" fill="#fff" font-size="11" text-anchor="middle">station</text>
+<text x="440" y="112" fill="#f66" font-size="11" text-anchor="middle">neighbour</text>
+<text x="300" y="208" fill="#ccc" font-size="11" text-anchor="middle">Full sound, but the edge of the neighbour leaks in, and more noise.</text>
+<text x="30" y="247" fill="#fff" font-size="13" font-weight="bold">Narrow window (3 kHz)</text>
+<clipPath id="c345"><rect x="205" y="255" width="90" height="90"/></clipPath>
+<path d="M160 345 L160 305 L250 285 L340 305 L340 345 Z" fill="#2a8fd6" fill-opacity="0.3"/><path d="M310 345 L310 313 L400 293 L490 313 L490 345 Z" fill="#f66" fill-opacity="0.3"/>
+<g clip-path="url(#c345)"><path d="M160 345 L160 305 L250 285 L340 305 L340 345 Z" fill="#2a8fd6"/><path d="M310 345 L310 313 L400 293 L490 313 L490 345 Z" fill="#f66"/></g>
+<rect x="205" y="255" width="90" height="90" fill="none" stroke="#ff3" stroke-width="2" stroke-dasharray="6 3"/>
+<line x1="70" y1="345" x2="540" y2="345" stroke="#999" stroke-width="1.5"/>
+<text x="250" y="363" fill="#fff" font-size="11" text-anchor="middle">0</text>
+<text x="400" y="363" fill="#fff" font-size="11" text-anchor="middle">+5 kHz</text>
+<text x="209" y="269" fill="#ff3" font-size="11">window</text>
+<text x="250" y="325" fill="#fff" font-size="11" text-anchor="middle">station</text>
+<text x="440" y="287" fill="#f66" font-size="11" text-anchor="middle">neighbour</text>
+<text x="300" y="383" fill="#ccc" font-size="11" text-anchor="middle">Neighbour and noise cut out, but so are the high tones: duller sound.</text>
+</svg>

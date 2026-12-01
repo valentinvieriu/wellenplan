@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 412" width="600" height="412" font-family="ui-monospace, Menlo, Consolas, monospace">
+<rect width="600" height="412" rx="10" fill="#111"/>
+<text x="24" y="24" font-size="14" fill="#fff">A first evening, power-on to listening</text>
+<text x="24" y="46" font-size="12" fill="#ccc">1  Fresh install (once)</text>
+<rect x="24" y="54" width="122" height="38" rx="5" fill="#1d1d1d" stroke="#666"/>
+<text x="85.0" y="70" font-size="12" fill="#ff3" text-anchor="middle">22 ETM</text>
+<text x="85.0" y="85" font-size="11" fill="#ddd" text-anchor="middle">scan ~30 s on FM</text>
+<path d="M149 73 H162 M157 68 L163 73 L157 78" stroke="#999" stroke-width="2" fill="none"/>
+<rect x="168" y="54" width="122" height="38" rx="5" fill="#1d1d1d" stroke="#666"/>
+<text x="229.0" y="70" font-size="12" fill="#ff3" text-anchor="middle">turn the knob</text>
+<text x="229.0" y="85" font-size="11" fill="#ddd" text-anchor="middle">strongest: Enn</text>
+<path d="M293 73 H306 M301 68 L307 73 L301 78" stroke="#999" stroke-width="2" fill="none"/>
+<rect x="312" y="54" width="122" height="38" rx="5" fill="#1d1d1d" stroke="#666"/>
+<text x="373.0" y="70" font-size="12" fill="#ff3" text-anchor="middle">17 Store</text>
+<text x="373.0" y="85" font-size="11" fill="#ddd" text-anchor="middle">slot 64, click</text>
+<path d="M437 73 H450 M445 68 L451 73 L445 78" stroke="#999" stroke-width="2" fill="none"/>
+<rect x="456" y="54" width="122" height="38" rx="5" fill="#1d1d1d" stroke="#666"/>
+<text x="517.0" y="70" font-size="12" fill="#ff3" text-anchor="middle">17 Store</text>
+<text x="517.0" y="85" font-size="11" fill="#ddd" text-anchor="middle">slots 1 to 10</text>
+<text x="24" y="108" font-size="11" fill="#4f4">result: strong RDS stations kept for the clock</text>
+<text x="24" y="138" font-size="12" fill="#ccc">2  FM session</text>
+<rect x="24" y="146" width="122" height="38" rx="5" fill="#1d1d1d" stroke="#666"/>
+<text x="85.0" y="162" font-size="12" fill="#ff3" text-anchor="middle">click, click</text>
+<text x="85.0" y="177" font-size="11" fill="#ddd" text-anchor="middle">TUNE M01</text>
+<path d="M149 165 H162 M157 160 L163 165 L157 170" stroke="#999" stroke-width="2" fill="none"/>
+<rect x="168" y="146" width="122" height="38" rx="5" fill="#1d1d1d" stroke="#666"/>
+<text x="229.0" y="162" font-size="12" fill="#ff3" text-anchor="middle">turn left</text>
+<text x="229.0" y="177" font-size="11" fill="#ddd" text-anchor="middle">TUNE M64</text>
+<path d="M293 165 H306 M301 160 L307 165 L301 170" stroke="#999" stroke-width="2" fill="none"/>
+<rect x="312" y="146" width="122" height="38" rx="5" fill="#1d1d1d" stroke="#666"/>
+<text x="373.0" y="162" font-size="12" fill="#ff3" text-anchor="middle">wait</text>
+<text x="373.0" y="177" font-size="11" fill="#ddd" text-anchor="middle">next full minute</text>
+<path d="M437 165 H450 M445 160 L451 165 L445 170" stroke="#999" stroke-width="2" fill="none"/>
+<rect x="456" y="146" width="122" height="38" rx="5" fill="#1d1d1d" stroke="#666"/>
+<text x="517.0" y="162" font-size="12" fill="#ff3" text-anchor="middle">22 ETM</text>
+<text x="517.0" y="177" font-size="11" fill="#ddd" text-anchor="middle">optional: FM scan</text>
+<text x="24" y="200" font-size="11" fill="#4f4">result: date and time from RDS</text>
+<text x="24" y="230" font-size="12" fill="#ccc">3  AM session</text>
+<rect x="24" y="238" width="122" height="38" rx="5" fill="#1d1d1d" stroke="#666"/>
+<text x="85.0" y="254" font-size="12" fill="#ff3" text-anchor="middle">21 Station</text>
+<text x="85.0" y="269" font-size="11" fill="#ddd" text-anchor="middle">SWRadioGold 6160</text>
+<path d="M149 257 H162 M157 252 L163 257 L157 262" stroke="#999" stroke-width="2" fill="none"/>
+<rect x="168" y="238" width="122" height="38" rx="5" fill="#1d1d1d" stroke="#666"/>
+<text x="229.0" y="254" font-size="12" fill="#ff3" text-anchor="middle">check</text>
+<text x="229.0" y="269" font-size="11" fill="#ddd" text-anchor="middle">green line, AM</text>
+<path d="M293 257 H306 M301 252 L307 257 L301 262" stroke="#999" stroke-width="2" fill="none"/>
+<rect x="312" y="238" width="122" height="38" rx="5" fill="#1d1d1d" stroke="#666"/>
+<text x="373.0" y="254" font-size="12" fill="#ff3" text-anchor="middle">22 ETM</text>
+<text x="373.0" y="269" font-size="11" fill="#ddd" text-anchor="middle">Step 5, 2300-26100</text>
+<path d="M437 257 H450 M445 252 L451 257 L445 262" stroke="#999" stroke-width="2" fill="none"/>
+<rect x="456" y="238" width="122" height="38" rx="5" fill="#1d1d1d" stroke="#666"/>
+<text x="517.0" y="254" font-size="12" fill="#ff3" text-anchor="middle">turn the knob</text>
+<text x="517.0" y="269" font-size="11" fill="#ddd" text-anchor="middle">through the hits</text>
+<text x="24" y="292" font-size="11" fill="#4f4">result: shortwave broadcasts of the moment</text>
+<text x="24" y="322" font-size="12" fill="#ccc">4  SSB session</text>
+<rect x="24" y="330" width="122" height="38" rx="5" fill="#1d1d1d" stroke="#666"/>
+<text x="85.0" y="346" font-size="12" fill="#ff3" text-anchor="middle">click, TUNE</text>
+<text x="85.0" y="361" font-size="11" fill="#ddd" text-anchor="middle">turn left to M64</text>
+<path d="M149 349 H162 M157 344 L163 349 L157 354" stroke="#999" stroke-width="2" fill="none"/>
+<rect x="168" y="330" width="122" height="38" rx="5" fill="#1d1d1d" stroke="#666"/>
+<text x="229.0" y="346" font-size="12" fill="#ff3" text-anchor="middle">21 Station</text>
+<text x="229.0" y="361" font-size="11" fill="#ddd" text-anchor="middle">click: band ALL</text>
+<path d="M293 349 H306 M301 344 L307 349 L301 354" stroke="#999" stroke-width="2" fill="none"/>
+<rect x="312" y="330" width="122" height="38" rx="5" fill="#1d1d1d" stroke="#666"/>
+<text x="373.0" y="346" font-size="12" fill="#ff3" text-anchor="middle">03 Mode</text>
+<text x="373.0" y="361" font-size="11" fill="#ddd" text-anchor="middle">click USB</text>
+<path d="M437 349 H450 M445 344 L451 349 L445 354" stroke="#999" stroke-width="2" fill="none"/>
+<rect x="456" y="330" width="122" height="38" rx="5" fill="#1d1d1d" stroke="#666"/>
+<text x="517.0" y="346" font-size="12" fill="#ff3" text-anchor="middle">22 ETM</text>
+<text x="517.0" y="361" font-size="11" fill="#ddd" text-anchor="middle">E01: DWD 146.220</text>
+<text x="24" y="384" font-size="11" fill="#4f4">result: preset SSB frequencies, DWD first</text>
+</svg>

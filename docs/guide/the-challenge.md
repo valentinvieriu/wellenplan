@@ -2,7 +2,9 @@
 
 "What can I hear right now?" sounds like a lookup. It is not.
 
-A broadcast schedule tells you when a station _transmits_. It says nothing about whether the signal reaches your living room, and whether it is strong enough to beat the noise there. The same transmitter can boom in on Tuesday and be gone on Wednesday.
+New to radio? [Radio basics](./radio-basics.md) explains frequency, bands, modes and time zones in ten minutes.
+
+A broadcast schedule tells you when a station _transmits_ (see [reading a schedule](./radio-basics.md#reading-a-schedule)). It says nothing about whether the signal reaches your living room, and whether it is strong enough to beat the noise there. The same transmitter can boom in on Tuesday and be gone on Wednesday.
 
 ## The schedule is not a reception forecast
 
@@ -10,12 +12,16 @@ The EiBi schedule lists about 9,000 lines per season: frequency, time, station, 
 
 ## The ionosphere and the sun
 
-Shortwave travels far because the upper atmosphere bends it back to Earth. That reflection depends on the sun.
+Shortwave travels far because the upper atmosphere bends it back to Earth. That reflection depends on the sun. ([Radio basics](./radio-basics.md#propagation) shows the ground wave, the sky wave and the skip zone.)
+
+![Two side views, day and night. By day the D layer absorbs a low-band signal while a high-band signal bounces off the dense F2 layer. At night the D layer is gone: the low-band signal bounces off the F2 layer and the high-band signal escapes through the thin layer.](./img/radio-basics-daynight.svg)
+
+_Low bands need the night, high bands need daylight. Illustration._
 
 - **Day and night.** In daylight the D layer (about 60 to 90 km up) soaks up low shortwave frequencies. Signals below roughly 10 MHz die by day and come alive after sunset, when the D layer fades. This is why 49 m and 41 m are evening bands.
 - **The F2 layer.** High up (about 250 to 400 km) it does the real reflecting. Higher frequencies pass through it unless it is dense enough. By day it is dense, at night it thins out.
 - **MUF, the maximum usable frequency.** The highest frequency the layer will still bend back on a given path. Above it, the signal escapes into space. Longer paths allow a higher MUF than short ones.
-- **The skip zone.** Skywaves come down far from the transmitter. Between the groundwave range and the point where the sky signal lands there is a ring where you hear nothing. A station 300 km away can be silent on a frequency that a station 1,500 km away fills.
+- **The skip zone.** (See the drawing in [Radio basics](./radio-basics.md#propagation).) Skywaves come down far from the transmitter. Between the groundwave range and the point where the sky signal lands there is a ring where you hear nothing. A station 300 km away can be silent on a frequency that a station 1,500 km away fills.
 - **The grey line.** At dawn and dusk the boundary between day and night can carry signals unusually well. Paths along that line are worth a try.
 
 ## Season and solar cycle

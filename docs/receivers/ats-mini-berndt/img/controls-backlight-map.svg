@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 490" width="600" height="490" font-family="ui-monospace, Menlo, Consolas, monospace">
+<rect width="600" height="490" rx="10" fill="#111"/>
+<text x="300" y="28" fill="#fff" font-size="14" text-anchor="middle">The Backlight number as a function selector</text>
+<text x="30" y="50" fill="#ccc" font-size="11">Every value 0 to 99 sets the brightness. The devlog gives these a second job:</text>
+<line x1="30.0" y1="84" x2="574.5500000000001" y2="84" stroke="#999" stroke-width="2"/>
+<line x1="30.0" y1="80" x2="30.0" y2="88" stroke="#999" stroke-width="2"/>
+<text x="30.0" y="74" fill="#fff" font-size="11" text-anchor="middle">0</text>
+<line x1="84.5" y1="80" x2="84.5" y2="88" stroke="#999" stroke-width="2"/>
+<text x="84.5" y="74" fill="#fff" font-size="11" text-anchor="middle">10</text>
+<line x1="139.0" y1="80" x2="139.0" y2="88" stroke="#999" stroke-width="2"/>
+<text x="139.0" y="74" fill="#fff" font-size="11" text-anchor="middle">20</text>
+<line x1="193.5" y1="80" x2="193.5" y2="88" stroke="#999" stroke-width="2"/>
+<text x="193.5" y="74" fill="#fff" font-size="11" text-anchor="middle">30</text>
+<line x1="248.0" y1="80" x2="248.0" y2="88" stroke="#999" stroke-width="2"/>
+<text x="248.0" y="74" fill="#fff" font-size="11" text-anchor="middle">40</text>
+<line x1="302.5" y1="80" x2="302.5" y2="88" stroke="#999" stroke-width="2"/>
+<text x="302.5" y="74" fill="#fff" font-size="11" text-anchor="middle">50</text>
+<line x1="357.0" y1="80" x2="357.0" y2="88" stroke="#999" stroke-width="2"/>
+<text x="357.0" y="74" fill="#fff" font-size="11" text-anchor="middle">60</text>
+<line x1="411.5" y1="80" x2="411.5" y2="88" stroke="#999" stroke-width="2"/>
+<text x="411.5" y="74" fill="#fff" font-size="11" text-anchor="middle">70</text>
+<line x1="466.0" y1="80" x2="466.0" y2="88" stroke="#999" stroke-width="2"/>
+<text x="466.0" y="74" fill="#fff" font-size="11" text-anchor="middle">80</text>
+<line x1="520.5" y1="80" x2="520.5" y2="88" stroke="#999" stroke-width="2"/>
+<text x="520.5" y="74" fill="#fff" font-size="11" text-anchor="middle">90</text>
+<line x1="569.5500000000001" y1="80" x2="569.5500000000001" y2="88" stroke="#999" stroke-width="2"/>
+<text x="569.6" y="74" fill="#fff" font-size="11" text-anchor="middle">99</text>
+<line x1="30" y1="114" x2="575" y2="114" stroke="#222"/>
+<rect x="139.0" y="104" width="4.4" height="20" fill="#2a8fd6"/>
+<rect x="302.5" y="104" width="4.4" height="20" fill="#2a8fd6"/>
+<rect x="520.5" y="104" width="4.5" height="20" fill="#2a8fd6"/>
+<text x="131.0" y="119" fill="#fff" font-size="11" text-anchor="end">plotter</text>
+<line x1="30" y1="144" x2="575" y2="144" stroke="#222"/>
+<rect x="149.9" y="134" width="4.5" height="20" fill="#2a8fd6"/>
+<rect x="313.4" y="134" width="4.4" height="20" fill="#2a8fd6"/>
+<rect x="531.4" y="134" width="4.4" height="20" fill="#2a8fd6"/>
+<text x="141.9" y="149" fill="#fff" font-size="11" text-anchor="end">I2S spectrum</text>
+<line x1="30" y1="174" x2="575" y2="174" stroke="#222"/>
+<rect x="193.5" y="164" width="4.5" height="20" fill="#2a8fd6"/>
+<rect x="204.4" y="164" width="42.6" height="20" fill="#2a8fd6"/>
+<text x="256.0" y="179" fill="#fff" font-size="11">ETM scans, monitor (30, 32-39)</text>
+<line x1="30" y1="204" x2="575" y2="204" stroke="#222"/>
+<rect x="264.4" y="194" width="4.4" height="20" fill="#ff3"/>
+<rect x="269.8" y="194" width="4.4" height="20" fill="#ff3"/>
+<text x="256.4" y="209" fill="#fff" font-size="11" text-anchor="end">serial 43, CPU 44</text>
+<line x1="30" y1="234" x2="575" y2="234" stroke="#222"/>
+<rect x="280.7" y="224" width="20.8" height="20" fill="#2a8fd6"/>
+<text x="272.7" y="239" fill="#fff" font-size="11" text-anchor="end">FM mono, mute channel (46-49)</text>
+<line x1="30" y1="264" x2="575" y2="264" stroke="#222"/>
+<rect x="302.5" y="254" width="37.2" height="20" fill="#ff3"/>
+<text x="348.7" y="269" fill="#fff" font-size="11">file actions (50-56)</text>
+<line x1="30" y1="294" x2="575" y2="294" stroke="#222"/>
+<rect x="357.0" y="284" width="20.8" height="20" fill="#ff3"/>
+<text x="386.8" y="299" fill="#fff" font-size="11">display (60-62), SEEK (63)</text>
+<line x1="30" y1="324" x2="575" y2="324" stroke="#222"/>
+<rect x="378.8" y="314" width="4.4" height="20" fill="#ff3"/>
+<rect x="389.7" y="314" width="4.5" height="20" fill="#4f4"/>
+<rect x="400.6" y="314" width="4.4" height="20" fill="#4f4"/>
+<rect x="411.5" y="314" width="4.4" height="20" fill="#2a8fd6"/>
+<text x="424.9" y="329" fill="#fff" font-size="11">decoder, terminal</text>
+<line x1="30" y1="354" x2="575" y2="354" stroke="#222"/>
+<rect x="139.0" y="344" width="4.4" height="20" fill="#666"/>
+<rect x="269.8" y="344" width="4.4" height="20" fill="#666"/>
+<rect x="406.1" y="344" width="4.4" height="20" fill="#666"/>
+<rect x="476.9" y="344" width="4.4" height="20" fill="#666"/>
+<rect x="482.4" y="344" width="4.4" height="20" fill="#666"/>
+<text x="283.2" y="359" fill="#fff" font-size="11">other experiments</text>
+<rect x="30" y="382" width="12" height="12" fill="#2a8fd6"/><text x="48" y="393" fill="#ccc" font-size="11">acts while the number is set</text>
+<rect x="270" y="382" width="12" height="12" fill="#ff3"/><text x="288" y="393" fill="#ccc" font-size="11">acts on a 3.5 s hold (Freeze)</text>
+<rect x="30" y="402" width="12" height="12" fill="#4f4"/><text x="48" y="413" fill="#ccc" font-size="11">both, depending on context (66, 68)</text>
+<rect x="330" y="402" width="12" height="12" fill="#666"/><text x="348" y="413" fill="#ccc" font-size="11">named, no function given</text>
+<text x="30" y="440" fill="#fff" font-size="12">Same number, different job:</text>
+<text x="30" y="458" fill="#ccc" font-size="11">50 = plotter, or screenshot on Freeze. 52 = I2S spectrum, or station export.</text>
+<text x="30" y="474" fill="#ccc" font-size="11">66 = three jobs. Unmarked numbers: the devlog lists no function.</text>
+</svg>

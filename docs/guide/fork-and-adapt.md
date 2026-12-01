@@ -96,7 +96,7 @@ export default defineConfig({ /* ... */ region: yours });
 
 Check the terms before adding data. See [Sources](./sources.md#not-used-and-why) for databases that need written permission.
 
-### 2. Swap the live adapters
+### 2. Swap the live adapters {#swap-the-live-adapters}
 
 In `wellenplan.config.ts`, `live` holds three adapters:
 
@@ -139,7 +139,7 @@ export function myWeather(): WeatherPort {
 
 Runtime adapters run in the browser and must not import `node:*`.
 
-### 3. Write a receiver adapter
+### 3. Write a receiver adapter {#write-a-receiver-adapter}
 
 A `ReceiverProfile` tells the app what your radio can do. Copy `src/adapters/receivers/ats-mini-berndt/` as a starting point.
 

@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 330" width="600" height="330" font-family="ui-monospace, Menlo, Consolas, monospace">
+<rect width="600" height="330" rx="10" fill="#111"/>
+<!-- scale: 1 dB = 4 px, zero line at y=270 -->
+<g font-size="17" fill="#fff" text-anchor="middle">
+<text x="105" y="32">SIGNAL:25/20</text>
+<text x="300" y="32">SIGNAL:40/5</text>
+<text x="495" y="32">SIGNAL:35/0</text>
+</g>
+<g font-size="13" fill="#ccc" text-anchor="middle">
+<text x="105" y="296">quiet place</text>
+<text x="300" y="296">noisy place</text>
+<text x="495" y="296">noisy place,</text>
+<text x="495" y="314">empty channel</text>
+</g>
+<!-- panel 1: noise 5, station top 25 -->
+<rect x="45" y="250" width="120" height="20" fill="#666"/>
+<path d="M85 250 L98 172 Q105 166 112 172 L125 250 Z" fill="#2a8fd6"/>
+<text x="105" y="225" fill="#fff" font-size="12" text-anchor="middle">station</text>
+<text x="151" y="265" fill="#fff" font-size="12" text-anchor="end">noise</text>
+<line x1="33" y1="270" x2="33" y2="170" stroke="#4f4" stroke-width="3"/>
+<line x1="27" y1="170" x2="39" y2="170" stroke="#4f4" stroke-width="3"/>
+<text x="27" y="160" fill="#4f4" font-size="13">RSSI 25</text>
+<line x1="177" y1="250" x2="177" y2="170" stroke="#ff3" stroke-width="3"/>
+<line x1="171" y1="170" x2="183" y2="170" stroke="#ff3" stroke-width="3"/>
+<line x1="171" y1="250" x2="183" y2="250" stroke="#ff3" stroke-width="3"/>
+<text x="183" y="160" fill="#ff3" font-size="13" text-anchor="end">SNR 20</text>
+<!-- panel 2: noise 35, station top 40 -->
+<rect x="240" y="130" width="120" height="140" fill="#666"/>
+<path d="M280 130 L293 112 Q300 106 307 112 L320 130 Z" fill="#2a8fd6"/>
+<text x="300" y="205" fill="#fff" font-size="12" text-anchor="middle">noise</text>
+<line x1="228" y1="270" x2="228" y2="110" stroke="#4f4" stroke-width="3"/>
+<line x1="222" y1="110" x2="234" y2="110" stroke="#4f4" stroke-width="3"/>
+<text x="222" y="100" fill="#4f4" font-size="13">RSSI 40</text>
+<line x1="372" y1="130" x2="372" y2="110" stroke="#ff3" stroke-width="3"/>
+<line x1="366" y1="110" x2="378" y2="110" stroke="#ff3" stroke-width="3"/>
+<line x1="366" y1="130" x2="378" y2="130" stroke="#ff3" stroke-width="3"/>
+<text x="378" y="100" fill="#ff3" font-size="13" text-anchor="end">SNR 5</text>
+<!-- panel 3: noise 35, no station -->
+<rect x="435" y="130" width="120" height="140" fill="#666"/>
+<text x="495" y="205" fill="#fff" font-size="12" text-anchor="middle">noise</text>
+<line x1="423" y1="270" x2="423" y2="130" stroke="#4f4" stroke-width="3"/>
+<line x1="417" y1="130" x2="429" y2="130" stroke="#4f4" stroke-width="3"/>
+<text x="417" y="120" fill="#4f4" font-size="13">RSSI 35</text>
+<text x="573" y="120" fill="#ff3" font-size="13" text-anchor="end">SNR 0</text>
+<!-- zero lines -->
+<g stroke="#999" stroke-width="1.5">
+<line x1="20" y1="270" x2="190" y2="270"/>
+<line x1="215" y1="270" x2="385" y2="270"/>
+<line x1="410" y1="270" x2="580" y2="270"/>
+</g>
+</svg>

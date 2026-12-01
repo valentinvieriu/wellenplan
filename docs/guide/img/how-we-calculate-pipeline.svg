@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 660 392" width="660" height="392" font-family="ui-monospace, Menlo, Consolas, monospace">
+<!-- Pipeline of predictPath, src/domain/propagation.ts lines 250-437: step 1 path 275-288; step 2 LW/MW (khz < 1710) 290-322; step 3 shortwave 323-405; step 4 target 407-410, weather 412-423, flags 424-425; levels 155-157 (65 and 40). Example reasons are from the worked example at 12:00 UTC. -->
+<rect width="660" height="392" rx="10" fill="#111"/>
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#999"/></marker></defs>
+<g font-size="12" fill="#999" font-weight="bold"><text x="14" y="26">GOES IN</text><text x="230" y="26">FOUR STEPS</text><text x="500" y="26">COMES OUT</text></g>
+<rect x="12" y="38" width="186" height="62" rx="6" fill="#1b1b1b" stroke="#2a8fd6" stroke-width="2"/>
+<text x="22" y="58" font-size="12" fill="#fff" font-weight="bold">Schedule line</text>
+<text x="22" y="74" font-size="12" fill="#ccc">kHz, UTC times, site,</text>
+<text x="22" y="90" font-size="12" fill="#ccc">target tags, status</text>
+<rect x="12" y="112" width="186" height="62" rx="6" fill="#1b1b1b" stroke="#2a8fd6" stroke-width="2"/>
+<text x="22" y="132" font-size="12" fill="#fff" font-weight="bold">Your place</text>
+<text x="22" y="148" font-size="12" fill="#ccc">latitude, longitude</text>
+<rect x="12" y="186" width="186" height="62" rx="6" fill="#1b1b1b" stroke="#2a8fd6" stroke-width="2"/>
+<text x="22" y="206" font-size="12" fill="#fff" font-weight="bold">The time</text>
+<text x="22" y="222" font-size="12" fill="#ccc">every 30 min on air</text>
+<rect x="12" y="260" width="186" height="78" rx="6" fill="#1b1b1b" stroke="#ff3" stroke-width="2"/>
+<text x="22" y="280" font-size="12" fill="#fff" font-weight="bold">Live data</text>
+<text x="22" y="296" font-size="12" fill="#ccc">solar flux (SFI), Kp,</text>
+<text x="22" y="312" font-size="12" fill="#ccc">local weather per hour</text>
+<path d="M198 69 H212 M198 143 H212 M198 217 H212 M198 299 H212 M212 69 V299" stroke="#999" stroke-width="2" fill="none"/>
+<path d="M212 190 L228 190" stroke="#999" stroke-width="2" fill="none" marker-end="url(#ah)"/>
+<rect x="230" y="34" width="250" height="326" rx="8" fill="none" stroke="#666" stroke-width="1.5" stroke-dasharray="5 4"/>
+<rect x="244" y="46" width="222" height="50" rx="6" fill="#1b1b1b" stroke="#4f4" stroke-width="2"/>
+<text x="254" y="66" font-size="12" fill="#fff" font-weight="bold">1  The path</text>
+<text x="254" y="82" font-size="12" fill="#ccc">distance, sun at 7 points</text>
+<path d="M355 96 L355 112" stroke="#999" stroke-width="2" fill="none" marker-end="url(#ah)"/>
+<rect x="240" y="112" width="230" height="180" rx="6" fill="none" stroke="#999" stroke-width="1" stroke-dasharray="3 4"/>
+<text x="250" y="127" font-size="11" fill="#999">one of the two, by frequency</text>
+<rect x="250" y="134" width="210" height="58" rx="6" fill="#1b1b1b" stroke="#4f4" stroke-width="2"/>
+<text x="260" y="154" font-size="12" fill="#fff" font-weight="bold">2  LW, MW: under 1,710</text>
+<text x="260" y="170" font-size="12" fill="#ccc">ground wave by day,</text>
+<text x="260" y="186" font-size="12" fill="#ccc">sky wave in the dark</text>
+<rect x="250" y="202" width="210" height="82" rx="6" fill="#1b1b1b" stroke="#4f4" stroke-width="2"/>
+<text x="260" y="222" font-size="12" fill="#fff" font-weight="bold">3  SW: 1,710 to 30,000</text>
+<text x="260" y="238" font-size="12" fill="#ccc">MUF, D layer, skip zone,</text>
+<text x="260" y="254" font-size="12" fill="#ccc">distance, Kp</text>
+<path d="M355 292 L355 304" stroke="#999" stroke-width="2" fill="none" marker-end="url(#ah)"/>
+<rect x="244" y="304" width="222" height="50" rx="6" fill="#1b1b1b" stroke="#4f4" stroke-width="2"/>
+<text x="254" y="324" font-size="12" fill="#fff" font-weight="bold">4  Every band</text>
+<text x="254" y="340" font-size="12" fill="#ccc">target, weather, flags</text>
+<path d="M492 190 V76 M492 190 V288 M492 76 H498 M492 168 H498 M492 288 H498" stroke="#999" stroke-width="2" fill="none"/>
+<path d="M480 190 L492 190" stroke="#999" stroke-width="2" fill="none" marker-end="url(#ah)"/>
+<rect x="500" y="40" width="148" height="74" rx="6" fill="#1b1b1b" stroke="#fff" stroke-width="2"/>
+<text x="510" y="60" font-size="12" fill="#fff" font-weight="bold">Score</text>
+<text x="510" y="76" font-size="12" fill="#ccc">0 to 100</text>
+<text x="510" y="92" font-size="12" fill="#ccc">starts at 50</text>
+<rect x="500" y="126" width="148" height="86" rx="6" fill="#1b1b1b" stroke="#fff" stroke-width="2"/>
+<text x="510" y="146" font-size="12" fill="#fff" font-weight="bold">Level</text>
+<text x="510" y="162" font-size="12" fill="#ccc"></text>
+<text x="510" y="178" font-size="12" fill="#ccc"></text>
+<text x="510" y="194" font-size="12" fill="#ccc"></text>
+<g font-size="12"><circle cx="518" cy="166" r="5" fill="#4f4"/><text x="530" y="170" fill="#ccc">likely 65–100</text><circle cx="518" cy="184" r="5" fill="#ff3"/><text x="530" y="188" fill="#ccc">possible 40–64</text><circle cx="518" cy="202" r="5" fill="#f66"/><text x="530" y="206" fill="#ccc">unlikely 0–39</text></g>
+<rect x="500" y="224" width="148" height="130" rx="6" fill="#1b1b1b" stroke="#fff" stroke-width="2"/>
+<text x="510" y="244" font-size="12" fill="#fff" font-weight="bold">Reasons</text>
+<text x="510" y="260" font-size="12" fill="#ccc"></text>
+<text x="510" y="276" font-size="12" fill="#ccc"></text>
+<text x="510" y="292" font-size="12" fill="#ccc"></text>
+<text x="510" y="308" font-size="12" fill="#ccc"></text>
+<g font-size="11" fill="#ccc"><text x="510" y="262">below-muf    +15</text><text x="510" y="278">absorption   -21</text><text x="510" y="294">target-match +15</text><text x="510" y="318" fill="#999">code, points</text><text x="510" y="334" fill="#999">and a sentence</text></g>
+<text x="12" y="380" font-size="11" fill="#999">Blue: from the schedule, you and the clock. Yellow: fetched live. Green: the rules.</text>
+</svg>

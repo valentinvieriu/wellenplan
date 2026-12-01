@@ -4,6 +4,16 @@ Mini Radio Script, also called RadioScript or `espRadioScript32`, is a second fi
 
 The source page is dated October 2025 and the software is described as preliminary. Original: [Mini Radio Scripting](http://www.hjberndt.de/soft/espbasic/espRadioScript.html).
 
+## In short {#short}
+
+Mini Radio Script is a different firmware for the same hardware: instead of a ready-made radio it gives you a small programming language with which you write your own radio programs in a web browser over Wi-Fi. **Most owners never need it, and installing it removes the Berndt radio firmware until you flash that back.** It is for people who want to experiment, for example to build a browser control panel for the radio or to test chip functions. Most readers come for:
+
+- the [warning about what flashing it does](#going-back) and how to return,
+- the [one-line program `RX 104.2`](#what-it-is) and a feel for the language,
+- the [radio command reference](#radio-command-reference) and the [sample scripts](#sample-scripts), which show what is possible.
+
+Nothing on this page has been tried on a radio; it follows the author's pages and sample scripts.
+
 ![The Mini Radio Script FM radio program on the radio's 320x170 display: big frequency 104.2, station name ANTENNE, a scale bar, signal and volume indicators, stereo/traffic/AFC marks and a radiotext line at the bottom.](./img/script/FM-Radio-Script.png)
 
 _The complete FM radio program `TFT_FM_RADIO` running on the radio's own display. The whole user interface is a script. Image: H. J. Berndt._
@@ -16,11 +26,11 @@ Flashing Mini Radio Script **replaces** the Berndt radio firmware (and any other
 The Berndt radio firmware deliberately avoids Wi-Fi ([Overview](./index.md)). Mini Radio Script is the opposite: it needs a good Wi-Fi link to the radio both to program it and for any browser-based radio panel. Programs that only draw on the TFT display and read the encoder run on the radio alone, with no browser connected.
 :::
 
-## What it is
+## What it is {#what-it-is}
 
 - An **interpreter**. There is no compiler and no toolchain: change a program, save it, run it. The turnaround from edit to result is seconds.
 - The language is the author's ESP32 port of the Basic dialect espScript32 (ESP8266 Basic by Michael Moulinari, "mmiscool"; the author's ports also exist for the Raspberry Pi Pico W and for the ESP8266). All variants share one core. The Mini Radio build adds radio commands and functions. See the [espScript32 page](http://www.hjberndt.de/soft/espbasic/espscript32.html) and [esp8266basic.com](https://www.esp8266basic.com/).
-- The program lives **in the radio's flash**. The browser only holds a copy: it asks the radio for the program (EDIT), you change it, and you save it back (SAVE). RUN executes the saved copy in the radio.
+- The program lives **in the radio's flash** (the chip memory that keeps files when the power is off). The browser only holds a copy: it asks the radio for the program (EDIT), you change it, and you save it back (SAVE). RUN executes the saved copy in the radio.
 - Output can go to the **radio's TFT display**, to the **browser** (HTML elements such as buttons, sliders, meters, text boxes), or to both. Browser pages can use CSS and JavaScript, so the possibilities for a browser radio panel are very wide.
 - While no program runs, the whole command set is also available over the serial port.
 - The author used it to test and build parts of his RTTY/CW firmware, including the terminal-style decoder output and the AFC display, by examining SI4732 properties directly instead of going through the SI4735 library's presets.
@@ -49,7 +59,7 @@ The same works for AM, for example `RX 6085`. `Volume 60` makes it loud.
 
 ## Hardware and pins used by the sample scripts
 
-The scripts talk to the board directly. These pins appear in the author's examples (ESP32-S3 GPIO numbers).
+The scripts talk to the board directly. These pins appear in the author's examples (ESP32-S3 GPIO numbers; a GPIO is a general-purpose pin of the controller chip that a program can switch or read). PWM is a rapid on/off pattern used here to dim the backlight, I2C a two-wire bus to the radio chip, and an ADC an analogue-to-digital converter that reads a voltage.
 
 | Function                | Pin     | Where it is used                                                                 |
 | ----------------------- | ------- | -------------------------------------------------------------------------------- |
@@ -72,11 +82,11 @@ Details taken from the scripts:
 
 ## Download and flash
 
-The binary is a single file for offset `0x0`. Files are not rehosted here, and the download link (a Dropbox link) may change; use the original page.
+The binary (the firmware `.bin` file) is a single file for offset `0x0` (the start address in flash). Files are not rehosted here, and the download link (a Dropbox link) may change; use the original page.
 
 Source: [Down- und Upload](http://www.hjberndt.de/soft/espbasic/espRadioScript.html#download) and the [downloads page](http://www.hjberndt.de/soft/espbasic/downloads.html).
 
-1. Download the **MiniRadioScript** zip from the author's Dropbox link on the [Mini Radio Scripting page](http://www.hjberndt.de/soft/espbasic/espRadioScript.html#download). About 850 KB, dated 1 October 2025. The ZIP contains the `target*.bin` file; the binary is 866,500 bytes (the "ESP32-S3 Mini Radio" row of the downloads table, tested on SI4732A/ESP32-S3 Mini Radio LilyGo T-Display). The author's other builds (ESP32, S2, C3, S3) are for different boards; do not use them on the radio.
+1. Download the **MiniRadioScript** zip from the author's Dropbox link on the [Mini Radio Scripting page](http://www.hjberndt.de/soft/espbasic/espRadioScript.html#download). About 850 KB, dated 1 October 2025. The ZIP contains the `target*.bin` file; the downloads table gives 866,500 bytes for the ZIP itself (the "ESP32-S3 Mini Radio" row, tested on SI4732A/ESP32-S3 Mini Radio LilyGo T-Display). The size of the `.bin` inside is not stated. The author's other builds (ESP32, S2, C3, S3) are for different boards; do not use them on the radio.
 2. Unpack the archive to any folder.
 3. Open the web flasher [WebSerial ESPTool (jason2866.github.io)](https://jason2866.github.io/WebSerial_ESPTool/) in a Chromium-based browser (Chrome or Edge; the page expects WebSerial).
 4. Switch the radio on, connect it with a USB cable, click **Connect** and choose its serial port. The tool reports something like: WebSerial VendorID 0x303a ProductID 0x1001, chip ESP32-S3 (QFN56) revision v0.1, Wi-Fi, BLE, embedded PSRAM 8 MB, crystal 40 MHz, MAC, then "Uploading stub... Stub running". The radio switches off.
@@ -118,7 +128,7 @@ You need two apps from the Play Store: [Serial USB Terminal](https://play.google
 2. In Serial USB Terminal, under Settings, set flow control to **DTR/DSR** or **RTS/CTS** (with nothing connected).
 3. Connect to the radio and use the two buttons (RTS and DTR) to toggle the lines until the radio waits in download mode. Alternative: open the radio and press the boot button.
 4. Close the connection and switch to ESP32_Flash.
-5. Choose chip **ESP32-S3**, set **Bootloader Auto** to **OFF**, select the file (`targetxxxx.bin`), enter address **`0x0000`**, press **Flash** and read the messages patiently.
+5. Choose chip **ESP32-S3**, set **Bootloader Auto** to **OFF** (the bootloader is the chip's built-in loader that accepts new firmware), select the file (`targetxxxx.bin`), enter address **`0x0000`**, press **Flash** and read the messages patiently.
 
 ![The ESP32 Flash app on Android: chip ESP32-S3, Bootloader Auto off, file targetTERM.bin at address 0x0000, 2 MB flash, "Writing data with filesize 658720", progress 25 %.](./img/miniV3flash.png)
 
@@ -227,7 +237,7 @@ Open Edit, delete any lines, enter `Print "Hallo Welt"`, press **Save** (this up
 5. **Save** stores the changes in the radio.
 6. **Run** executes the saved program.
 
-The browser then shows a page with the program output (if any). As long as this window is active, browser and radio exchange data quickly through **WebSockets**; this needs a stable Wi-Fi link. If no browser output is required, close the window and the program keeps running alone in the radio.
+The browser then shows a page with the program output (if any). As long as this window is active, browser and radio exchange data quickly through **WebSockets** (a standing two-way connection between a web page and a device); this needs a stable Wi-Fi link. If no browser output is required, close the window and the program keeps running alone in the radio.
 
 To try a sample script: click its link (the listing opens as plain text), select all and copy, open **Edit**, open a name that does not exist yet (for example `test`), paste, **Save** (important) and **Run**.
 

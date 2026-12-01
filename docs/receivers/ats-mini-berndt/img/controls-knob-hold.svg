@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 320" width="600" height="320" font-family="ui-monospace, Menlo, Consolas, monospace">
+<rect width="600" height="320" rx="10" fill="#111"/>
+<text x="300" y="28" fill="#fff" font-size="14" text-anchor="middle">Holding the knob (Info mode, normal listening)</text>
+<!-- time axis: 130 px per second, 0 s at x=40 -->
+<rect x="40" y="86" width="65" height="10" fill="#666"/>
+<rect x="105" y="86" width="130" height="10" fill="#2a8fd6"/>
+<rect x="235" y="86" width="130" height="10" fill="#ff3"/>
+<rect x="365" y="86" width="130" height="10" fill="#4f4"/>
+<rect x="495" y="86" width="65" height="10" fill="#f66"/>
+<g stroke="#ccc" stroke-width="2">
+<line x1="105" y1="78" x2="105" y2="104"/>
+<line x1="235" y1="78" x2="235" y2="104"/>
+<line x1="365" y1="78" x2="365" y2="104"/>
+<line x1="495" y1="78" x2="495" y2="104"/>
+</g>
+<g font-size="12" fill="#fff" text-anchor="middle">
+<text x="105" y="70">0.5 s</text>
+<text x="235" y="70">1.5 s</text>
+<text x="365" y="70">2.5 s</text>
+<text x="495" y="70">3.5 s</text>
+</g>
+<text x="40" y="70" fill="#ccc" font-size="11">click</text>
+<text x="40" y="120" fill="#999" font-size="11">short press: open the menu</text>
+<g font-size="12" text-anchor="middle">
+<rect x="45" y="132" width="120" height="84" rx="6" fill="none" stroke="#2a8fd6" stroke-width="2"/>
+<text x="105" y="152" fill="#2a8fd6" font-weight="bold">VOLUME</text>
+<text x="105" y="172" fill="#fff">level appears</text>
+<text x="105" y="188" fill="#fff">without menu;</text>
+<text x="105" y="204" fill="#fff">cancels mute</text>
+<rect x="175" y="132" width="120" height="84" rx="6" fill="none" stroke="#ff3" stroke-width="2"/>
+<text x="235" y="152" fill="#ff3" font-weight="bold">TUNELOCK</text>
+<text x="235" y="172" fill="#fff">knob stops</text>
+<text x="235" y="188" fill="#fff">tuning; menu</text>
+<text x="235" y="204" fill="#fff">still works</text>
+<rect x="305" y="132" width="120" height="84" rx="6" fill="none" stroke="#4f4" stroke-width="2"/>
+<text x="365" y="152" fill="#4f4" font-weight="bold">TUNEFAST</text>
+<text x="365" y="172" fill="#fff">Fast Tune on</text>
+<text x="365" y="188" fill="#fff">or off (old</text>
+<text x="365" y="204" fill="#fff">tuning)</text>
+<rect x="435" y="132" width="120" height="84" rx="6" fill="none" stroke="#f66" stroke-width="2"/>
+<text x="495" y="152" fill="#f66" font-weight="bold">FREEZE</text>
+<text x="495" y="172" fill="#fff">runs the action</text>
+<text x="495" y="188" fill="#fff">of the Backlight</text>
+<text x="495" y="204" fill="#fff">number</text>
+</g>
+<g font-size="11" fill="#ccc">
+<text x="30" y="242" fill="#fff" font-size="12">Where the hold means something else:</text>
+<text x="30" y="262">NumPad: a long press deletes the last character</text>
+<text x="30" y="278">Locked decoder: a long press sets the volume (Instant Level)</text>
+<text x="30" y="294">ETM waterfalls: a long press sets the volume; in the FM waterfall</text>
+<text x="30" y="310">a long press and release leaves it</text>
+</g>
+</svg>

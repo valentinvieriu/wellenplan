@@ -1,0 +1,164 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 484" width="720" height="484" font-family="ui-monospace, Menlo, Consolas, monospace">
+<rect width="720" height="484" rx="10" fill="#111"/>
+<!-- Scale, computed from the table values in bands.md (kHz). Panel A: x = 50 + (kHz - 150) / 7350 * 640, i.e. 87.1 px per MHz, covering 150 to 7500 kHz. Panel B: x = 50 + (kHz - 7000) / 23000 * 640, i.e. 27.8 px per MHz, covering 7000 to 30000 kHz. Each panel has its own scale. Rows: ALL on top, the 18 other AM presets in lanes so that overlaps show, broadcast bands as green blocks, gaps shaded red. Brackets are drawn 1 px inside their limits so that touching presets stay distinguishable. -->
+<text x="20" y="30" font-size="14" fill="#fff" font-weight="bold">Panel A: 0.15 to 7.5 MHz (87 px per MHz)</text>
+<rect x="51.0" y="42" width="638.0" height="20" rx="3" fill="none" stroke="#fff" stroke-width="2"/>
+<text x="370.0" y="57" font-size="12" fill="#fff" text-anchor="middle">ALL 145 to 30000 kHz, covers everything below</text>
+<text x="694.0" y="57" font-size="12" fill="#fff">&gt;</text>
+<rect x="51.0" y="78" width="134.7" height="20" rx="3" fill="#2a8fd6" fill-opacity="0.35" stroke="#2a8fd6" stroke-width="2"/>
+<text x="118.4" y="92" font-size="11" fill="#fff" text-anchor="middle">MW1</text>
+<rect x="80.3" y="102" width="103.8" height="20" rx="3" fill="#2a8fd6" fill-opacity="0.35" stroke="#2a8fd6" stroke-width="2"/>
+<text x="132.2" y="116" font-size="11" fill="#fff" text-anchor="middle">MW2</text>
+<rect x="186.0" y="126" width="154.7" height="20" rx="3" fill="#2a8fd6" fill-opacity="0.35" stroke="#2a8fd6" stroke-width="2"/>
+<text x="263.3" y="140" font-size="11" fill="#fff" text-anchor="middle">MW3</text>
+<rect x="342.7" y="78" width="41.5" height="20" rx="3" fill="#2a8fd6" fill-opacity="0.35" stroke="#2a8fd6" stroke-width="2"/>
+<text x="363.5" y="92" font-size="11" fill="#fff" text-anchor="middle">80M</text>
+<rect x="386.2" y="102" width="129.5" height="20" rx="3" fill="#2a8fd6" fill-opacity="0.35" stroke="#2a8fd6" stroke-width="2"/>
+<text x="451.0" y="116" font-size="11" fill="#fff" text-anchor="middle">SW1</text>
+<rect x="516.9" y="78" width="85.1" height="20" rx="3" fill="#2a8fd6" fill-opacity="0.35" stroke="#2a8fd6" stroke-width="2"/>
+<text x="559.4" y="92" font-size="11" fill="#fff" text-anchor="middle">SW2</text>
+<rect x="603.9" y="102" width="67.7" height="20" rx="3" fill="#2a8fd6" fill-opacity="0.35" stroke="#2a8fd6" stroke-width="2"/>
+<text x="637.8" y="116" font-size="11" fill="#fff" text-anchor="middle">40M</text>
+<rect x="664.9" y="78" width="24.1" height="20" rx="3" fill="#2a8fd6" fill-opacity="0.35" stroke="#2a8fd6" stroke-width="2"/>
+<text x="676.9" y="92" font-size="11" fill="#fff" text-anchor="middle">SW3</text>
+<text x="693.0" y="92" font-size="11" fill="#fff">&gt;</text>
+<rect x="237.2" y="164" width="17.0" height="12" fill="#4f4"/>
+<text x="245.7" y="160" font-size="11" fill="#4f4" text-anchor="middle">120 m</text>
+<rect x="315.6" y="164" width="17.4" height="12" fill="#4f4"/>
+<text x="324.3" y="160" font-size="11" fill="#4f4" text-anchor="middle">90 m</text>
+<rect x="376.5" y="164" width="8.7" height="12" fill="#4f4"/>
+<text x="380.9" y="160" font-size="11" fill="#4f4" text-anchor="middle">75 m</text>
+<rect x="450.5" y="164" width="27.0" height="12" fill="#4f4"/>
+<text x="464.0" y="160" font-size="11" fill="#4f4" text-anchor="middle">60 m</text>
+<rect x="550.7" y="164" width="26.1" height="12" fill="#4f4"/>
+<text x="563.7" y="160" font-size="11" fill="#4f4" text-anchor="middle">49 m</text>
+<rect x="663.9" y="164" width="21.8" height="12" fill="#4f4"/>
+<text x="674.8" y="160" font-size="11" fill="#4f4" text-anchor="middle">41 m</text>
+<line x1="50" y1="190" x2="690" y2="190" stroke="#999" stroke-width="2"/>
+<line x1="124.0" y1="190" x2="124.0" y2="195" stroke="#999" stroke-width="2"/>
+<text x="124.0" y="208" font-size="11" fill="#999" text-anchor="middle">1</text>
+<line x1="211.1" y1="190" x2="211.1" y2="195" stroke="#999" stroke-width="2"/>
+<text x="211.1" y="208" font-size="11" fill="#999" text-anchor="middle">2</text>
+<line x1="298.2" y1="190" x2="298.2" y2="195" stroke="#999" stroke-width="2"/>
+<text x="298.2" y="208" font-size="11" fill="#999" text-anchor="middle">3</text>
+<line x1="385.2" y1="190" x2="385.2" y2="195" stroke="#999" stroke-width="2"/>
+<text x="385.2" y="208" font-size="11" fill="#999" text-anchor="middle">4</text>
+<line x1="472.3" y1="190" x2="472.3" y2="195" stroke="#999" stroke-width="2"/>
+<text x="472.3" y="208" font-size="11" fill="#999" text-anchor="middle">5</text>
+<line x1="559.4" y1="190" x2="559.4" y2="195" stroke="#999" stroke-width="2"/>
+<text x="559.4" y="208" font-size="11" fill="#999" text-anchor="middle">6</text>
+<line x1="646.5" y1="190" x2="646.5" y2="195" stroke="#999" stroke-width="2"/>
+<text x="646.5" y="208" font-size="11" fill="#999" text-anchor="middle">7</text>
+<text x="698" y="194" font-size="11" fill="#999">MHz</text>
+<text x="20" y="226" font-size="11" fill="#999">No gap in this range. MW1 and MW2 overlap, as do MW1 and MW3 (1700 to 1720 kHz).</text>
+<text x="20" y="262" font-size="14" fill="#fff" font-weight="bold">Panel B: 7 to 30 MHz (28 px per MHz)</text>
+<rect x="161.3" y="270" width="2.8" height="154" fill="#f66" fill-opacity="0.28"/>
+<rect x="356.1" y="270" width="55.7" height="154" fill="#f66" fill-opacity="0.28"/>
+<rect x="489.7" y="270" width="89.0" height="154" fill="#f66" fill-opacity="0.28"/>
+<rect x="51.0" y="274" width="638.0" height="20" rx="3" fill="none" stroke="#fff" stroke-width="2"/>
+<text x="370.0" y="289" font-size="12" fill="#fff" text-anchor="middle">ALL 145 to 30000 kHz, covers everything below</text>
+<rect x="51.0" y="310" width="6.3" height="20" rx="3" fill="#2a8fd6" fill-opacity="0.35" stroke="#2a8fd6" stroke-width="2"/>
+<text x="49.0" y="324" font-size="11" fill="#fff" text-anchor="end">&lt; 40M</text>
+<rect x="56.6" y="334" width="48.4" height="20" rx="3" fill="#2a8fd6" fill-opacity="0.35" stroke="#2a8fd6" stroke-width="2"/>
+<text x="80.7" y="348" font-size="11" fill="#fff" text-anchor="middle">SW3</text>
+<rect x="106.7" y="310" width="53.7" height="20" rx="3" fill="#2a8fd6" fill-opacity="0.35" stroke="#2a8fd6" stroke-width="2"/>
+<text x="133.5" y="324" font-size="11" fill="#fff" text-anchor="middle">SW4</text>
+<rect x="165.1" y="310" width="50.9" height="20" rx="3" fill="#2a8fd6" fill-opacity="0.35" stroke="#2a8fd6" stroke-width="2"/>
+<text x="190.5" y="324" font-size="11" fill="#fff" text-anchor="middle">SW5</text>
+<rect x="218.0" y="334" width="25.8" height="20" rx="3" fill="#2a8fd6" fill-opacity="0.35" stroke="#2a8fd6" stroke-width="2"/>
+<text x="230.9" y="348" font-size="11" fill="#fff" text-anchor="middle">SW6</text>
+<rect x="245.8" y="310" width="25.8" height="20" rx="3" fill="#2a8fd6" fill-opacity="0.35" stroke="#2a8fd6" stroke-width="2"/>
+<text x="258.7" y="324" font-size="11" fill="#fff" text-anchor="middle">20M</text>
+<rect x="273.6" y="334" width="53.7" height="20" rx="3" fill="#2a8fd6" fill-opacity="0.35" stroke="#2a8fd6" stroke-width="2"/>
+<text x="300.4" y="348" font-size="11" fill="#fff" text-anchor="middle">SW7</text>
+<rect x="329.3" y="310" width="25.8" height="20" rx="3" fill="#2a8fd6" fill-opacity="0.35" stroke="#2a8fd6" stroke-width="2"/>
+<text x="342.2" y="324" font-size="11" fill="#fff" text-anchor="middle">SW8</text>
+<rect x="412.7" y="310" width="37.0" height="20" rx="3" fill="#2a8fd6" fill-opacity="0.35" stroke="#2a8fd6" stroke-width="2"/>
+<text x="431.2" y="324" font-size="11" fill="#fff" text-anchor="middle">15M</text>
+<rect x="451.7" y="334" width="37.0" height="20" rx="3" fill="#2a8fd6" fill-opacity="0.35" stroke="#2a8fd6" stroke-width="2"/>
+<text x="470.2" y="348" font-size="11" fill="#fff" text-anchor="middle">SW9</text>
+<rect x="579.7" y="310" width="53.7" height="20" rx="3" fill="#2a8fd6" fill-opacity="0.35" stroke="#2a8fd6" stroke-width="2"/>
+<text x="606.5" y="324" font-size="11" fill="#fff" text-anchor="middle">CB</text>
+<rect x="635.3" y="334" width="53.7" height="20" rx="3" fill="#2a8fd6" fill-opacity="0.35" stroke="#2a8fd6" stroke-width="2"/>
+<text x="662.2" y="348" font-size="11" fill="#fff" text-anchor="middle">10M</text>
+<rect x="55.6" y="372" width="7.0" height="12" fill="#4f4"/>
+<text x="59.0" y="368" font-size="11" fill="#4f4" text-anchor="middle">41 m</text>
+<rect x="116.8" y="372" width="13.9" height="12" fill="#4f4"/>
+<text x="123.7" y="368" font-size="11" fill="#4f4" text-anchor="middle">31 m</text>
+<rect x="178.0" y="372" width="13.9" height="12" fill="#4f4"/>
+<text x="185.0" y="368" font-size="11" fill="#4f4" text-anchor="middle">25 m</text>
+<rect x="232.8" y="372" width="8.3" height="12" fill="#4f4"/>
+<text x="237.0" y="368" font-size="11" fill="#4f4" text-anchor="middle">22 m</text>
+<rect x="275.4" y="372" width="19.5" height="12" fill="#4f4"/>
+<text x="285.1" y="368" font-size="11" fill="#4f4" text-anchor="middle">19 m</text>
+<rect x="341.6" y="372" width="11.7" height="12" fill="#4f4"/>
+<text x="347.5" y="368" font-size="11" fill="#4f4" text-anchor="middle">16 m</text>
+<rect x="381.1" y="372" width="3.3" height="12" fill="#4f4"/>
+<text x="382.8" y="368" font-size="11" fill="#4f4" text-anchor="middle">15 m</text>
+<rect x="452.1" y="372" width="11.1" height="12" fill="#4f4"/>
+<text x="457.7" y="368" font-size="11" fill="#4f4" text-anchor="middle">13 m</text>
+<rect x="569.5" y="372" width="12.0" height="12" fill="#4f4"/>
+<text x="575.5" y="368" font-size="11" fill="#4f4" text-anchor="middle">11 m</text>
+<text x="162.7" y="416" font-size="11" fill="#f66" text-anchor="middle">gap 11000-11100</text>
+<text x="383.9" y="416" font-size="11" fill="#f66" text-anchor="middle">gap 18000-20000</text>
+<text x="534.2" y="416" font-size="11" fill="#f66" text-anchor="middle">gap 22800-26000</text>
+<line x1="50" y1="424" x2="690" y2="424" stroke="#999" stroke-width="2"/>
+<line x1="50.0" y1="424" x2="50.0" y2="429" stroke="#999" stroke-width="2"/>
+<text x="50.0" y="442" font-size="11" fill="#999" text-anchor="middle">7</text>
+<line x1="77.8" y1="424" x2="77.8" y2="429" stroke="#999" stroke-width="2"/>
+<text x="77.8" y="442" font-size="11" fill="#999" text-anchor="middle">8</text>
+<line x1="105.7" y1="424" x2="105.7" y2="429" stroke="#999" stroke-width="2"/>
+<text x="105.7" y="442" font-size="11" fill="#999" text-anchor="middle">9</text>
+<line x1="133.5" y1="424" x2="133.5" y2="429" stroke="#999" stroke-width="2"/>
+<text x="133.5" y="442" font-size="11" fill="#999" text-anchor="middle">10</text>
+<line x1="161.3" y1="424" x2="161.3" y2="429" stroke="#999" stroke-width="2"/>
+<text x="161.3" y="442" font-size="11" fill="#999" text-anchor="middle">11</text>
+<line x1="189.1" y1="424" x2="189.1" y2="429" stroke="#999" stroke-width="2"/>
+<text x="189.1" y="442" font-size="11" fill="#999" text-anchor="middle">12</text>
+<line x1="217.0" y1="424" x2="217.0" y2="429" stroke="#999" stroke-width="2"/>
+<text x="217.0" y="442" font-size="11" fill="#999" text-anchor="middle">13</text>
+<line x1="244.8" y1="424" x2="244.8" y2="429" stroke="#999" stroke-width="2"/>
+<text x="244.8" y="442" font-size="11" fill="#999" text-anchor="middle">14</text>
+<line x1="272.6" y1="424" x2="272.6" y2="429" stroke="#999" stroke-width="2"/>
+<text x="272.6" y="442" font-size="11" fill="#999" text-anchor="middle">15</text>
+<line x1="300.4" y1="424" x2="300.4" y2="429" stroke="#999" stroke-width="2"/>
+<text x="300.4" y="442" font-size="11" fill="#999" text-anchor="middle">16</text>
+<line x1="328.3" y1="424" x2="328.3" y2="429" stroke="#999" stroke-width="2"/>
+<text x="328.3" y="442" font-size="11" fill="#999" text-anchor="middle">17</text>
+<line x1="356.1" y1="424" x2="356.1" y2="429" stroke="#999" stroke-width="2"/>
+<text x="356.1" y="442" font-size="11" fill="#999" text-anchor="middle">18</text>
+<line x1="383.9" y1="424" x2="383.9" y2="429" stroke="#999" stroke-width="2"/>
+<text x="383.9" y="442" font-size="11" fill="#999" text-anchor="middle">19</text>
+<line x1="411.7" y1="424" x2="411.7" y2="429" stroke="#999" stroke-width="2"/>
+<text x="411.7" y="442" font-size="11" fill="#999" text-anchor="middle">20</text>
+<line x1="439.6" y1="424" x2="439.6" y2="429" stroke="#999" stroke-width="2"/>
+<text x="439.6" y="442" font-size="11" fill="#999" text-anchor="middle">21</text>
+<line x1="467.4" y1="424" x2="467.4" y2="429" stroke="#999" stroke-width="2"/>
+<text x="467.4" y="442" font-size="11" fill="#999" text-anchor="middle">22</text>
+<line x1="495.2" y1="424" x2="495.2" y2="429" stroke="#999" stroke-width="2"/>
+<text x="495.2" y="442" font-size="11" fill="#999" text-anchor="middle">23</text>
+<line x1="523.0" y1="424" x2="523.0" y2="429" stroke="#999" stroke-width="2"/>
+<text x="523.0" y="442" font-size="11" fill="#999" text-anchor="middle">24</text>
+<line x1="550.9" y1="424" x2="550.9" y2="429" stroke="#999" stroke-width="2"/>
+<text x="550.9" y="442" font-size="11" fill="#999" text-anchor="middle">25</text>
+<line x1="578.7" y1="424" x2="578.7" y2="429" stroke="#999" stroke-width="2"/>
+<text x="578.7" y="442" font-size="11" fill="#999" text-anchor="middle">26</text>
+<line x1="606.5" y1="424" x2="606.5" y2="429" stroke="#999" stroke-width="2"/>
+<text x="606.5" y="442" font-size="11" fill="#999" text-anchor="middle">27</text>
+<line x1="634.3" y1="424" x2="634.3" y2="429" stroke="#999" stroke-width="2"/>
+<text x="634.3" y="442" font-size="11" fill="#999" text-anchor="middle">28</text>
+<line x1="662.2" y1="424" x2="662.2" y2="429" stroke="#999" stroke-width="2"/>
+<text x="662.2" y="442" font-size="11" fill="#999" text-anchor="middle">29</text>
+<line x1="690.0" y1="424" x2="690.0" y2="429" stroke="#999" stroke-width="2"/>
+<text x="690.0" y="442" font-size="11" fill="#999" text-anchor="middle">30</text>
+<text x="698" y="428" font-size="11" fill="#999">MHz</text>
+<rect x="20" y="456" width="12" height="12" fill="#fff"/>
+<text x="38" y="467" font-size="11" fill="#ccc">ALL</text>
+<rect x="90" y="456" width="12" height="12" fill="#2a8fd6"/>
+<text x="108" y="467" font-size="11" fill="#ccc">BAND menu preset</text>
+<rect x="250" y="456" width="12" height="12" fill="#4f4"/>
+<text x="268" y="467" font-size="11" fill="#ccc">broadcast band</text>
+<rect x="390" y="456" width="12" height="12" fill="#f66"/>
+<text x="408" y="467" font-size="11" fill="#ccc">gap: only ALL reaches it</text>
+<text x="600" y="467" font-size="11" fill="#ccc">&lt; &gt; continues</text>
+</svg>

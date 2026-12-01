@@ -1,8 +1,16 @@
 # 49 m band and the XHDATA D-220
 
-Two side pages by the firmware author, about what a shortwave listener can hear in the 49 m band (about 5.9 to 6.2 MHz) and about a 10 euro pocket radio, the XHDATA D-220, that he uses as a comparison receiver. Neither is about the ATS Mini firmware itself, but the band monitor and the TinySA tests use the same band.
+Two side pages by the firmware author, about what a shortwave listener can hear in the 49 m band (about 5.9 to 6.2 MHz) and about a 10 euro pocket radio, the XHDATA D-220, that he uses as a comparison receiver. A WebSDR (a receiver anywhere in the world that you tune through a web page) serves as a second comparison. Neither is about the ATS Mini firmware itself, but the band monitor and the TinySA tests use the same band.
 
-Sources: [49 m Europe band](http://www.hjberndt.de/dvb/europaband.html) (2026) and [XHDATA D-220 with AD9850](http://www.hjberndt.de/dvb/xdata220.html) (2024, extended 2026; section [`#_49m`](http://www.hjberndt.de/dvb/xdata220.html#_49m)).
+## In short {#short}
+
+The 49 m band is a shortwave broadcast band (5900 to 6200 kHz) that lies inside the ATS Mini's preset SW2 ([Bands and presets](./bands.md#broadcast)). In the morning a European listener can hear a dozen stations there. This page copies the author's observations of one 49 m morning and his notes on a 10 euro pocket radio, the XHDATA D-220, which he uses to compare. Nothing here is needed to operate the ATS Mini. Read it for ideas on what to listen for, or if you own a D-220. Most readers come for:
+
+- [which station is on which kHz at what time](#morning), as one author's list at one location, not a schedule,
+- [the DWD sea-weather voice broadcasts](#scan-2024) on 5905 and 6180 kHz,
+- [the D-220 modification that spreads the 49 m band over the whole scale](#mod).
+
+Sources: [49 m Europe band](http://www.hjberndt.de/dvb/europaband.html) (2026), which also repeats the D-220 sections on tuning behaviour, the bike radio, the AD9850 and the battery, and [XHDATA D-220 with AD9850](http://www.hjberndt.de/dvb/xdata220.html) (2024), which alone has the frequency ranges, the scale arithmetic and the 2024 scan. The Europe page links to `xdata220.html#_49m`, but the D-220 page has no anchor of that name when checked on 1 December 2026, and the stretched-scale modification is on the Europe page.
 
 ## The 49 m Europe band in 2026 {#europe-band}
 
@@ -84,7 +92,7 @@ The SW scale is only about 4 cm wide and covers 5.6 to 22 MHz. The left end has 
 
 ### Tuning behaviour: a built-in "AFC"? {#afc}
 
-On shortwave the author noticed that the radio does not mute between channels like most digital radios, but seems to lock on all the time, like an AFC. Most visible at the left edge of the scale, where Shannon Radio sometimes appears in the evening in SSB (5508 kHz, which is outside the stated range): it was only tuned when the speaker was talking, that is, when a signal was present, and not on every turn of the knob.
+On shortwave the author noticed that the radio does not mute between channels like most digital radios, but seems to lock on all the time, like an AFC (automatic frequency control, which holds a receiver on a station). Most visible at the left edge of the scale, where Shannon Radio sometimes appears in the evening in SSB (single sideband, a voice mode; 5508 kHz, which is outside the stated range): it was only tuned when the speaker was talking, that is, when a signal was present, and not on every turn of the knob.
 
 His assumption (he says it may work in a completely different way): the radio tunes with a 100k potentiometer; the old and new resistance during tuning give the tuning direction; a scan or station search starts in that direction and stops when a signal is present, otherwise it runs to the frequency that matches the potentiometer value. This is not noticeable normally, but turning slowly through the broadcast bands one station follows another, which gives the impression of a good receiver, and it would explain the odd behaviour when turning back. The radio sometimes scans shortwave "manually", also because the sensitivity is exceptionally high for this class, and the same holds in FM (Belgian stations in all three languages from the sofa).
 
@@ -133,7 +141,7 @@ Between the broadcast bands: amateur bands are a second orientation. FT8 signals
 
 ### SSB with an AD9850 {#ad9850}
 
-With ESP8266Basic and an [AD9850](https://www.ebay.de/itm/264770531177) frequency generator module the whole range can be given a carrier so that SSB becomes audible and understandable. The frequency is chosen from a list or entered numerically; control is through any browser. In the field the ESP8266 sets up its own WLAN, with no router and no internet, and is reached at `192.168.4.1` after connecting to its hotspot. The program is in the software section of the author's site (the RadioScript pages).
+With ESP8266Basic (the Basic interpreter that also underlies [Mini Radio Script](./mini-radio-script.md), running on an ESP8266 Wi-Fi microcontroller) and an [AD9850](https://www.ebay.de/itm/264770531177) frequency generator module the whole range can be given a carrier so that SSB becomes audible and understandable. The frequency is chosen from a list or entered numerically; control is through any browser. In the field the ESP8266 sets up its own WLAN, with no router and no internet, and is reached at `192.168.4.1` after connecting to its hotspot. The program is in the software section of the author's site (the RadioScript pages).
 
 ![A browser page at 192.168.4.1 with a frequency field showing 7878 and a list of preset frequencies such as 7878 DWD/FAX, 14230 SSTV and a second list with DWD Seewetter 5905 and 6180](./img/d220d.png)
 

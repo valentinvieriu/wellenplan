@@ -1,12 +1,34 @@
 # Flashing the firmware
 
+## In short {#short}
+
+Flashing means writing a new firmware file (a `.bin`, a raw binary image) into the radio's flash memory (the chip memory that keeps the program when the power is off) over the USB cable. You need this page only to install or change the firmware itself. To change settings, memories or station lists you edit files on the radio's USB drive instead, and no flashing is needed. Most readers come for:
+
+- the [step list for a PC browser](#browser),
+- the [backup of the original firmware](#backup-original), which you make before anything else,
+- [what to do when it goes wrong](#going-back) and [when there are no Boot and Reset buttons](#no-buttons).
+
+![Four steps left to right: back up the original firmware and your files, flash the new .bin at offset 0x0, switch off and on and check the version, restore your files if the flash was erased.](./img/flashing-sequence.svg)
+
+_The order that keeps you able to go back. If the new firmware misbehaves, erase the flash and flash again. Illustration._
+
+The shortest safe path, from this page:
+
+1. Back up the original firmware ([Back up the original firmware](#backup-original)) and the files on the radio ([Quick start](./quick-start.md#backup)).
+2. Download the current Zip from the devlog page and unpack it.
+3. Open the [WebSerial ESP Tool](https://adafruit.github.io/Adafruit_WebSerial_ESPTool/) in Chrome or Edge, switch the radio on, connect it with a USB data cable, click **Connect** and choose its port.
+4. In the row with offset `0x0` (the address in flash where the file is written) choose the unpacked `.bin`, then click **Program**.
+5. Switch the radio off and on once and check which build is running ([Troubleshooting](./troubleshooting.md#firmware)).
+
+Flashing is at your own risk. If the firmware then behaves strangely, use the tool's **Erase** and flash again.
+
 Sources: devlog [#download](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#download), [#android](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#android), [#hinweis](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#hinweis).
 
 ::: warning Not needed for routine file editing
 Do not reflash the firmware to solve a configuration problem. Flashing is at your own risk. Save the original firmware first (see [Back up the original firmware](#backup-original)).
 :::
 
-The author adapted this firmware to his own shortwave interests for [this receiver](https://xtronic.org/circuit/rf/radio-receiver/esp32-s3-si4732-pocket-multiband-receiver/), originally as version 1. The modified, extended and still preliminary firmware is a binary file inside a Zip archive. It is transferred (flashed) to the radio over a USB cable. The easiest way is a current browser on a PC; on Android it also works [on the phone](#android). The author publishes no source code. The download links are not permanent, but the devlog page address stays the same, so always start from the page. This site hosts no binaries.
+The author adapted this firmware to his own shortwave interests for [this receiver](https://xtronic.org/circuit/rf/radio-receiver/esp32-s3-si4732-pocket-multiband-receiver/), originally as version 1. The modified, extended and still preliminary firmware is a binary file inside a Zip archive. It is transferred (flashed) to the radio over a USB cable. The easiest way is a current browser on a PC; on Android it also works [on the phone](#android). The devlog offers binaries only, no source code. The download links are not permanent, but the devlog page address stays the same, so always start from the page. This site hosts no binaries.
 
 ## Builds {#builds}
 
@@ -18,13 +40,13 @@ The author adapted this firmware to his own shortwave interests for [this receiv
 | BLE test build                         | Separate experimental build, about 525 kB zipped, installs at `0x0`, tested on V1/V3 only                                            | See [Remote control](./remote-control.md#ble). No I2S, small ring buffer |
 | Drive repair build (`targetDRIVE.bin`) | Used only in the drive recovery sequence                                                                                             | See [Troubleshooting](./troubleshooting.md#firmware)                     |
 
-File names are those on the devlog at snapshot time and may change. The name "TinySA" is an internal target name; it does not mean the TinySA hardware link is required. Check the version on the startup screen before and after flashing (see [Troubleshooting](./troubleshooting.md#firmware)).
+File names are those on the devlog at snapshot time and may change. The name "TinySA" is an internal target name; it does not mean the TinySA hardware link is required. Note which build you run before and after flashing (see [Troubleshooting](./troubleshooting.md#firmware)).
 
 ## Flashing in the browser (PC) {#browser}
 
 1. Download the current firmware Zip from the devlog page and unpack it into any folder.
 2. Open the [WebSerial ESP Tool](https://adafruit.github.io/Adafruit_WebSerial_ESPTool/) (Adafruit) in a WebSerial-capable browser such as Chrome or Edge.
-3. Click **Connect**. Switch the radio **on** and connect it with a USB data cable. Select the radio's serial port in the browser's list.
+3. Click **Connect**. Switch the radio **on** and connect it with a USB data cable. Select the radio's serial port in the browser's list. (The tool works through WebSerial, a browser feature that lets a web page talk to a serial port; a serial port is the data link the radio presents over USB.)
 4. When connected, the tool prints details about the chip. This confirms the connection and the chip type. The author's unit reported (abridged, MAC omitted):
 
    ```text
@@ -56,14 +78,14 @@ An Android phone or tablet works without a PC. Two Play Store apps are needed:
 
 1. With a file manager (the author prefers Total Commander), copy the downloaded Zip into the Serial USB Terminal's folder (it creates a Serial folder under Downloads) and unpack it there.
 2. In Serial USB Terminal, open Settings and select flow control **DTR/DSR** or **RTS/CTS** (while not connected).
-3. Connect to the radio. Use the **RTS** and **DTR** buttons to toggle the lines until the radio waits in **download mode**. The terminal then shows lines such as `rst:0x15 (USB_UART_CHIP_RESET),boot:0x0 (DOWNLOAD(USB/UART0))` and `waiting for download`. The alternative is to open the radio and press the boot button.
+3. Connect to the radio. Use the **RTS** and **DTR** buttons (two control wires of the serial link) to toggle the lines until the radio waits in **download mode** (the state in which the chip's built-in loader, the bootloader, accepts a new firmware). The terminal then shows lines such as `rst:0x15 (USB_UART_CHIP_RESET),boot:0x0 (DOWNLOAD(USB/UART0))` and `waiting for download`. The alternative is to open the radio and press the boot button.
 
    ![Serial USB Terminal on Android with the RTS and DTR buttons and the boot message waiting for download highlighted by an arrow](./img/miniV3serial.png)
 
    _The radio waits in download mode after toggling RTS/DTR. Image: H. J. Berndt._
 
 4. Disconnect in the terminal app and switch to **ESP32_Flash**.
-5. Choose chip **ESP32-S3**, set **Bootloader Auto** to **OFF**, select the file `targetxxxx.bin` and enter **`0x0000`** as the address.
+5. Choose chip **ESP32-S3** (the radio's controller chip), set **Bootloader Auto** to **OFF** (the devlog gives no reason for this setting), select the file `targetxxxx.bin` and enter **`0x0000`** as the address.
 6. Press **Flash** and read the progress messages patiently.
 
    ![ESP32_Flash app with chip ESP32-S3, Bootloader Auto off, target bin at 0x0000 and progress at 25 percent](./img/miniV3flash.png)
@@ -72,7 +94,7 @@ An Android phone or tablet works without a PC. Two Play Store apps are needed:
 
 ## DTR and RTS without Boot/Reset buttons {#no-buttons}
 
-The ESP32-S3 here has no separate hardware UART, so a connection sometimes fails because the system does not boot. If the Boot and Reset buttons are missing or unreachable, use a serial terminal program to toggle the **DTR** and **RTS** lines. That creates a reset or puts the ESP into download mode without opening the device. The same lines cause unwanted resets if a terminal enables handshaking while you only want to monitor ([Remote control](./remote-control.md#serial)).
+The ESP32-S3 here has no separate hardware UART (a dedicated serial-port circuit), so a connection sometimes fails because the system does not boot. If the Boot and Reset buttons are missing or unreachable, use a serial terminal program to toggle the **DTR** and **RTS** lines. That creates a reset or puts the ESP into download mode without opening the device. The same lines cause unwanted resets if a terminal enables handshaking while you only want to monitor ([Remote control](./remote-control.md#serial)).
 
 ## Back up the original firmware {#backup-original}
 
@@ -84,7 +106,7 @@ Newer units sometimes have problems with the display built into them, so keep th
 4. Use **Read Flash** with address `0x0` and size `0x200000`. The tool saves the 2 MB flash as a `.bin` in a folder `flash_dump`.
 5. To restore the original state, upload this file in the browser as described above.
 
-Since the end of 2025 the [ESPTool page by jason2866](https://jason2866.github.io/) can also download the contained firmware. The 2 MB size is the author's example for his hardware; it is not a validated full V4 backup.
+Since the end of 2025 the [ESPTool page by jason2866](https://jason2866.github.io/) can also download the contained firmware (read it out of the radio). The 2 MB size is the author's example for his hardware; it is not a validated full V4 backup.
 
 ## Going back {#going-back}
 

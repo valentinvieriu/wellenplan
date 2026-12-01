@@ -1,5 +1,13 @@
 # Quick start and backup
 
+## What you need to know first {#first}
+
+The radio has two start modes. In **drive mode** (encoder held down at power-on) it acts as a USB stick, so a computer or phone can copy files in and out. In the **normal start** (encoder not pressed) it runs as a radio, and at every such start it reads the import files it finds on the drive (`mem.txt`, `user.txt`, `setting.txt`, `eibi.txt`) and applies them. An import file therefore keeps acting on every boot until you remove it. The radio writes the export files (`memo.txt`, `stations.txt`, `etm.txt`, `settings.txt`) itself during normal use, when you set the Backlight number and hold the knob until Freeze appears ([devlog #drive](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#drive), [#tyfile](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#tyfile)). The import and export names are close (`mem.txt` and `memo.txt`, `setting.txt` and `settings.txt`, `user.txt` and `stations.txt`), so check which one you mean.
+
+![A flow from power on to two start modes. Drive mode: knob held, the computer sees the files. Normal start: the radio reads import files. Below, three pairs of files side by side with their first-line numbers: mem.txt with memo.txt (9999), user.txt with stations.txt (9998), setting.txt with settings.txt (9997); then eibi.txt and README.txt as import only and etm.txt as export only](./img/quick-start-modes-files.svg)
+
+_The left column is what you put on the drive, the right column is what the radio writes. Pairs share a first-line number. Illustration._
+
 ## Access the internal USB flash drive {#usb-drive}
 
 1. Switch the radio off.
@@ -29,16 +37,16 @@ Back up all files on the drive before changing anything, especially `memo.txt`, 
 The recommended method in this project is:
 
 ```sh
-vp run backup
+vp run backup -- /Volumes/<R>
 ```
 
-It snapshots the radio's files into the gitignored folder `radio-backups/ats-mini-berndt/<YYYY-MM-DD>/`. Put the radio in USB drive mode first (see above). To copy files by hand instead, or to read them from a phone without a drive, see [Remote control](./remote-control.md#serial-file-commands).
+Replace `/Volumes/<R>` with the mounted radio drive (macOS; the script's own example is `"/Volumes/ATS MINI"`, quoted because of the space). The path is required: `vp run backup` without a path only lists existing snapshots. An optional `--label note` adds a note to the snapshot. The script snapshots the radio's files into the gitignored folder `radio-backups/ats-mini-berndt/<YYYY-MM-DD>/`. Put the radio in USB drive mode first (see above). To copy files by hand instead, or to read them from a phone without a drive, see [Remote control](./remote-control.md#serial-file-commands).
 
 ## Export your current configuration {#export}
 
-In normal radio operation:
+The radio writes exports only in normal use, not in drive mode:
 
-1. Set **SoftMute to 1** (or another nonzero value).
+1. Set **SoftMute to 1** (the default, or another nonzero value).
 2. Select Backlight **51, 52, 53 or 54**.
 3. Hold the encoder until **Freeze** appears (about 3.5 seconds).
 4. Return Backlight and SoftMute to your desired listening settings afterwards.

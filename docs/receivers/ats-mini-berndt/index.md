@@ -2,8 +2,14 @@
 
 A practical reference for the ATS Mini V4 running H. J. Berndt's custom firmware: configuration files, memory management, scanning, decoders and remote control. It is a community-style companion, not an official manual. It is based mainly on the developer's own development log, which he describes as an evolving log rather than a manual (snapshot through November 2026).
 
+::: tip New to this radio?
+Read [How the radio is organised](./concepts.md) first: the four lists (memories, ETM list, station directory, EiBi schedule), what TUNE does to the knob, and what the screen shows. Then follow [Everyday use](./everyday-use.md) with the radio in your hand. General radio terms (kHz, metre bands, AM and SSB, UTC) are explained in [Radio basics](/guide/radio-basics).
+:::
+
 ::: warning Hardware revision is not firmware version
 The firmware author says he tests mainly **V1/V3** hardware. At the time of this snapshot he had not been supplied with an ATS Mini **V4** or an official V4 schematic. A V4 unit can run this firmware (a minimal `user.txt` import was confirmed to work on one), but individual features and hardware modifications have not all been tested on V4. Do not modify V4 hardware based on V1/V3 wiring assumptions.
+
+There are three V4 revisions (V4, V4a, V4b), and sellers do not always say which one they ship. They differ in ways that matter: only the V4b has the audio connection the RTTY and Morse decoders need ([Decoders](./decoders.md#short)), and the headphone cable is wired into the antenna path differently ([Signal and noise](./signal.md#hardware)). These statements come from Peter Neufeld's reverse engineering, not from the firmware author.
 :::
 
 ::: warning Personal firmware, closed binaries
@@ -87,7 +93,7 @@ Establish reliable local FM first. Run the standard FM ETM (about 30 s across 87
 
 ### Improve signal-to-noise {#snr}
 
-`SIGNAL:52/34` means RSSI 52 (everything arriving, station plus noise) and SNR 34 (how far the station stands above the noise). Aim for the highest SNR, not the highest RSSI: about 10 is listenable, 20 or more is comfortable. Use the signal plotter (Backlight 90) to compare a full minute before and after each change. The radio's antenna needs a ground: hold the radio or plug in headphones. Then unplug the charger, extend the antenna, move to a window, and lower Gain if a longer wire makes SNR fall. On FM, the stereo percentage is a second meter. [Signal and noise](./signal.md) explains the numbers, shows what to look for on the plotter, and walks through an antenna session and FM stereo.
+`SIGNAL:52/34` means RSSI 52 (everything arriving, station plus noise) and SNR 34 (how far the station stands above the noise). Aim for the highest SNR, not the highest RSSI: about 10 is listenable, 20 or more is comfortable. Use the signal plotter (Backlight 90) to compare a full minute before and after each change. The telescopic antenna is only half of the antenna; the other half is the radio's ground, so hold the radio or hang a loose wire on it. Unplug the charger, extend the antenna, move to a window and as high as you can, tune exactly and choose a fitting bandwidth. Lower Gain only if a longer wire makes SNR fall. On FM, the stereo percentage is a second meter. [Signal and noise](./signal.md) explains the numbers, shows what to look for on the plotter, has a test for whether more antenna can help, and walks through an antenna session, the radio's settings and FM stereo. It also lists what differs between the V1 to V3 units and the V4, V4a and V4b.
 
 ## Starting settings
 
@@ -107,10 +113,11 @@ SoftMute is overloaded in this firmware: it is also a numeric threshold for Auto
 
 | Page                                        | Contents                                                                                                 |
 | ------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| [How the radio is organised](./concepts.md) | Start here: the knob, the screen, the four lists, TUNE, bands and presets, the two overloaded numbers    |
 | [Quick start](./quick-start.md)             | USB drive access, backup, exporting your configuration                                                   |
 | [Flashing](./flashing.md)                   | Firmware builds, web flasher and Android flashing, original-firmware backup, going back                  |
 | [Everyday use](./everyday-use.md)           | The author's everyday sessions: fresh install, FM, AM, SSB                                               |
-| [Signal and noise](./signal.md)             | RSSI and SNR, good values, reading the signal plotter, finding the best antenna position                 |
+| [Signal and noise](./signal.md)             | RSSI and SNR, the signal plotter, noise sources, antenna and ground, settings, FM stereo, V4 differences |
 | [Files and formats](./files.md)             | `user.txt`, `mem.txt`, `setting.txt`, EiBi files, playlist, flag files, magic headers                    |
 | [Controls](./controls.md)                   | Menu, Backlight and SoftMute functions, encoder long press, TUNE states, NumPad, Seek, Gain/AGC, display |
 | [Scanning](./scanning.md)                   | ETM, `etm.txt`, memory scan, plotter, band monitor, waterfalls, Sporadic-E, IBP, logger                  |

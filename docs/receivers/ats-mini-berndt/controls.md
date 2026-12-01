@@ -1,6 +1,18 @@
 # Controls
 
-How to operate the firmware: the menu, the long-press shortcuts, the TUNE modes, direct frequency entry, and the many settings that hide behind the Backlight and SoftMute numbers. Everything here comes from the [devlog](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html) and describes the author's current build; check your installed build, because the firmware is still in development.
+How to operate the firmware: the menu, the long-press shortcuts, the TUNE modes, direct frequency entry, and the many settings that hide behind the Backlight and SoftMute numbers. This page is the complete reference. For the mental model (what memories, ETM hits and stations are, and what the knob does) read [Concepts](./concepts.md) first. Everything here comes from the [devlog](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html) and describes the author's current build; check your installed build, because the firmware is still in development.
+
+## In short {#short}
+
+What an owner uses daily:
+
+1. **Click** the knob to open the menu (in Classic mode a double click, see [Menu behaviour notes](#menu-notes)). The full list is in the [menu reference](#menu), grouped by purpose in [the menu by purpose](#menu-purpose).
+2. **Hold** the knob: about 0.5 s gives volume, 1.5 s locks the knob, 2.5 s switches Fast Tune, 3.5 s is Freeze. See [Encoder long press](#long-press).
+3. **TUNE** (menu 19) decides what turning the knob does: frequency, memories, scan hits, seek, or nothing. See [TUNE states](#tune). Hold the TUNE item a little over 350 ms for the [NumPad](#numpad).
+4. **Store** (menu 17) saves the current tuning in a memory slot. **Recall** (menu 18) or TUNE MEM walks through them. See [Store and Recall](#store-recall).
+5. **Backlight** (menu 12) is brightness, and also selects a function. For the signal plotter set **90**. See [Backlight functions](#backlight).
+6. **Two numbers have a second job.** Backlight picks the action that a Freeze hold runs, and SoftMute (menu 07) decides whether file actions show or write. Check both before a Freeze, and set them back afterwards ([SoftMute](#softmute), [running a file action](#freeze-steps)).
+7. **Gain/AGC, SoftMute and Bandwidth** change signal and noise, not only convenience: see [Signal and noise](./signal.md#settings).
 
 ![ATS Mini in Info mode: FM 104.2 MHz, large clock 11:21, station name ANTENNE with RadioText, signal plot at the left, scale with the red-marked time](./img/miniV3.png)
 
@@ -11,6 +23,21 @@ After a short splash screen the Info mode shows as much information as possible.
 ## Menu reference {#menu}
 
 A single click opens the menu in Info mode. In Classic mode a single click switches the band and a double click opens the menu. The author labels the menu "11+11": items 01-11 come from the original firmware he started from, items 12-22 were added by his extension. Because the firmware is still in development, the order mostly follows the time at which functions were added, not a functional hierarchy ([devlog #menu](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#menu)).
+
+### The menu by purpose {#menu-purpose}
+
+The numbered table below is the full reference. This table groups the same items by what you want to do.
+
+| Purpose           | Items                                             | When you need them                                                                       |
+| ----------------- | ------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Tuning            | Step, Mode, Bfo, Bandwidth, BAND, TUNE, SeekUp/Dn | Moving around a band, changing band or mode, narrowing the filter, entering a frequency. |
+| Finding stations  | ETM, Station, Recall                              | You do not know where to listen: scan, pick a directory entry, or walk your memories.    |
+| Saving            | Store                                             | You found something worth keeping.                                                       |
+| Sound             | VOLUME, Mute, AutoMute, SoftMute, Gain/AGC        | Level, muting rules, weak-signal behaviour and receiver gain.                            |
+| Display and power | Backlight, Battery, Timer, Classic/Info           | Brightness (and the function numbers), battery readout, sleep timer, display style.      |
+| Decoding          | Decoder                                           | CW, RTTY, Replay and the I2S image decoders.                                             |
+
+### The numbered menu {#menu-numbered}
 
 |   # | Menu                        | Origin   | Function                                                                                                                    |
 | --: | --------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------- |
@@ -43,7 +70,11 @@ The asterisks on SoftMute and Backlight are the author's own. Both items carry e
 
 ## Encoder long press {#long-press}
 
-Holding the knob for different lengths during normal listening gives quick access to some settings ([devlog #longpress](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#longpress)):
+The knob is the only control, so holding it for different lengths gives quick access to settings that would otherwise cost several menu steps. The hold time is what selects the function ([devlog #longpress](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#longpress)):
+
+![A time line from 0 to 4 seconds with marks at 0.5, 1.5, 2.5 and 3.5 seconds: Volume, TuneLock, TuneFast and Freeze, followed by the places where a long press means something else](./img/controls-knob-hold.svg)
+
+_Keep holding and the function changes at each mark. The list below the line shows where the hold means something else. Illustration._
 
 | Approximate hold | Function      | Details                                                                                                                                                                                                                      |
 | ---------------: | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -60,7 +91,11 @@ The hold times are approximate. The TuneLock hold is given as "about 1.5 s" in t
 
 ## TUNE states {#tune}
 
-TUNE (menu 19) changes what the encoder does. By default it sets the frequency. The other modes switch between memory slots to reach stations quickly, or lock the knob against accidental turning ([devlog #tune](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#tune)).
+The knob is the only control, and tuning by hand with it is unsteady (see [Fast Tune](#fast-tune)). TUNE (menu 19) therefore changes what the encoder does. By default it sets the frequency. The other modes switch between memory slots to reach stations quickly, or lock the knob against accidental turning. For what the lists behind MEM and ETM are, see [Concepts](./concepts.md#tune) ([devlog #tune](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#tune)).
+
+![TUNE reached from the menu with a click: the states FREQ, MEM, ETM, SEEK and LOCK; below, the NumPad path by holding the TUNE item and the lock path by holding the knob](./img/controls-tune-paths.svg)
+
+_Each click on TUNE moves to another state; the order is not documented. The NumPad and the lock are reached by holding, not by clicking. Illustration._
 
 | State         | Behaviour                                                                                                                                                                                                                                                                                     |
 | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -83,9 +118,9 @@ _The NumPad (experimental, January 2026). Image: H. J. Berndt._
 
 The rotary encoder often "has a life of its own", and going from 198 kHz to 28500 kHz took tactics. The NumPad is a classic numeric keypad for jumping across large frequency ranges ([devlog #numpad](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#numpad), [#tunepad](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#tunepad)).
 
-- Open it from the TUNE menu item with a long press, as for Volume. The devlog gives the hold as slightly longer than 350 ms.
+- Open it from the TUNE menu item with a long press: hold the button slightly longer than 350 ms ([devlog #time](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#time)).
 - It has twelve keys. Exactly one key has focus. Encoder rotation moves the focus, and a click enters that character into the input field.
-- The Enter key at the bottom right accepts the typed frequency and closes the NumPad. The frequency is interpreted in the currently selected band. It is applied only if it lies inside that band; an invalid or out-of-band entry closes the NumPad and leaves the frequency unchanged, without an error message.
+- The Enter key at the bottom right accepts the typed frequency and closes the NumPad. The frequency is interpreted in the currently selected band. It is applied only if it lies inside that band; an invalid entry leaves the NumPad without change ([devlog #tunepad](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#tunepad)). The devlog does not mention an error message; none is documented.
 - A long press deletes the last character entered.
 - The decimal point works only in the FM range.
 - Entry does not take SSB tuning into account. In USB/LSB you may have to adjust the BFO afterwards. A displayed frequency that looks different from what you typed after accepting in SSB is expected behaviour of the system.
@@ -121,6 +156,8 @@ TUNE SEEK is off by default, because it adds one more TUNE mode, which can cause
 
 ### Fast Tune
 
+Fast Tune exists because the scale display redraws too slowly to follow quick knob turns.
+
 The first units of this receiver already tuned unsteadily, partly because of the cheap rotary encoder and partly because of the software. The author first added memories and ETM as ways around it. A comfortable manual search with the knob was still not possible, because the attractive scale display redraws slowly.
 
 Fast Tune decouples the knob from that slow scale. When you turn the encoder quickly, the frequency jumps multiply and you get direct feedback: the frequency readout follows at once, shown in yellow. The full scale is redrawn only when you turn slowly or stop. When you turn slowly, as you had to before, nothing changes. Manual station searching is no longer a test of patience ([devlog #fasttune](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#fasttune)).
@@ -145,6 +182,8 @@ In AM, coloured lines along the bottom edge of the screen mark the type of band 
 
 ## Store and Recall {#store-recall}
 
+Store and Recall keep your tunings across power-off. For how memories differ from ETM hits and the station directory, see [Concepts](./concepts.md#memories).
+
 **Store (17)** writes the current frequency with its parameters to the selected memory slot (EEPROM area) when you press the button. Storing the frequency 9999 (kHz) frees the slot, which then shows as unoccupied. Memories survive power-off. The data can be read out and read in over the [serial connection](./remote-control.md), and since December 2025 a [USB flash drive](./files.md#mem-txt) is supported as well ([devlog #store](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#store)). An ETM result can be moved to permanent memory through Store.
 
 **Recall (18)** shows the stored frequencies and tunes each one immediately as you turn the knob. Since March 2026 the item must be left with a click. Field strength, clock and battery are not refreshed while Recall is open ([devlog #recall](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#recall)). TUNE MEM gives the same walk through the memories without the menu.
@@ -161,7 +200,7 @@ From the devlog ([#timer](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder
 
 ### Gain/AGC {#gain-agc}
 
-Renamed in June 2026 (formerly AGC/Att). A reference shortwave receiver, the Sony ICF-2001D, has a side slider for RF gain; other receivers in this field often use a knob for it, and a DX switch is sometimes labelled ATT. Gain and attenuation are reciprocal, which on a logarithmic scale is a sign flip. That is confusing for shortwave listeners used to the gain convention, so the author turned the control around for this target group, although nothing changed in how the chip is driven. Gain shows as a thin green line above the word Signal. With **AGC On** you can watch the chip react when you change station or flip an external antenna switch ([devlog #agc](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#agc)).
+Gain/AGC sets how much the chip amplifies the antenna signal, either by hand (a slider) or automatically (AGC). What this does to signal and noise is explained in [Signal and noise](./signal.md#settings). The rest of this section is about the name: renamed in June 2026 (formerly AGC/Att). A reference shortwave receiver, the Sony ICF-2001D, has a side slider for RF gain; other receivers in this field often use a knob for it, and a DX switch is sometimes labelled ATT. Gain and attenuation are reciprocal, which on a logarithmic scale is a sign flip. That is confusing for shortwave listeners used to the gain convention, so the author turned the control around for this target group, although nothing changed in how the chip is driven. Gain shows as a thin green line above the word Signal. With **AGC On** you can watch the chip react when you change station or flip an external antenna switch ([devlog #agc](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#agc)).
 
 ![AM display with the Signal bar, the green gain line above it and AFC arrows with a centre dot below, battery 3.90 V at the top](./img/miniv4_agc.jpg)
 
@@ -171,7 +210,7 @@ Reference pictures of the Sony ICF-2001D, not hosted here: [controls](https://ww
 
 ## SoftMute {#softmute}
 
-SoftMute (menu 07) is a classic item that the firmware is still using as a general-purpose number. The author describes the firmware as in an intermediate state: the value set here serves as the AutoMute threshold for SNR and RSSI, and other functions use it as a parameter too, so check it before calling them ([devlog #softmute](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#softmute)).
+SoftMute (menu 07) is the classic weak-signal item (what it does to the sound is on [Signal and noise](./signal.md#settings)), and the firmware has also made it a general-purpose number: it is the setting other functions read as a parameter. The author describes the firmware as in an intermediate state: the value set here serves as the AutoMute threshold for SNR and RSSI, and other functions use it as a parameter too, so check it before calling them ([devlog #softmute](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#softmute)).
 
 | SoftMute | Function                                                                                                                                                                                                                        |
 | -------: | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -187,7 +226,7 @@ For the TinySA values see [TinySA link](./tinysa.md). The serial remote-control 
 
 ## AutoMute {#automute}
 
-AutoMute (menu 15) mutes the output when certain conditions occur ([devlog #automute](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#automute)). As soon as any option other than OFF is selected, the word VOL turns grey and the first letter of the option is appended to the volume value. When mute is active, VOL is shown in red. Changing the volume cancels any mute.
+AutoMute keeps the sound off until a condition is met (a programme type, a time of day, or a signal level), for example to block pop programmes or to wait for a carrier. AutoMute (menu 15) mutes the output when certain conditions occur ([devlog #automute](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#automute)). As soon as any option other than OFF is selected, the word VOL turns grey and the first letter of the option is appended to the volume value. When mute is active, VOL is shown in red. Changing the volume cancels any mute.
 
 | Option   | Behaviour                                                                                                                                                                                                                                                                                                                                       |
 | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -204,7 +243,11 @@ These are experimental or RDS-dependent behaviours, not universal squelch settin
 
 ## Backlight functions {#backlight}
 
-Backlight (menu 12) sets the brightness from 0 to 99. Odd values dim the display to level 1 after a minute without encoder activity, to save energy; rotation restores brightness. A brightness of 0 is not saved. During development the number also switches functions ([devlog #backlight](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#backlight)). Rows marked Freeze need the long press that shows Freeze (3.5 s, see [long press](#long-press)). The table follows the devlog list, in the author's order, plus Backlight 56 from his tinySA page. Check your installed build.
+Backlight is a brightness setting that the author also uses as a function selector: the same number sets the brightness and picks a function. Backlight (menu 12) sets the brightness from 0 to 99. Odd values dim the display to level 1 after a minute without encoder activity, to save energy; rotation restores brightness. A brightness of 0 is not saved. During development the number also switches functions ([devlog #backlight](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#backlight)). Rows marked Freeze need the long press that shows Freeze (3.5 s, see [long press](#long-press)). The table follows the devlog list, in the author's order, plus Backlight 56 from his tinySA page. Check your installed build.
+
+![A number line from 0 to 99 with the Backlight values the devlog lists marked as blocks: plotter at 20, 50, 90; I2S spectrum at 22, 52, 92; ETM scans 30 and 32 to 39; serial and CPU mode at 43 and 44; FM mono and channel mute 46 to 49; file actions 50 to 56; display 60 to 63; decoder and terminal at 64, 66, 68, 70; and experiments at 20, 44, 69, 82, 83](./img/controls-backlight-map.svg)
+
+_Colour shows how the number acts: on its own (blue), on a Freeze hold (yellow) or both (green). A value without a block has no listed function. Illustration._
 
 |          Backlight | Context / trigger           | Action                                                                                                     |
 | -----------------: | --------------------------- | ---------------------------------------------------------------------------------------------------------- |
@@ -250,6 +293,14 @@ Notes on the table:
 ::: warning A Backlight number is not a standalone command
 Backlight 50 can be the plotter during listening and the screenshot command when Freeze is triggered. Backlight 52 can select the I2S spectral display during normal operation and export station labels on Freeze. Backlight 66 does several different things depending on mode and action.
 :::
+
+### Running a file action {#freeze-steps}
+
+File and display actions need the Freeze hold, and the file actions also depend on SoftMute.
+
+![Four steps: set SoftMute (0 shows the file, anything else writes it); set Backlight to the function number; hold the knob 3.5 s until Freeze appears; set both back to your listening values](./img/controls-freeze-steps.svg)
+
+_Check both numbers before you hold. Illustration._
 
 ::: warning SoftMute 0 displays, nonzero exports
 With **SoftMute 0**, Backlight 51-55 + Freeze displays the existing file in the terminal; if the file does not exist, an empty info box appears. Any other SoftMute value exports or overwrites 51-54, or toggles the playlist at 55 (the playlist lives only on the USB drive, not in RAM). This is a common reason an expected export does not appear on the drive. Restore your preferred listening settings afterwards, otherwise a later Freeze can overwrite a file you only meant to view.

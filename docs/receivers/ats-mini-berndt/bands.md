@@ -1,6 +1,18 @@
 # Bands and presets
 
-The BAND menu (menu 10) offers 20 presets: FM, three mediumwave ranges, amateur and shortwave slices up to 30 MHz, CB and one all-band preset. This page lists them with their limits, which broadcast bands fall into which preset, and a second table of band labels by frequency range. The index of a preset is the band code stored in [`mem.txt` and `memo.txt` records](./files.md#band-codes).
+The BAND menu (menu 10) offers 20 presets: FM, three mediumwave ranges, amateur and shortwave slices up to 30 MHz, CB and one all-band preset. This page is the reference for their limits, which broadcast bands fall into which preset, and a second table of band labels by frequency range. The index of a preset is the band code stored in [`mem.txt` and `memo.txt` records](./files.md#band-codes). For the idea of a band on the radio see [Concepts](./concepts.md#bands); for what a broadcast band is see [Radio basics](/guide/radio-basics#bands).
+
+## In short {#short}
+
+- A **preset** is a tuning range of this radio: it decides which frequencies the knob can reach and where the scale starts and ends. It is not the same as a broadcast "metre band" such as 49 m (5900 to 6200 kHz), which is an international convention. The 49 m band lies inside preset SW2.
+- **ALL** (145 to 30000 kHz) covers every AM frequency of the other presets, so it reaches everything except FM. It is the safe choice when you are unsure, but the scale then spans the whole range.
+- **Which preset for which band:** 49 m is in SW2, 31 m in SW4, 41 m in SW3 (40M stops at 7300 kHz, SW3 holds the whole band), 25 m in SW5, 22 m in SW6, 19 m in SW7, 16 m in SW8, 13 m in SW9. In Europe 49 m, 41 m and 31 m are the bands usually busiest in the evening (general radio knowledge: check the times in the [Planner](/tools/planner)). The full list is in [Broadcast bands by preset](#broadcast).
+- **Three gaps:** 11000 to 11100, 18000 to 20000 and 22800 to 26000 kHz belong to no preset except ALL. Two broadcast bands sit in them: 15 m (18900 to 19020 kHz) and most of 11 m (25670 to 26000 kHz). The rest of 11 m, 26000 to 26100 kHz, is in CB.
+- Presets **overlap** in a few places, so one frequency can be stored under more than one band code.
+
+![Two panels with a frequency axis in MHz. Panel A, 0.15 to 7.5 MHz: ALL across the top, then MW1, MW2, MW3, 80M, SW1, SW2, 40M and the start of SW3 as blue brackets, with MW2 inside MW1, and the broadcast bands 120 m, 90 m, 75 m, 60 m, 49 m and 41 m as green blocks. Panel B, 7 to 30 MHz: ALL across the top, then 40M, SW3 to SW9, 20M, 15M, CB and 10M as blue brackets, the broadcast bands 41 m to 11 m as green blocks, and three red shaded gaps at 11000 to 11100, 18000 to 20000 and 22800 to 26000 kHz.](./img/bands-presets.svg)
+
+_Each blue bracket is one BAND preset, each green block one broadcast band, each red stripe a stretch that only ALL reaches. The two panels have different scales, written in the file. Drawn from the tables on this page. Illustration._
 
 The device does not document these tables. They were read from the firmware images themselves, see [How the tables were read](#method). Treat the numbers as read from two builds, not as confirmed by the author.
 
@@ -44,7 +56,7 @@ Three stretches below 30 MHz belong to no preset except the all-band one:
 - 18000 to 20000 kHz
 - 22800 to 26000 kHz
 
-The 15 m broadcast band (18900 to 19020 kHz) and the 11 m broadcast band (25670 to 26100 kHz) lie inside these stretches, so they can only be reached through the all-band preset. The same holds for anything else in those ranges, such as the 12 m amateur band (24890 to 24990 kHz).
+The 15 m broadcast band (18900 to 19020 kHz) lies inside these stretches, so it can only be reached through the all-band preset. So can the 11 m broadcast band (25670 to 26100 kHz) up to 26000 kHz; the top 100 kHz of it, 26000 to 26100 kHz, lies in the CB preset (26000 to 28000 kHz). The same holds for anything else in the gaps, such as the 12 m amateur band (24890 to 24990 kHz).
 
 The presets also overlap:
 
@@ -58,22 +70,22 @@ A frequency in an overlap can therefore be stored under more than one band code.
 
 Which preset holds which broadcast band, using the band limits of the second table below:
 
-| Broadcast band | Range kHz   | Preset                |
-| -------------- | ----------- | --------------------- |
-| 120 m          | 2300-2495   | MW3                   |
-| 90 m           | 3200-3400   | MW3                   |
-| 75 m           | 3900-4000   | 80M                   |
-| 60 m           | 4750-5060   | SW1                   |
-| 49 m           | 5900-6200   | SW2                   |
-| 41 m           | 7200-7450   | 40M (to 7300) and SW3 |
-| 31 m           | 9400-9900   | SW4                   |
-| 25 m           | 11600-12100 | SW5                   |
-| 22 m           | 13570-13870 | SW6                   |
-| 19 m           | 15100-15800 | SW7                   |
-| 16 m           | 17480-17900 | SW8                   |
-| 15 m           | 18900-19020 | all-band only         |
-| 13 m           | 21450-21850 | SW9                   |
-| 11 m           | 25670-26100 | all-band only         |
+| Broadcast band | Range kHz   | Preset                                   |
+| -------------- | ----------- | ---------------------------------------- |
+| 120 m          | 2300-2495   | MW3                                      |
+| 90 m           | 3200-3400   | MW3                                      |
+| 75 m           | 3900-4000   | 80M                                      |
+| 60 m           | 4750-5060   | SW1                                      |
+| 49 m           | 5900-6200   | SW2                                      |
+| 41 m           | 7200-7450   | 40M (to 7300) and SW3                    |
+| 31 m           | 9400-9900   | SW4                                      |
+| 25 m           | 11600-12100 | SW5                                      |
+| 22 m           | 13570-13870 | SW6                                      |
+| 19 m           | 15100-15800 | SW7                                      |
+| 16 m           | 17480-17900 | SW8                                      |
+| 15 m           | 18900-19020 | all-band only                            |
+| 13 m           | 21450-21850 | SW9                                      |
+| 11 m           | 25670-26100 | all-band only up to 26000; CB from 26000 |
 
 The 60 m range (4750 to 5060 kHz) is the tropical broadcast band. It is not in the second table, which labels a different "60m" (see below).
 

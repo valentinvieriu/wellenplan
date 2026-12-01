@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 270" width="600" height="270" font-family="ui-monospace, Menlo, Consolas, monospace">
+<rect width="600" height="270" rx="10" fill="#111"/>
+<text x="300" y="28" fill="#fff" font-size="14" text-anchor="middle">Running a file action: four steps</text>
+<g font-size="12" text-anchor="middle">
+<rect x="15" y="48" width="120" height="110" rx="6" fill="none" stroke="#2a8fd6" stroke-width="2"/>
+<text x="75" y="70" fill="#2a8fd6" font-weight="bold">1 SoftMute</text>
+<text x="75" y="92" fill="#fff">menu 07</text>
+<text x="75" y="112" fill="#fff">0 = show file</text>
+<text x="75" y="130" fill="#fff">other = write</text>
+<text x="75" y="148" fill="#999" font-size="11">(default: 1)</text>
+<rect x="165" y="48" width="120" height="110" rx="6" fill="none" stroke="#2a8fd6" stroke-width="2"/>
+<text x="225" y="70" fill="#2a8fd6" font-weight="bold">2 Backlight</text>
+<text x="225" y="92" fill="#fff">menu 12</text>
+<text x="225" y="112" fill="#fff">set the function</text>
+<text x="225" y="130" fill="#fff">number, for</text>
+<text x="225" y="148" fill="#fff">example 51</text>
+<rect x="315" y="48" width="120" height="110" rx="6" fill="none" stroke="#f66" stroke-width="2"/>
+<text x="375" y="70" fill="#f66" font-weight="bold">3 Hold 3.5 s</text>
+<text x="375" y="92" fill="#fff">on the knob,</text>
+<text x="375" y="112" fill="#fff">until Freeze</text>
+<text x="375" y="130" fill="#fff">appears; the</text>
+<text x="375" y="148" fill="#fff">action runs</text>
+<rect x="465" y="48" width="120" height="110" rx="6" fill="none" stroke="#4f4" stroke-width="2"/>
+<text x="525" y="70" fill="#4f4" font-weight="bold">4 Set back</text>
+<text x="525" y="92" fill="#fff">SoftMute and</text>
+<text x="525" y="112" fill="#fff">Backlight back</text>
+<text x="525" y="130" fill="#fff">to your usual</text>
+<text x="525" y="148" fill="#fff">values</text>
+</g>
+<g fill="#ccc"><path d="M137 103 L161 103 L155 97 M161 103 L155 109" stroke="#ccc" stroke-width="2" fill="none"/>
+<path d="M287 103 L311 103 L305 97 M311 103 L305 109" stroke="#ccc" stroke-width="2" fill="none"/>
+<path d="M437 103 L461 103 L455 97 M461 103 L455 109" stroke="#ccc" stroke-width="2" fill="none"/></g>
+<g font-size="12" fill="#fff">
+<text x="30" y="190">Example: export the memories. SoftMute 1, Backlight 51, hold.</text>
+<text x="30" y="210">Example: only look at them. SoftMute 0, Backlight 51, hold.</text>
+</g>
+<g font-size="11" fill="#999">
+<text x="30" y="236">SoftMute decides show or write for Backlight 51 to 55 only.</text>
+<text x="30" y="254">The devlog names SoftMute for no other Freeze number.</text>
+</g>
+</svg>

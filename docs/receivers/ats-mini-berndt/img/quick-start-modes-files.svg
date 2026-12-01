@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 476" width="600" height="476" font-family="ui-monospace, Menlo, Consolas, monospace">
+<rect width="600" height="476" rx="10" fill="#111"/>
+<rect x="240" y="12" width="120" height="30" rx="5" fill="#1d1d1d" stroke="#999"/>
+<text x="300" y="32" font-size="13" fill="#fff" text-anchor="middle">power on</text>
+<line x1="270" y1="42" x2="150" y2="66" stroke="#999" stroke-width="2"/>
+<path d="M145 59 L150 66 L155 59" stroke="#999" stroke-width="2" fill="none"/>
+<line x1="330" y1="42" x2="450" y2="66" stroke="#999" stroke-width="2"/>
+<path d="M445 59 L450 66 L455 59" stroke="#999" stroke-width="2" fill="none"/>
+<rect x="16" y="68" width="268" height="78" rx="6" fill="#1d1d1d" stroke="#2a8fd6" stroke-width="2"/>
+<text x="150" y="88" font-size="12" fill="#2a8fd6" text-anchor="middle">knob held down: DRIVE MODE</text>
+<text x="28" y="108" font-size="11" fill="#ddd" text-anchor="start">Screen shows the drive symbol.</text>
+<text x="28" y="124" font-size="11" fill="#ddd" text-anchor="start">Computer or phone sees the files:</text>
+<text x="28" y="140" font-size="11" fill="#ddd" text-anchor="start">copy in and out, then eject.</text>
+<rect x="316" y="68" width="268" height="78" rx="6" fill="#1d1d1d" stroke="#4f4" stroke-width="2"/>
+<text x="450" y="88" font-size="12" fill="#4f4" text-anchor="middle">knob not pressed: NORMAL START</text>
+<text x="328" y="108" font-size="11" fill="#ddd" text-anchor="start">Radio starts as usual and reads</text>
+<text x="328" y="124" font-size="11" fill="#ddd" text-anchor="start">the import files it finds, at</text>
+<text x="328" y="140" font-size="11" fill="#ddd" text-anchor="start">every start while they are there.</text>
+<text x="16" y="176" font-size="12" fill="#fff" text-anchor="start">IMPORT (you put it on the drive)</text>
+<text x="316" y="176" font-size="12" fill="#fff" text-anchor="start">EXPORT (the radio writes it)</text>
+<text x="316" y="192" font-size="11" fill="#999" text-anchor="start">Backlight n, SoftMute not 0,</text>
+<text x="316" y="206" font-size="11" fill="#999" text-anchor="start">hold knob until Freeze (3.5 s)</text>
+<rect x="16" y="218" width="244" height="42" rx="5" fill="#1d1d1d" stroke="#666"/>
+<text x="26" y="236" font-size="13" fill="#ff3" text-anchor="start">mem.txt</text>
+<text x="26" y="252" font-size="11" fill="#ddd" text-anchor="start">memories, listed slots</text>
+<rect x="340" y="218" width="244" height="42" rx="5" fill="#1d1d1d" stroke="#666"/>
+<text x="350" y="236" font-size="13" fill="#ff3" text-anchor="start">memo.txt</text>
+<text x="350" y="252" font-size="11" fill="#ddd" text-anchor="start">Backlight 51</text>
+<line x1="260" y1="239" x2="340" y2="239" stroke="#666" stroke-width="2" stroke-dasharray="4 3"/>
+<text x="300" y="234" font-size="10" fill="#999" text-anchor="middle">first line</text>
+<text x="300" y="254" font-size="12" fill="#4f4" text-anchor="middle">9999</text>
+<rect x="16" y="270" width="244" height="42" rx="5" fill="#1d1d1d" stroke="#666"/>
+<text x="26" y="288" font-size="13" fill="#ff3" text-anchor="start">user.txt</text>
+<text x="26" y="304" font-size="11" fill="#ddd" text-anchor="start">station directory, all</text>
+<rect x="340" y="270" width="244" height="42" rx="5" fill="#1d1d1d" stroke="#666"/>
+<text x="350" y="288" font-size="13" fill="#ff3" text-anchor="start">stations.txt</text>
+<text x="350" y="304" font-size="11" fill="#ddd" text-anchor="start">Backlight 52</text>
+<line x1="260" y1="291" x2="340" y2="291" stroke="#666" stroke-width="2" stroke-dasharray="4 3"/>
+<text x="300" y="286" font-size="10" fill="#999" text-anchor="middle">first line</text>
+<text x="300" y="306" font-size="12" fill="#4f4" text-anchor="middle">9998</text>
+<rect x="16" y="322" width="244" height="42" rx="5" fill="#1d1d1d" stroke="#666"/>
+<text x="26" y="340" font-size="13" fill="#ff3" text-anchor="start">setting.txt</text>
+<text x="26" y="356" font-size="11" fill="#ddd" text-anchor="start">settings, listed items</text>
+<rect x="340" y="322" width="244" height="42" rx="5" fill="#1d1d1d" stroke="#666"/>
+<text x="350" y="340" font-size="13" fill="#ff3" text-anchor="start">settings.txt</text>
+<text x="350" y="356" font-size="11" fill="#ddd" text-anchor="start">Backlight 54</text>
+<line x1="260" y1="343" x2="340" y2="343" stroke="#666" stroke-width="2" stroke-dasharray="4 3"/>
+<text x="300" y="338" font-size="10" fill="#999" text-anchor="middle">first line</text>
+<text x="300" y="358" font-size="12" fill="#4f4" text-anchor="middle">9997</text>
+<rect x="16" y="374" width="244" height="42" rx="5" fill="#1d1d1d" stroke="#666"/>
+<text x="26" y="392" font-size="13" fill="#ff3" text-anchor="start">eibi.txt, README.txt</text>
+<text x="26" y="408" font-size="11" fill="#ddd" text-anchor="start">schedule lookup</text>
+<rect x="340" y="374" width="244" height="42" rx="5" fill="#1d1d1d" stroke="#666"/>
+<text x="350" y="392" font-size="13" fill="#ff3" text-anchor="start">etm.txt</text>
+<text x="350" y="408" font-size="11" fill="#ddd" text-anchor="start">Backlight 53, last scan</text>
+<text x="300" y="400" font-size="10" fill="#999" text-anchor="middle">no partner</text>
+<text x="16" y="430" font-size="11" fill="#f66" text-anchor="start">Easy to mix up: mem and memo, user and stations,</text>
+<text x="16" y="446" font-size="11" fill="#f66" text-anchor="start">setting and settings. The first of each pair is import.</text>
+</svg>

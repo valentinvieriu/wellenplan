@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 230" width="600" height="230" font-family="ui-monospace, Menlo, Consolas, monospace">
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#999"/></marker>
+<marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#f66"/></marker>
+</defs>
+<rect width="600" height="230" rx="10" fill="#111"/>
+<g stroke="#999" stroke-width="2" fill="#222">
+<rect x="12" y="20" width="126" height="120" rx="8"/>
+<rect x="162" y="20" width="126" height="120" rx="8"/>
+<rect x="312" y="20" width="126" height="120" rx="8"/>
+<rect x="462" y="20" width="126" height="120" rx="8"/>
+</g>
+<g stroke="#999" stroke-width="2" marker-end="url(#a)">
+<line x1="140" y1="80" x2="160" y2="80"/>
+<line x1="290" y1="80" x2="310" y2="80"/>
+<line x1="440" y1="80" x2="460" y2="80"/>
+</g>
+<g font-size="14" fill="#4f4" text-anchor="middle">
+<text x="75" y="44">1 Back up</text>
+<text x="225" y="44">2 Flash</text>
+<text x="375" y="44">3 First start</text>
+<text x="525" y="44">4 Restore</text>
+</g>
+<g font-size="12" fill="#fff" text-anchor="middle">
+<text x="75" y="68">original</text>
+<text x="75" y="84">firmware, 2 MB</text>
+<text x="75" y="100">.bin, and the</text>
+<text x="75" y="116">radio files</text>
+<text x="225" y="68">new .bin at</text>
+<text x="225" y="84">offset 0x0,</text>
+<text x="225" y="100">click Program</text>
+<text x="375" y="68">switch off, on</text>
+<text x="375" y="84">once; check the</text>
+<text x="375" y="100">version on the</text>
+<text x="375" y="116">start screen</text>
+<text x="525" y="68">copy files</text>
+<text x="525" y="84">back if the</text>
+<text x="525" y="100">flash was erased</text>
+</g>
+<!-- failure loop -->
+<path d="M375 142 L375 176 L225 176 L225 144" fill="none" stroke="#f66" stroke-width="2" marker-end="url(#r)"/>
+<g font-size="12" fill="#f66" text-anchor="middle">
+<text x="300" y="196">behaves strangely: Erase the whole flash, then flash again</text>
+<text x="300" y="214">(Erase removes memories and user data: back up first)</text>
+</g>
+</svg>
