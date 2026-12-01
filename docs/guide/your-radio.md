@@ -68,7 +68,7 @@ The script copies the files named by the profile into `radio-backups/<receiver>/
 
 ## Device details {#device-details}
 
-Everything specific to the ATS Mini lives in its own section: [overview](/receivers/ats-mini-berndt/), [quick start](/receivers/ats-mini-berndt/quick-start), [files](/receivers/ats-mini-berndt/files), [controls](/receivers/ats-mini-berndt/controls), [scanning](/receivers/ats-mini-berndt/scanning), [decoders](/receivers/ats-mini-berndt/decoders), [image decoders](/receivers/ats-mini-berndt/image-decoders), [remote control](/receivers/ats-mini-berndt/remote-control) and [troubleshooting](/receivers/ats-mini-berndt/troubleshooting).
+Everything specific to the ATS Mini lives in its own section: [overview](/receivers/ats-mini-berndt/), [quick start](/receivers/ats-mini-berndt/quick-start), [files](/receivers/ats-mini-berndt/files), [controls](/receivers/ats-mini-berndt/controls), [signal and noise](/receivers/ats-mini-berndt/signal), [antennas](/receivers/ats-mini-berndt/antennas), [scanning](/receivers/ats-mini-berndt/scanning), [decoders](/receivers/ats-mini-berndt/decoders), [image decoders](/receivers/ats-mini-berndt/image-decoders), [remote control](/receivers/ats-mini-berndt/remote-control) and [troubleshooting](/receivers/ats-mini-berndt/troubleshooting).
 
 ## Sources {#sources}
 

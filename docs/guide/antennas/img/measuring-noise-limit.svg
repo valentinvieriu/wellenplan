@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 300" width="600" height="300" font-family="ui-monospace, Menlo, Consolas, monospace">
+<rect width="600" height="300" rx="10" fill="#111"/>
+<g font-size="14" fill="#fff" text-anchor="middle">
+<text x="150" y="28">the receiver is the limit</text>
+<text x="450" y="28">outside noise is the limit</text>
+</g>
+<text x="300" y="48" fill="#ccc" font-size="11" text-anchor="middle">noise level on an empty channel</text>
+<!-- baselines -->
+<g stroke="#999" stroke-width="2">
+<line x1="50" y1="220" x2="250" y2="220"/>
+<line x1="350" y1="220" x2="550" y2="220"/>
+</g>
+<!-- panel A bars -->
+<rect x="85" y="180" width="50" height="40" fill="#777"/>
+<rect x="165" y="172" width="50" height="48" fill="#f66"/>
+<!-- panel B bars -->
+<rect x="385" y="180" width="50" height="40" fill="#777"/>
+<rect x="465" y="92" width="50" height="128" fill="#f66"/>
+<!-- receiver noise line -->
+<g stroke="#fff" stroke-width="1.5" stroke-dasharray="5 4">
+<line x1="50" y1="180" x2="250" y2="180"/>
+<line x1="350" y1="180" x2="550" y2="180"/>
+</g>
+<g font-size="11" fill="#fff">
+<text x="50" y="160">receiver's own noise</text>
+<text x="455" y="160" text-anchor="end">receiver's own noise</text>
+</g>
+<g font-size="11" fill="#ccc" text-anchor="middle">
+<text x="110" y="236">antenna</text>
+<text x="110" y="250">off</text>
+<text x="190" y="236">antenna</text>
+<text x="190" y="250">on</text>
+<text x="410" y="236">antenna</text>
+<text x="410" y="250">off</text>
+<text x="490" y="236">antenna</text>
+<text x="490" y="250">on</text>
+</g>
+<text x="490" y="84" fill="#f66" font-size="11" text-anchor="middle">noise from outside</text>
+<g font-size="12" text-anchor="middle">
+<text x="150" y="274" fill="#4f4">noise hardly rises:</text>
+<text x="150" y="290" fill="#4f4">more antenna helps</text>
+<text x="450" y="274" fill="#ff3">noise rises clearly:</text>
+<text x="450" y="290" fill="#ff3">improve the place instead</text>
+</g>
+</svg>

@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 320" width="600" height="320" font-family="ui-monospace, Menlo, Consolas, monospace">
+<rect width="600" height="320" rx="10" fill="#111"/>
+<text x="300" y="26" fill="#fff" font-size="14" text-anchor="middle">Outdoor wire with transformer and coax</text>
+<!-- ground -->
+<line x1="20" y1="220" x2="580" y2="220" stroke="#999" stroke-width="2"/>
+<path d="M40 220 l-8 9 M80 220 l-8 9 M120 220 l-8 9 M160 220 l-8 9 M200 220 l-8 9 M280 220 l-8 9 M320 220 l-8 9 M360 220 l-8 9 M400 220 l-8 9 M480 220 l-8 9 M520 220 l-8 9 M560 220 l-8 9" stroke="#999" stroke-width="1.5"/>
+<!-- supports -->
+<line x1="40" y1="220" x2="40" y2="62" stroke="#999" stroke-width="3"/>
+<line x1="246" y1="220" x2="246" y2="62" stroke="#999" stroke-width="3"/>
+<text x="48" y="56" fill="#999" font-size="11">support</text>
+<text x="254" y="56" fill="#999" font-size="11">support</text>
+<!-- wire: inverted L -->
+<polyline points="40,70 232,70 232,192" fill="none" stroke="#ff3" stroke-width="3"/>
+<text x="136" y="90" fill="#ff3" font-size="12" text-anchor="middle">wire, 10 to 20 m</text>
+<!-- transformer box -->
+<rect x="220" y="192" width="24" height="16" fill="#111" stroke="#fff" stroke-width="2"/>
+<text x="212" y="198" fill="#fff" font-size="11" text-anchor="end">transformer</text>
+<text x="212" y="212" fill="#fff" font-size="11" text-anchor="end">9:1</text>
+<!-- stake 1 -->
+<line x1="226" y1="208" x2="226" y2="256" stroke="#4f4" stroke-width="3"/>
+<text x="218" y="252" fill="#4f4" font-size="11" text-anchor="end">ground stake 1</text>
+<!-- coax -->
+<path d="M238 208 V244 H424 V190 H452" fill="none" stroke="#fff" stroke-width="2"/>
+<path d="M468 190 H500" fill="none" stroke="#fff" stroke-width="2"/>
+<text x="331" y="262" fill="#fff" font-size="11" text-anchor="middle">coax, buried or on the ground</text>
+<!-- stake 2 -->
+<path d="M424 214 H434 V258" fill="none" stroke="#4f4" stroke-width="3"/>
+<text x="442" y="252" fill="#4f4" font-size="11">ground stake 2</text>
+<!-- house -->
+<path d="M450 220 V118 H574 V220" fill="none" stroke="#999" stroke-width="2"/>
+<path d="M440 118 L512 78 L584 118" fill="none" stroke="#999" stroke-width="2"/>
+<rect x="500" y="178" width="46" height="24" rx="3" fill="#111" stroke="#fff" stroke-width="2"/>
+<text x="523" y="194" fill="#fff" font-size="11" text-anchor="middle">radio</text>
+<rect x="452" y="183" width="16" height="14" fill="#111" stroke="#fff" stroke-width="2"/>
+<text x="460" y="174" fill="#ccc" font-size="11" text-anchor="middle">choke</text>
+<path d="M484 146 l5 -8 l5 8 l5 -8 l5 8" fill="none" stroke="#f66" stroke-width="2"/>
+<text x="512" y="146" fill="#f66" font-size="11">noise</text>
+<text x="300" y="290" fill="#ccc" font-size="11" text-anchor="middle">The wire and its ground stay away from the house.</text>
+<text x="300" y="306" fill="#ccc" font-size="11" text-anchor="middle">Only shielded cable crosses the noisy zone.</text>
+</svg>

@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 300" width="600" height="300" font-family="ui-monospace, Menlo, Consolas, monospace">
+<rect width="600" height="300" rx="10" fill="#111"/>
+<g font-size="14" fill="#fff" text-anchor="middle">
+<text x="105" y="28">short rod (whip)</text>
+<text x="300" y="28">wire</text>
+<text x="495" y="28">small loop</text>
+</g>
+<!-- ground lines -->
+<g stroke="#999" stroke-width="2">
+<line x1="20" y1="215" x2="190" y2="215"/>
+<line x1="215" y1="215" x2="385" y2="215"/>
+<line x1="410" y1="215" x2="580" y2="215"/>
+</g>
+<g stroke="#999" stroke-width="1.5">
+<path d="M30 215 l-8 9 M55 215 l-8 9 M80 215 l-8 9 M105 215 l-8 9 M130 215 l-8 9 M155 215 l-8 9 M180 215 l-8 9"/>
+<path d="M225 215 l-8 9 M250 215 l-8 9 M275 215 l-8 9 M300 215 l-8 9 M325 215 l-8 9 M350 215 l-8 9 M375 215 l-8 9"/>
+<path d="M420 215 l-8 9 M445 215 l-8 9 M470 215 l-8 9 M495 215 l-8 9 M520 215 l-8 9 M545 215 l-8 9 M570 215 l-8 9"/>
+</g>
+<!-- panel 1: whip -->
+<line x1="88" y1="150" x2="88" y2="62" stroke="#ff3" stroke-width="3"/>
+<rect x="80" y="150" width="50" height="30" rx="3" fill="#111" stroke="#fff" stroke-width="2"/>
+<text x="105" y="170" fill="#fff" font-size="11" text-anchor="middle">radio</text>
+<text x="96" y="76" fill="#ff3" font-size="11">rod</text>
+<line x1="105" y1="180" x2="105" y2="215" stroke="#4f4" stroke-width="3"/>
+<text x="113" y="202" fill="#4f4" font-size="11">ground</text>
+<!-- panel 2: wire -->
+<line x1="372" y1="215" x2="372" y2="58" stroke="#999" stroke-width="3"/>
+<text x="366" y="52" fill="#999" font-size="11" text-anchor="end">support</text>
+<line x1="250" y1="150" x2="372" y2="66" stroke="#ff3" stroke-width="3"/>
+<rect x="228" y="150" width="50" height="30" rx="3" fill="#111" stroke="#fff" stroke-width="2"/>
+<text x="253" y="170" fill="#fff" font-size="11" text-anchor="middle">radio</text>
+<text x="286" y="96" fill="#ff3" font-size="11" text-anchor="middle">wire</text>
+<line x1="253" y1="180" x2="253" y2="215" stroke="#4f4" stroke-width="3"/>
+<text x="261" y="202" fill="#4f4" font-size="11">ground</text>
+<!-- panel 3: loop -->
+<circle cx="495" cy="100" r="46" fill="none" stroke="#ff3" stroke-width="3"/>
+<rect x="486" y="140" width="18" height="13" fill="#111" stroke="#fff" stroke-width="2"/>
+<line x1="495" y1="153" x2="495" y2="172" stroke="#fff" stroke-width="2"/>
+<rect x="470" y="172" width="50" height="30" rx="3" fill="#111" stroke="#fff" stroke-width="2"/>
+<text x="495" y="192" fill="#fff" font-size="11" text-anchor="middle">radio</text>
+<text x="495" y="104" fill="#ff3" font-size="11" text-anchor="middle">loop</text>
+<text x="512" y="166" fill="#ccc" font-size="11">transformer</text>
+<!-- captions -->
+<g font-size="12" fill="#ccc" text-anchor="middle">
+<text x="105" y="252">senses the electric</text>
+<text x="105" y="268">field, needs a ground</text>
+<text x="300" y="252">more signal and more</text>
+<text x="300" y="268">noise, needs a ground</text>
+<text x="495" y="252">senses the magnetic</text>
+<text x="495" y="268">field, no ground,</text>
+<text x="495" y="284">two blind directions</text>
+</g>
+</svg>

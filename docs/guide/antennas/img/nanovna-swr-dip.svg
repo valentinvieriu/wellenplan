@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 320" width="600" height="320" font-family="ui-monospace, Menlo, Consolas, monospace">
+<rect width="600" height="320" rx="10" fill="#111"/>
+<text x="300" y="26" fill="#fff" font-size="14" text-anchor="middle">SWR of an FM dipole, before and after trimming</text>
+<!-- FM band -->
+<rect x="154" y="60" width="256" height="190" fill="#2a8fd6" fill-opacity="0.18"/>
+<text x="282" y="52" fill="#2a8fd6" font-size="11" text-anchor="middle">FM band, 87.5 to 108 MHz</text>
+<!-- axes -->
+<g stroke="#999" stroke-width="2">
+<line x1="60" y1="60" x2="60" y2="250"/>
+<line x1="60" y1="250" x2="560" y2="250"/>
+</g>
+<g font-size="11" fill="#999" text-anchor="end">
+<text x="54" y="254">1</text>
+<text x="54" y="209">2</text>
+<text x="54" y="164">3</text>
+<text x="54" y="74">5</text>
+<text x="54" y="52">SWR</text>
+</g>
+<g font-size="11" fill="#999" text-anchor="middle">
+<text x="60" y="268">80</text>
+<text x="185" y="268">90</text>
+<text x="310" y="268">100</text>
+<text x="435" y="268">110</text>
+<text x="560" y="268">120 MHz</text>
+</g>
+<line x1="60" y1="205" x2="560" y2="205" stroke="#999" stroke-width="1" stroke-dasharray="3 5"/>
+<!-- curves -->
+<polyline points="60,70 72,100 85,127 98,150 110,171 122,188 135,202 148,213 160,221 172,226 185,228 198,226 210,221 222,213 235,202 248,188 260,171 272,150 285,127 298,100 310,70" fill="none" stroke="#f66" stroke-width="2.5"/>
+<polyline points="160,70 172,100 185,127 198,150 210,171 222,188 235,202 248,213 260,221 272,226 285,228 298,226 310,221 322,213 335,202 348,188 360,171 372,150 385,127 398,100 410,70" fill="none" stroke="#4f4" stroke-width="2.5"/>
+<text x="185" y="245" fill="#f66" font-size="11" text-anchor="middle">before: 90 MHz</text>
+<text x="285" y="245" fill="#4f4" font-size="11" text-anchor="middle">after: 98 MHz</text>
+<text x="300" y="300" fill="#ccc" font-size="12" text-anchor="middle">The dip is where the antenna is tuned. Shorten both halves to move it up.</text>
+</svg>

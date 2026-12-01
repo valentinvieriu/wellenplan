@@ -164,6 +164,8 @@ _The radio during the test: 5955 kHz, SW band, AM, volume 44. Image: H. J. Bernd
 
 Related: [I2S spectrum and microphone](./image-decoders.md), [Remote control](./remote-control.md), [49 m band notes](./band-notes.md).
 
+The link needs no wiring to be useful for antenna work: what a tinySA on its own can tell you about an antenna or a listening place is in the guide, [Measuring with a tinySA](/guide/antennas/tinysa).
+
 ## Sources {#sources}
 
 - [TinySA meets Mini-Radio](http://www.hjberndt.de/dvb/TinaSA_MiniRadio.html), the author's page (hardware modification III): functions, wiring, control keys, the tinySA settings. Checked against the page on 1 December 2026.

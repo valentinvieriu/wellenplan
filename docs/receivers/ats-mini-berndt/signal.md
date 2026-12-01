@@ -38,14 +38,7 @@ _RSSI is measured from the bottom to the top of whatever is there. SNR is only t
 
 ### Decibels in one minute {#decibels}
 
-Both numbers are in decibels (dB). Decibels count in multiplications, not additions:
-
-|  Step | Means                                                                |
-| ----: | -------------------------------------------------------------------- |
-|  3 dB | Twice the power. The smallest change worth acting on.                |
-|  6 dB | Four times the power. One step ("S-unit") on a classic signal meter. |
-| 10 dB | Ten times the power.                                                 |
-| 20 dB | A hundred times the power.                                           |
+Both numbers are in decibels (dB). Decibels count in multiplications, not additions: 3 dB is twice the power and the smallest change worth acting on, 6 dB is one step ("S-unit") on a classic signal meter, 10 dB is ten times the power and 20 dB a hundred times. The table is in the guide: [Decibels in one minute](/guide/antennas/measuring#decibels).
 
 So an SNR of 20 is not "twice as good" as 10: the station stands ten times further above the noise. And a change of 1 or 2 is too small to hear.
 
@@ -181,6 +174,8 @@ What to look for: the **green line rises but the yellow line falls.** RSSI went 
 3. Change **one** thing. Wait another minute and note again.
 4. Treat a change of 3 dB or more in SNR as real. 1 or 2 dB is normal flicker.
 
+The same method for any receiver, with a log to keep and the instruments that can help: [Measuring antennas](/guide/antennas/measuring#a-b).
+
 | Green (RSSI)       | Yellow (SNR) | Meaning                                 | Keep it? |
 | ------------------ | ------------ | --------------------------------------- | -------- |
 | Up                 | Up           | More station                            | Yes      |
@@ -208,7 +203,7 @@ The numbers are an illustration. Your values depend on the station, the band, th
 
 ## Where the noise comes from {#noise-floor}
 
-Noise reaches the radio from three places. Each needs a different answer, so it pays to find out which one you have.
+Noise reaches the radio from three places. Each needs a different answer, so it pays to find out which one you have. (Why the noise, and not the station's strength, usually sets the limit: [Antenna basics](/guide/antennas/#noise).)
 
 | Noise           | Source                                                                                                             | How to recognise it                                                                              | What helps                                             |
 | --------------- | ------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------ |
@@ -238,9 +233,11 @@ A two-minute test tells you whether a longer wire can help at all. Stay on the e
 | Noise rises clearly with the antenna out | The radio already hears the noise of the outside world. More wire or an amplifier would raise station and noise by the same amount. | Improve the **place**, not the antenna.               |
 | Noise hardly changes                     | The radio's own noise is the limit. It is not getting enough from the antenna.                                                      | More antenna helps: ground it, raise it, lengthen it. |
 
-This is the rule used for active antennas: once the noise picked up from outside clearly exceeds the electronics' own noise, more height or length raises the meter reading but no longer the SNR ([DL4ZAO, Whip-Tipps](http://www.sonic.net/~n6gn/OSHW/BB/Whip-Tipps-EN.pdf)). RSSI readings below about 5 are not reliable ([ATS Mini manual](https://esp32-si4732.github.io/ats-mini/manual.html)), so on a very quiet channel trust your ears.
+This is the rule used for active antennas: once the noise picked up from outside clearly exceeds the electronics' own noise, more height or length raises the meter reading but no longer the SNR ([DL4ZAO, Whip-Tipps](http://www.sonic.net/~n6gn/OSHW/BB/Whip-Tipps-EN.pdf)). RSSI readings below about 5 are not reliable ([ATS Mini manual](https://esp32-si4732.github.io/ats-mini/manual.html)), so on a very quiet channel trust your ears. The general form of this test, with a drawing: [Is the antenna big enough?](/guide/antennas/measuring#enough-antenna)
 
 ## The antenna {#antenna}
+
+This section is about the supplied telescopic antenna on this radio. The same ideas for any radio and any antenna are in the guide: [Antenna basics](/guide/antennas/). The supplied antenna band by band, what its length means and when a longer one is worth it: [Antennas](./antennas.md#telescopic). Other antennas on this radio, and what its socket expects, are on the same page.
 
 ### How the antenna works on this radio {#how-whip-works}
 
@@ -304,14 +301,7 @@ Do these tests in AM. In USB and LSB the `SIGNAL` numbers mean little, and touch
 
 ### More than the telescopic antenna {#external}
 
-When the session above is done and the [antenna test](#antenna-test) says more antenna would help, these are the steps up, smallest first. The figures are Neufeld's.
-
-| Step                                  | What it gives                                                                                                        | Watch out                                                                                                                                                                                             |
-| ------------------------------------- | -------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A fixed ground strap or wire          | The gain of step 2 without holding the radio. Neufeld clamps a strip of braid under the antenna socket.              | A wire to a heating pipe can be better still, or worse if the pipe carries noise: the plotter decides. Do not use the earth contact of a mains socket.                                                |
-| 2 to 5 m of wire out of the window    | Signal from outside the house's noise                                                                                | Overload on strong evenings: lower Gain.                                                                                                                                                              |
-| A small loop antenna                  | Picks up the magnetic part of the wave and can be turned so that a local noise source falls into its blind direction | Neufeld's [broadband loop](https://peterneufeld.wordpress.com/2026/03/16/broadband-magnetic-loop-for-the-miniradio/) is two turns of wire on a 50 by 70 cm wooden frame with a small transformer.     |
-| An outdoor antenna on a coaxial cable | The real step up: the antenna sits outside the house's noise, for example a small active "MiniWhip"                  | The radio's input is high-impedance, not the usual 50 ohms: fit a 3 dB attenuator or a matching transformer at the radio, and ground the cable. An amplifier at the radio's end does not improve SNR. |
+When the session above is done and the [antenna test](#antenna-test) says more antenna would help, the steps up are, smallest first: a fixed ground wire, 2 to 5 m of wire out of the window, a small loop antenna, an outdoor antenna on a coaxial cable. The table with what each gives, and what this radio's antenna socket needs for each, is on [Antennas](./antennas.md#external). Antenna types in general and designs to build are in the guide: [Antenna types](/guide/antennas/types) and [Build sheets](/guide/antennas/build-sheets).
 
 **Careful with long wires.** V1 to V3S have no protection against static discharge at the antenna input, and Neufeld had to replace the receiver chip after antenna experiments. The V4 has protection diodes, which is no reason to be careless. Do not connect or touch long wires when a thunderstorm is near, keep away from power lines, and do not run wires outdoors in a way that could fall onto anything.
 

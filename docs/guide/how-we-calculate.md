@@ -271,8 +271,8 @@ This is a display rule (`CLOSE_CALL` in `src/ui/dial.ts`), not part of the score
 - **foF2 is a smooth curve** scaled by solar flux. It is not today's measured ionosphere (see [sources](./sources.md#not-used-and-why)).
 - **Solar flux and Kp are today's values**, used for every hour of the plan. The model has no forecast of either.
 - **Kp acts as a flat penalty**: -5 at Kp 4, and from Kp 5 more on paths that reach high latitudes. Only shortwave is affected.
-- **Indoor noise** often decides, and the model cannot see it.
-- **A whip antenna** hears less than a long wire.
+- **Indoor noise** often decides, and the model cannot see it ([why](/guide/antennas/#noise)).
+- **A whip antenna** hears less than a long wire ([Antenna basics](/guide/antennas/)).
 - **Schedules change** during the season; broadcasters switch frequencies without notice.
 - **Shared frequencies:** another station on the same channel may cover the one you want.
 - A **guessed site** (see [sources](./sources.md#how-the-transmitter-site-is-found)) shifts the distance, sometimes by thousands of kilometres.

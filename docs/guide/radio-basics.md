@@ -8,6 +8,7 @@ The handful of general radio ideas you need before the rest of this site makes s
 - A signal is sent in a **mode**: AM, FM or SSB. The mode decides how the receiver must demodulate it ([Modes](#modes)). The receiver's **bandwidth** setting trades sound quality against noise and neighbours ([Bandwidth](#bandwidth)).
 - Shortwave travels far because the **ionosphere** reflects it. Which bands work depends on the sun, so on the time of day and the season ([Propagation](#propagation)).
 - Schedules use **UTC**, one fixed clock for the whole world ([Time](#time)). A schedule line says when a station transmits, not whether you can hear it ([Reading a schedule](#reading-a-schedule)).
+- What the antenna adds to all this has its own pages: [Antenna basics](/guide/antennas/).
 
 ## Frequency {#frequency}
 
@@ -214,24 +215,24 @@ What the line **does not** say: whether you can hear it. It does not give the tr
 
 ## Glossary {#glossary}
 
-| Term            | Meaning                                                                                                                                                                                                          |
-| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Carrier         | The steady wave a transmitter sends. In AM it carries no programme itself. See [Modes](#modes).                                                                                                                  |
-| Sideband        | A copy of the programme above (USB) or below (LSB) the carrier. See [Modes](#modes).                                                                                                                             |
-| BFO             | Beat frequency oscillator: the receiver's own tone that restores the missing carrier in SSB. Sets the pitch of voices.                                                                                           |
-| AGC             | Automatic gain control: the receiver turns its amplification down on strong signals and up on weak ones, so the volume stays even. On the ATS Mini see [Gain/AGC](/receivers/ats-mini-berndt/controls#gain-agc). |
-| RDS             | Radio Data System: a small data stream under the FM sound. It carries the station name and a few other items.                                                                                                    |
-| PI code         | Programme identification: a 4-digit hexadecimal code in the RDS data that identifies a station (for example `D312`).                                                                                             |
-| SNR             | Signal-to-noise ratio: how far the station stands above the noise, in dB. See [Signal and noise](/receivers/ats-mini-berndt/signal#numbers).                                                                     |
-| RSSI            | Received signal strength: everything arriving at the input, station plus noise. See [Signal and noise](/receivers/ats-mini-berndt/signal#numbers).                                                               |
-| MUF             | Maximum usable frequency: the highest frequency the ionosphere still reflects on a given path. See [The challenge](./the-challenge.md#the-ionosphere-and-the-sun).                                               |
-| Skip zone       | The ring between the end of the ground wave and where the sky wave lands. See [Propagation](#propagation).                                                                                                       |
-| Fading          | Signal strength rising and falling, usually from several paths adding and cancelling. See [Propagation](#propagation).                                                                                           |
-| DX              | Listening to distant stations. "DXing" is the hobby.                                                                                                                                                             |
-| QRM             | Man-made interference, including other stations on the same or a nearby frequency.                                                                                                                               |
-| QRN             | Natural noise, mainly thunderstorms (static). See [Signal and noise](/receivers/ats-mini-berndt/signal#noise-floor).                                                                                             |
-| Utility station | A non-broadcast station: weather, aircraft, ships, military.                                                                                                                                                     |
-| ETM             | The ATS Mini's scan that collects strong stations into a temporary list. See [the radio's lists](/receivers/ats-mini-berndt/concepts#etm).                                                                       |
+| Term            | Meaning                                                                                                                                                                                                                   |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Carrier         | The steady wave a transmitter sends. In AM it carries no programme itself. See [Modes](#modes).                                                                                                                           |
+| Sideband        | A copy of the programme above (USB) or below (LSB) the carrier. See [Modes](#modes).                                                                                                                                      |
+| BFO             | Beat frequency oscillator: the receiver's own tone that restores the missing carrier in SSB. Sets the pitch of voices.                                                                                                    |
+| AGC             | Automatic gain control: the receiver turns its amplification down on strong signals and up on weak ones, so the volume stays even. On the ATS Mini see [Gain/AGC](/receivers/ats-mini-berndt/controls#gain-agc).          |
+| RDS             | Radio Data System: a small data stream under the FM sound. It carries the station name and a few other items.                                                                                                             |
+| PI code         | Programme identification: a 4-digit hexadecimal code in the RDS data that identifies a station (for example `D312`).                                                                                                      |
+| SNR             | Signal-to-noise ratio: how far the station stands above the noise, in dB. See [Measuring antennas](/guide/antennas/measuring#what); on the ATS Mini, [Signal and noise](/receivers/ats-mini-berndt/signal#numbers).       |
+| RSSI            | Received signal strength: everything arriving at the input, station plus noise. See [Measuring antennas](/guide/antennas/measuring#what); on the ATS Mini, [Signal and noise](/receivers/ats-mini-berndt/signal#numbers). |
+| MUF             | Maximum usable frequency: the highest frequency the ionosphere still reflects on a given path. See [The challenge](./the-challenge.md#the-ionosphere-and-the-sun).                                                        |
+| Skip zone       | The ring between the end of the ground wave and where the sky wave lands. See [Propagation](#propagation).                                                                                                                |
+| Fading          | Signal strength rising and falling, usually from several paths adding and cancelling. See [Propagation](#propagation).                                                                                                    |
+| DX              | Listening to distant stations. "DXing" is the hobby.                                                                                                                                                                      |
+| QRM             | Man-made interference, including other stations on the same or a nearby frequency.                                                                                                                                        |
+| QRN             | Natural noise, mainly thunderstorms (static). See [Antenna basics](/guide/antennas/#noise).                                                                                                                               |
+| Utility station | A non-broadcast station: weather, aircraft, ships, military.                                                                                                                                                              |
+| ETM             | The ATS Mini's scan that collects strong stations into a temporary list. See [the radio's lists](/receivers/ats-mini-berndt/concepts#etm).                                                                                |
 
 ## Sources {#sources}
 

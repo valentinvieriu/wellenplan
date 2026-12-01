@@ -21,6 +21,16 @@ const guide = [
   { text: "Maintenance", link: "/guide/maintenance" },
 ];
 
+const antennas = [
+  { text: "Antenna Basics", link: "/guide/antennas/" },
+  { text: "Measuring Antennas", link: "/guide/antennas/measuring" },
+  { text: "Measuring with a tinySA", link: "/guide/antennas/tinysa" },
+  { text: "Measuring with a NanoVNA", link: "/guide/antennas/nanovna" },
+  { text: "Design Rules", link: "/guide/antennas/design-rules" },
+  { text: "Antenna Types", link: "/guide/antennas/types" },
+  { text: "Build Sheets", link: "/guide/antennas/build-sheets" },
+];
+
 const atsMini = "/receivers/ats-mini-berndt/";
 const receivers = [
   {
@@ -32,6 +42,7 @@ const receivers = [
       { text: "Flashing", link: `${atsMini}flashing` },
       { text: "Everyday Use", link: `${atsMini}everyday-use` },
       { text: "Signal and Noise", link: `${atsMini}signal` },
+      { text: "Antennas", link: `${atsMini}antennas` },
       { text: "Check on Your Radio", link: `${atsMini}check-on-your-radio` },
       { text: "Files and Formats", link: `${atsMini}files` },
       { text: "Controls", link: `${atsMini}controls` },
@@ -99,7 +110,10 @@ export default defineConfig({
       { text: "Planner", link: "/tools/planner", activeMatch: "^/tools/" },
     ],
     sidebar: {
-      "/guide/": [{ text: "Guide", items: guide }],
+      "/guide/": [
+        { text: "Guide", items: guide },
+        { text: "Antennas", items: antennas },
+      ],
       "/receivers/": [{ text: "Receivers", items: receivers }],
     },
     outline: { level: "deep" },

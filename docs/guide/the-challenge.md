@@ -52,9 +52,11 @@ At home, noise is often the real limit:
 - A thunderstorm within a few hundred kilometres adds crackle, mainly below 10 MHz.
 - Your location indoors, on the wrong side of the building, makes a difference of several S units.
 
+Why noise sets the limit, and what to do about it: [Antenna basics](/guide/antennas/#noise).
+
 ## A small antenna {#a-small-antenna}
 
-A telescopic whip on a pocket radio catches a fraction of what a long wire does. Strong broadcasters with a good beam still come through; weak ones do not. The tool errs on the side of what _can_ work, not what is guaranteed.
+A telescopic whip on a pocket radio catches a fraction of what a long wire does. Strong broadcasters with a good beam still come through; weak ones do not. The tool errs on the side of what _can_ work, not what is guaranteed. What a bigger antenna can and cannot add, and which one to try: [Antenna basics](/guide/antennas/) and [Antenna types](/guide/antennas/types#choose).
 
 ## Shared frequencies {#shared-frequencies}
 
@@ -70,7 +72,7 @@ Several stations often share one frequency at different times, and sometimes at 
 ## What it cannot do {#what-it-cannot-do}
 
 - It is a rule of thumb, not a ray-tracing program. See [how we calculate](./how-we-calculate.md) for the full list of limits.
-- It does not know your noise floor (see [Signal and noise](/receivers/ats-mini-berndt/signal#noise-floor) for how to judge it on your radio), your antenna, or whether a transmitter is down for repair.
+- It does not know your noise floor (see [Measuring antennas](/guide/antennas/measuring) for how to judge it, and [Signal and noise](/receivers/ats-mini-berndt/signal#noise-floor) for the ATS Mini), your antenna, or whether a transmitter is down for repair.
 - Schedules change during the season; EiBi is updated often, and so is this data. See [sources](./sources.md).
 
 ::: tip
