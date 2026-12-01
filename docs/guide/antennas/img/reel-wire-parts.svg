@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 364" width="600" height="364" font-family="ui-monospace, Menlo, Consolas, monospace">
+<!-- Schematic after the maker's description; symbols, not the product's shapes. The inside of the clip is not known and not drawn. -->
+<rect width="600" height="364" rx="10" fill="#111"/>
+<text x="14" y="26" fill="#fff" font-size="14">The parts</text>
+<!-- part 1: plug, 7 m of wire (shortened by a break), reel with hook -->
+<rect x="24" y="68.5" width="26" height="7" rx="3.5" fill="#ccc"/>
+<line x1="34" y1="67" x2="34" y2="77" stroke="#111" stroke-width="2.5"/>
+<rect x="46" y="66" width="6" height="12" fill="#ccc"/>
+<rect x="52" y="63" width="30" height="18" rx="3" fill="#888"/>
+<path d="M82 72 H194 M210 72 H400" stroke="#ff3" stroke-width="3" fill="none"/>
+<path d="M191 80 l7 -16 M206 80 l7 -16" stroke="#ff3" stroke-width="2" fill="none"/>
+<circle cx="424" cy="72" r="24" fill="#111" stroke="#fff" stroke-width="2"/>
+<circle cx="424" cy="72" r="16" fill="none" stroke="#ff3" stroke-width="2.5"/>
+<circle cx="424" cy="72" r="10" fill="none" stroke="#ff3" stroke-width="2.5"/>
+<circle cx="424" cy="72" r="3" fill="#fff"/>
+<path d="M441 55 L462 44 q11 -5 13 4 q1 9 -8 9" fill="none" stroke="#fff" stroke-width="2"/>
+<text x="26" y="98" fill="#ccc" font-size="11">3.5 mm plug</text>
+<text x="246" y="60" fill="#ff3" font-size="12" text-anchor="middle">7 m of wire</text>
+<text x="486" y="77" fill="#ccc" font-size="11">reel, with hook</text>
+<!-- part 2: the adapter: socket, short lead, clip -->
+<rect x="26" y="121" width="28" height="18" rx="3" fill="#888"/>
+<rect x="26" y="127" width="7" height="6" fill="#111"/>
+<path d="M54 130 q30 12 60 0" fill="none" stroke="#ff3" stroke-width="2.5"/>
+<path d="M114 123 L148 127.5 V132.5 L114 137 Z" fill="#111" stroke="#ccc" stroke-width="2" stroke-linejoin="round"/>
+<line x1="128" y1="130" x2="148" y2="130" stroke="#ccc" stroke-width="1.5"/>
+<text x="155" y="136" fill="#fff" font-size="16" font-weight="bold">?</text>
+<text x="176" y="126" fill="#ccc" font-size="11">adapter, 20 cm: 3.5 mm socket and clip</text>
+<text x="176" y="141" fill="#ccc" font-size="11">jaws: bare metal or insulated? not known</text>
+<!-- the two ways to connect -->
+<line x1="14" y1="160" x2="586" y2="160" stroke="#444" stroke-width="1"/>
+<line x1="300" y1="172" x2="300" y2="350" stroke="#444" stroke-width="1"/>
+<text x="14" y="186" fill="#fff" font-size="13">Radio with a 3.5 mm antenna jack</text>
+<text x="314" y="186" fill="#fff" font-size="13">Radio with only a rod</text>
+<text x="314" y="202" fill="#ccc" font-size="11">(the reference radio is this case)</text>
+<!-- left: plug straight into the jack -->
+<rect x="26" y="302" width="64" height="36" rx="4" fill="#111" stroke="#fff" stroke-width="2"/>
+<text x="58" y="324" fill="#fff" font-size="12" text-anchor="middle">radio</text>
+<rect x="90" y="315" width="6" height="10" fill="#888"/>
+<rect x="96" y="317" width="8" height="6" fill="#ccc"/>
+<rect x="104" y="312" width="26" height="16" rx="3" fill="#888"/>
+<text x="117" y="345" fill="#999" font-size="11" text-anchor="middle">plug</text>
+<path d="M130 320 C194 320 200 264 243 248" fill="none" stroke="#ff3" stroke-width="3"/>
+<line x1="234" y1="214" x2="274" y2="214" stroke="#999" stroke-width="3"/>
+<path d="M254 224 v-5 q0 -6 6 -5" fill="none" stroke="#fff" stroke-width="2"/>
+<circle cx="254" cy="238" r="14" fill="#111" stroke="#fff" stroke-width="2"/>
+<circle cx="254" cy="238" r="8" fill="none" stroke="#ff3" stroke-width="2.5"/>
+<circle cx="254" cy="238" r="2.5" fill="#fff"/>
+<g fill="#ccc" font-size="11" text-anchor="end">
+<text x="230" y="226">far end: hang it up,</text>
+<text x="230" y="240">outside if you can</text>
+</g>
+<!-- right: plug into the adapter, clip on the bottom of the rod -->
+<line x1="374" y1="302" x2="374" y2="270" stroke="#ff3" stroke-width="5"/>
+<line x1="374" y1="270" x2="374" y2="216" stroke="#ff3" stroke-width="3"/>
+<rect x="322" y="302" width="64" height="36" rx="4" fill="#111" stroke="#fff" stroke-width="2"/>
+<text x="354" y="324" fill="#fff" font-size="12" text-anchor="middle">radio</text>
+<path d="M404 283 L370 287.5 V292.5 L404 297 Z" fill="#111" stroke="#ccc" stroke-width="2" stroke-linejoin="round"/>
+<path d="M404 290 q20 12 40 0" fill="none" stroke="#ff3" stroke-width="2.5"/>
+<rect x="444" y="281" width="28" height="18" rx="3" fill="#888"/>
+<rect x="472" y="287" width="8" height="6" fill="#ccc"/>
+<rect x="480" y="282" width="26" height="16" rx="3" fill="#888"/>
+<text x="424" y="316" fill="#999" font-size="11" text-anchor="middle">adapter</text>
+<text x="493" y="316" fill="#999" font-size="11" text-anchor="middle">plug</text>
+<path d="M506 290 C536 290 540 264 554 248" fill="none" stroke="#ff3" stroke-width="3"/>
+<line x1="544" y1="214" x2="584" y2="214" stroke="#999" stroke-width="3"/>
+<path d="M564 224 v-5 q0 -6 6 -5" fill="none" stroke="#fff" stroke-width="2"/>
+<circle cx="564" cy="238" r="14" fill="#111" stroke="#fff" stroke-width="2"/>
+<circle cx="564" cy="238" r="8" fill="none" stroke="#ff3" stroke-width="2.5"/>
+<circle cx="564" cy="238" r="2.5" fill="#fff"/>
+<g fill="#ccc" font-size="11">
+<text x="386" y="259">clip at the bottom</text>
+<text x="386" y="273">of the rod</text>
+</g>
+<text x="366" y="230" fill="#ff3" font-size="11" text-anchor="end">rod</text>
+</svg>

@@ -56,6 +56,8 @@ _Left: the receiver hears mostly itself. Right: it already hears the outside wor
 
 This is the rule used for active antennas: once the noise picked up from outside clearly exceeds the electronics' own noise, more height or length raises the meter reading but no longer the SNR (DL4ZAO). KK5JY states the same for his loop: if the band noise rises when the antenna is connected, it has enough gain and needs no amplifier.
 
+**How much is "clearly"?** Noise powers add, so the rise itself tells you what is left to gain: if the noise rises by 3 dB, a bigger antenna could still add 3 dB of SNR; at 6 dB, 1.3 dB; at 10 dB, half a dB. The RSGB's EMC committee asks for at least 6 dB. The formula and a graph are on [Antenna basics](./index.md#enough).
+
 Repeat it for each band, and once by day and once after dark. Natural noise is stronger on the low bands and at night, so an antenna that is "big enough" on 49 m in the evening may be too small on 19 m at noon.
 
 ## A against B {#a-b}
@@ -84,13 +86,13 @@ A worked example with the ATS Mini's plotter is on [Signal and noise](/receivers
 
 ### Steady test signals {#test-signals}
 
-| Signal                                                               | Good for                                       | Why                                                                                          |
-| -------------------------------------------------------------------- | ---------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| A longwave or mediumwave station that arrives by ground wave, by day | A against B, finding a loop's null             | The ground wave is steady day and night ([propagation](/guide/radio-basics#propagation)).    |
-| A local FM station                                                   | FM antennas                                    | Steady at all times. Reflections change it over a few centimetres, so move slowly.           |
-| A strong shortwave broadcaster in its best hour                      | A against B on that band                       | It fades, but slowly. The [Planner](/tools/planner) lists what is likely now.                |
-| A time signal, such as WWV on 5, 10 and 15 MHz                       | Checking whether a band is open at all         | It is on air around the clock on a known frequency. Far away, so it is often weak in Europe. |
-| An empty channel                                                     | Noise: comparing places, hunting noise sources | Without a station the signal strength shows only noise.                                      |
+| Signal                                                               | Good for                                       | Why                                                                                                     |
+| -------------------------------------------------------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| A longwave or mediumwave station that arrives by ground wave, by day | A against B, finding a loop's null             | The ground wave is steady day and night ([propagation](/guide/radio-basics#propagation)).               |
+| A local FM station                                                   | FM antennas                                    | Steady at all times. Reflections change it over 10 to 30 cm, so move slowly ([why](./fm.md#multipath)). |
+| A strong shortwave broadcaster in its best hour                      | A against B on that band                       | It fades, but slowly. The [Planner](/tools/planner) lists what is likely now.                           |
+| A time signal, such as WWV on 5, 10 and 15 MHz                       | Checking whether a band is open at all         | It is on air around the clock on a known frequency. Far away, so it is often weak in Europe.            |
+| An empty channel                                                     | Noise: comparing places, hunting noise sources | Without a station the signal strength shows only noise.                                                 |
 
 To check whether a station is on air at all, listen on a public web receiver near you, for example the University of Twente's ([49 m band notes](/receivers/ats-mini-berndt/band-notes#europe-band)). If it is strong there and absent on your radio, the problem is at your end.
 
@@ -150,6 +152,7 @@ Your ears have the last word. A meter reading that you cannot hear is not an imp
 
 - Günter Fred Mandel, DL4ZAO: [Whip-Tipps](http://www.sonic.net/~n6gn/OSHW/BB/Whip-Tipps-EN.pdf): when more antenna stops improving the SNR.
 - Matt Roberts, KK5JY: [The loop on ground antenna](http://www.kk5jy.net/LoG/): the noise test as the criterion for "enough gain, no amplifier needed".
+- RSGB EMC Committee: [The Background Noise on the HF Amateur Bands](https://rsgb.org/main/files/2017/12/221216-Noise-leaflet-issue-2.pdf) (2017): the 6 dB by which the outside noise should exceed the receiver's own. The figures for what is left to gain are calculated by adding noise powers.
 - ITU-R Recommendation [P.372, Radio noise](https://www.itu.int/rec/R-REC-P.372): noise against frequency, time of day and season.
 - Wikipedia: [Decibel](https://en.wikipedia.org/wiki/Decibel), [Signal-to-noise ratio](https://en.wikipedia.org/wiki/Signal-to-noise_ratio), [S meter](https://en.wikipedia.org/wiki/S_meter), [Standing wave ratio](https://en.wikipedia.org/wiki/Standing_wave_ratio), [Network analyzer](<https://en.wikipedia.org/wiki/Network_analyzer_(electrical)>).
 - [tinySA](https://tinysa.org/wiki/) and [NanoVNA](https://nanovna.com/): the two instruments named as examples.

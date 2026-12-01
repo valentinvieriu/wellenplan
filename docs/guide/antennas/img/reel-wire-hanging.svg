@@ -1,0 +1,127 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 412" width="600" height="412" font-family="ui-monospace, Menlo, Consolas, monospace">
+<!-- Illustration, not to scale: a house in section, its noise as a red haze, four routes for the same wire. -->
+<rect width="600" height="412" rx="10" fill="#111"/>
+<defs>
+<linearGradient id="fade-out" x1="0" y1="0" x2="1" y2="0">
+<stop offset="0" stop-color="#f66" stop-opacity="0.36"/>
+<stop offset="0.35" stop-color="#f66" stop-opacity="0.17"/>
+<stop offset="1" stop-color="#f66" stop-opacity="0"/>
+</linearGradient>
+<linearGradient id="fade-top" x1="0" y1="0" x2="0" y2="1">
+<stop offset="0" stop-color="#111" stop-opacity="1"/>
+<stop offset="0.3" stop-color="#111" stop-opacity="1"/>
+<stop offset="1" stop-color="#111" stop-opacity="0"/>
+</linearGradient>
+<radialGradient id="hot">
+<stop offset="0" stop-color="#f66" stop-opacity="0.4"/>
+<stop offset="1" stop-color="#f66" stop-opacity="0"/>
+</radialGradient>
+</defs>
+<!-- the house's noise: even inside, fading outside the wall, denser at each source -->
+<rect x="0" y="68" width="194" height="288" fill="#f66" fill-opacity="0.36"/>
+<rect x="194" y="40" width="226" height="316" fill="url(#fade-out)"/>
+<rect x="194" y="39" width="227" height="100" fill="url(#fade-top)"/>
+<circle cx="42" cy="192" r="40" fill="url(#hot)"/>
+<circle cx="60" cy="238" r="40" fill="url(#hot)"/>
+<circle cx="174" cy="326" r="40" fill="url(#hot)"/>
+<!-- ground -->
+<line x1="0" y1="356" x2="600" y2="356" stroke="#999" stroke-width="2"/>
+<path d="M30 356 l-8 9 M60 356 l-8 9 M90 356 l-8 9 M120 356 l-8 9 M150 356 l-8 9 M180 356 l-8 9 M210 356 l-8 9 M240 356 l-8 9 M270 356 l-8 9 M300 356 l-8 9 M330 356 l-8 9 M360 356 l-8 9 M390 356 l-8 9 M420 356 l-8 9 M450 356 l-8 9 M480 356 l-8 9 M510 356 l-8 9 M540 356 l-8 9 M570 356 l-8 9" stroke="#999" stroke-width="1.5"/>
+<!-- tree -->
+<line x1="540" y1="356" x2="540" y2="170" stroke="#999" stroke-width="5"/>
+<path d="M486 128 C478 96 508 66 538 72 C566 62 594 88 586 120 C596 150 566 178 538 170 C510 180 478 158 486 128 Z" fill="#1a1a1a" stroke="#999" stroke-width="2"/>
+<!-- balcony beside the window: slab and rail, seen end-on; the gap lets route B pass in front -->
+<rect x="194" y="212" width="6" height="6" fill="#666"/>
+<rect x="212" y="212" width="58" height="6" fill="#666"/>
+<line x1="268" y1="212" x2="268" y2="178" stroke="#999" stroke-width="2.5"/>
+<line x1="262" y1="178" x2="274" y2="178" stroke="#999" stroke-width="2.5"/>
+<!-- house in section: roof, outer wall with a window, floor -->
+<g fill="#888">
+<rect x="0" y="62" width="202" height="6"/>
+<rect x="186" y="68" width="8" height="50"/>
+<rect x="186" y="170" width="8" height="186"/>
+<rect x="0" y="212" width="186" height="6"/>
+</g>
+<path d="M183 118 h14 M183 170 h14" stroke="#fff" stroke-width="2"/>
+<text x="204" y="112" fill="#999" font-size="11">window</text>
+<!-- wiring and noise sources -->
+<path d="M60 221 H182 V352" fill="none" stroke="#f66" stroke-width="1.5"/>
+<text x="150" y="235" fill="#f66" font-size="11" text-anchor="middle">wiring</text>
+<g fill="#111" stroke="#f66" stroke-width="2">
+<rect x="28" y="186" width="28" height="13" rx="2"/>
+<path d="M50 186 l5 -11"/>
+<path d="M60 221 v10 M52 242 l4 -11 h8 l4 11 z"/>
+<rect x="168" y="320" width="11" height="13" rx="1.5"/>
+<path d="M168 328 c-10 0 -4 14 -16 14" fill="none"/>
+</g>
+<g fill="#f66" font-size="11">
+<text x="62" y="197">router</text>
+<text x="74" y="243">lamp</text>
+<text x="146" y="332" text-anchor="end">charger</text>
+</g>
+<!-- the haze, named -->
+<g fill="#f66" font-size="12">
+<text x="12" y="272">the house's noise:</text>
+<text x="12" y="287">strong at the wiring,</text>
+<text x="12" y="302">fading with distance</text>
+</g>
+<!-- radio on a board at the window -->
+<line x1="98" y1="170" x2="186" y2="170" stroke="#999" stroke-width="3"/>
+<rect x="106" y="147" width="48" height="22" rx="3" fill="#111" stroke="#fff" stroke-width="2"/>
+<text x="130" y="162" fill="#fff" font-size="11" text-anchor="middle">radio</text>
+<!-- wire inside the house: yellow on a red outline -->
+<g fill="none" stroke="#f66" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+<path d="M154 156 L190 150"/>
+<path d="M176 152 V80 H40"/>
+</g>
+<!-- the four routes -->
+<g fill="none" stroke="#ff3" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+<path d="M154 156 L190 150 L198 152"/>
+<path d="M176 152 V80 H40"/>
+<path d="M198 152 Q206 153 206 164 V318"/>
+<path d="M198 152 L268 177 Q274 178 274 186 V236"/>
+<path d="M198 152 Q340 138 476 101"/>
+</g>
+<!-- reels at the far ends -->
+<g fill="#111" stroke="#fff" stroke-width="2">
+<circle cx="31" cy="80" r="8"/>
+<circle cx="206" cy="327" r="8"/>
+<circle cx="274" cy="245" r="8"/>
+<circle cx="480" cy="100" r="8"/>
+</g>
+<g fill="none" stroke="#ff3" stroke-width="2">
+<circle cx="31" cy="80" r="3.5"/>
+<circle cx="206" cy="327" r="3.5"/>
+<circle cx="274" cy="245" r="3.5"/>
+<circle cx="480" cy="100" r="3.5"/>
+</g>
+<text x="274" y="268" fill="#999" font-size="11" text-anchor="middle">reel</text>
+<!-- route A -->
+<text x="12" y="102" font-size="12" fill="#ccc"><tspan fill="#ff3" font-weight="bold">A</tspan> indoors:</text>
+<text x="12" y="116" font-size="12" fill="#f66">stays in the noise</text>
+<!-- the stretch between radio and window -->
+<path d="M166 144 v5" stroke="#f66" stroke-width="1.5"/>
+<path d="M162.5 147 l3.5 5 l3.5 -5 z" fill="#f66"/>
+<g fill="#f66" font-size="11" text-anchor="end">
+<text x="170" y="128">this stretch</text>
+<text x="170" y="141">is antenna too</text>
+</g>
+<!-- route B -->
+<text x="222" y="318" font-size="12" fill="#ccc"><tspan fill="#ff3" font-weight="bold">B</tspan> down the wall: height,</text>
+<text x="222" y="332" font-size="12" fill="#ccc">but close to the wiring</text>
+<!-- route C -->
+<text x="290" y="242" font-size="12" fill="#ccc"><tspan fill="#ff3" font-weight="bold">C</tspan> balcony:</text>
+<text x="290" y="256" font-size="12" fill="#ccc">away from the room</text>
+<!-- route D -->
+<text x="466" y="76" font-size="12" fill="#ccc" text-anchor="end"><tspan fill="#ff3" font-weight="bold">D</tspan> to a tree:</text>
+<text x="466" y="90" font-size="12" fill="#4f4" text-anchor="end">far end in the clear</text>
+<!-- the station arrives everywhere alike -->
+<path d="M586 40 q-7 -9 -14 0 t-14 0 t-14 0 t-14 0 t-14 0 t-14 0 t-14 0 h-12" fill="none" stroke="#ff3" stroke-width="2"/>
+<path d="M468 40 l10 -5 v10 z" fill="#ff3"/>
+<text x="460" y="44" fill="#ff3" font-size="11" text-anchor="end">station: about as strong everywhere</text>
+<!-- the order of priorities -->
+<g fill="#fff" font-size="12" text-anchor="middle">
+<text x="168" y="392">1. away from the building's wiring</text>
+<text x="452" y="392">2. high and in the clear</text>
+</g>
+</svg>

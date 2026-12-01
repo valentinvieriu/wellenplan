@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 322" width="600" height="322" font-family="ui-monospace, Menlo, Consolas, monospace">
+<rect width="600" height="322" rx="10" fill="#111"/>
+<text x="165" y="27" fill="#fff" font-size="14" text-anchor="middle">floating</text>
+<text x="430" y="27" fill="#fff" font-size="14" text-anchor="middle">ground side tied to the earth</text>
+<!-- lines of equal voltage, one every 0.5 m; field 100 uV per metre -->
+<line x1="56" y1="227" x2="562" y2="227" stroke="#666" stroke-width="1" stroke-dasharray="5 5"/>
+<text x="50" y="231" fill="#999" font-size="11" text-anchor="end">50 µV</text>
+<line x1="56" y1="192" x2="562" y2="192" stroke="#666" stroke-width="1" stroke-dasharray="5 5"/>
+<text x="50" y="196" fill="#999" font-size="11" text-anchor="end">100 µV</text>
+<text x="568" y="196" fill="#999" font-size="11">1 m</text>
+<line x1="56" y1="157" x2="562" y2="157" stroke="#666" stroke-width="1" stroke-dasharray="5 5"/>
+<text x="50" y="161" fill="#999" font-size="11" text-anchor="end">150 µV</text>
+<line x1="56" y1="122" x2="562" y2="122" stroke="#666" stroke-width="1" stroke-dasharray="5 5"/>
+<text x="50" y="126" fill="#999" font-size="11" text-anchor="end">200 µV</text>
+<text x="568" y="126" fill="#999" font-size="11">2 m</text>
+<line x1="56" y1="87" x2="562" y2="87" stroke="#666" stroke-width="1" stroke-dasharray="5 5"/>
+<text x="50" y="91" fill="#999" font-size="11" text-anchor="end">250 µV</text>
+<text x="50" y="266" fill="#999" font-size="11" text-anchor="end">0</text>
+<text x="568" y="266" fill="#999" font-size="11">0</text>
+<!-- the field: a thin upward arrow between the panels -->
+<line x1="283" y1="256" x2="283" y2="66" stroke="#ff3" stroke-width="1.5" opacity="0.55"/>
+<path d="M283 58 L287 66 L279 66 Z" fill="#ff3" opacity="0.55"/>
+<text x="283" y="50" fill="#ff3" font-size="11" text-anchor="middle">field 100 µV per metre</text>
+<!-- the earth -->
+<line x1="56" y1="262" x2="562" y2="262" stroke="#999" stroke-width="2"/>
+<path d="M70 262 l-8 9 M95 262 l-8 9 M120 262 l-8 9 M145 262 l-8 9 M170 262 l-8 9 M195 262 l-8 9 M220 262 l-8 9 M245 262 l-8 9 M270 262 l-8 9 M295 262 l-8 9 M320 262 l-8 9 M345 262 l-8 9 M370 262 l-8 9 M395 262 l-8 9 M420 262 l-8 9 M445 262 l-8 9 M470 262 l-8 9 M495 262 l-8 9 M520 262 l-8 9 M545 262 l-8 9" fill="none" stroke="#999" stroke-width="1.5"/>
+<!-- floating radio at 1 m: measures from its case to the rod's middle -->
+<line x1="90" y1="214" x2="146" y2="214" stroke="#888" stroke-width="2"/>
+<line x1="108" y1="216" x2="108" y2="261" stroke="#888" stroke-width="1.5" stroke-dasharray="4 4"/>
+<line x1="104" y1="192" x2="104" y2="138.8" stroke="#ff3" stroke-width="3" stroke-linecap="round"/>
+<rect x="96" y="192" width="44" height="22" rx="3" fill="#111" stroke="#fff" stroke-width="2"/>
+<text x="118" y="207" fill="#fff" font-size="11" text-anchor="middle">radio</text>
+<line x1="96" y1="192" x2="140" y2="192" stroke="#4f4" stroke-width="3"/>
+<path d="M92 191 H97 V165.4 H92" fill="none" stroke="#fff" stroke-width="1.5"/>
+<text x="88" y="181.7" fill="#fff" font-size="11" text-anchor="end">38 cm</text>
+<circle cx="104" cy="165.4" r="4.5" fill="#ff3" stroke="#111" stroke-width="1.5"/>
+<text x="114" y="182.7" fill="#ff3" font-size="13" font-weight="bold">38 µV</text>
+<!-- floating radio at 2 m: measures from its case to the rod's middle -->
+<line x1="194" y1="144" x2="250" y2="144" stroke="#888" stroke-width="2"/>
+<line x1="212" y1="146" x2="212" y2="261" stroke="#888" stroke-width="1.5" stroke-dasharray="4 4"/>
+<line x1="208" y1="122" x2="208" y2="68.8" stroke="#ff3" stroke-width="3" stroke-linecap="round"/>
+<rect x="200" y="122" width="44" height="22" rx="3" fill="#111" stroke="#fff" stroke-width="2"/>
+<text x="222" y="137" fill="#fff" font-size="11" text-anchor="middle">radio</text>
+<line x1="200" y1="122" x2="244" y2="122" stroke="#4f4" stroke-width="3"/>
+<path d="M196 121 H201 V95.4 H196" fill="none" stroke="#fff" stroke-width="1.5"/>
+<text x="192" y="111.7" fill="#fff" font-size="11" text-anchor="end">38 cm</text>
+<circle cx="208" cy="95.4" r="4.5" fill="#ff3" stroke="#111" stroke-width="1.5"/>
+<text x="218" y="112.7" fill="#ff3" font-size="13" font-weight="bold">38 µV</text>
+<!-- earthed radio at 1 m: measures from the ground to the rod's middle -->
+<line x1="298" y1="214" x2="354" y2="214" stroke="#888" stroke-width="2"/>
+<line x1="316" y1="216" x2="316" y2="261" stroke="#888" stroke-width="1.5" stroke-dasharray="4 4"/>
+<line x1="312" y1="192" x2="312" y2="138.8" stroke="#ff3" stroke-width="3" stroke-linecap="round"/>
+<rect x="304" y="192" width="44" height="22" rx="3" fill="#111" stroke="#fff" stroke-width="2"/>
+<text x="326" y="207" fill="#fff" font-size="11" text-anchor="middle">radio</text>
+<line x1="304" y1="192" x2="348" y2="192" stroke="#4f4" stroke-width="3"/>
+<line x1="338" y1="215" x2="338" y2="271" stroke="#4f4" stroke-width="3"/>
+<line x1="318" y1="165.4" x2="378" y2="165.4" stroke="#fff" stroke-width="1" stroke-dasharray="2 3"/>
+<path d="M373 260 H378 V165.4 H373" fill="none" stroke="#fff" stroke-width="1.5"/>
+<circle cx="312" cy="165.4" r="4.5" fill="#ff3" stroke="#111" stroke-width="1.5"/>
+<text x="385" y="214.5" fill="#ff3" font-size="13" font-weight="bold">138 µV</text>
+<text x="385" y="248.5" fill="#fff" font-size="11">1.38 m</text>
+<!-- earthed radio at 2 m: measures from the ground to the rod's middle -->
+<line x1="432" y1="144" x2="488" y2="144" stroke="#888" stroke-width="2"/>
+<line x1="450" y1="146" x2="450" y2="261" stroke="#888" stroke-width="1.5" stroke-dasharray="4 4"/>
+<line x1="446" y1="122" x2="446" y2="68.8" stroke="#ff3" stroke-width="3" stroke-linecap="round"/>
+<rect x="438" y="122" width="44" height="22" rx="3" fill="#111" stroke="#fff" stroke-width="2"/>
+<text x="460" y="137" fill="#fff" font-size="11" text-anchor="middle">radio</text>
+<line x1="438" y1="122" x2="482" y2="122" stroke="#4f4" stroke-width="3"/>
+<line x1="472" y1="145" x2="472" y2="271" stroke="#4f4" stroke-width="3"/>
+<line x1="452" y1="95.4" x2="512" y2="95.4" stroke="#fff" stroke-width="1" stroke-dasharray="2 3"/>
+<path d="M507 260 H512 V95.4 H507" fill="none" stroke="#fff" stroke-width="1.5"/>
+<circle cx="446" cy="95.4" r="4.5" fill="#ff3" stroke="#111" stroke-width="1.5"/>
+<text x="519" y="214.5" fill="#ff3" font-size="13" font-weight="bold">238 µV</text>
+<text x="519" y="248.5" fill="#fff" font-size="11">2.38 m</text>
+<text x="344" y="248.5" fill="#4f4" font-size="11">lead</text>
+<!-- what it is worth -->
+<text x="165" y="292" fill="#ccc" font-size="12" text-anchor="middle">lifted by 1 m on a dry wooden stand:</text>
+<text x="165" y="308" fill="#ccc" font-size="12" text-anchor="middle">both ends rise, still 38 µV</text>
+<text x="430" y="292" fill="#4f4" font-size="12" text-anchor="middle">at 1 m: 11 dB more than floating</text>
+<text x="430" y="308" fill="#4f4" font-size="12" text-anchor="middle">at 2 m: another 4.7 dB</text>
+</svg>

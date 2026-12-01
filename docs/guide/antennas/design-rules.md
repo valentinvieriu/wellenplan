@@ -41,22 +41,23 @@ Wavelength in metres is 300,000 divided by the frequency in kHz ([Radio basics](
 Calculated from the two formulas.
 
 - **FM:** build to the table. A dipole for 98 MHz covers the whole FM band well enough.
+- **The telescopic rod of a portable is the exception on FM.** It is about a quarter wave long there, but a small radio does not tune it by its length: pull it out fully ([length on FM](./telescopic.md#fm-length)).
 - **Shortwave, listening only:** you do not need these lengths. A receiving wire is used far from resonance on most bands, and that is fine, because the [noise test](./measuring.md#enough-antenna) decides, not the efficiency. The table tells you one thing: any wire you can put up at home is "short" on the low bands.
 - **Wire thickness** does not matter for receiving. Choose it for strength: about 1 mm of insulated copper carries its own weight over 10 to 20 m.
 
 ## Short antennas {#short-antennas}
 
-A rod or wire much shorter than a quarter wave behaves like a very small capacitor between the air and the receiver input ([de Boer](https://www.pa3fwm.nl/technotes/tn07.html); Silicon Labs AN383 treats a telescopic rod as a capacitive source). Rule of thumb: about 10 pF per metre of rod.
+A rod or wire much shorter than a quarter wave behaves like a very small capacitor between the air and the receiver input ([de Boer](https://www.pa3fwm.nl/technotes/tn07.html); Silicon Labs AN383 treats a telescopic rod as a capacitive source). Rule of thumb: about 10 pF per metre of rod. The formula behind it, for a thin upright conductor of length `h` and diameter `d` in metres, is `C in pF = 55.6 × h / (ln(2h / d) - 1)` ([A.H. Systems](https://www.ahsystems.com/manuals/Active_Monopole_Antennas_Operation_Manual.pdf), per ANSI C63.5).
 
-The receiver input and every cable in between have capacitance too. Together they form a voltage divider, and the input gets only its share:
+The receiver input and every cable in between have capacitance too. Together they form a voltage divider, and the input gets only its share, `C_source / (C_source + C_load)`. Why this is so, and why the share is the same at every frequency: [the capacitive divider](./telescopic.md#divider).
 
 | Set-up                                                    | Source | Load           | Share of the voltage |  Loss |
 | --------------------------------------------------------- | -----: | -------------- | -------------------: | ----: |
-| 1 m rod directly on an input of 25 pF                     |  10 pF | 25 pF          |                 29 % | 11 dB |
-| The same rod at the end of 3 m of coax (100 pF per metre) |  10 pF | 25 pF + 300 pF |                  3 % | 30 dB |
-| 5 m of wire directly on the input                         |  50 pF | 25 pF          |                 67 % |  4 dB |
+| 1 m rod directly on an input of 25 pF                     |  11 pF | 25 pF          |                 31 % | 10 dB |
+| The same rod at the end of 3 m of coax (100 pF per metre) |  11 pF | 25 pF + 300 pF |                  3 % | 30 dB |
+| 5 m of wire directly on the input                         |  34 pF | 25 pF          |                 58 % |  5 dB |
 
-A worked example from the rule of thumb, not a measurement. The 25 pF is the figure Peter Neufeld gives for the ATS Mini's input.
+Calculated from the formula with a rod 5 mm thick and a wire 1 mm thick, not measured. The 25 pF is the figure Peter Neufeld gives, as approximate, for the ATS Mini's input. The rule of thumb gives 10 pF and 50 pF, and with them 29 % and 67 %: about 1 dB apart. Real rods spread more than that. Silicon Labs' AN383 gives 12 pF for a 56 cm whip on shortwave, which would be 32 % on this input. Treat such shares as good to about 3 dB.
 
 Three design rules follow:
 
@@ -167,7 +168,8 @@ An open-ended coax on a high-impedance input behaves like a capacitor at low fre
 ## Sources {#sources}
 
 - Pieter-Tjerk de Boer, PA3FWM: [Fundamentals of the MiniWhip antenna](https://www.pa3fwm.nl/technotes/tn07.html): the short rod as a capacitive source.
-- Silicon Labs [AN383, antenna guidelines](https://www.skyworksinc.com/-/media/Skyworks/SL/documents/public/application-notes/AN383.pdf): the telescopic rod as a capacitive source.
+- Silicon Labs [AN383, antenna guidelines](https://www.skyworksinc.com/-/media/Skyworks/SL/documents/public/application-notes/AN383.pdf): the telescopic rod as a capacitive source, 12 pF for a 56 cm whip on shortwave.
+- A.H. Systems: [Active monopole antennas, operation manual](https://www.ahsystems.com/manuals/Active_Monopole_Antennas_Operation_Manual.pdf): the capacitance formula for a thin rod over ground (after ANSI C63.5 and CISPR 16-1-6).
 - John Doty: [Low noise antenna connection](https://groups.google.com/g/rec.radio.shortwave/c/O4NvXCQT748/m/OrJkJ7aL3hwJ) (1993): the transformer of 30 and 10 turns on a TV transformer core, two ground stakes, buried 75 ohm coax, a 16 m wire.
 - Matt Roberts, KK5JY: [The loop on ground antenna](http://www.kk5jy.net/LoG/): the 5 to 2 turns transformer on a material 73 core, loop size against wavelength, 75 ohm cable, the shield grounded at the building.
 - Peter Neufeld: [Broadband magnetic loop for the MiniRadio](https://peterneufeld.wordpress.com/2026/03/16/broadband-magnetic-loop-for-the-miniradio/) (turns, the 9:1 board, the isolated centre tap, 5.6 µH, the resonance near 12 MHz, the input of about 1 megohm and 25 pF, termination of coax), [ATS Mini Radio V3XXL](https://peterneufeld.wordpress.com/2025/09/22/ats-mini-radio-v3xxl/) (wire length 60 cm to 5 m) and [Anti-Theremin antenna adapter](https://peterneufeld.wordpress.com/2025/12/06/anti-theremin-antenna-adapter-for-miniradios/) (protection diodes).

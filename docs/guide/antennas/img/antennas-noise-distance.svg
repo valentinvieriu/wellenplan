@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 428" width="600" height="428" font-family="ui-monospace, Menlo, Consolas, monospace">
+<rect width="600" height="428" rx="10" fill="#111"/>
+<text x="300" y="26" fill="#fff" font-size="14" text-anchor="middle">A nearby noise source fades with distance; a station does not</text>
+<!-- grid and axes -->
+<line x1="62" y1="320" x2="432" y2="320" stroke="#3a3a3a" stroke-width="1"/>
+<line x1="62" y1="293" x2="432" y2="293" stroke="#262626" stroke-width="1"/>
+<line x1="62" y1="266" x2="432" y2="266" stroke="#3a3a3a" stroke-width="1"/>
+<line x1="62" y1="239" x2="432" y2="239" stroke="#262626" stroke-width="1"/>
+<line x1="62" y1="185" x2="432" y2="185" stroke="#262626" stroke-width="1"/>
+<line x1="62" y1="158" x2="432" y2="158" stroke="#3a3a3a" stroke-width="1"/>
+<line x1="62" y1="131" x2="432" y2="131" stroke="#262626" stroke-width="1"/>
+<line x1="62" y1="104" x2="432" y2="104" stroke="#3a3a3a" stroke-width="1"/>
+<line x1="62" y1="77" x2="432" y2="77" stroke="#262626" stroke-width="1"/>
+<line x1="62" y1="50" x2="432" y2="50" stroke="#3a3a3a" stroke-width="1"/>
+<text x="55" y="324" fill="#999" font-size="11" text-anchor="end">−40</text>
+<text x="55" y="270" fill="#999" font-size="11" text-anchor="end">−20</text>
+<text x="55" y="216" fill="#999" font-size="11" text-anchor="end">0</text>
+<text x="55" y="162" fill="#999" font-size="11" text-anchor="end">+20</text>
+<text x="55" y="108" fill="#999" font-size="11" text-anchor="end">+40</text>
+<text x="55" y="54" fill="#999" font-size="11" text-anchor="end">+60</text>
+<text x="18" y="198.5" fill="#999" font-size="11" text-anchor="middle" transform="rotate(-90 18 198.5)">noise from the source, dB relative to 10 m away</text>
+<line x1="62" y1="50" x2="62" y2="347" stroke="#999" stroke-width="2"/>
+<line x1="62" y1="347" x2="432" y2="347" stroke="#999" stroke-width="2"/>
+<line x1="62" y1="347" x2="62" y2="352" stroke="#999" stroke-width="2"/>
+<text x="62" y="365" fill="#999" font-size="11" text-anchor="middle">1</text>
+<line x1="117.7" y1="347" x2="117.7" y2="352" stroke="#999" stroke-width="2"/>
+<text x="117.7" y="365" fill="#999" font-size="11" text-anchor="middle">2</text>
+<line x1="191.3" y1="347" x2="191.3" y2="352" stroke="#999" stroke-width="2"/>
+<text x="191.3" y="365" fill="#999" font-size="11" text-anchor="middle">5</text>
+<line x1="247" y1="347" x2="247" y2="352" stroke="#999" stroke-width="2"/>
+<text x="247" y="365" fill="#999" font-size="11" text-anchor="middle">10</text>
+<line x1="302.7" y1="347" x2="302.7" y2="352" stroke="#999" stroke-width="2"/>
+<text x="302.7" y="365" fill="#999" font-size="11" text-anchor="middle">20</text>
+<line x1="376.3" y1="347" x2="376.3" y2="352" stroke="#999" stroke-width="2"/>
+<text x="376.3" y="365" fill="#999" font-size="11" text-anchor="middle">50</text>
+<line x1="432" y1="347" x2="432" y2="352" stroke="#999" stroke-width="2"/>
+<text x="432" y="365" fill="#999" font-size="11" text-anchor="middle">100 m</text>
+<text x="462" y="365" fill="#999" font-size="11">distance from</text>
+<text x="462" y="379" fill="#999" font-size="11">the noise source</text>
+<!-- where the near field ends: wavelength / 2 pi -->
+<polygon points="155,369 150,378 160,378" fill="#fff"/>
+<text x="155" y="392" fill="#fff" font-size="11" text-anchor="middle">3 m</text>
+<text x="155" y="405" fill="#ccc" font-size="11" text-anchor="middle">at 15 MHz</text>
+<polygon points="228.6,369 223.6,378 233.6,378" fill="#fff"/>
+<text x="228.6" y="392" fill="#fff" font-size="11" text-anchor="middle">8 m</text>
+<text x="228.6" y="405" fill="#ccc" font-size="11" text-anchor="middle">at 6 MHz</text>
+<polygon points="372.6,369 367.6,378 377.6,378" fill="#fff"/>
+<text x="372.6" y="392" fill="#fff" font-size="11" text-anchor="middle">48 m</text>
+<text x="372.6" y="405" fill="#ccc" font-size="11" text-anchor="middle">at 1 MHz</text>
+<text x="247" y="421" fill="#999" font-size="11" text-anchor="middle">where the near field ends (wavelength / 2π)</text>
+<line x1="228.6" y1="347" x2="228.6" y2="207.5" stroke="#777" stroke-width="1.2" stroke-dasharray="3 3"/>
+<!-- measured in residential areas, 10 m to 100 m: 27 to 43 dB per tenfold distance (shaded range) -->
+<polygon points="247,212 432,284.9 432,328.1" fill="#f66" fill-opacity="0.32"/>
+<line x1="247" y1="212" x2="432" y2="284.9" stroke="#f66" stroke-width="1" stroke-opacity="0.8"/>
+<line x1="247" y1="212" x2="432" y2="328.1" stroke="#f66" stroke-width="1" stroke-opacity="0.8"/>
+<!-- a distant station: the same everywhere -->
+<line x1="62" y1="212" x2="432" y2="212" stroke="#ff3" stroke-width="2"/>
+<!-- open space, the slowest case: 20 dB per tenfold distance (calculated) -->
+<line x1="62" y1="158" x2="432" y2="266" stroke="#aaa" stroke-width="2" stroke-dasharray="8 4"/>
+<!-- ideal small source at 6 MHz, 1 m to 10 m (calculated) -->
+<polyline points="62,57.8 64.3,59.8 66.6,61.9 68.9,63.9 71.2,65.9 73.6,68 75.9,70 78.2,72.1 80.5,74.1 82.8,76.1 85.1,78.2 87.4,80.2 89.8,82.3 92.1,84.3 94.4,86.4 96.7,88.4 99,90.5 101.3,92.5 103.6,94.6 105.9,96.6 108.2,98.7 110.6,100.7 112.9,102.8 115.2,104.9 117.5,106.9 119.8,109 122.1,111.1 124.4,113.1 126.8,115.2 129.1,117.3 131.4,119.4 133.7,121.4 136,123.5 138.3,125.6 140.6,127.7 142.9,129.8 145.2,131.9 147.6,134 149.9,136.1 152.2,138.2 154.5,140.3 156.8,142.4 159.1,144.5 161.4,146.6 163.8,148.8 166.1,150.9 168.4,153 170.7,155.1 173,157.3 175.3,159.4 177.6,161.5 179.9,163.6 182.2,165.8 184.6,167.9 186.9,170 189.2,172.1 191.5,174.2 193.8,176.3 196.1,178.4 198.4,180.5 200.8,182.5 203.1,184.5 205.4,186.5 207.7,188.4 210,190.3 212.3,192.2 214.6,194 216.9,195.7 219.2,197.4 221.6,199 223.9,200.6 226.2,202.1 228.5,203.5 230.8,204.8 233.1,206 235.4,207.2 237.8,208.3 240.1,209.3 242.4,210.3 244.7,211.2 247,212" fill="none" stroke="#f66" stroke-width="3" stroke-linejoin="round"/>
+<!-- the reference point -->
+<circle cx="247" cy="212" r="5" fill="#111" stroke="#fff" stroke-width="2"/>
+<!-- labels in the graph -->
+<rect x="116.7" y="61" width="208.3" height="15" fill="#111"/>
+<text x="119.7" y="72" fill="#f66" font-size="12">ideal small source at 6 MHz:</text>
+<rect x="116.7" y="77" width="179.4" height="15" fill="#111"/>
+<text x="119.7" y="88" fill="#f66" font-size="12">up to 18 dB per doubling</text>
+<rect x="176.2" y="114" width="231.1" height="14" fill="#111"/>
+<text x="179.2" y="124" fill="#ccc" font-size="11">a real house with its wiring falls</text>
+<rect x="176.2" y="128" width="211.3" height="14" fill="#111"/>
+<text x="179.2" y="138" fill="#ccc" font-size="11">more slowly in the first metres</text>
+<rect x="253" y="193" width="105.3" height="14" fill="#111"/>
+<text x="256" y="203" fill="#fff" font-size="11">reference: 10 m</text>
+<!-- labels at the right -->
+<text x="440" y="209" fill="#ff3" font-size="12">a distant station:</text>
+<text x="440" y="223" fill="#ff3" font-size="12">the same everywhere</text>
+<text x="440" y="258" fill="#aaa" font-size="11">open space: 6 dB</text>
+<text x="440" y="271" fill="#aaa" font-size="11">per doubling</text>
+<text x="440" y="293.5" fill="#f66" font-size="11">measured, residential</text>
+<text x="440" y="306.5" fill="#f66" font-size="11">areas: 27 to 43 dB for</text>
+<text x="440" y="319.5" fill="#f66" font-size="11">each tenfold distance</text>
+<text x="440" y="332.5" fill="#f66" font-size="11">(8 to 13 per doubling)</text>
+</svg>

@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 416" width="600" height="416" font-family="ui-monospace, Menlo, Consolas, monospace">
+<rect width="600" height="416" rx="10" fill="#111"/>
+<text x="300" y="26" fill="#fff" font-size="14" text-anchor="middle">The receiver's input sits in one closed loop</text>
+<!-- the surroundings: left side of the loop -->
+<rect x="36" y="78" width="24" height="136" fill="#222" stroke="#999" stroke-width="2"/>
+<path d="M36 96 l24 -14 M36 110 l24 -14 M36 124 l24 -14 M36 138 l24 -14 M36 152 l24 -14 M36 166 l24 -14 M36 180 l24 -14 M36 194 l24 -14 M36 208 l24 -14" fill="none" stroke="#999" stroke-width="1.5"/>
+<text x="72" y="142" fill="#ccc" font-size="12">the surroundings:</text>
+<text x="72" y="157" fill="#ccc" font-size="12">the earth, the room</text>
+<!-- top side: the voltage the wave makes, then the rod -->
+<line x1="60" y1="92" x2="133" y2="92" stroke="#999" stroke-width="2.5"/>
+<line x1="167" y1="92" x2="339" y2="92" stroke="#ff3" stroke-width="2.5"/>
+<circle cx="150" cy="92" r="17" fill="#111" stroke="#ff3" stroke-width="2.5"/>
+<path d="M139 92 q5.5 -11 11 0 q5.5 11 11 0" fill="none" stroke="#ff3" stroke-width="2"/>
+<text x="150" y="62" fill="#ff3" font-size="12" text-anchor="middle">voltage from the wave</text>
+<line x1="339" y1="79" x2="339" y2="105" stroke="#ff3" stroke-width="3.5"/>
+<line x1="351" y1="79" x2="351" y2="105" stroke="#ff3" stroke-width="3.5"/>
+<line x1="351" y1="92" x2="520" y2="92" stroke="#ff3" stroke-width="2.5"/>
+<line x1="520" y1="92" x2="520" y2="116" stroke="#ff3" stroke-width="2.5"/>
+<text x="345" y="62" fill="#ff3" font-size="12" text-anchor="middle">the rod: its link to the air</text>
+<polygon points="262,92 253.8,95.8 253.8,88.2" fill="#ff3"/>
+<!-- right side: the receiver's input -->
+<rect x="470" y="116" width="100" height="60" rx="4" fill="#111" stroke="#2a8fd6" stroke-width="2.5"/>
+<text x="520" y="142" fill="#2a8fd6" font-size="13" text-anchor="middle" font-weight="bold">receiver</text>
+<text x="520" y="159" fill="#2a8fd6" font-size="13" text-anchor="middle" font-weight="bold">input</text>
+<text x="460" y="142" fill="#2a8fd6" font-size="12" text-anchor="end">measures the</text>
+<text x="460" y="157" fill="#2a8fd6" font-size="12" text-anchor="end">voltage here</text>
+<!-- bottom side: the radio's ground side, the noise on it, the link back -->
+<line x1="520" y1="176" x2="520" y2="200" stroke="#4f4" stroke-width="2.5"/>
+<line x1="520" y1="200" x2="498" y2="200" stroke="#4f4" stroke-width="2.5"/>
+<rect x="322" y="186" width="176" height="28" rx="4" fill="#111" stroke="#4f4" stroke-width="2.5"/>
+<text x="410" y="204" fill="#4f4" font-size="11" text-anchor="middle">ground side of the radio</text>
+<text x="570" y="233" fill="#ccc" font-size="11" text-anchor="end">circuit ground, sockets, a metal case</text>
+<line x1="257" y1="200" x2="322" y2="200" stroke="#4f4" stroke-width="2.5"/>
+<polygon points="283,200 291.2,196.2 291.2,203.8" fill="#4f4"/>
+<circle cx="240" cy="200" r="17" fill="#111" stroke="#f66" stroke-width="2.5"/>
+<path d="M229 200 l3 -7 l4 13 l4 -12 l4 11 l3 -8 l3 3" fill="none" stroke="#f66" stroke-width="2" stroke-linejoin="round"/>
+<text x="240" y="235" fill="#f66" font-size="11" text-anchor="middle">noise of whatever hangs</text>
+<text x="240" y="249" fill="#f66" font-size="11" text-anchor="middle">on the ground side:</text>
+<text x="240" y="263" fill="#ccc" font-size="11" text-anchor="middle">in series with the station</text>
+<line x1="172" y1="200" x2="223" y2="200" stroke="#4f4" stroke-width="2.5"/>
+<rect x="76" y="186" width="96" height="28" rx="4" fill="#111" stroke="#fff" stroke-width="2" stroke-dasharray="5 4"/>
+<text x="124" y="204" fill="#fff" font-size="11" text-anchor="middle">the link back</text>
+<line x1="60" y1="200" x2="76" y2="200" stroke="#999" stroke-width="2.5"/>
+<!-- the link back, three ways -->
+<line x1="124" y1="214" x2="124" y2="280" stroke="#fff" stroke-width="1.5"/>
+<line x1="40" y1="280" x2="560" y2="280" stroke="#555" stroke-width="1.5"/>
+<text x="40" y="299" fill="#fff" font-size="12">The link back is whatever is there:</text>
+<!-- 1: radio alone on a table, only a tiny capacitance -->
+<line x1="40" y1="334" x2="50" y2="334" stroke="#999" stroke-width="2.5"/>
+<line x1="50" y1="326" x2="50" y2="342" stroke="#fff" stroke-width="3"/>
+<line x1="54" y1="334" x2="82" y2="334" stroke="#999" stroke-width="2" stroke-dasharray="2 5"/>
+<line x1="86" y1="326" x2="86" y2="342" stroke="#fff" stroke-width="3"/>
+<line x1="86" y1="334" x2="96" y2="334" stroke="#999" stroke-width="2.5"/>
+<text x="108" y="320" fill="#ccc" font-size="11">radio alone on</text>
+<text x="108" y="333" fill="#ccc" font-size="11">a table: only a</text>
+<text x="108" y="346" fill="#ccc" font-size="11">tiny capacitance,</text>
+<text x="108" y="361" fill="#f66" font-size="12" font-weight="bold">a weak link</text>
+<!-- 2: a hand -->
+<rect x="254" y="330" width="22" height="22" rx="5" fill="#111" stroke="#4f4" stroke-width="2.5"/>
+<line x1="256.5" y1="330" x2="256.5" y2="321" stroke="#4f4" stroke-width="3.6" stroke-linecap="round"/>
+<line x1="262.2" y1="330" x2="262.2" y2="317" stroke="#4f4" stroke-width="3.6" stroke-linecap="round"/>
+<line x1="267.9" y1="330" x2="267.9" y2="318" stroke="#4f4" stroke-width="3.6" stroke-linecap="round"/>
+<line x1="273.6" y1="330" x2="273.6" y2="322" stroke="#4f4" stroke-width="3.6" stroke-linecap="round"/>
+<line x1="254" y1="342" x2="247" y2="333" stroke="#4f4" stroke-width="3.6" stroke-linecap="round"/>
+<text x="292" y="328" fill="#4f4" font-size="11">a hand that holds</text>
+<text x="292" y="341" fill="#4f4" font-size="11">the radio:</text>
+<text x="292" y="356" fill="#4f4" font-size="12" font-weight="bold">a good link</text>
+<!-- 3: a loose wire or a ground stake -->
+<path d="M424 322 q6 -8 12 0 q6 8 12 0 q6 -8 12 0 v14" fill="none" stroke="#4f4" stroke-width="2.5"/>
+<line x1="450" y1="336" x2="470" y2="336" stroke="#4f4" stroke-width="2.5"/>
+<line x1="454" y1="342" x2="466" y2="342" stroke="#4f4" stroke-width="2.5"/>
+<line x1="458" y1="348" x2="462" y2="348" stroke="#4f4" stroke-width="2.5"/>
+<text x="482" y="328" fill="#4f4" font-size="11">a loose wire,</text>
+<text x="482" y="341" fill="#4f4" font-size="11">a ground stake:</text>
+<text x="482" y="356" fill="#4f4" font-size="12" font-weight="bold">a good link</text>
+<text x="300" y="386" fill="#ccc" font-size="12" text-anchor="middle">Every part of the loop takes its share of the voltage;</text>
+<text x="300" y="402" fill="#ccc" font-size="12" text-anchor="middle">the weakest link takes the most.</text>
+</svg>

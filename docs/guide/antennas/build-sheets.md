@@ -74,6 +74,7 @@ Steps:
 - **If the SNR falls.** Turn the receiver's gain down a few steps. If the SNR comes back, the radio was overloaded: use less wire or leave the gain lower.
 - **Watch out.** Static and thunderstorms: take the wire in when you are not listening. Never near power lines. An input without protection diodes can be destroyed by a charged wire ([protection](./design-rules.md#protection)).
 - **On the ATS Mini.** Step 8 of the [antenna session](/receivers/ats-mini-berndt/signal#antenna-session); [which versions have protection diodes](/receivers/ats-mini-berndt/signal#hardware).
+- **Ready-made.** A reel wire such as the XHDATA AN-80 is the same thing with 7 m of wire, a reel and a clip. What 7 m does on each band, how to hang it and how to test it: [A reel wire](./reel-wire.md).
 - **Source.** Neufeld, [V3XXL](https://peterneufeld.wordpress.com/2025/09/22/ats-mini-radio-v3xxl/) (length); general practice for the rest.
 
 ## Outdoor wire with transformer and coax {#wire-coax}

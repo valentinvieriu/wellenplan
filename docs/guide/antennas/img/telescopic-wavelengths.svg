@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 376" width="600" height="376" font-family="ui-monospace, Menlo, Consolas, monospace">
+<rect width="600" height="376" rx="10" fill="#111"/>
+<text x="300" y="27" fill="#fff" font-size="14" text-anchor="middle">The same rod, counted in wavelengths</text>
+<!-- the probe zone: below a tenth of the wave -->
+<rect x="70" y="136.6" width="510" height="201.4" fill="#fff" fill-opacity="0.06"/>
+<!-- broadcast bands -->
+<rect x="70" y="62" width="46.1" height="276" fill="#fff" fill-opacity="0.07"/>
+<text x="93" y="54" fill="#ccc" font-size="12" text-anchor="middle">LW</text>
+<rect x="163.2" y="62" width="81.6" height="276" fill="#fff" fill-opacity="0.07"/>
+<text x="204" y="54" fill="#ccc" font-size="12" text-anchor="middle">MW</text>
+<rect x="271.6" y="62" width="179.3" height="276" fill="#fff" fill-opacity="0.07"/>
+<text x="361.2" y="54" fill="#ccc" font-size="12" text-anchor="middle">SW</text>
+<rect x="540.2" y="62" width="15.5" height="276" fill="#fff" fill-opacity="0.07"/>
+<text x="548" y="54" fill="#ccc" font-size="12" text-anchor="middle">FM</text>
+<!-- grid and axes -->
+<line x1="70" y1="285.8" x2="580" y2="285.8" stroke="#444" stroke-width="1"/>
+<text x="63" y="289.8" fill="#999" font-size="11" text-anchor="end">0.001</text>
+<line x1="70" y1="211.2" x2="580" y2="211.2" stroke="#444" stroke-width="1"/>
+<text x="63" y="215.2" fill="#999" font-size="11" text-anchor="end">0.01</text>
+<line x1="70" y1="136.6" x2="580" y2="136.6" stroke="#444" stroke-width="1"/>
+<text x="63" y="140.6" fill="#999" font-size="11" text-anchor="end">0.1</text>
+<text x="63" y="66" fill="#999" font-size="11" text-anchor="end">1</text>
+<text x="63" y="110.9" fill="#fff" font-size="11" text-anchor="end">0.25</text>
+<path d="M70 62 V338 H580" fill="none" stroke="#999" stroke-width="2"/>
+<line x1="91.2" y1="338" x2="91.2" y2="343" stroke="#999" stroke-width="2"/>
+<text x="91.2" y="357" fill="#999" font-size="11" text-anchor="middle">200 kHz</text>
+<line x1="158.9" y1="338" x2="158.9" y2="343" stroke="#999" stroke-width="2"/>
+<text x="158.9" y="357" fill="#999" font-size="11" text-anchor="middle">500 kHz</text>
+<line x1="210.1" y1="338" x2="210.1" y2="343" stroke="#999" stroke-width="2"/>
+<text x="210.1" y="357" fill="#999" font-size="11" text-anchor="middle">1 MHz</text>
+<line x1="261.2" y1="338" x2="261.2" y2="343" stroke="#999" stroke-width="2"/>
+<text x="261.2" y="357" fill="#999" font-size="11" text-anchor="middle">2</text>
+<line x1="328.9" y1="338" x2="328.9" y2="343" stroke="#999" stroke-width="2"/>
+<text x="328.9" y="357" fill="#999" font-size="11" text-anchor="middle">5</text>
+<line x1="380.1" y1="338" x2="380.1" y2="343" stroke="#999" stroke-width="2"/>
+<text x="380.1" y="357" fill="#999" font-size="11" text-anchor="middle">10</text>
+<line x1="431.2" y1="338" x2="431.2" y2="343" stroke="#999" stroke-width="2"/>
+<text x="431.2" y="357" fill="#999" font-size="11" text-anchor="middle">20</text>
+<line x1="498.9" y1="338" x2="498.9" y2="343" stroke="#999" stroke-width="2"/>
+<text x="498.9" y="357" fill="#999" font-size="11" text-anchor="middle">50</text>
+<line x1="550.1" y1="338" x2="550.1" y2="343" stroke="#999" stroke-width="2"/>
+<text x="550.1" y="357" fill="#999" font-size="11" text-anchor="middle">100 MHz</text>
+<text transform="translate(18 200) rotate(-90)" fill="#999" font-size="11" text-anchor="middle">rod length in wavelengths</text>
+<!-- a quarter wave -->
+<line x1="70" y1="106.9" x2="580" y2="106.9" stroke="#fff" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="80" y="98.9" fill="#fff" font-size="12">a quarter of the wave: resonant</text>
+<text x="80" y="154.6" fill="#ccc" font-size="12">far shorter than the wave: a probe</text>
+<!-- 50 cm rod: h * f / 300 -->
+<line x1="70" y1="330.8" x2="580" y2="106.9" stroke="#ff3" stroke-width="2" stroke-dasharray="7 4"/>
+<!-- 76 cm rod -->
+<line x1="70" y1="317.2" x2="580" y2="93.4" stroke="#ff3" stroke-width="2.5"/>
+<!-- the FM band, emphasised -->
+<line x1="540.2" y1="124.4" x2="555.7" y2="117.6" stroke="#ff3" stroke-width="6" stroke-linecap="round"/>
+<line x1="540.2" y1="110.8" x2="555.7" y2="104" stroke="#ff3" stroke-width="6" stroke-linecap="round"/>
+<text x="567.7" y="80.9" fill="#ff3" font-size="12" text-anchor="end" font-weight="bold">on FM: 0.15 to 0.27</text>
+<!-- line labels -->
+<text x="79" y="279.8" fill="#ff3" font-size="12">76 cm rod</text>
+<text x="150.4" y="315" fill="#ff3" font-size="12">50 cm rod</text>
+<!-- the 76 cm rod on mediumwave, in the 49 m band and at the top of shortwave -->
+<circle cx="210.1" cy="255.7" r="4.5" fill="#ff3" stroke="#111" stroke-width="1.5"/>
+<text x="201.1" y="250.7" fill="#ff3" font-size="11" text-anchor="end">1 MHz: 0.0025</text>
+<circle cx="342.4" cy="197.7" r="4.5" fill="#ff3" stroke="#111" stroke-width="1.5"/>
+<text x="333.4" y="192.7" fill="#ff3" font-size="11" text-anchor="end">6 MHz: 0.015</text>
+<circle cx="450.6" cy="150.1" r="4.5" fill="#ff3" stroke="#111" stroke-width="1.5"/>
+<text x="441.6" y="145.1" fill="#ff3" font-size="11" text-anchor="end">26 MHz: 0.066</text>
+</svg>

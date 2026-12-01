@@ -6,7 +6,7 @@ The antennas a shortwave, mediumwave and FM listener is likely to use, from the 
 
 | Type                                  | Senses   | Needs a ground | Size            | Bands                 | Where                 | Build sheet                                                   |
 | ------------------------------------- | -------- | -------------- | --------------- | --------------------- | --------------------- | ------------------------------------------------------------- |
-| [Telescopic rod](#whip)               | Electric | Yes            | 0.5 to 1 m      | All; tuned only on FM | Anywhere              | [Telescopic antenna](./build-sheets.md#telescopic)            |
+| [Telescopic rod](#whip)               | Electric | Yes            | 0.5 to 1 m      | All                   | Anywhere              | [Telescopic antenna](./build-sheets.md#telescopic)            |
 | [Wire on the radio](#wire)            | Electric | Yes            | 2 to 5 m        | LW to SW              | Window, balcony, trip | [Window wire](./build-sheets.md#window-wire)                  |
 | [Outdoor wire on coax](#wire-coax)    | Electric | Yes, a stake   | 10 to 20 m      | LW to SW              | Garden                | [Wire with transformer and coax](./build-sheets.md#wire-coax) |
 | [Small broadband loop](#loop)         | Magnetic | No             | 0.5 to 1 m      | MW to SW              | Table, balcony        | [Broadband loop](./build-sheets.md#broadband-loop)            |
@@ -20,39 +20,38 @@ Not sure where to start? See [Which one first](#choose).
 
 ## Telescopic rod {#whip}
 
-The rod that comes with nearly every portable radio. It is the antenna you already have, and the one every other antenna on this page has to beat.
+The rod that comes with nearly every portable radio. It is the antenna you already have, and the one every other antenna on this page has to beat. What it is electrically, with the numbers and figures behind every line below: [The telescopic antenna](./telescopic.md).
 
-- **What it is.** One rod, two different antennas. On FM it is close to a tuned quarter-wave antenna. On shortwave, mediumwave and longwave it is a short probe for the electric field ([size against wavelength](./index.md#size)).
-- **Good for.** Everything strong. It is always there, and outdoors in a quiet place it is often all you need.
-- **Limits.** Indoors it stands in the middle of the house's noise, and it cannot be moved away from the radio ([why not](./design-rules.md#short-antennas)). It needs a ground: your hand, a metal case or a loose wire.
+- **What it is.** One rod, two different antennas. On FM it is about as long as a quarter of the wave, so it has a direction. On shortwave, mediumwave and longwave it is a short probe for the electric field ([one rod, two antennas](./telescopic.md#two-antennas)).
+- **Good for.** Everything strong. It is always there, and with a ground it goes a long way. Whether it is all you need is a question for the noise test: outdoors in a quiet place a bare rod often delivers too little, and indoors the house's noise is the limit ([when the rod is enough](./telescopic.md#enough)).
+- **Limits.** Indoors it stands in the middle of the house's noise, and it cannot be moved away from the radio ([why not](./telescopic.md#divider)). It needs a ground: your hand, a metal case or a loose wire ([the ground](./telescopic.md#ground)).
 
 What it does on each band, and what therefore matters:
 
-| Band                 | The rod is                      | Matters                                                                              | Hardly matters                 |
-| -------------------- | ------------------------------- | ------------------------------------------------------------------------------------ | ------------------------------ |
-| FM                   | Nearly a quarter wave, so tuned | Its length, its angle (flat for horizontal transmitters), small moves of 10 to 30 cm | A ground wire                  |
-| Shortwave            | Short: a probe                  | A ground, height, distance from noise sources, being fully out                       | Its angle and its exact length |
-| Mediumwave, longwave | Very short: a weak probe        | All of the above, and the hour: after dark for mediumwave                            | Its angle                      |
+| Band                 | The rod is                | Matters                                                                                                                       | Hardly matters                              |
+| -------------------- | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
+| FM                   | About a quarter wave long | Being fully out, its angle (flat and sideways to a horizontal transmitter), small moves of 10 to 30 cm, what touches the case | A connection to earth                       |
+| Shortwave            | Short: a probe            | A ground, height once the ground side reaches the ground, distance from noise sources, being fully out and upright            | Its exact length, which way the radio faces |
+| Mediumwave, longwave | Very short: a weak probe  | All of the above, and the hour: after dark for mediumwave                                                                     | Which way the radio faces                   |
 
-**Length on FM.** A rod is tuned to the frequency at which it is a quarter wave long ([lengths](./design-rules.md#lengths)):
+**Length on FM.** Pull the rod out fully. Across the FM band a quarter wave is 82 to 66 cm long, and a rod is a quarter wave long at `71.5 / length in metres` MHz ([lengths](./design-rules.md#lengths)):
 
-| Rod length | Tuned to | On the FM band (87.5 to 108 MHz)                   |
-| ---------: | -------: | -------------------------------------------------- |
-|      50 cm |  143 MHz | Too short everywhere: it works, but below its best |
-|      66 cm |  108 MHz | Right for the top of the band                      |
-|      73 cm |   98 MHz | Right for the middle                               |
-|      82 cm |   87 MHz | Right for the bottom                               |
+| Rod length | A quarter wave at | On the FM band (87.5 to 108 MHz)                                                                             |
+| ---------: | ----------------: | ------------------------------------------------------------------------------------------------------------ |
+|      50 cm |           143 MHz | Shorter than a quarter wave everywhere: less voltage than a longer rod, which matters only for weak stations |
+|      70 cm |           102 MHz | A quarter wave near the top of the band                                                                      |
+|      76 cm |            94 MHz | A quarter wave near the middle of the band                                                                   |
 
-Calculated from `71.5 / frequency in MHz`. A small radio is a poor ground side for a quarter-wave rod, so the tuning is broad: take the table as a starting point and let the radio's meter decide. With a rod longer than about 70 cm, pushing in one section can help at the top of the band.
+This is geometry, calculated from the formula. It does not mean that a small radio is tuned by the rod's length: its case is a poor ground side for a quarter-wave rod, and Silicon Labs' design guide for such radio chips treats the FM rod as a capacitor that a coil at the chip brings to resonance, and says "Maximize whip antenna length". No source supports pushing a section in to improve reception; it only helps against overload ([length on FM](./telescopic.md#fm-length)).
 
-**Length below FM.** There the rod is never tuned, and the rule is simply: all the way out. A shorter rod delivers less voltage, roughly in proportion to its length, and a little less still because the receiver's input loads a short rod more ([short antennas](./design-rules.md#short-antennas)). Whether that costs any reception depends on the [noise test](./measuring.md#enough-antenna): if the noise rises clearly when the rod is pulled out, it is long enough.
+**Length below FM.** There the rod is never tuned, and the rule is simply: all the way out. A shorter rod delivers less voltage, roughly in proportion to its length, and a little less still because the receiver's input loads a short rod more ([the capacitive divider](./telescopic.md#divider)). Whether that costs any reception depends on the [noise test](./measuring.md#enough-antenna): if the noise rises clearly when the rod is pulled out, it is long enough.
 
 **Getting the most out of it:**
 
-1. Pull it out fully (on FM: see the table).
+1. Pull it out fully, on every band.
 2. Give the radio a ground: hold it, or connect a [counterpoise wire](./build-sheets.md#counterpoise).
-3. Take it to the window, higher up, or outdoors, away from chargers and screens.
-4. On FM, lay the rod flat, turn the radio, and move it in small steps.
+3. Take it to the window or outdoors, away from chargers and screens. More height adds signal by itself only when the radio's ground side reaches the ground ([height](./telescopic.md#height)).
+4. Below FM, keep the rod upright. On FM, lay it flat and sideways to the transmitter, not pointing at it; turn the radio, and move it in small steps ([pattern on FM](./telescopic.md#fm-pattern)).
 5. Push it in on purpose only against overload: a very strong station that distorts or appears where it should not.
 
 **Looking after it.** Push it in section by section from the thick end, not with one push on the tip. Do not carry or lift the radio by the rod: on a small radio it is a long lever on a small socket (general advice).

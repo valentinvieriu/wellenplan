@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 366" width="600" height="366" font-family="ui-monospace, Menlo, Consolas, monospace">
+<rect width="600" height="366" rx="10" fill="#111"/>
+<text x="300" y="26" fill="#fff" font-size="14" text-anchor="middle">A radio wave passes a rod</text>
+<!-- ground -->
+<line x1="20" y1="262" x2="580" y2="262" stroke="#999" stroke-width="2"/>
+<path d="M30 262 l-8 9 M55 262 l-8 9 M80 262 l-8 9 M105 262 l-8 9 M130 262 l-8 9 M155 262 l-8 9 M180 262 l-8 9 M205 262 l-8 9 M230 262 l-8 9 M255 262 l-8 9 M280 262 l-8 9 M305 262 l-8 9 M330 262 l-8 9 M355 262 l-8 9 M380 262 l-8 9 M405 262 l-8 9 M430 262 l-8 9 M455 262 l-8 9 M480 262 l-8 9 M505 262 l-8 9 M530 262 l-8 9 M555 262 l-8 9" fill="none" stroke="#999" stroke-width="1.5"/>
+<!-- the wave: electric field at one instant, a sampled sine (not to scale) -->
+<polyline points="40,140 44,134.6 48,129.2 52,123.9 56,118.8 60,114 64,109.4 68,105.2 72,101.4 76,97.9 80,95 84,92.5 88,90.5 92,89.1 96,88.3 100,88 104,88.3 108,89.1 112,90.5 116,92.5 120,95 124,97.9 128,101.4 132,105.2 136,109.4 140,114 144,118.8 148,123.9 152,129.2 156,134.6 160,140 164,145.4 168,150.8 172,156.1 176,161.2 180,166 184,170.6 188,174.8 192,178.6 196,182.1 200,185 204,187.5 208,189.5 212,190.9 216,191.7 220,192 224,191.7 228,190.9 232,189.5 236,187.5 240,185 244,182.1 248,178.6 252,174.8 256,170.6 260,166 264,161.2 268,156.1 272,150.8 276,145.4 280,140 284,134.6 288,129.2 292,123.9 296,118.8 300,114 304,109.4 308,105.2 312,101.4 316,97.9 320,95 324,92.5 328,90.5 332,89.1 336,88.3 340,88" fill="none" stroke="#ff3" stroke-width="1.2" stroke-opacity="0.55"/>
+<line x1="40" y1="140" x2="328" y2="140" stroke="#ff3" stroke-width="1" stroke-dasharray="2 4" stroke-opacity="0.5"/>
+<circle cx="40" cy="140" r="2" fill="#ff3"/>
+<line x1="60" y1="140" x2="60" y2="119.2" stroke="#ff3" stroke-width="2"/>
+<polygon points="60,114 63,120.3 57,120.3" fill="#ff3"/>
+<line x1="80" y1="140" x2="80" y2="100.2" stroke="#ff3" stroke-width="2"/>
+<polygon points="80,95 83,101.3 77,101.3" fill="#ff3"/>
+<line x1="100" y1="140" x2="100" y2="93.2" stroke="#ff3" stroke-width="2"/>
+<polygon points="100,88 103,94.3 97,94.3" fill="#ff3"/>
+<line x1="120" y1="140" x2="120" y2="100.2" stroke="#ff3" stroke-width="2"/>
+<polygon points="120,95 123,101.3 117,101.3" fill="#ff3"/>
+<line x1="140" y1="140" x2="140" y2="119.2" stroke="#ff3" stroke-width="2"/>
+<polygon points="140,114 143,120.3 137,120.3" fill="#ff3"/>
+<circle cx="160" cy="140" r="2" fill="#ff3"/>
+<line x1="180" y1="140" x2="180" y2="160.8" stroke="#ff3" stroke-width="2"/>
+<polygon points="180,166 177,159.7 183,159.7" fill="#ff3"/>
+<line x1="200" y1="140" x2="200" y2="179.8" stroke="#ff3" stroke-width="2"/>
+<polygon points="200,185 197,178.7 203,178.7" fill="#ff3"/>
+<line x1="220" y1="140" x2="220" y2="186.8" stroke="#ff3" stroke-width="2"/>
+<polygon points="220,192 217,185.7 223,185.7" fill="#ff3"/>
+<line x1="240" y1="140" x2="240" y2="179.8" stroke="#ff3" stroke-width="2"/>
+<polygon points="240,185 237,178.7 243,178.7" fill="#ff3"/>
+<line x1="260" y1="140" x2="260" y2="160.7" stroke="#ff3" stroke-width="2"/>
+<polygon points="260,166 257,159.7 263,159.7" fill="#ff3"/>
+<circle cx="280" cy="140" r="2" fill="#ff3"/>
+<line x1="300" y1="140" x2="300" y2="119.3" stroke="#ff3" stroke-width="2"/>
+<polygon points="300,114 303,120.3 297,120.3" fill="#ff3"/>
+<line x1="320" y1="140" x2="320" y2="100.2" stroke="#ff3" stroke-width="2"/>
+<polygon points="320,95 323,101.3 317,101.3" fill="#ff3"/>
+<text x="40" y="64" fill="#ff3" font-size="12">electric field (volts per metre)</text>
+<line x1="40" y1="222" x2="98" y2="222" stroke="#fff" stroke-width="2"/>
+<polygon points="104,222 96.7,225.4 96.7,218.6" fill="#fff"/>
+<text x="113" y="226" fill="#fff" font-size="12">the wave travels this way</text>
+<!-- the rod, and the charge the field pushes along it -->
+<line x1="340" y1="80" x2="340" y2="200" stroke="#ff3" stroke-width="5" stroke-linecap="round"/>
+<text x="353" y="99" fill="#ff3" font-size="15" text-anchor="middle" font-weight="bold">+</text>
+<text x="353" y="115" fill="#ff3" font-size="15" text-anchor="middle" font-weight="bold">+</text>
+<text x="353" y="179" fill="#ff3" font-size="15" text-anchor="middle" font-weight="bold">−</text>
+<text x="353" y="195" fill="#ff3" font-size="15" text-anchor="middle" font-weight="bold">−</text>
+<text x="384" y="110" fill="#ff3" font-size="11">charge is pushed along the rod</text>
+<!-- rod length and effective height -->
+<line x1="370" y1="80" x2="370" y2="140" stroke="#777" stroke-width="1.5"/>
+<line x1="370" y1="140" x2="370" y2="200" stroke="#fff" stroke-width="2"/>
+<line x1="365" y1="80" x2="375" y2="80" stroke="#777" stroke-width="2"/>
+<line x1="365" y1="140" x2="375" y2="140" stroke="#fff" stroke-width="2"/>
+<line x1="365" y1="200" x2="375" y2="200" stroke="#fff" stroke-width="2"/>
+<text x="384" y="85" fill="#ccc" font-size="12">rod: 76 cm</text>
+<text x="384" y="167" fill="#fff" font-size="12">effective height:</text>
+<text x="384" y="182" fill="#fff" font-size="12">half of it, 38 cm</text>
+<!-- the receiver measures the voltage between the rod and the ground side -->
+<line x1="340" y1="200" x2="340" y2="217" stroke="#ff3" stroke-width="2"/>
+<line x1="340" y1="245" x2="340" y2="262" stroke="#4f4" stroke-width="3"/>
+<circle cx="340" cy="231" r="14" fill="#111" stroke="#2a8fd6" stroke-width="2.5"/>
+<text x="340" y="236" fill="#2a8fd6" font-size="14" text-anchor="middle" font-weight="bold">V</text>
+<text x="364" y="231" fill="#2a8fd6" font-size="12">the receiver measures</text>
+<text x="364" y="246" fill="#2a8fd6" font-size="12">this voltage</text>
+<text x="328" y="255" fill="#4f4" font-size="11" text-anchor="end">ground side</text>
+<!-- the formula -->
+<rect x="100" y="284" width="400" height="46" rx="6" fill="none" stroke="#555" stroke-width="1.5"/>
+<text x="300" y="304" fill="#fff" font-size="13" text-anchor="middle"><tspan fill="#2a8fd6">voltage</tspan> = <tspan fill="#ff3">field strength</tspan> × effective height</text>
+<text x="300" y="321" fill="#ccc" font-size="12" text-anchor="middle">0.38 mV = 1 mV/m × 0.38 m</text>
+<text x="300" y="350" fill="#999" font-size="11" text-anchor="middle">not to scale: in the 49 m band the wave is 65 times longer than this rod</text>
+</svg>

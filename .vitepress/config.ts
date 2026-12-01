@@ -23,6 +23,10 @@ const guide = [
 
 const antennas = [
   { text: "Antenna Basics", link: "/guide/antennas/" },
+  { text: "The Telescopic Antenna", link: "/guide/antennas/telescopic" },
+  { text: "A Reel Wire (AN-80)", link: "/guide/antennas/reel-wire" },
+  { text: "Controlling FM Reception", link: "/guide/antennas/fm" },
+  { text: "Controlling AM Reception", link: "/guide/antennas/am" },
   { text: "Measuring Antennas", link: "/guide/antennas/measuring" },
   { text: "Measuring with a tinySA", link: "/guide/antennas/tinysa" },
   { text: "Measuring with a NanoVNA", link: "/guide/antennas/nanovna" },
