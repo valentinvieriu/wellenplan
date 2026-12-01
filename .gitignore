@@ -8,6 +8,9 @@ data/raw/
 # Radio backups: dated snapshots of your receiver's files (personal data).
 # Layout: radio-backups/<receiver-id>/<YYYY-MM-DD>[-HHMM]/ + manifest.json
 radio-backups/
-.claude/settings.local.json
+# Agent working notes (briefs, findings, radio measurements) stay local.
+# Only shared Claude Code settings belong in the repo.
+.claude/*
+!.claude/settings.json
 # Local dev-server state: the ChatGPT plan sign-in (tokens). Never commit.
 /.wellenplan/
