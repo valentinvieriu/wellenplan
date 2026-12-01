@@ -4,7 +4,7 @@ The firmware deliberately avoids Wi-Fi and the internet. Besides flashing, the U
 
 ## In short {#short}
 
-You send the radio single characters from a computer, tablet or phone, and it acts as if you had used the knob and menu. The same link carries data back: lists, a screenshot, and some text the radio sends on its own. You need this page if the encoder (the rotary knob) is worn, if you want one-button macros, or if you want to copy lists and screenshots off the radio. If the knob works and you only want to move files, the USB drive in [Quick start](./quick-start.md#usb-drive) is simpler. Most readers come for:
+You send the radio single characters from a computer, tablet or phone, and it acts as if you had used the knob and menu. The same link carries data back: lists, a screenshot, and some text the radio sends on its own. You need this page if the [knob](./concepts.md#knob) (a rotary encoder) is worn, if you want one-button macros, or if you want to copy lists and screenshots off the radio. If the knob works and you only want to move files, the USB drive in [Quick start](./quick-start.md#usb-drive) is simpler. Most readers come for:
 
 - the [command table](#commands): `R` turns the knob, `x` presses it, `F10280` tunes 102.80 MHz in FM,
 - [macros](#macros) and [Android apps](#android) that send several commands at the press of one button,
@@ -26,7 +26,7 @@ The devlog dates the text commands to October 2026. Whether an older build ignor
 
 ## Why remote control exists {#why}
 
-Cheap rotary encoders failed repeatedly in several radios. In October 2026 the author extended the serial interface with text commands, so the essential controls work without touching the encoder ([devlog #remote](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#remote)). Incoming serial data is currently echoed at the top right of the screen, for checking.
+Cheap rotary encoders failed repeatedly in several radios. In October 2026 the author extended the serial interface with text commands, so the essential controls work without touching the knob ([devlog #remote](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#remote)). Incoming serial data is currently echoed at the top right of the screen, for checking.
 
 ## Serial connection {#serial}
 
@@ -46,7 +46,7 @@ Documented in the October 2026 remote-control section. The command letters match
 
 | Command       | Action                                                                                                 |
 | ------------- | ------------------------------------------------------------------------------------------------------ |
-| `R` / `r`     | Encoder rotation + / -                                                                                 |
+| `R` / `r`     | Knob rotation + / -                                                                                    |
 | `V` / `v`     | Volume + / -                                                                                           |
 | `A` / `a`     | Gain/AGC + / -                                                                                         |
 | `W` / `w`     | Bandwidth + / -                                                                                        |
@@ -138,22 +138,22 @@ _Connecting from the Android app. The radio advertises as "MiniRadio-" plus digi
 
 _The author's button panel. `L50` in the input line switches the signal plotter on (Backlight 50). Image: H. J. Berndt._
 
-The exported configuration holds these macros. The station presets are the author's personal examples, not a recommendation.
+The exported configuration holds these macros. The station buttons are the author's personal examples, not a recommendation.
 
-| Group        | Buttons (command)                                                                             |
-| ------------ | --------------------------------------------------------------------------------------------- |
-| Control      | `-` r, OK x, `+` R, Seek- n, Seek+ N, Tune t, ETM e                                           |
-| Level        | Vol- v, Vol+ V, BL- l, BL+ L, Mode+ M, Mode- m, Batt p                                        |
-| Tuning       | Band+ B, Band- b, Agc+ A, Agc- a, Step+ S, Step- s, BW W                                      |
-| Presets      | C282 `F9670`, 6000 `F6000`, 6070 `B19` then `F6070`, Mute D                                   |
-| More presets | MiA `B19` then `F6085`, SSTV `F14230`, FT4 `F14080`, DLF `B0` then `F10280`, V44, V0, FRZ `X` |
+| Group         | Buttons (command)                                                                             |
+| ------------- | --------------------------------------------------------------------------------------------- |
+| Control       | `-` r, OK x, `+` R, Seek- n, Seek+ N, Tune t, ETM e                                           |
+| Level         | Vol- v, Vol+ V, BL- l, BL+ L, Mode+ M, Mode- m, Batt p                                        |
+| Tuning        | Band+ B, Band- b, Agc+ A, Agc- a, Step+ S, Step- s, BW W                                      |
+| Stations      | C282 `F9670`, 6000 `F6000`, 6070 `B19` then `F6070`, Mute D                                   |
+| More stations | MiA `B19` then `F6085`, SSTV `F14230`, FT4 `F14080`, DLF `B0` then `F10280`, V44, V0, FRZ `X` |
 
 ## Windows terminals {#windows}
 
 - **BLE-Serial-Terminal** ([GitHub](https://github.com/healthywalk/BLE-Serial-Terminal)) is a free EXE. The binary sits in the repository at `BLE_Serial_Terminal/bin/Release`. Unpack and run it: no installation and no fixed directory.
 - Settings can be exported and imported as text. The author's first attempt, [BLESerialTerminal_buttons.txt](http://www.hjberndt.de/dvb/BLESerialTerminal_buttons.txt), reproduces the Android layout. It is a CSV list of `index,name,command,flag` lines, for example `4,DLF,F10280,no`, `10,SW,B19,no`, `28,Freeze,X,no`. The fourth column is `no` for used buttons and `yes` for the empty `undefined` ones; its meaning is not documented.
 - The ESP's weak antenna shows on a laptop: it can take a while before the radio appears in the scan.
-- There are no multi-line macros here, but the program can replace the encoder.
+- There are no multi-line macros here, but the program can replace the knob.
 - **Serial Terminal Plus** ([GitHub](https://github.com/healthywalk/Serial_Terminal_plus)) by the same author is the USB serial version. It reads the same configuration file and also needs no installation, so it can run from an SD card or stick.
 
 ![Windows program BLE_Serial_Terminal with device selection, send field, options for local echo, time stamp and auto scroll, a Disconnect button and a grid of custom buttons](./img/BLE_serial_WIN.jpg)
@@ -171,12 +171,12 @@ These react to single characters or words, typed without Enter.
 | `4`                                | Export permanent memories as CSV text: memory, frequency, band, mode, BFO                                                                                                                               |
 | `5`                                | Export the AM station directory as text; several hundred lines, so the terminal buffer must be large                                                                                                    |
 | `9999` + memory records            | Import permanent memory records (up to 64). At your own risk                                                                                                                                            |
-| `9998` + station records           | Import an AM station list. At your own risk                                                                                                                                                             |
+| `9998` + station records           | Import an AM station directory. At your own risk                                                                                                                                                        |
 | `user`                             | Report the number of user station entries                                                                                                                                                               |
-| `erase` / `del`                    | Remove the serially imported station list and restore the firmware list                                                                                                                                 |
+| `erase` / `del`                    | Remove the serially imported station directory and restore the built-in one                                                                                                                             |
 | `log`                              | Export the internal ring buffer (a fixed-size store of the latest characters, for example recorded RTTY messages; [devlog #replay](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#replay)) |
 | `copy`, `type`, `remove`, `rename` | See [serial file commands](#serial-file-commands)                                                                                                                                                       |
-| any other character                | Historically exported the ETM memory, depending on mode and stations found (see the caveat below)                                                                                                       |
+| any other character                | Historically exported the ETM list, depending on mode and stations found (see the caveat below)                                                                                                         |
 
 Details:
 
@@ -289,12 +289,14 @@ Internals and variants:
 
 Using it:
 
-- Backlight 43 plus a long press of Freeze switches the serial streams between USB and BLE. A grey BLE symbol appears in the background and turns blue when connected, if all goes well.
+- Backlight 43 + Freeze switches the serial streams between USB and BLE. A grey BLE symbol appears in the background and turns blue when connected, if all goes well.
 - BLE then also accepts the old serial commands. A received `3` toggles the automatic output.
 - A file named `noserial` in the USB directory (strongly recommended) suppresses many automatic serial outputs.
 - BLE serial suits only small amounts of data, unlike USB serial. BLE is radio and is easily disturbed with small antennas.
-- A file named `ble` makes BLE start automatically about 30 seconds after power-on, if the encoder was not moved in between.
+- A file named `ble` makes BLE start automatically about 30 seconds after power-on, if the knob was not turned in between.
 - With very little RAM, BLE could no longer be activated after a freshly flashed firmware, even after several attempts. It worked again, automatically and manually, once the files `noserial` and `ble` were on the drive (tested on an AMNVOLT V3 with a defective encoder).
 - The more stable BLE test version is about 525 kB zipped, without I2S. It installs from `0x0` (the start address, called the offset, in the flasher; see [Flashing](./flashing.md#browser)) like earlier `targetxxx.bin` files (the firmware file) and was developed and tested on and for hardware V1 and V3 only. The author warns that ignoring his notes leads to frustration or wrong conclusions.
 
-Sources: [serial](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#serial), [serial file extensions](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#serial2), [remote control](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#remote), [BLE](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#ble).
+## Sources {#sources}
+
+- Devlog: [#serial](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#serial), [#serial2 (serial file extensions)](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#serial2), [#remote](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#remote), [#ble](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#ble).

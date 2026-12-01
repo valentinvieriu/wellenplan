@@ -6,17 +6,17 @@ How to operate the firmware: the menu, the long-press shortcuts, the TUNE modes,
 
 What an owner uses daily:
 
-1. **Click** the knob to open the menu (in Classic mode a double click, see [Menu behaviour notes](#menu-notes)). The full list is in the [menu reference](#menu), grouped by purpose in [the menu by purpose](#menu-purpose).
-2. **Hold** the knob: about 0.5 s gives volume, 1.5 s locks the knob, 2.5 s switches Fast Tune, 3.5 s is Freeze. See [Encoder long press](#long-press).
+1. **Click** the knob to open the menu (turn to the item, click again; the [one-knob overview](./concepts.md#knob) explains it; in Classic mode a double click, see [Menu behaviour notes](#menu-notes)). The full list is in the [menu reference](#menu), grouped by purpose in [the menu by purpose](#menu-purpose).
+2. **Hold** the knob: about 0.5 s gives volume, 1.5 s locks the knob, 2.5 s switches Fast Tune, 3.5 s is Freeze. See [Knob long press](#long-press).
 3. **TUNE** (menu 19) decides what turning the knob does: frequency, memories, scan hits, seek, or nothing. See [TUNE states](#tune). Hold the TUNE item a little over 350 ms for the [NumPad](#numpad).
 4. **Store** (menu 17) saves the current tuning in a memory slot. **Recall** (menu 18) or TUNE MEM walks through them. See [Store and Recall](#store-recall).
 5. **Backlight** (menu 12) is brightness, and also selects a function. For the signal plotter set **90**. See [Backlight functions](#backlight).
 6. **Two numbers have a second job.** Backlight picks the action that a Freeze hold runs, and SoftMute (menu 07) decides whether file actions show or write. Check both before a Freeze, and set them back afterwards ([SoftMute](#softmute), [running a file action](#freeze-steps)).
 7. **Gain/AGC, SoftMute and Bandwidth** change signal and noise, not only convenience: see [Signal and noise](./signal.md#settings).
 
-![ATS Mini in Info mode: FM 104.2 MHz, large clock 11:21, station name ANTENNE with RadioText, signal plot at the left, scale with the red-marked time](./img/miniV3.png)
+![ATS Mini in Info mode on FM 104.2 MHz: large clock 11:21, station name ANTENNE with RadioText below it, signal plot and TUNE E50 at the left, a red STEREO box, the date 15.06.25 in red at the top right and a scale from 103 to 106 MHz with a red pointer](./img/miniV3.png)
 
-_Default Info mode on FM 104.2 MHz at 11:21, with stereo indicator, RadioText and the signal plot. Image: H. J. Berndt._
+_Info mode on FM 104.2 MHz at 11:21, with stereo indicator, RadioText and the signal plot. The status window reads TUNE E50. Image: H. J. Berndt._
 
 After a short splash screen the Info mode shows as much information as possible. Date and time come from RDS; on Sundays and public holidays the time at the top right is red. RadioText (umlauts included) changes while you listen. Some stations appear as yellow boxes on the scale, depending on their strength, and the signal history is drawn as a plot.
 
@@ -59,7 +59,7 @@ The numbered table below is the full reference. This table groups the same items
 |  16 | Classic/Info                | added    | Original or enriched display and operation                                                                                  |
 |  17 | Store                       | added    | Save current frequency with its parameters in a permanent slot, see [Store and Recall](#store-recall)                       |
 |  18 | Recall                      | added    | Browse permanent memories; changed March 2026, must be left with a click                                                    |
-|  19 | TUNE                        | added    | Change what encoder rotation does; NumPad access, see [TUNE states](#tune)                                                  |
+|  19 | TUNE                        | added    | Change what turning the knob does; NumPad access, see [TUNE states](#tune)                                                  |
 |  20 | Decoder                     | added    | CW/RTTY/Replay and the I2S image decoders, see [Decoders](./decoders.md)                                                    |
 |  21 | Station                     | added    | Pick a station from the built-in directory; tunes it using band ALL                                                         |
 |  22 | ETM                         | added    | Scan, preview scanner, waterfall, monitor or memory scan depending on context, see [Scanning](./scanning.md)                |
@@ -68,13 +68,13 @@ The on-screen strings in the firmware differ slightly from the devlog names used
 
 The asterisks on SoftMute and Backlight are the author's own. Both items carry extra functions on top of their classic meaning (see their sections below); the devlog does not say more about the asterisk.
 
-## Encoder long press {#long-press}
+## Knob long press {#long-press}
 
 The knob is the only control, so holding it for different lengths gives quick access to settings that would otherwise cost several menu steps. The hold time is what selects the function ([devlog #longpress](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#longpress)):
 
 ![A time line from 0 to 4 seconds with marks at 0.5, 1.5, 2.5 and 3.5 seconds: Volume, TuneLock, TuneFast and Freeze, followed by the places where a long press means something else](./img/controls-knob-hold.svg)
 
-_Keep holding and the function changes at each mark. The list below the line shows where the hold means something else. Illustration._
+_The reference version of the hold drawing on [Concepts](./concepts.md#knob): the same four marks, plus the places where a long press means something else (NumPad, decoders, waterfalls). Illustration._
 
 | Approximate hold | Function      | Details                                                                                                                                                                                                                      |
 | ---------------: | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -91,11 +91,11 @@ The hold times are approximate. The TuneLock hold is given as "about 1.5 s" in t
 
 ## TUNE states {#tune}
 
-The knob is the only control, and tuning by hand with it is unsteady (see [Fast Tune](#fast-tune)). TUNE (menu 19) therefore changes what the encoder does. By default it sets the frequency. The other modes switch between memory slots to reach stations quickly, or lock the knob against accidental turning. For what the lists behind MEM and ETM are, see [Concepts](./concepts.md#tune) ([devlog #tune](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#tune)).
+The knob is the only control, and tuning by hand with it is unsteady (see [Fast Tune](#fast-tune)). TUNE (menu 19) therefore changes what the knob does. By default it sets the frequency. The other modes switch between memory slots to reach stations quickly, or lock the knob against accidental turning. For what the lists behind MEM and ETM are, see [Concepts](./concepts.md#tune) ([devlog #tune](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#tune)).
 
 ![TUNE reached from the menu with a click: the states FREQ, MEM, ETM, SEEK and LOCK; below, the NumPad path by holding the TUNE item and the lock path by holding the knob](./img/controls-tune-paths.svg)
 
-_Each click on TUNE moves to another state; the order is not documented. The NumPad and the lock are reached by holding, not by clicking. Illustration._
+_Each click on TUNE moves to another state; the order is not documented. The NumPad is reached by holding the TUNE item, and the quick lock by holding the knob; LOCK is also listed as a state in the menu. Illustration._
 
 | State         | Behaviour                                                                                                                                                                                                                                                                                     |
 | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -116,10 +116,10 @@ The long-press shortcut (about 1.5 s) and the TUNE LOCK state do the same thing:
 
 _The NumPad (experimental, January 2026). Image: H. J. Berndt._
 
-The rotary encoder often "has a life of its own", and going from 198 kHz to 28500 kHz took tactics. The NumPad is a classic numeric keypad for jumping across large frequency ranges ([devlog #numpad](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#numpad), [#tunepad](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#tunepad)).
+The knob (a rotary encoder) often "has a life of its own", and going from 198 kHz to 28500 kHz took tactics. The NumPad is a classic numeric keypad for jumping across large frequency ranges ([devlog #numpad](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#numpad), [#tunepad](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#tunepad)).
 
-- Open it from the TUNE menu item with a long press: hold the button slightly longer than 350 ms ([devlog #time](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#time)).
-- It has twelve keys. Exactly one key has focus. Encoder rotation moves the focus, and a click enters that character into the input field.
+- Open it from the TUNE menu item with a long press: hold the knob slightly longer than 350 ms ([devlog #time](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#time)).
+- It has twelve keys. Exactly one key has focus. Turning the knob moves the focus, and a click enters that character into the input field.
 - The Enter key at the bottom right accepts the typed frequency and closes the NumPad. The frequency is interpreted in the currently selected band. It is applied only if it lies inside that band; an invalid entry leaves the NumPad without change ([devlog #tunepad](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#tunepad)). The devlog does not mention an error message; none is documented.
 - A long press deletes the last character entered.
 - The decimal point works only in the FM range.
@@ -130,11 +130,13 @@ The rotary encoder often "has a life of its own", and going from 198 kHz to 2850
 
 Since February 2026 (experimental) the NumPad also accepts time and date. If the time cannot be synchronised by RDS, enter it by hand: EiBi data then become fully usable and the band monitor shows the time ([devlog #time](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#time)). For the use of the clock with schedules see [Correct the clock before logging](./files.md#clock).
 
-- Open it the same way, from menu TUNE with a button press just over 350 ms.
-- The firmware does not distinguish between world time (UTC) and local time.
-- Entering `11.55` sets five to twelve, and the radio then counts as synchronised.
-- Afterwards a red clock and an equal UTC value appear, with the start date of the Unix epoch. The author explains the red with the (holiday) marking of the time, and UTC equals local time because the entry was manual. The devlog does not say more about the "holiday".
+- Open it the same way, from menu TUNE with a knob press just over 350 ms.
+- **What to enter.** The firmware does not distinguish between world time ([UTC](/guide/radio-basics#time)) and local time ("Es wird nicht zwischen Welt- und Lokalzeit unterschieden", [devlog #time](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#time)): you type one clock time, and after a manual entry the radio shows the same value as UTC and as local time. The functions that use the clock expect different things. The EiBi lookup compares with the UTC times in the schedule ("Mit aktiver Zeitsynchronisation über RDS werden die in der Liste hinterlegten UTC-Angaben berücksichtigt", [#eibi](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#eibi); the devlog states this for RDS time). The IBP beacon display works from UTC ("bestimmt anhand der UTC-Zeit und des Bandes", [#ibp](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#ibp)). The playlist runs on local time ("um 9:00 Ortszeit", [#playlist](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#playlist)). Inferred: enter UTC if you use the EiBi line or IBP, and shift the playlist times by your offset from UTC. The devlog gives no recommendation of its own.
+- Entering `11.55` sets five to twelve, and the radio then counts as synchronised. This is the only time example in the devlog. Whether a 24-hour entry such as `21.30` works is not documented, and so is how the NumPad tells a time from a date. The devlog says "Uhrzeit und/oder Datum" (time and/or date), so each can be set alone. Follow the grey examples below the input field.
+- **The red clock is the expected result, not an error.** Afterwards a red clock and an equal UTC value appear, with the start date of the Unix epoch (1 January 1970): the date was not entered, so it shows the epoch. The author explains the red with "wegen des Feiertags" (because of the holiday) and the equal UTC value with "da manuelle Eingabe" (manual entry). The devlog does not say more about the "holiday"; inferred: red is the firmware's marking for Sundays and public holidays, and 1 January counts as one.
 - The date matters less for the extra functions. It can be set the same way in the central European format, for example `21.02.1989`.
+- **A wrong clock gives wrong answers.** If you enter local time where UTC is expected, the EiBi line or IBP can be one or two hours off; see the warning on [Files and formats](./files.md#clock).
+- **Does your build have it?** The feature is marked experimental and dated February 2026. How to tell which build you have: [Bands and presets](./bands.md#method), [check it on your radio](./check-on-your-radio.md#check-build).
 - Examples of the expected format appear grey on grey below the input field.
 
 ### Seek {#seek}
@@ -143,7 +145,7 @@ Since February 2026 (experimental), seek in Info mode uses the same algorithm as
 
 - It is not limited to the visible scale range.
 - It stops when it finds a usable signal or reaches the end of the band.
-- Turning the encoder or clicking it stops the search.
+- Turning or clicking the knob stops the search.
 
 You reach it in two ways:
 
@@ -154,15 +156,15 @@ TUNE SEEK is off by default, because it adds one more TUNE mode, which can cause
 
 ## Fast Tune and SSB tuning {#fast-tune}
 
-### Fast Tune
+### Fast Tune {#fast-tune-detail}
 
 Fast Tune exists because the scale display redraws too slowly to follow quick knob turns.
 
 The first units of this receiver already tuned unsteadily, partly because of the cheap rotary encoder and partly because of the software. The author first added memories and ETM as ways around it. A comfortable manual search with the knob was still not possible, because the attractive scale display redraws slowly.
 
-Fast Tune decouples the knob from that slow scale. When you turn the encoder quickly, the frequency jumps multiply and you get direct feedback: the frequency readout follows at once, shown in yellow. The full scale is redrawn only when you turn slowly or stop. When you turn slowly, as you had to before, nothing changes. Manual station searching is no longer a test of patience ([devlog #fasttune](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#fasttune)).
+Fast Tune decouples the knob from that slow scale. When you turn the knob quickly, the frequency jumps multiply and you get direct feedback: the frequency readout follows at once, shown in yellow. The full scale is redrawn only when you turn slowly or stop. When you turn slowly, as you had to before, nothing changes. Manual station searching is no longer a test of patience ([devlog #fasttune](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#fasttune)).
 
-Fast Tune is the default in current builds. To return to the old tuning, hold the knob for about 2.5 s (TuneFast, see [Encoder long press](#long-press)) to toggle between the two.
+Fast Tune is the default in current builds. To return to the old tuning, hold the knob for about 2.5 s (TuneFast, see [Knob long press](#long-press)) to toggle between the two.
 
 ### SSB tuning {#ssb-tuning}
 
@@ -184,7 +186,7 @@ In AM, coloured lines along the bottom edge of the screen mark the type of band 
 
 Store and Recall keep your tunings across power-off. For how memories differ from ETM hits and the station directory, see [Concepts](./concepts.md#memories).
 
-**Store (17)** writes the current frequency with its parameters to the selected memory slot (EEPROM area) when you press the button. Storing the frequency 9999 (kHz) frees the slot, which then shows as unoccupied. Memories survive power-off. The data can be read out and read in over the [serial connection](./remote-control.md), and since December 2025 a [USB flash drive](./files.md#mem-txt) is supported as well ([devlog #store](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#store)). An ETM result can be moved to permanent memory through Store.
+**Store (17)** writes the current frequency with its parameters to the selected memory slot (EEPROM area, memory inside the radio that keeps its content without power) when you press the knob. Storing the frequency 9999 (kHz) frees the slot, which then shows as unoccupied. Memories survive power-off. The data can be read out and read in over the [serial connection](./remote-control.md), and since December 2025 a [USB flash drive](./files.md#mem-txt) is supported as well ([devlog #store](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#store)). An ETM result can be moved to permanent memory through Store.
 
 **Recall (18)** shows the stored frequencies and tunes each one immediately as you turn the knob. Since March 2026 the item must be left with a click. Field strength, clock and battery are not refreshed while Recall is open ([devlog #recall](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#recall)). TUNE MEM gives the same walk through the memories without the menu.
 
@@ -196,7 +198,7 @@ From the devlog ([#timer](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder
 - **Battery:** shown as voltage, as percent or switched off. The original icon is still selectable. In Info mode the ESP32 core temperature can be shown as additional information.
 - **Classic/Info:** Classic restores the operation and display of the original version: single click for band, double click for menu. The author states this is the original March 2025 official firmware, not the ats-mini firmware.
 - **Hardcopy and Freeze:** Backlight 50 + Freeze (long press, 3.5 s) saves the current screen as a bitmap on the radio's flash drive. The author notes it captures the second screen buffer and that it works on the V1 to V3 units he owns, depending on display and radio version. Some units occasionally produce offset lines in the upper part of the picture or other faulty behaviour. Formatting the drive can cure this (see [Troubleshooting](./troubleshooting.md#firmware)). Use at your own risk. The file is a `.bmp`; the devlog does not name it in text, and the author's Explorer screenshot shows `capture.bmp`.
-- **Station:** the built-in station table is drawn on the scale as yellow rectangles; the menu item lists the stations and tunes the chosen one using band ALL. See [Files](./files.md) for the list format.
+- **Station:** the built-in station directory is drawn on the scale as yellow rectangles; the menu item lists the stations and tunes the chosen one using band ALL. See [Files](./files.md) for the list format.
 
 ### Gain/AGC {#gain-agc}
 
@@ -212,15 +214,15 @@ Reference pictures of the Sony ICF-2001D, not hosted here: [controls](https://ww
 
 SoftMute (menu 07) is the classic weak-signal item (what it does to the sound is on [Signal and noise](./signal.md#settings)), and the firmware has also made it a general-purpose number: it is the setting other functions read as a parameter. The author describes the firmware as in an intermediate state: the value set here serves as the AutoMute threshold for SNR and RSSI, and other functions use it as a parameter too, so check it before calling them ([devlog #softmute](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#softmute)).
 
-| SoftMute | Function                                                                                                                                                                                                                        |
-| -------: | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-|        0 | With Backlight 51-55 + Freeze, the file is shown in the terminal instead of being written to the USB drive (see [Backlight](#backlight)).                                                                                       |
-|  nonzero | With Backlight 51-55 + Freeze, the file is written or overwritten, or at 55 the playlist is toggled. The developer calls SoftMute 1 the default in this context.                                                                |
-|    value | Threshold for the AutoMute options `SNR` and `RSSI` (see [AutoMute](#automute)).                                                                                                                                                |
-|    value | Microphone gain of the I2S spectrum/waterfall (Backlight 22, 52, 92): gain = SoftMute / 15. The preset gain is 1.0, meant for external sources; the change is volatile. Call Backlight again after the WeFax and SSTV decoders. |
-|        3 | TinySA link: the radio sends its current AM frequency to the tinySA as centre frequency (not in FM yet).                                                                                                                        |
-|        4 | TinySA link: the radio follows the AM frequency of marker 1 on the tinySA (not in FM yet).                                                                                                                                      |
-|        5 | TinySA link: set by encoder rotation in AM; the tracking is interrupted.                                                                                                                                                        |
+| SoftMute | Function                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| -------: | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+|        0 | With Backlight 51-55 + Freeze, the file is shown in the terminal (the text view on the radio's display, the one RTTY and replay data use) instead of being written to the USB drive ("Ist SoftMute = 0, erfolgt die Anzeige der Datei im Terminal", [devlog #tyfile](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#tyfile), [#backlight](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#backlight); see [Backlight](#backlight)). |
+|  nonzero | With Backlight 51-55 + Freeze, the file is written or overwritten, or at 55 the playlist is toggled. The developer calls SoftMute 1 the default in this context.                                                                                                                                                                                                                                                                                             |
+|    value | Threshold for the AutoMute options `SNR` and `RSSI` (see [AutoMute](#automute)).                                                                                                                                                                                                                                                                                                                                                                             |
+|    value | Microphone gain of the I2S spectrum/waterfall (Backlight 22, 52, 92): gain = SoftMute / 15. The preset gain is 1.0, meant for external sources; the change is volatile. Call Backlight again after the WeFax and SSTV decoders.                                                                                                                                                                                                                              |
+|        3 | TinySA link: the radio sends its current AM frequency to the tinySA as centre frequency (not in FM yet).                                                                                                                                                                                                                                                                                                                                                     |
+|        4 | TinySA link: the radio follows the AM frequency of marker 1 on the tinySA (not in FM yet).                                                                                                                                                                                                                                                                                                                                                                   |
+|        5 | TinySA link: set by turning the knob in AM; the tracking is interrupted.                                                                                                                                                                                                                                                                                                                                                                                     |
 
 For the TinySA values see [TinySA link](./tinysa.md). The serial remote-control command `SMnn` sets SoftMute directly; `SM4` switches it to 4 at once over BLE or USB serial ([devlog TinySA page](http://www.hjberndt.de/dvb/TinaSA_MiniRadio.html)). Restore your preferred listening value after using these functions.
 
@@ -243,11 +245,11 @@ These are experimental or RDS-dependent behaviours, not universal squelch settin
 
 ## Backlight functions {#backlight}
 
-Backlight is a brightness setting that the author also uses as a function selector: the same number sets the brightness and picks a function. Backlight (menu 12) sets the brightness from 0 to 99. Odd values dim the display to level 1 after a minute without encoder activity, to save energy; rotation restores brightness. A brightness of 0 is not saved. During development the number also switches functions ([devlog #backlight](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#backlight)). Rows marked Freeze need the long press that shows Freeze (3.5 s, see [long press](#long-press)). The table follows the devlog list, in the author's order, plus Backlight 56 from his tinySA page. Check your installed build.
+Backlight is a brightness setting that the author also uses as a function selector: the same number sets the brightness and picks a function. Backlight (menu 12) sets the brightness from 0 to 99. Odd values dim the display to level 1 after a minute without any use of the knob, to save energy; rotation restores brightness. A brightness of 0 is not saved. During development the number also switches functions ([devlog #backlight](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#backlight)). Rows marked Freeze need the long press that shows Freeze (3.5 s, see [long press](#long-press)). The table follows the devlog list, in the author's order, plus Backlight 56 from his tinySA page. Check your installed build.
 
 ![A number line from 0 to 99 with the Backlight values the devlog lists marked as blocks: plotter at 20, 50, 90; I2S spectrum at 22, 52, 92; ETM scans 30 and 32 to 39; serial and CPU mode at 43 and 44; FM mono and channel mute 46 to 49; file actions 50 to 56; display 60 to 63; decoder and terminal at 64, 66, 68, 70; and experiments at 20, 44, 69, 82, 83](./img/controls-backlight-map.svg)
 
-_Colour shows how the number acts: on its own (blue), on a Freeze hold (yellow) or both (green). A value without a block has no listed function. Illustration._
+_Colour shows how the number acts: on its own (blue), on a Freeze hold (yellow) or both (green). Grey marks numbers the devlog names but gives no function. A value without a block has no listed function. Illustration._
 
 |          Backlight | Context / trigger           | Action                                                                                                     |
 | -----------------: | --------------------------- | ---------------------------------------------------------------------------------------------------------- |
@@ -265,7 +267,7 @@ _Colour shows how the number acts: on its own (blue), on a Freeze hold (yellow) 
 |                 49 | FM                          | Mute left stereo channel                                                                                   |
 |                 50 | Freeze                      | Save a screen copy as a bitmap (`.bmp`) on the USB flash drive (experimental)                              |
 |                 51 | Freeze                      | Save or show the memory list (`memo.txt`)                                                                  |
-|                 52 | Freeze                      | Save or show the station list (`stations.txt`)                                                             |
+|                 52 | Freeze                      | Save or show the station directory (`stations.txt`)                                                        |
 |                 53 | Freeze                      | Save or show the ETM list (`etm.txt`)                                                                      |
 |                 54 | Freeze                      | Save or show some settings (`settings.txt`)                                                                |
 |                 55 | Freeze                      | Activate/deactivate or show the playlist                                                                   |
@@ -359,7 +361,7 @@ Many owners have several of these radios, each with one speaker. Since August 20
 
 ### Forced mono {#forced-mono}
 
-On speech or quiet music, residual hiss can still be annoying despite the chip's blend behaviour. Backlight 47 or 46 sets a temporary 0 % stereo setting, which removes the hiss. With headphones you may then notice faint crackling from the processor's activity (probably hardware-dependent); the Freeze trick in [Encoder long press](#long-press) can stop it ([devlog #mono](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#mono)).
+On speech or quiet music, residual hiss can still be annoying despite the chip's blend behaviour. Backlight 47 or 46 sets a temporary 0 % stereo setting, which removes the hiss. With headphones you may then notice faint crackling from the processor's activity (probably hardware-dependent); the Freeze trick in [Knob long press](#long-press) can stop it ([devlog #mono](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#mono)).
 
 ### Fine tuning and AFC {#afc}
 
@@ -370,3 +372,9 @@ Below the fast signal display there is a fine-tuning indicator (August 2025). Ar
 Experimental (March 2026). A colon after the word **Signal** (`SIGNAL:`) means the current firmware state has been saved. No colon means the state has changed and is not yet stored. Saving is deliberately delayed to reduce flash writes ([devlog #status](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#status)).
 
 RadioText, the large FM clock and the signal plotter are covered in [Decoders](./decoders.md) and [Scanning](./scanning.md).
+
+## Sources {#sources}
+
+Devlog sections ([devlog](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html)): [#menu](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#menu), [#longpress](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#longpress), [#tune](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#tune), [#tuneseek](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#tuneseek), [#lock](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#lock), [#tunepad](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#tunepad), [#numpad](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#numpad), [#time](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#time), [#eibi](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#eibi), [#ibp](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#ibp), [#playlist](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#playlist), [#seek](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#seek), [#fasttune](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#fasttune), [#ssb](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#ssb), [#store](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#store), [#recall](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#recall), [#classic](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#classic), [#timer](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#timer), [#battery](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#battery), [#softmute](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#softmute), [#automute](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#automute), [#agc](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#agc), [#backlight](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#backlight), [#tyfile](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#tyfile), [#greyscale](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#greyscale), [#slowfast](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#slowfast), [#blend](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#blend), [#stereo](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#stereo), [#mono](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#mono), [#afc](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#afc), [#status](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#status), [#band](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#band), [#fmwater](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#fmwater), [#amwater](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#amwater).
+
+Other sources: the author's [tinySA page](http://www.hjberndt.de/dvb/TinaSA_MiniRadio.html). Pages here: [Concepts](./concepts.md), [Files and formats](./files.md), [Bands and presets](./bands.md), [Signal and noise](./signal.md), [Decoders](./decoders.md), [Scanning](./scanning.md), [Remote control](./remote-control.md), [TinySA link](./tinysa.md), [Check it on your radio](./check-on-your-radio.md). The band tables come from the firmware image ([Firmware image](./firmware-image.md)), not from the author.

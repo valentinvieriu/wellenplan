@@ -1,6 +1,6 @@
 # Scanning, logging and monitoring
 
-This page is the reference for everything the firmware does to find signals and keep a record of them: the ETM scans, the `etm.txt` list, the signal plotter, the band monitor, the waterfalls, Sporadic-E logging, the IBP beacon display and the log (ring buffer). Decoders for RTTY, Morse and images are on [Decoders](./decoders.md) and [Image decoders](./image-decoders.md). Backlight numbers below are the numeric functions described in [Controls](./controls.md#backlight). For the ideas behind ETM, the ETM list and TUNE ETM, see [Concepts](./concepts.md#etm).
+This page is the reference for everything the firmware does to find signals and keep a record of them: the ETM scans, the `etm.txt` list, the signal plotter, the band monitor, the waterfalls, Sporadic-E logging, the IBP beacon display and the log (ring buffer). Decoders for RTTY, Morse and images are on [Decoders](./decoders.md) and [Image decoders](./image-decoders.md). Backlight numbers below are the numeric functions described in [Controls](./controls.md#backlight). For the ideas behind ETM, the ETM list and TUNE ETM, see [Concepts](./concepts.md#etm). The TUNE states `Mnn` and `Enn` are explained in [Concepts](./concepts.md#tune).
 
 ## In short {#short}
 
@@ -31,7 +31,7 @@ Terms used on this page, in half a sentence each:
 
 ## ETM scans {#etm}
 
-Easy Tuning Mode (ETM) is adapted from Tecsun radios. It scans the current band very quickly for stations with enough field strength and signal-to-noise ratio ([signal and noise](./signal.md#numbers)). Speed matters more than accuracy. It is handy when travelling in FM, and for a quick overview at different times of day or with different antennas. Found stations are stored temporarily in the ETM slots, in ascending order. These slots are separate from `user.txt` and from the permanent memories. Your own stored stations stay unchanged after power-off. They change only through Store plus click. See [Concepts](./concepts.md#lists) for how the ETM list differs from memories and stations.
+Easy Tuning Mode (ETM) is adapted from Tecsun radios. It scans the current band very quickly for stations with enough field strength and signal-to-noise ratio ([signal and noise](./signal.md#numbers)). Speed matters more than accuracy. It is handy when travelling in FM, and for a quick overview at different times of day or with different antennas. Found stations are kept temporarily in the ETM list, in ascending order of frequency. The list is separate from `user.txt` (the station directory) and from the permanent memories. Your own stored stations stay unchanged after power-off. They change only through Store plus click. See [Concepts](./concepts.md#lists) for how the ETM list differs from memories and stations.
 
 Start ETM from menu item 22, ETM ([devlog #etm](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#etm)).
 
@@ -43,26 +43,26 @@ _A scan keeps what rises above a threshold, numbers the hits upwards in frequenc
 
 Read the table from the left: your mode, then the band and start frequency, then the Backlight number. "Ordinary" means a Backlight number that has no function of its own (any brightness not listed in [Controls](./controls.md#backlight)). Every row is started with the ETM menu item (22). The ETM-AM rows apply in AM only.
 
-| Mode             | Band and start                                                | Backlight | What runs                        | What it does                                                                                |
-| ---------------- | ------------------------------------------------------------- | --------- | -------------------------------- | ------------------------------------------------------------------------------------------- |
-| FM               | any                                                           | ordinary  | [ETM-FM](#etm-fm)                | About 30 s over 87-108 MHz in fixed 100 kHz steps, then ETM tune mode is active             |
-| FM               | any                                                           | 66        | Extended ETM-FM                  | The scan starts at 65 MHz                                                                   |
-| AM               | any preset except ALL                                         | ordinary  | [ETM-AM](#etm-am), selected band | Scans the whole selected band                                                               |
-| AM               | ALL, Step 5, start frequency in a broadcast band (green line) | ordinary  | ETM-AM, broadcast bands          | Starts in the 120 m band (2300 kHz) and considers broadcast bands only; about 40 s          |
-| AM               | ALL, start frequency elsewhere (for example CB, blue)         | ordinary  | ETM-AM, other ranges             | Other ranges are scanned; the devlog does not list them                                     |
-| AM               | any                                                           | 30        | Continuous ETM-AM                | Repeats the scan until a station is found                                                   |
-| USB, LSB         | any                                                           | ordinary  | [ETM-SSB](#etm-ssb)              | Loads fixed preset SSB frequencies, not a live scan                                         |
-| FM, AM, USB, LSB | any                                                           | 34 or 35  | [Preview scanner](#etm-scanner)  | Scans the displayed scale range silently with extended criteria and stops to let you listen |
-| FM, AM, USB, LSB | TUNE MEM                                                      | 36 or 37  | [Memory scan](#etm-memory-scan)  | Scans stored memories                                                                       |
-| FM, AM, USB, LSB | TUNE ETM (`Enn`)                                              | 36 or 37  | ETM memory scan                  | Scans the temporary ETM slots the same way (October 2026 addition)                          |
-| AM, USB, LSB     | any                                                           | 38 or 39  | [Band monitor](#band-monitor)    | Occupancy of a 400 kHz range over up to five hours                                          |
-| FM, AM, USB, LSB | any                                                           | 32 or 33  | [Waterfall](#waterfalls)         | Repeated narrow tuning over the displayed scale, drawn as colour                            |
+| Mode             | Band and start                                                | Backlight | What runs                           | What it does                                                                                |
+| ---------------- | ------------------------------------------------------------- | --------- | ----------------------------------- | ------------------------------------------------------------------------------------------- |
+| FM               | any                                                           | ordinary  | [ETM-FM](#etm-fm)                   | About 30 s over 87-108 MHz in fixed 100 kHz steps, then ETM tune mode is active             |
+| FM               | any                                                           | 66        | Extended ETM-FM                     | The scan starts at 65 MHz                                                                   |
+| AM               | any preset except ALL                                         | ordinary  | [ETM-AM](#etm-am), selected band    | Scans the whole selected band                                                               |
+| AM               | ALL, Step 5, start frequency in a broadcast band (green line) | ordinary  | ETM-AM, broadcast bands             | Starts in the 120 m band (2300 kHz) and considers broadcast bands only; about 40 s          |
+| AM               | ALL, start frequency elsewhere (for example CB, blue)         | ordinary  | ETM-AM, other ranges                | Other ranges are scanned; the devlog does not list them                                     |
+| AM               | any                                                           | 30        | Continuous ETM-AM                   | Repeats the scan until a station is found                                                   |
+| USB, LSB         | any                                                           | ordinary  | [ETM-SSB](#etm-ssb)                 | Loads fixed preset SSB frequencies, not a live scan                                         |
+| FM, AM, USB, LSB | any                                                           | 34 or 35  | [Preview scanner](#etm-scanner)     | Scans the displayed scale range silently with extended criteria and stops to let you listen |
+| FM, AM, USB, LSB | TUNE MEM                                                      | 36 or 37  | [Memory scan](#etm-memory-scan)     | Scans stored memories                                                                       |
+| FM, AM, USB, LSB | TUNE ETM (`Enn`)                                              | 36 or 37  | [ETM memory scan](#etm-memory-scan) | Scans the hits of the ETM list the same way (October 2026 addition)                         |
+| AM, USB, LSB     | any                                                           | 38 or 39  | [Band monitor](#band-monitor)       | Occupancy of a 400 kHz range over up to five hours                                          |
+| FM, AM, USB, LSB | any                                                           | 32 or 33  | [Waterfall](#waterfalls)            | Repeated narrow tuning over the displayed scale, drawn as colour                            |
 
 The times are examples from the author, not guaranteed values: other bands and step sizes give other times. An older version of the devlog gave about 3.5 minutes for a full ALL-band scan at Step 5; the current text gives about 40 s for the broadcast bands only ([older version](./legacy-2025.md)).
 
 ### ETM-FM {#etm-fm}
 
-During the scan the radio draws yellow station markers on the scale. Their intensity matches strength and quality, so the scan doubles as a picture of current FM conditions. Afterwards the knob steps through the found stations. An ETM station is moved to permanent memory with Store. Whole station lists can also be produced, see [Sporadic-E logging](#sporadic).
+During the scan the radio draws yellow station markers on the scale. Their intensity matches strength and quality, so the scan doubles as a picture of current FM conditions. Afterwards the knob steps through the found stations. An ETM station is moved to permanent memory with Store. Whole lists of hits can also be produced, see [Sporadic-E logging](#sporadic).
 
 ![ATS Mini FM scale with yellow station marks of different brightness and a few names such as WDR 4, WDRcosmo and ANTENNE](./img/miniV3ETM.png)
 
@@ -86,7 +86,7 @@ Backlight 34/35, October to December 2025, experimental. It works in FM, AM, USB
 
 - It scans only the displayed scale range (400 kHz, or 4 MHz in FM), silently, using extended reception criteria. These differ from the plain ETM-AM and ETM-FM signal analysis. Plain ETM gives the fastest overview; this scanner is for acoustic monitoring of a range.
 - When a station meets the criteria, the volume is raised so you can judge the signal and content.
-- One encoder turn ends the continuous scan (the red pointer then shows without "ETM"). A click returns to the original frequency.
+- One turn of the knob ends the continuous scan (the red pointer then shows without "ETM"). A click returns to the original frequency.
 - The addition was made for sporadic signals that are hard to find, especially in SSB.
 - It always uses the AM step. In SSB the tuning frequency should ideally have BFO 0 Hz (the fine tuning offset, [explained above](#short)).
 - In FM, with enough signal, the hexadecimal PI is shown for quick identification. In AM the station is shown only if the frequency is in the directory.
@@ -109,11 +109,11 @@ Backlight 36 or 37, TUNE set to MEM, ETM menu item (December 2025, changed Octob
 
 - From any slot except MEM01, only memories of the currently set mode are scanned. Started in FM, only FM slots are used; likewise AM, LSB and USB.
 - From MEM01, all occupied slots are scanned regardless of mode, so every stored station can be checked in turn.
-- With TUNE set to ETM (display `Enn`), the temporary ETM slots are scanned the same way. That TUNE state exists only when a scan list exists, that is, after ETM has run at least once. After power-on the list is empty, so with Backlight 36 the radio first runs an ordinary ETM search. When it finds something, it switches to TUNE `Enn` by itself.
+- With TUNE set to ETM (display `Enn`), the hits in the ETM list are scanned the same way. That TUNE state exists only when an ETM list exists, that is, after ETM has run at least once. After power-on the list is empty, so with Backlight 36 the radio first runs an ordinary ETM search. When it finds something, it switches to TUNE `Enn` by itself.
 
 Sources: [devlog #etlmem](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#etlmem), [#station](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#station).
 
-### Start-up with an empty radio
+### Start-up with an empty radio {#empty-radio}
 
 The author stores the strongest local RDS station in slot 64 as a quick clock source and a few more in slots 1-10, then uses ETM to see current conditions. See [Everyday use](./everyday-use.md) for the full sessions ([devlog #alltag](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#alltag)).
 
@@ -182,7 +182,7 @@ Real example: on the longest day of the year (21.06.2025, header `21.06.2025 - 2
 
 Caveats:
 
-- The ETM memory is volatile. The data is lost when the radio is switched off or reset.
+- The ETM list is volatile. The data is lost when the radio is switched off or reset.
 - Export with any terminal program, but turn hardware handshake (RTS/DTR) off, otherwise opening the port resets the ESP32-S3 (see [Remote control](./remote-control.md)).
 - Since December 2025 you can also save and read the list through the USB drive mode ([Quick start](./quick-start.md#usb-drive)).
 
@@ -228,7 +228,7 @@ _FM waterfall on the 4 MHz scale. Image: H. J. Berndt._
 - Useful in special conditions, especially sporadic E. The range below 87 MHz can be interesting too; depending on your location you can register signals you cannot hear.
 - Bandwidth and Step influence the picture.
 - Where RDS reception works, a vertical marker shows it.
-- Rotating the encoder tunes. A click switches to listening (the scan stops) and back. Leave with a long press and release.
+- Turning the knob tunes. A click switches to listening (the scan stops) and back. Leave with a long press and release.
 
 ### AM (October 2025) {#am-waterfall}
 
@@ -256,7 +256,7 @@ In USB or LSB the display and operation match AM, with these differences:
 
 - The BFO should already be 0, as with the ETM lists. Starting the waterfall with Backlight 32/33 sets the BFO to 0 Hz automatically to avoid unwanted frequency jumps (see [SSB tuning](./controls.md)).
 - The waterfall uses the **AM** step setting, ideally 5 kHz, which keeps the display fast. The SSB step can differ, for example 1 kHz, and takes effect immediately when you leave the waterfall with a click.
-- Encoder rotation sets the frequency. A very short click returns to the standard mode. A slightly delayed click stays in the ETM menu (AM only). A long press adjusts volume and so on.
+- Turning the knob sets the frequency. A very short click returns to the standard mode. A slightly delayed click stays in the ETM menu (AM only). A long press adjusts volume and so on.
 - On frequencies that do not end in the digit 0 the scan slows down, so the receiver has more measuring time between the frequency change and the level reading. This can give a cleaner picture.
 
 ## International Beacon Project (IBP) {#ibp}
@@ -271,7 +271,7 @@ The NCDXF/IARU International Beacon Project consists of 18 amateur radio beacons
 
 - Each beacon sends its callsign followed by four carrier bursts with decreasing power: 100 W, 10 W, 1 W and 0.1 W.
 - The transmissions rotate over five frequencies. Each beacon stays 10 s on a frequency, then moves to the next higher one.
-- At any moment five different beacons are on air, one per band. After 50 s the next beacon in the global order takes over. All 18 beacons need 180 s for a full round.
+- At any moment five different beacons are on air, one per band. The devlog also says "Nach 50 s wechselt die nächste Bake in der globalen Reihenfolge" (after 50 s the next beacon in the global order takes over). That does not fit the 10 s per frequency stated just before it. Inferred: with 18 beacons in 180 s, each frequency gets a new beacon every 10 s, and the 50 s are the time one beacon needs to go through all five frequencies. All 18 beacons need 180 s for a full round.
 
 | Band | Frequency (kHz) |
 | ---- | --------------: |
@@ -283,11 +283,11 @@ The NCDXF/IARU International Beacon Project consists of 18 amateur radio beacons
 
 From UTC and the selected band, the firmware works out which beacon is scheduled on the tuned frequency and shows its name above the frequency. This is a schedule calculation. It does not prove you hear the beacon, and it needs a correct UTC clock ([clock note](./files.md#clock)).
 
-![Display tuned to 21150 kHz in USB showing IBP above the frequency and "MADEIRA (CS3B)" below the station label](./img/IBPm.jpg)
+![Display tuned to 21150 kHz in USB showing the beacon name "MADEIRA (CS3B)" above the frequency and the label IBP below it](./img/IBPm.jpg)
 
 _Mini Radio on 21150 kHz USB, memory M62: the firmware names the scheduled beacon (here Madeira, CS3B). Image: H. J. Berndt._
 
-### Memory slots for the five IBP frequencies
+### Memory slots for the five IBP frequencies {#ibp-memories}
 
 On a Mini Radio V3 the five beacon frequencies can be placed in memory slots by serial import or by a `mem.txt` on the USB drive (record format `slot,frequency,band,mode,bfo`, see [mem.txt](./files.md#mem-txt)). The author's example uses slots 51 to 55, band `19` (ALL), mode `2` (USB), and a BFO value per slot:
 
@@ -302,7 +302,7 @@ On a Mini Radio V3 the five beacon frequencies can be placed in memory slots by 
 
 The BFO values (-920, and 80 for slot 52) are those of the author's unit. Determine your own with a known tone, as in [setting the 1000 Hz detector tone](./decoders.md#tone-1000), and do not copy them blindly.
 
-### Reading the beacon in Morse
+### Reading the beacon in Morse {#ibp-morse}
 
 The built-in Morse decoder is not ideal for sporadic CW such as IBP callsigns. The author found that matching smartphone software works very well, and shows the Android app "Morse Expert" decoding `CS3B` at 23 WPM.
 
@@ -350,3 +350,9 @@ Nico Santos - Human Being
 An AM line reads: time, frequency (kHz), EiBi broadcast time (UTC), ISO country code, station name, language code, target area, a pair of signal values (probably RSSI/SNR; the devlog does not say), distance to the transmitter, and the transmitter site. Lines are cut at the display/buffer width (note the cut-off "(" and "Kais H"). The headline spelling is the author's. The stations are an example from his log, not a statement about current schedules.
 
 To check exported files on the radio itself, see the terminal file view (SoftMute 0, Backlight 51-55 + Freeze) in [Files](./files.md).
+
+## Sources {#sources}
+
+- Devlog of the firmware author, sections [#etm](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#etm), [#etl](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#etl), [#etlmem](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#etlmem), [#etmam](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#etmam), [#ssb](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#ssb), [#station](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#station), [#sporadic](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#sporadic), [#logfile](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#logfile), [#plotter](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#plotter), [#monitor](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#monitor), [#etmmon](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#etmmon), [#fmwater](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#fmwater), [#amwater](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#amwater), [#ssbwater](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#ssbwater), [#ibp](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#ibp), [#replay](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#replay), [#buffer](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#buffer), [#logger](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#logger), [#alltag](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#alltag).
+- The [IBP schedule](https://iaruhfbeacons.wordpress.com/schedule-of-ibp-ncdxf-beacon-transmissions/) and the [NCDXF beacon site](https://www.ncdxf.org/beacon/).
+- Other pages: [Concepts](./concepts.md), [Controls](./controls.md#backlight), [Signal and noise](./signal.md), [Files](./files.md).

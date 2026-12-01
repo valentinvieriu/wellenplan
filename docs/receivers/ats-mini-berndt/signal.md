@@ -9,19 +9,19 @@ The display shows, for example, `SIGNAL:52/34`. The second number says how far t
 1. Run on battery and unplug the USB cable.
 2. Go to a window, as high up as you can, away from chargers, LED lamps and screens.
 3. Pull the antenna out fully and hold the radio in your hand.
-4. Tune exactly on the station and pick a fitting [bandwidth](#settings).
+4. Tune exactly on the station and pick a fitting [bandwidth](#settings) (about 4 on AM for a clean station; a rule of thumb).
 5. Change one thing at a time and watch the yellow line of the [signal plotter](#plotter) for a minute.
-6. If the best place still gives less than about 10, the limit is the path through the ionosphere, not your setup: pick another time or frequency in the [Planner](/tools/planner).
+6. If the best place still gives less than about 10, the limit is the path through the ionosphere, not your setup: pick another time or frequency in the [Planner](/tools/planner). Between 10 and 20 the steps above are still worth trying.
 
 The rest of the page explains why these work and how to check each one on your own radio.
 
 ## The two numbers {#numbers}
 
-| Part | Name | What it measures                                                                                                                     | Plotter         |
-| ---- | ---- | ------------------------------------------------------------------------------------------------------------------------------------ | --------------- |
-| `52` | RSSI | Everything arriving at the radio's input on this frequency, in dBµV (0 to 127): the station **plus** the noise.                      | green, top half |
-| `34` | SNR  | How far the station stands above the noise, in dB. 34 means the station is 34 dB stronger than the noise around it.                  | yellow, bottom  |
-| `:`  |      | Not part of the reading. The colon means the current settings are saved (see [Save-status indicator](./controls.md#save-indicator)). |                 |
+| Part | Name | What it measures                                                                                                                                                                                                 | Plotter         |
+| ---- | ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------- |
+| `52` | RSSI | Everything arriving at the radio's input on this frequency, in dBµV (0 to 127): the station **plus** the noise.                                                                                                  | green, top half |
+| `34` | SNR  | How far the station stands above the noise, in dB. 34 means the station is 34 dB stronger than the noise around it.                                                                                              | yellow, bottom  |
+| `:`  |      | Not part of the reading, and the display may show `SIGNAL 49/12` without it; it is the same reading. The colon means the current settings are saved (see [Save-status indicator](./controls.md#save-indicator)). |                 |
 
 ![Three sketches of one radio channel. Quiet place: a low grey noise block with a tall blue station peak, RSSI 25 measured from the bottom to the top of the peak, SNR 20 measured from the top of the noise to the top of the peak. Noisy place: a high noise block with a small peak on top, RSSI 40, SNR 5. Noisy place on an empty channel: only the high noise block, RSSI 35, SNR 0.](./img/signal-levels.svg)
 
@@ -50,18 +50,18 @@ So an SNR of 20 is not "twice as good" as 10: the station stands ten times furth
 
 ### What is a good SNR {#good-snr}
 
-Rules of thumb for **AM** on shortwave and mediumwave. They come from general listening experience, not from the firmware author, and they shift with band, programme and your ears:
+Rules of thumb for **AM**. Shortwave and mediumwave broadcasts are AM, so this table applies to them; SSB and FM differ (for FM see [the stereo percentage](#fm-stereo)). They come from general listening experience, not from the firmware author, and they shift with band, programme and your ears:
 
-| SNR (second number) | What you hear                              | Example        |
-| ------------------: | ------------------------------------------ | -------------- |
-|                 0-3 | A carrier at most, no words                | `SIGNAL:18/2`  |
-|                 4-9 | Weak: words come and go, an ID is possible | `SIGNAL:31/7`  |
-|               10-19 | Listenable with background noise           | `SIGNAL:38/14` |
-|                 20+ | Comfortable                                | `SIGNAL:44/24` |
+| SNR (second number) | What you hear                              | Example                                                      |
+| ------------------: | ------------------------------------------ | ------------------------------------------------------------ |
+|                 0-3 | A carrier at most, no words                | `SIGNAL:18/2`                                                |
+|                 4-9 | Weak: words come and go, an ID is possible | `SIGNAL:31/7`                                                |
+|               10-19 | Listenable with background noise           | `SIGNAL:38/14` (`49/12` is strong but only moderately clean) |
+|                 20+ | Comfortable                                | `SIGNAL:44/24`                                               |
 
 Two fixed points come from the radio chip itself. With its default settings, which the firmware may change, the Si4732 counts an AM channel as "a station" from RSSI 25 and SNR 5, and below an SNR of about 8 to 10 it starts turning the volume down ([Silicon Labs AN332](https://www.skyworksinc.com/-/media/Skyworks/SL/documents/public/application-notes/AN332.pdf), seek and soft mute defaults).
 
-So `SIGNAL:52/34` is a strong, clean signal. There is nothing to improve; remember how it looks on the plotter as your reference for "good".
+The bars example `49/12` (see [the bars](#bars)) sits in the 10 to 19 row: a strong signal, only moderately clean. So `SIGNAL:52/34` is a strong, clean signal. There is nothing to improve; remember how it looks on the plotter as your reference for "good".
 
 FM needs more SNR than AM to sound clean, and on FM the radio shows a second meter, the stereo percentage. `52/34` on FM is enough for full stereo; see [FM: the stereo percentage](#fm-stereo).
 
@@ -124,7 +124,7 @@ Single readings mislead on shortwave because signals fade within seconds. The [s
 
 - **Top half, green:** RSSI. Higher is more arriving.
 - **Bottom half, yellow:** SNR. Higher is cleaner. This is the line to watch.
-- **Dotted line:** separates the two halves.
+- **Dotted line:** a line across the middle that separates the two halves.
 - **White vertical line:** the current second (useful for FT8 timing).
 
 The plot has no printed scale. Read the values from the `SIGNAL` numbers and use the plot for the shape: is the line steady, does it dip, did it jump when you changed something?
@@ -133,23 +133,29 @@ Turn it on with [Backlight](./controls.md#backlight) 90 (20 and 50 work too, but
 
 The pictures below are drawn for this page to show typical patterns; they are not screenshots. A real screenshot from the author is on [Files and formats](./files.md#station-list), with the plotter at its left edge.
 
-### Steady and strong
+### Steady and strong {#steady}
 
 ![Plotter illustration: SIGNAL:52/34, green line high and flat in the top half, yellow line high and flat in the bottom half](./img/plotter-strong.svg)
 
+_Illustration, not a screenshot._
+
 Both lines high and flat. `SIGNAL:52/34`. This is what "good" looks like. A local mediumwave station or a strong shortwave broadcaster in the evening can look like this.
 
-### Fading
+### Fading {#fading}
 
 ![Plotter illustration: SIGNAL:47/12, green and yellow lines swing up and down together, the yellow line touching the bottom at the deepest dips](./img/plotter-fading.svg)
+
+_Illustration, not a screenshot._
 
 Both lines swing up and down **at the same moment**, over several seconds. The station's own signal is fading on its way through the ionosphere; the noise stays the same, so SNR falls with it. Your setup did not cause this and cannot fix it.
 
 What to look for: **how low the yellow dips go.** If they touch the bottom, words drop out at each dip. When comparing two antenna positions in fading, compare the dips, not the peaks.
 
-### A noise source removed
+### A noise source removed {#noise-removed}
 
 ![Plotter illustration: SIGNAL:39/5 before, SIGNAL:38/16 after a dashed line marking the charger being unplugged; the green line stays at the same height, the yellow line jumps up and becomes smooth](./img/plotter-less-noise.svg)
+
+_Illustration, not a screenshot._
 
 The charger is unplugged halfway through the minute. The display goes from `SIGNAL:39/5` to `SIGNAL:38/16`.
 
@@ -157,9 +163,11 @@ What to look for: the **green line barely moves, the yellow line jumps up**, and
 
 This is the most common win indoors. A ragged, nervous yellow line is a hint that something nearby is making noise.
 
-### More antenna, but more noise
+### More antenna, but more noise {#more-noise}
 
 ![Plotter illustration: SIGNAL:38/16 before, SIGNAL:47/6 after a dashed line marking a long wire being added; the green line rises, the yellow line falls and becomes ragged](./img/plotter-more-noise.svg)
+
+_Illustration, not a screenshot._
 
 A long wire is clipped to the telescopic antenna halfway through. The display goes from `SIGNAL:38/16` to `SIGNAL:47/6`.
 
@@ -253,13 +261,15 @@ The supplied antenna differs between sellers: Neufeld describes 70 cm, the firmw
 
 ### Which radio you have {#hardware}
 
-The firmware author tests on V1 and V3 units. For reception three hardware details differ; all of them are from Neufeld's posts ([V4](https://peterneufeld.wordpress.com/2025/12/05/v4xxl-mini-radio-to-the-max/), with a picture table for telling V4, V4a and V4b apart):
+The firmware author tests on V1 and V3 units. For reception three hardware details differ; all of them are from Neufeld's posts ([V4](https://peterneufeld.wordpress.com/2025/12/05/v4xxl-mini-radio-to-the-max/), with a picture table for telling V4, V4a and V4b apart; the same post says some sellers claim there is no difference between them). To find out which you own, see [check it on your radio](./check-on-your-radio.md#check-revision); for the audio link to the processor that the decoders need, see [Decoders](./decoders.md#short) and the [1 kHz check](./check-on-your-radio.md#check-tone):
 
 | Version                               | Static protection at the antenna input | Headphone cable                                                      |
 | ------------------------------------- | -------------------------------------- | -------------------------------------------------------------------- |
 | V1 to V3S                             | None                                   | Not used as an antenna                                               |
 | V4 (to November 2025), V4a (December) | Protection diodes                      | Wired in as FM antenna and permanently coupled to the antenna socket |
 | V4b (from January 2026)               | Protection diodes                      | FM antenna through an internal coaxial cable with ferrite beads      |
+
+The headphone column follows the picture table in Neufeld's post: it marks "earphone antenna via coax" and "earphone ferrite beads" for the V4b only, not for the V4 or the V4a. The protection diodes are described in the post's text for the V4; that the V4a and V4b keep them is inferred, because the post lists no change there.
 
 | Case                  | Ground when you hold it                                                            | Ground when it stands alone |
 | --------------------- | ---------------------------------------------------------------------------------- | --------------------------- |
@@ -314,14 +324,14 @@ This radio has no built-in ferrite antenna like a kitchen radio; mediumwave and 
 
 The place and the antenna decide how much signal and noise reach the radio. These settings decide what the radio makes of it. The menu numbers are from [Controls](./controls.md#menu).
 
-| Setting             | What it does                                                                                                                                                                                                                                        | Use                                                                                                                                                                                 |
-| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Time and frequency  | Not a menu item, but the biggest lever of all. The same broadcaster can be far stronger an hour later or on its other frequency.                                                                                                                    | The [Planner](/tools/planner) lists what is likely now; [How we calculate](/guide/how-we-calculate) says why.                                                                       |
-| Bandwidth (menu 05) | The width of the filter around the station. A narrow filter lets in less noise and less of the neighbouring station, but cuts the treble. In AM the firmware offers 1.0 to 6.0 kHz ([table](./firmware-image.md#bandwidth-steps)).                  | About 4 for a clean station. 2.5 to 3 when it is noisy or a neighbour splatters. 6 for a strong station with music. If speech sounds muffled, check that the value is not very low. |
-| Fine tuning         | A station tuned slightly beside its carrier sounds worse.                                                                                                                                                                                           | After an ETM scan, use the [AFC arrows](./controls.md#afc): tune until the centre dot lights.                                                                                       |
-| Gain/AGC (menu 06)  | With AGC on, the chip sets its input gain by itself. A fixed, lower gain does not make a clean signal better; it only helps when the input is overloaded.                                                                                           | Leave AGC on. Lower Gain by hand only when a strong station or a long wire causes distortion or stations in the wrong place. See [Gain/AGC](./controls.md#gain-agc).                |
-| SoftMute (menu 07)  | The chip turns the volume down when SNR is low, so the hiss between stations is less tiring. It does not change SNR. In the official ATS Mini firmware the number sets how far the volume is turned down; the devlog of this firmware does not say. | A low value keeps weak stations louder, with their noise. This firmware also uses the number for other things: read [SoftMute](./controls.md#softmute) before changing it.          |
-| Mode (menu 03)      | AM for broadcasters.                                                                                                                                                                                                                                | USB and LSB are for amateur and utility stations; the `SIGNAL` numbers are of little use there.                                                                                     |
+| Setting             | What it does                                                                                                                                                                                                                                        | Use                                                                                                                                                                                                                                                                      |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Time and frequency  | Not a menu item, but the biggest lever of all. The same broadcaster can be far stronger an hour later or on its other frequency.                                                                                                                    | The [Planner](/tools/planner) lists what is likely now; [How we calculate](/guide/how-we-calculate) says why.                                                                                                                                                            |
+| Bandwidth (menu 05) | The width of the filter around the station. A narrow filter lets in less noise and less of the neighbouring station, but cuts the treble. In AM the firmware offers 1.0 to 6.0 kHz ([table](./firmware-image.md#bandwidth-steps)).                  | About 4 for a clean station. 2.5 to 3 when it is noisy or a neighbour splatters. 6 for a strong station with music. If speech sounds muffled, check that the value is not very low.                                                                                      |
+| Fine tuning         | A station tuned slightly beside its carrier sounds worse.                                                                                                                                                                                           | After an ETM scan (the radio's automatic search for stations, which fills the [ETM list](./concepts.md#etm)), use the [AFC arrows](./controls.md#afc): tune until the centre dot lights. AFC is automatic frequency control: the arrows show which way you are off tune. |
+| Gain/AGC (menu 06)  | With AGC on, the chip sets its input gain by itself. A fixed, lower gain does not make a clean signal better; it only helps when the input is overloaded.                                                                                           | Leave AGC on. Lower Gain by hand only when a strong station or a long wire causes distortion or stations in the wrong place. See [Gain/AGC](./controls.md#gain-agc).                                                                                                     |
+| SoftMute (menu 07)  | The chip turns the volume down when SNR is low, so the hiss between stations is less tiring. It does not change SNR. In the official ATS Mini firmware the number sets how far the volume is turned down; the devlog of this firmware does not say. | A low value keeps weak stations louder, with their noise. This firmware also uses the number for other things: read [SoftMute](./controls.md#softmute) before changing it.                                                                                               |
+| Mode (menu 03)      | AM for broadcasters.                                                                                                                                                                                                                                | USB and LSB are for amateur and utility stations; the `SIGNAL` numbers are of little use there.                                                                                                                                                                          |
 
 ## FM: the stereo percentage {#fm-stereo}
 

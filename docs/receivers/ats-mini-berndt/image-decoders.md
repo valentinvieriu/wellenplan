@@ -75,13 +75,13 @@ Because of how the audio is evaluated, pictures in other modes are often still h
 
 Since the July 2026 update ([devlog #detect](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#detect)) the Decoder menu has a single **SSTV** entry for all SSTV modes. The older June layout (image above) still lists the Martin modes separately.
 
-![Radio on 14230 kHz USB with the Decoder menu showing SSTV and the word DETECT in a yellow frame at the top right](./img/miniv4detect.jpg)
+![Radio on 14230 kHz with the Decoder menu (Replay, WeFAX, SSTV, Off, Tone/BL) on SSTV, the mode label reading SSTV, and the word DETECT in a yellow frame at the top right, marked by a red arrow](./img/miniv4detect.jpg)
 
 _SSTV mode locked: the DETECT frame at top right shows that the automatic mode detection is waiting for a transmission. Image: H. J. Berndt._
 
 - **DETECT** on screen means SSTV mode is active (locked). Only a **long press** leaves it.
 - If the microphone hears the start of a transmission cleanly, the radio shows the detected mode. When a decoder for that mode exists, it starts drawing the picture at once.
-- Rotating the encoder steps to the next built-in decoder, so you can change the decoding by hand at any time. The order is Martin 1, Martin 2, Scottie 1, Scottie 2, Detect, Raw B/W.
+- Turning the knob steps to the next built-in decoder, so you can change the decoding by hand at any time. The order is Martin 1, Martin 2, Scottie 1, Scottie 2, Detect, Raw B/W.
 - After a picture is decoded, Detect is active again.
 
 July 2026 changes in short: automatic format detection, the Raw B/W decoder, Scottie 1 and 2 with good colour decoding, and Martin 2 with improved colour reproduction.
@@ -93,7 +93,7 @@ The devlog's seven steps, usually worth trying at weekends:
 1. Menu **Stations**, entry **swRadioGold**: switches to band ALL in AM.
 2. Menu **Mode**, **USB**: upper sideband.
 3. Menu **ETM**, click: loads the preset SSB stations.
-4. Turn the encoder **12 clicks to the left**: this sets the SSTV preset at **14230 kHz**. A signal tone is audible, and it also works with YouTube or a web SDR.
+4. Turn the knob **12 clicks to the left**: this sets the SSTV preset at **14230 kHz**. A signal tone is audible, and it also works with YouTube or a web SDR.
 5. Menu **Volume**: set a clearly audible level.
 6. Menu **Decoder**, **SSTV**, click: the detector waits for the start of a transmission.
 7. Rotate to switch between the decoders.
@@ -126,9 +126,9 @@ The microphone can also listen to the speaker of a **second radio** that has no 
 The decoder has three states: **search**, **phasing** and **decoding**.
 
 - In search it waits for the start of a transmission, which sounds like a 300 Hz rattle. In extremely good conditions the decoder starts by itself, then synchronises (phasing) and draws the picture from the detected start.
-- Each click of the encoder moves to the next state by hand.
+- Each click of the knob moves to the next state by hand.
 - In practice you click **twice** in a row and picture building starts at once.
-- While a picture arrives, turning the encoder shifts the start of the chart on the screen.
+- While a picture arrives, turning the knob shifts the start of the chart on the screen.
 - A **long press** leaves the full-screen WeFax decoder.
 - A tone of **2250 Hz** is white. DWD also sends it when idle, so a white page while idle is normal.
 
@@ -139,7 +139,7 @@ The devlog's route for daytime in central Europe:
 1. Menu **Stations**, **swRadioGold**: band ALL in AM.
 2. Menu **Mode**, **USB**.
 3. Menu **ETM**, click: preset SSB stations.
-4. Turn the encoder **6 clicks to the right**: sets **Pinneberg WeFax at 3853.200 kHz** with a signal tone.
+4. Turn the knob **6 clicks to the right**: sets **Pinneberg WeFax at 3853.200 kHz** with a signal tone.
 5. Menu **Volume**: clearly audible level.
 6. Menu **Decoder**, **WeFAX**, click: full-screen decoder.
 7. Click twice in a row: the sound is decoded into a picture.
@@ -214,7 +214,7 @@ Tune the radio to **7878.200 kHz USB**:
 2. Menu Stations, click, to put a station on in AM.
 3. Menu Mode, click to switch to USB (or LSB).
 4. Menu ETM, click: loads some preset SSB frequencies and switches to TUNE ETM.
-5. Turn the encoder to 7878 (the display shows `TUNE E07`).
+5. Turn the knob to 7878 (the display shows `TUNE E07`).
 
 You may now hear a tone (the page says 2000, probably Hz), or a transmission may be running.
 
@@ -304,3 +304,11 @@ Peter Neufeld's [MiniRadio V4 I2S Mic Mod](https://peterneufeld.wordpress.com/20
 - The original text says that once activated, I2S stays on until power-off, and that without a call it is not initialised and causes no interference. The newer June 2026 note says I2S is now switched off when no I2S function is active. The newer statement presumably supersedes the old one, but the devlog does not say so.
 - In the author's lab set-up the thin insulated copper wires lay loose in the case. He therefore mostly used the modified V1 as a **muted decoder**, fed acoustically from the speaker of a second mini radio, which gave clean signals. All pictures in the devlog were made this way.
 - The BLE test build removes I2S completely (about 20 kB of RAM) and cannot run I2S at the same time. See [remote control](./remote-control.md).
+
+## Sources {#sources}
+
+- Devlog of H. J. Berndt: [#sstv](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#sstv), [#detect](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#detect), [#wefax](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#wefax), [#eibi2](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#eibi2) and [#peakwater](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#peakwater); the author's [WeFax page](http://www.hjberndt.de/dvb/wfax.html).
+- Peter Neufeld: [WeFax and SSTV for the MiniRadio](https://peterneufeld.wordpress.com/2026/06/08/wefax-sstv-for-ats-miniradio-v1-to-v4b/) and the [V4 I2S microphone mod](https://peterneufeld.wordpress.com/2026/07/15/miniradio-v4-i2s-mic-mod/).
+- Charts and pictures to practise on: the [DWD fax schedule](https://www.dwd.de/EN/specialusers/shipping/broadcast_en/broadcast_fax_092023.pdf?__blob=publicationFile), the [NWS radiofax guide](https://www.weather.gov/media/marine/rfax.pdf), the [Signal Identification Wiki](https://www.sigidwiki.com/wiki/Signal_Identification_Guide) and the [SSTV videos](https://www.youtube.com/@SSTVRadio/videos).
+- Parts: [INMP441 microphone](https://components101.com/modules/inmp441-mems-omnidirectional-microphone) and the [V3 build description](https://xtronic.org/circuit/rf/radio-receiver/esp32-s3-si4732-pocket-multiband-receiver/).
+- Other pages: [Decoders](./decoders.md), [Controls](./controls.md) and [TinySA](./tinysa.md).

@@ -131,7 +131,7 @@ Do the [backup](#before) first, or stop. Use a throwaway slot, never one you car
 - **Source today:** the author made it work on V1 to V3; "depending on the display or radio version"; SoftMute behaviour for 50 is not documented ([Files](./files.md#hardcopy), [devlog #capture](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#capture)). Some units give offset lines; formatting the drive can cure it, at your own risk.
 - **Depends:** [files.md#hardcopy](./files.md#hardcopy), [controls.md#backlight](./controls.md#backlight).
 
-**Last step.** Export `memo.txt` again (Backlight 51, SoftMute nonzero, Freeze), then Backlight and SoftMute back to your values. Enter drive mode (knob held at power-on), copy the files, and read the line of slot N in `memo.txt` against what Recall showed. Eject, restart normally.
+**Last step.** Export `memo.txt` again (SoftMute nonzero, Backlight 51 + Freeze), then Backlight and SoftMute back to your values. Enter drive mode (knob held at power-on), copy the files, and read the line of slot N in `memo.txt` against what Recall showed. Eject, restart normally.
 
 ## Record sheet {#record}
 

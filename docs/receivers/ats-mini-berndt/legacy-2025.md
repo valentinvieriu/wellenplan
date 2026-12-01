@@ -22,23 +22,23 @@ _The firmware's logo. Image: H. J. Berndt._
 - Aim: use as a Shortwave Listener (SWL) and FM DXer tool. It is **not** meant for radio amateurs, who have different interests; there are enough licensed amateurs working on other firmware for this radio.
 - Status in 2025: provisional intermediate version, offered only for testing. The author advised backing up the original firmware first (see [Flashing](./flashing.md)).
 
-![The radio showing FM 96.5 Dlf Kultur with RDS text, date 10.02.25 12:43, stereo, signal and VOL 62](./img/pocket_fm.png)
+![The radio showing FM 96.5 with the station name cut off as Dlf Kult, RDS text, date 10.02.25 12:43, stereo, signal and VOL 62](./img/pocket_fm.png)
 
-_Info mode on FM: 96.5 MHz Dlf Kultur with the RDS programme-type line ("Current Affairs"), a scrolling radio text line, RDS date and time, stereo frame, signal and volume. Image: H. J. Berndt._
+_Info mode on FM: 96.5 MHz Dlf Kultur (the name is cut off on screen as "Dlf Kult") with the RDS programme-type line ("Current Affairs"), a scrolling radio text line, RDS date and time, stereo frame, signal and volume. Image: H. J. Berndt._
 
 ## Changes in the May 2025 build {#changes}
 
 Appearance and operation stay mostly the same, with these additions. All new displays are visible only in Info mode.
 
-| Item              | Detail                                                                                                                                                                                                                                                                                                                       |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Menu time         | Raised from 2 to 5 seconds                                                                                                                                                                                                                                                                                                   |
-| Info              | Switches between old and new display/operation (double click / single click). Double click is disabled in Info mode because the author's encoder is worn out and partly broken. Band changes then work only with a single click and the menu.                                                                                |
-| Signal display    | Numeric RSSI and SNR (Info), plus a fast "magic band" signal bar                                                                                                                                                                                                                                                             |
-| Backlight default | Raised from 20 to 90 of 100 ("summer")                                                                                                                                                                                                                                                                                       |
-| Backlight menu    | Brightness 0-99, a temporary value, not in EEPROM (the small memory that keeps settings when the radio is off). At 0 the display goes dark and after the 5 s menu timeout it can only be lit again by switching off and on. Odd values dim to level 1 after one minute of encoder idle to save energy; rotation restores it. |
-| Band name         | VHF was renamed FM because RDS information needs more room                                                                                                                                                                                                                                                                   |
-| Band 292          | Added for fun: Channel 292 is often the only strong station by day at the author's location, which brought him back to shortwave                                                                                                                                                                                             |
+| Item              | Detail                                                                                                                                                                                                                                                                                                                                             |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Menu time         | Raised from 2 to 5 seconds                                                                                                                                                                                                                                                                                                                         |
+| Info              | Switches between old and new display/operation (double click / single click). Double click is disabled in Info mode because the author's encoder is worn out and partly broken. Band changes then work only with a single click and the menu.                                                                                                      |
+| Signal display    | Numeric RSSI and SNR (Info), plus a fast "magic band" signal bar                                                                                                                                                                                                                                                                                   |
+| Backlight default | Raised from 20 to 90 of 100 ("summer")                                                                                                                                                                                                                                                                                                             |
+| Backlight menu    | Brightness 0-99, a temporary value, not in EEPROM (the small memory that keeps settings when the radio is off). At 0 the display goes dark and after the 5 s menu timeout it can only be lit again by switching off and on. Odd values dim to level 1 after one minute without use of the knob to save energy; turning it restores the brightness. |
+| Band name         | VHF was renamed FM because RDS information needs more room                                                                                                                                                                                                                                                                                         |
+| Band 292          | Added for fun: Channel 292 is often the only strong station by day at the author's location, which brought him back to shortwave                                                                                                                                                                                                                   |
 
 ### RDS (Info mode) {#rds}
 
@@ -60,16 +60,18 @@ Mutes at RDS programme type Pop. News (type News) and traffic announcements (TA)
 
 ### Memories and stations {#memories}
 
+The four lists of today's firmware are explained on [How the radio is organised](./concepts.md#lists). Below, the 2025 wording.
+
 - **Store:** saves the current frequency with its parameters in the selected slot (the permanent memories live in EEPROM). Storing 9999 kHz frees the slot, which then appears as unused.
 - **Recall:** shows the stored frequencies and tunes them while turning; the list disappears after the menu time.
 - **Memory:** switches between frequency tuning and memory selection. In TUNE Memory the knob steps through the stored stations without the menu, and the slot appears in the left status window as a two-digit number after TUNE, for example `M05`. On FM the amplifier is briefly muted between stations to avoid clicks.
-- **AM stations:** FM names come from RDS; in the other bands an internal station table is shown as yellow rectangles in the band scale, like old dials, together with the fast signal bar ("wave-riding" retro feeling, especially with fading). The name shows in the usual place.
-- **Stations menu:** selects a preset AM station directly, using band ALL.
-- The table was compiled in at build time from band scans between 9:00 and 22:00 CET in western Europe with a Sony Wide Range Antenna AN-1. Not every entered station is on air at all times (time of day and propagation matter). A leading apostrophe marks a relay broadcast (for example `'VoA`), a trailing apostrophe a sporadic station (for example `Casanova'`).
+- **AM stations:** FM names come from RDS; in the other bands the built-in [station directory](./concepts.md#stations) is shown as yellow rectangles in the band scale, like old dials, together with the fast signal bar ("wave-riding" retro feeling, especially with fading). The name shows in the usual place.
+- **Stations menu:** tunes an AM station from the station directory directly, using band ALL.
+- The directory was compiled in at build time from band scans between 9:00 and 22:00 CET in western Europe with a Sony Wide Range Antenna AN-1. Not every entered station is on air at all times (time of day and propagation matter). A leading apostrophe marks a relay broadcast (for example `'VoA`), a trailing apostrophe a sporadic station (for example `Casanova'`).
 
 ### ETM {#etm-2025}
 
-Easy Tuning Mode, adapted from Tecsun radios, scans the band for stations with enough field strength and SNR. Found stations go temporarily into the memories, ascending. Your own EEPROM stations (via Store) stay unchanged after power-off; they change only through Store plus click.
+Easy Tuning Mode, adapted from Tecsun radios, scans the band for stations with enough field strength and SNR. Found stations go temporarily into the [ETM list](./concepts.md#etm) (the 2025 page says "memories"), ascending. Your own memories (via Store, in EEPROM) stay unchanged after power-off; they change only through Store plus click.
 
 | Mode    | Behaviour                                                                                                                                                              |
 | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -101,3 +103,9 @@ The older page also links the author's ESP32-S3 + SI4732 pocket receiver descrip
 - [Changelog](./changelog.md) for what changed after May 2025.
 - [Decoders](./decoders.md) for the current decoder tuning, which replaced the Tune/BL-first procedure described above.
 - [Controls](./controls.md#automute) for the current AutoMute options.
+
+## Sources {#sources}
+
+- The older devlog page [pocketSI4735DualCoreDecoderOld](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoderOld.html) (May 2025), for everything on this page.
+- The current [devlog](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html), for what changed since.
+- [Mini-Radio hardware description at xtronic.org](https://xtronic.org/circuit/rf/radio-receiver/esp32-s3-si4732-pocket-multiband-receiver/) and the [hamqsl.com solar widget](https://www.hamqsl.com/solar.html), both named on the older page.

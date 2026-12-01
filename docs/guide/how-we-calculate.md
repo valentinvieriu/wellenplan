@@ -25,7 +25,7 @@ _Everything on the left goes through the steps in the middle and comes out as th
 
 The rest of this page goes through the steps in order. Each one starts with why it exists, gives the rule, and ends with an example.
 
-## Score and levels
+## Score and levels {#score-and-levels}
 
 A single number can be sorted and filtered, while the list of reasons says what moved it. The score starts at **50**. Rules add or subtract points. The result is rounded, clamped to 0 to 100 and turned into a level:
 
@@ -41,7 +41,7 @@ _Three scores for one broadcast, and where the levels begin. A broadcast with an
 
 Example: the worked example at the end of this page scores 80 at 20:00 UTC (likely), 59 at noon (possible) and 50 at noon in June (possible, at the low end).
 
-## Step 1: the path
+## Step 1: the path {#step-1-the-path}
 
 The sun decides almost everything later on: it controls the ionosphere, and it tells us whether the signal travels by day or by night. So the model first looks at the whole path, not only at the two ends. From the transmitter site and your location we compute:
 
@@ -53,13 +53,13 @@ The sun decides almost everything later on: it controls the ionosphere, and it t
 
 ![Two rows of seven dots from a transmitter at the left to you at the right, labelled with the sun's elevation. Path A: plus 20, 12, 6 and 1 degrees (yellow, sun up), minus 4 (ring, twilight), minus 11 and minus 19 (blue, dark). Its daylight share is 0.64, its darkness share 0.29 and its sun height 0.14. Path B: minus 2 (ring) and then minus 9 to minus 40 (blue). Its daylight share is 0.07, its darkness share 0.86 and its sun height 0.](./img/how-we-calculate-daynight.svg)
 
-_The same seven points give three different shares. The elevations are made up; the shares are computed with the rules above. Illustration._
+_Seven points along each path give three shares: daylight, darkness and sun height. The elevations are made up; the shares are computed with the rules above. Illustration._
 
 A broadcast with an unknown transmitter site gets a flat score of 40 (plus the irregular and heard-recently adjustments in step 4). Nothing else is judged, because without a site there is no path.
 
 Example: Radio Romania International from Tiganesti to Munich is 1,171 km. On 27 November at 20:00 UTC the sun is between -55 and -45 degrees at all 7 points: darkness share 1, daylight share 0, sun height 0. At 12:00 UTC it is about 19 degrees high everywhere: darkness share 0, daylight share 1, sun height 0.44.
 
-## Step 2: long and medium wave (below 1,710 kHz)
+## Step 2: long and medium wave (below 1,710 kHz) {#step-2-long-and-medium-wave-below-1-710-khz}
 
 Long and medium waves follow the ground for a while and are not absorbed there, so a close station is heard day and night. Far away, only the sky wave is left. It is absorbed by day and reflected after dark. So the question is: is it close enough, or dark enough? (See [propagation](./radio-basics.md#propagation) for the ground wave and the sky wave.)
 
@@ -82,11 +82,11 @@ _By day the signal is gone beyond twice the ground-wave reach. In the dark the s
 
 Example: a longwave station on 225 kHz 700 km away at noon gets 40 - 75 x 100 / 600 = **+28** from the ground wave. A mediumwave station on 1,000 kHz at the same distance is past 2R (480 km) and gets **-35**. The same 1,000 kHz station 1,200 km away gets -35 at noon and **+25** at 20:00 UTC in late November, because the whole path is dark.
 
-## Step 3: shortwave (1,710 to 30,000 kHz)
+## Step 3: shortwave (1,710 to 30,000 kHz) {#step-3-shortwave-1-710-to-30-000-khz}
 
 Shortwave goes far only when the ionosphere bounces it back, and what it can bounce depends on the sun. So the model first estimates how high a frequency the layer can bounce on this path, then charges for the ways the signal gets weaker on the way.
 
-### The ionosphere estimate
+### The ionosphere estimate {#the-ionosphere-estimate}
 
 The critical frequency **foF2** (the highest frequency the F2 layer can reflect straight up, in MHz) follows the sun's elevation with a smooth S-shaped curve from a night value of **3.0 MHz** (sun at -12 degrees or lower) to a day value of **7.5 MHz** (sun at +15 degrees or higher). It is scaled by the solar flux (SFI, default 100 if unavailable). The SFI is today's value, used for every hour of the plan:
 
@@ -100,7 +100,7 @@ with d in km. A short path (NVIS) gives about foF2, a 4,000 km path about 3.4 ti
 
 Example: at 20:00 UTC the midpoint of the Tiganesti to Munich path is in deep night, so foF2 = 3.0 x (1 + 0.006 x 30) = 3.54 MHz. The path is 1,171 km, so M = 1 + 2.4 x sqrt(1,171 / 4,000) = 2.30 and the MUF is 3.54 x 2.30 = 8.1 MHz.
 
-### Frequency against MUF
+### Frequency against MUF {#frequency-against-muf}
 
 A signal above the MUF goes through the layer and out into space. The MUF is only an estimate, so frequencies within 15 percent below it count as marginal.
 
@@ -116,7 +116,7 @@ _The same 6 MHz broadcast on the same path. At night the MUF is low, so 6 MHz is
 
 Example: 6.0 MHz at night against a MUF of 8.1 MHz. 85 percent of the MUF is 6.9 MHz, so 6.0 MHz is comfortably below: **+15**. A 21,500 kHz broadcast on the same path is far above the night MUF: **-45**.
 
-### Other shortwave rules
+### Other shortwave rules {#other-shortwave-rules}
 
 | Rule                                                                                                              | Points                         |
 | ----------------------------------------------------------------------------------------------------------------- | ------------------------------ |
@@ -134,7 +134,7 @@ If the Kp value is missing, no Kp rule applies. Space weather touches shortwave 
 
 Example: a broadcast 1,171 km away loses 2.5 x 171 / 1,000 = 0.4 points for distance, which rounds to 0. One 3,000 km away loses 5. A 6 MHz transmitter only 500 km from you, at night, is inside the skip zone (the limit is about 820 km, as in the worked example below): **-20**, and its frequency is within 15 percent of the lower MUF of this shorter path (6.5 MHz), so **-5** as well.
 
-### Daytime absorption
+### Daytime absorption {#daytime-absorption}
 
 The D layer (60 to 90 km up) forms when the sun is up and absorbs low frequencies hardest. How much it absorbs depends on how high the sun is, roughly `cos(zenith)^0.75`, so a low winter sun absorbs about half as much as a high summer one. That is why the regional 49 m stations are often audible on a winter day and hard to hear at a summer noon.
 
@@ -148,9 +148,9 @@ The cap at 1 means a high sun on a long path costs the full k. The result is rou
 
 Example: 6 MHz (k = 30) on the 1,171 km path at noon on 27 November: sun height 0.44, slant 1.59, so 30 x 0.69 = 20.7, **-21**. On 21 June at the same hour the sun height is 0.91 and the product 1.45 is capped at 1, so the D layer takes the full **-30**.
 
-## Step 4: for every band
+## Step 4: for every band {#step-4-for-every-band}
 
-### Target area
+### Target area {#target-area}
 
 A broadcaster aims its antennas at a region. If that region is yours, the signal is built to arrive; if not, you hear the leftovers. The schedule names the region, so the model uses it. Every broadcast carries one or more **region tags** for the audience it is aimed at: EiBi target codes (`Eu`, `CEu`, `ME`, `NAm`, ...) and ITU country codes (`D`, `ROU`, `CHN`, ...). Each known tag is turned into a map box. The listener counts as "inside" when the position falls within the box plus a margin of 5 degrees (regions) or 2 degrees (country boxes). **Any** matching tag is enough.
 
@@ -167,7 +167,7 @@ The same tags drive the **"Beamed to ..."** filter in the Planner (the checkbox 
 
 Example: the Romanian broadcast is tagged `Eu`. The `Eu` box spans 30 to 72 degrees north and 12 west to 50 east (plus the 5 degree margin), and Munich is inside: **+15**. A broadcast tagged only `SAm` (South America) gets **-8**. A broadcast tagged only `ROU` is a domestic broadcast: Munich lies outside the Romanian box, so it gets -8 from Munich and would get -10 from a listener more than 3,000 km away.
 
-### Local weather and flags
+### Local weather and flags {#local-weather-and-flags}
 
 Lightning is a loud source of static at the frequencies below about 10 MHz. The other flags change how much the schedule line can be trusted.
 
@@ -183,7 +183,7 @@ Weather is taken from the nearest forecast hour, up to 3 hours away. **Lightning
 
 Example: with a thunderstorm forecast near you, a 6 MHz broadcast loses 15 points and a 15 MHz broadcast loses 5. A broadcast marked irregular loses 10, whatever its frequency.
 
-## Reason codes
+## Reason codes {#reason-codes}
 
 Every reason in the detail view has a stable code, so filters and tests do not depend on the English text.
 
@@ -206,13 +206,13 @@ Every reason in the detail view has a stable code, so filters and tests do not d
 | `heard-recently`    | Reported heard within the last 12 months                                                                    |
 | `site-unknown`      | No transmitter site, so the path cannot be judged                                                           |
 
-## The ionosphere port
+## The ionosphere port {#the-ionosphere-port}
 
 The model above is the default adapter behind the `IonospherePort`. The app calls `prepare()` once per plan (location, time window, current conditions) and gets back a synchronous function that scores one path: transmitter, receiver, frequency, time, target tags, status. Scoring thousands of samples for the calendar therefore never waits on the network.
 
 A future adapter could replace the foF2 curve with **measured foF2 from ionosondes**, for example Juliusruh (JR055) in Germany or Prague-Pruhonice (PQ052), via a service such as KC2G's API. That is not used yet: such services send no CORS headers, so it would need the scheduled workflow or a small proxy to fetch the data.
 
-## Worked example
+## Worked example {#worked-example}
 
 Radio Romania International on 6,000 kHz from Tiganesti (44.75 N, 26.08 E), aimed at Europe (`Eu`). Listener in Munich (48.137 N, 11.576 E), about 1,171 km away. Date 27 November 2026, solar flux 100 (the default), no Kp penalty (Kp 2 is below the threshold of 4). The numbers below come from running `predictPath` itself.
 
@@ -245,13 +245,13 @@ Score **59**, **possible**. On 21 June at the same hour the sun is about 62 degr
 
 With a solar flux of 120 the MUF rises (9.0 MHz at night, 22.4 MHz at noon) but the levels stay the same.
 
-## Activities: amateur bands and DWD weather RTTY
+## Activities: amateur bands and DWD weather RTTY {#activities-amateur-bands-and-dwd-weather-rtty}
 
 Amateur and utility signals have no schedule, so they are scored with the same rules but along a **typical path** instead of a real transmitter, every 30 minutes, with no target tags and no flags. The assumed paths run from your location towards the north-east (bearing 45 degrees) for about 800 km on 80 m (scored at 3,700 kHz, band 3,650 to 3,750 kHz) and on 40 m (scored at 7,150 kHz, band 7,100 to 7,200 kHz), and for about 2,500 km on 20 m (scored at 14,250 kHz, band 14,150 to 14,350 kHz). They show activity, not a schedule.
 
 DWD weather RTTY (Deutscher Wetterdienst, Pinneberg) on 4583, 7646 and 10100.8 kHz appears between the broadcast bands on the dial. It is scored at its own frequency, using the real position of the transmitter.
 
-## Stations that share a frequency
+## Stations that share a frequency {#stations-that-share-a-frequency}
 
 The model scores every broadcast on its own. It does not know that two stations are on the same channel at the same time. The planner only orders them:
 
@@ -261,7 +261,7 @@ The model scores every broadcast on its own. It does not know that two stations 
 
 This is a display rule (`CLOSE_CALL` in `src/ui/dial.ts`), not part of the score.
 
-## Limits
+## Limits {#limits}
 
 - **A rule of thumb**, not a propagation simulation. The constants are plausible, not fitted to data.
 - **No transmitter power**, no antenna gain and no noise model. A strong and a weak transmitter at the same distance look the same.
@@ -279,7 +279,7 @@ This is a display rule (`CLOSE_CALL` in `src/ui/dial.ts`), not part of the score
 
 For why the problem is hard at all, see [The challenge](./the-challenge.md).
 
-## How to calibrate it yourself
+## How to calibrate it yourself {#how-to-calibrate-it-yourself}
 
 The model is a guess until you compare it with what you hear.
 
@@ -290,3 +290,11 @@ The model is a guess until you compare it with what you hear.
 5. Repeat on a few days, by day and after dark, ideally with different solar flux and Kp.
 
 Patterns matter more than single misses. If you find constants that fit your place better, they are plain numbers in `propagation.ts`.
+
+## Sources {#sources}
+
+- The model: `src/domain/propagation.ts` (header comment and constants), with the sun position in `src/domain/sun.ts` and the path points in `src/domain/geo.ts`. The close-call rule is `CLOSE_CALL` in `src/ui/dial.ts`.
+- Radio background for the rules (ground wave and sky wave, D layer, F2 layer, skip zone, MUF): [Radio basics](./radio-basics.md#propagation) and its sources.
+- Inputs: the EiBi schedule, DWD ICON weather through Open-Meteo, and solar flux and Kp from NOAA SWPC. See [Sources](./sources.md).
+- Not used yet: measured foF2 from ionosondes (Juliusruh JR055, Prague-Pruhonice PQ052) through a service such as KC2G's API, see [The ionosphere port](#the-ionosphere-port) and [Sources](./sources.md#not-used-and-why).
+- Reading a result on screen: [Using the Planner](./using-the-planner.md#reading).

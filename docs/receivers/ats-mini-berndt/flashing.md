@@ -2,7 +2,7 @@
 
 ## In short {#short}
 
-Flashing means writing a new firmware file (a `.bin`, a raw binary image) into the radio's flash memory (the chip memory that keeps the program when the power is off) over the USB cable. You need this page only to install or change the firmware itself. To change settings, memories or station lists you edit files on the radio's USB drive instead, and no flashing is needed. Most readers come for:
+Flashing means writing a new firmware file (a `.bin`, a raw binary image) into the radio's flash memory (the chip memory that keeps the program when the power is off) over the USB cable. You need this page only to install or change the firmware itself. To change settings, memories or the station directory you edit files on the radio's USB drive instead, and no flashing is needed. Most readers come for:
 
 - the [step list for a PC browser](#browser),
 - the [backup of the original firmware](#backup-original), which you make before anything else,
@@ -21,8 +21,6 @@ The shortest safe path, from this page:
 5. Switch the radio off and on once and check which build is running ([Troubleshooting](./troubleshooting.md#firmware)).
 
 Flashing is at your own risk. If the firmware then behaves strangely, use the tool's **Erase** and flash again.
-
-Sources: devlog [#download](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#download), [#android](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#android), [#hinweis](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#hinweis).
 
 ::: warning Not needed for routine file editing
 Do not reflash the firmware to solve a configuration problem. Flashing is at your own risk. Save the original firmware first (see [Back up the original firmware](#backup-original)).
@@ -88,7 +86,7 @@ An Android phone or tablet works without a PC. Two Play Store apps are needed:
 5. Choose chip **ESP32-S3** (the radio's controller chip), set **Bootloader Auto** to **OFF** (the devlog gives no reason for this setting), select the file `targetxxxx.bin` and enter **`0x0000`** as the address.
 6. Press **Flash** and read the progress messages patiently.
 
-   ![ESP32_Flash app with chip ESP32-S3, Bootloader Auto off, target bin at 0x0000 and progress at 25 percent](./img/miniV3flash.png)
+   ![ESP32_Flash app (window title "Flutter ESP Flash Home") with chip ESP32-S3, Bootloader Auto off, targetTERM.bin at 0x0000 and progress at 25 percent](./img/miniV3flash.png)
 
    _Flashing in progress (the screenshot shows an earlier build file name). Image: H. J. Berndt._
 
@@ -111,3 +109,7 @@ Since the end of 2025 the [ESPTool page by jason2866](https://jason2866.github.i
 ## Going back {#going-back}
 
 The devlog offers the previous build and the May 2025 legacy build as fallbacks. To restore the original state, flash your saved factory image at `0x0` as described above. Erase first if the layout seems stale.
+
+## Sources {#sources}
+
+Devlog sections: [#download](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#download), [#android](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#android), [#hinweis](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#hinweis), [#format](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#format). Pages here: [Quick start](./quick-start.md#backup), [Troubleshooting](./troubleshooting.md#firmware), [Remote control](./remote-control.md). The 1c3d guide is cited under [Flashing in the browser](#browser).

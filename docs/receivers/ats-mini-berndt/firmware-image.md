@@ -6,14 +6,14 @@ The band and label tables have their own page, [Bands and presets](./bands.md).
 
 ## In short {#short}
 
-A firmware image is the file that gets flashed into the radio. Besides program code it holds plain text (menu names, file names) and tables of numbers (band limits, step sizes, built-in station lists). A script in this repository reads those texts and tables out of two builds without running anything, and this page reports what it found, with a tag saying how sure each reading is.
+A firmware image is the file that gets flashed into the radio. Besides program code it holds plain text (menu names, file names) and tables of numbers (band limits, step sizes, built-in lists such as the station directory). A script in this repository reads those texts and tables out of two builds without running anything, and this page reports what it found, with a tag saying how sure each reading is.
 
 **Most owners never need this page.** It exists to cross-check the other pages against the firmware and to help whoever maintains this site after a new build ([Maintenance](/guide/maintenance#firmware)). Read it if you doubt a statement elsewhere, or if you want to see exactly where a number such as a band limit comes from. Most readers who do come for:
 
 - [telling two builds apart](#builds) and what a user can notice between them,
 - [the menu names as stored](#menu), which differ slightly from the names in the devlog,
 - [the setting keys](#files) of `setting.txt` and `settings.txt`,
-- [the built-in lists](#lists): SSB frequencies, NCDXF beacons, CB channels, station directory.
+- [the built-in lists](#lists): SSB frequencies, NCDXF beacons, CB channels and the [station directory](./concepts.md#stations).
 
 ## What this page is {#about}
 
@@ -211,4 +211,7 @@ A run of 40 records pairs a frequency with a channel number. It spans 26965 to 2
 
 The built-in station directory is stored as `{kHz, name}` records, **inferred** from the shape. The count is 445 records in the February build and 489 in the November build (including 28074 kHz FT8 in both, and 28200 kHz IBP in November). Frequencies run from 147 kHz to 28200 kHz in November (28074 kHz in February). The first record is 147 kHz, Pinneberg, the longwave weather station. The entries differ between the two builds, so one is not simply a longer copy of the other. The directory is not reproduced here. To see the one on your radio, export `stations.txt` ([Files and formats](./files.md#overview)); the radio's Station menu most plausibly lists this table (inferred).
 
-Sources: firmware images from the [devlog download section](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#download), read with `scripts/firmware-info.ts` in this repository. See [Sources](./sources.md#firmware-images).
+## Sources {#sources}
+
+- Firmware images from the [devlog download section](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#download), read with `scripts/firmware-info.ts` in this repository.
+- How the images were obtained and checked: [Sources](./sources.md#firmware-images).

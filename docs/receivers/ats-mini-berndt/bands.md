@@ -6,15 +6,16 @@ The BAND menu (menu 10) offers 20 presets: FM, three mediumwave ranges, amateur 
 
 - A **preset** is a tuning range of this radio: it decides which frequencies the knob can reach and where the scale starts and ends. It is not the same as a broadcast "metre band" such as 49 m (5900 to 6200 kHz), which is an international convention. The 49 m band lies inside preset SW2.
 - **ALL** (145 to 30000 kHz) covers every AM frequency of the other presets, so it reaches everything except FM. It is the safe choice when you are unsure, but the scale then spans the whole range.
-- **Which preset for which band:** 49 m is in SW2, 31 m in SW4, 41 m in SW3 (40M stops at 7300 kHz, SW3 holds the whole band), 25 m in SW5, 22 m in SW6, 19 m in SW7, 16 m in SW8, 13 m in SW9. In Europe 49 m, 41 m and 31 m are the bands usually busiest in the evening (general radio knowledge: check the times in the [Planner](/tools/planner)). The full list is in [Broadcast bands by preset](#broadcast).
+- **Which preset for which band:** 49 m is in SW2, 31 m in SW4, 41 m in SW3 (40M stops at 7300 kHz, SW3 holds the whole band), 25 m in SW5, 22 m in SW6, 19 m in SW7, 16 m in SW8, 13 m in SW9. The full list is in [Broadcast bands by preset](#broadcast).
+- **Which preset for an evening session:** choose SW2 (49 m), SW3 (41 m, the whole band, which 40M does not cover) or SW4 (31 m), or ALL if you are unsure. Which broadcast bands are evening bands is explained in [Radio basics](/guide/radio-basics#bands); the [Planner](/tools/planner) shows what is likely at your time. ALL changes only how ETM scans, with a wider rule, see [Concepts](./concepts.md#bands); no other cost is documented.
 - **Three gaps:** 11000 to 11100, 18000 to 20000 and 22800 to 26000 kHz belong to no preset except ALL. Two broadcast bands sit in them: 15 m (18900 to 19020 kHz) and most of 11 m (25670 to 26000 kHz). The rest of 11 m, 26000 to 26100 kHz, is in CB.
 - Presets **overlap** in a few places, so one frequency can be stored under more than one band code.
 
 ![Two panels with a frequency axis in MHz. Panel A, 0.15 to 7.5 MHz: ALL across the top, then MW1, MW2, MW3, 80M, SW1, SW2, 40M and the start of SW3 as blue brackets, with MW2 inside MW1, and the broadcast bands 120 m, 90 m, 75 m, 60 m, 49 m and 41 m as green blocks. Panel B, 7 to 30 MHz: ALL across the top, then 40M, SW3 to SW9, 20M, 15M, CB and 10M as blue brackets, the broadcast bands 41 m to 11 m as green blocks, and three red shaded gaps at 11000 to 11100, 18000 to 20000 and 22800 to 26000 kHz.](./img/bands-presets.svg)
 
-_Each blue bracket is one BAND preset, each green block one broadcast band, each red stripe a stretch that only ALL reaches. The two panels have different scales, written in the file. Drawn from the tables on this page. Illustration._
+_Each blue bracket is one BAND preset, each green block one broadcast band, each red stripe a stretch that only ALL reaches. The two panels have different scales, given in their titles. Drawn from the tables on this page. Illustration._
 
-The device does not document these tables. They were read from the firmware images themselves, see [How the tables were read](#method). Treat the numbers as read from two builds, not as confirmed by the author.
+The device does not document these tables. They were read from the firmware images themselves, see [How the tables were read](#method). Treat the numbers as read from two builds, not as confirmed by the author: they were found by matching known limit pairs in the image, and nothing was run or measured on a radio ([how](#method)). To see which build your radio runs, see [check it on your radio](./check-on-your-radio.md#check-build).
 
 ## BAND menu presets {#presets}
 
@@ -43,7 +44,7 @@ The device does not document these tables. They were read from the firmware imag
 
 Notes on the table:
 
-- Index 19 is the all-band preset. It is named `SW` in the November 2026 build and `ALL` in the February 2026 build. The rest of these pages call it ALL, as the author's devlog does. This is also how to tell the builds apart on a radio: the last BAND entry reads `SW` or `ALL`.
+- Index 19 is the all-band preset. Its name differs by build: `SW` in the November 2026 image and `ALL` in the February 2026 image. The limits are the same. This page and every other page call it ALL, as the author's devlog does. This is also how to tell the builds apart on a radio: the last BAND entry reads `SW` or `ALL` ([check it on your radio](./check-on-your-radio.md#check-build)).
 - FM is stored in 10 kHz units in the image (6400, 10800, 8880); the table shows kHz.
 - Type is the band-type field of the firmware record: 0 on FM, 1 on MW1 to 80M, 2 on everything else. Its exact meaning in these builds is not verified.
 - One more record follows index 19 (9600 to 9700 kHz, default 9670). Its name pointer lands in the tail of the string `Channel292` (November build) or `Channel 292` (February build), and 9670 kHz is listed in the built-in station directory as Channel 292. That the record is a band entry for that channel is inferred. It is not a known BAND menu entry.
@@ -166,8 +167,12 @@ Two builds were read, both from the zips linked in the [devlog download section]
 | Current  | `targetTinySA.zip` | `targetRemoteNoBLE.bin` |        834352 | 19 Nov 2026 | `7c030d59130c7e09107bb736eb5756b038799a1bd453173ca62c8dc5c8d18906` |
 | Previous | `targetSEEK.zip`   | `targetSEEK.bin`        |        772064 | 21 Feb 2026 | `dac10c695ccc073979264ceca45a6ca14ad566781069f639bd43a8871f808593` |
 
-All numbers on this page are identical in both builds. The only difference is the name of preset 19 (`SW` in November, `ALL` in February).
+All numbers on this page are identical in both builds. The only difference is the name of preset 19 (see the [note under the table](#presets)).
 
-Not verified: the author has not confirmed the tables, nothing was checked on a physical radio, and other builds may differ. Which build a radio runs has to be checked on the radio, for example by the name of the last BAND entry.
+Not verified: the author has not confirmed the tables, nothing was checked on a physical radio, and other builds may differ. Which build a radio runs has to be checked on the radio, for example by the name of the last BAND entry ([check it on your radio](./check-on-your-radio.md#check-build)).
 
-Sources: firmware zips from the [devlog download section](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#download); [open-source ATS Mini firmware table](https://github.com/zhang-chong/4732mini) for comparison. See [Sources](./sources.md#firmware-images).
+## Sources {#sources}
+
+- Firmware zips from the [devlog download section](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#download), see [Sources](./sources.md#firmware-images).
+- The [open-source ATS Mini firmware table](https://github.com/zhang-chong/4732mini), for comparison.
+- [Inside the firmware image](./firmware-image.md#about), for the reading method.

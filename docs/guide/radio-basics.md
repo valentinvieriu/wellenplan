@@ -55,7 +55,7 @@ _Four families on one axis. The blocks are not drawn to scale (shortwave alone s
 
 Limits are the ones the [Planner](/tools/planner) uses. The radio may tune slightly beyond them.
 
-### Shortwave broadcast bands
+### Shortwave broadcast bands {#shortwave-broadcast-bands}
 
 International broadcasters do not use all of shortwave. They use 14 bands, named by wavelength:
 
@@ -63,26 +63,26 @@ International broadcasters do not use all of shortwave. They use 14 bands, named
 
 _The 14 shortwave broadcast bands. The axis is logarithmic and thin bands are drawn wider than they are. Illustration._
 
-| Band  | kHz         | Rule of thumb                                   |
-| ----- | ----------- | ----------------------------------------------- |
-| 120 m | 2300-2495   | Tropical band. Regional, mostly at night.       |
-| 90 m  | 3200-3400   | Tropical band. Regional, mostly at night.       |
-| 75 m  | 3900-4000   | Night, medium distances.                        |
-| 60 m  | 4750-5060   | Tropical band. Night.                           |
-| 49 m  | 5900-6200   | The classic evening and night band.             |
-| 41 m  | 7200-7450   | Evening and night, busy.                        |
-| 31 m  | 9400-9900   | The all-rounder: evening, night, and often day. |
-| 25 m  | 11600-12100 | Daytime, long distance.                         |
-| 22 m  | 13570-13870 | Daytime, long distance.                         |
-| 19 m  | 15100-15800 | Daytime, long distance.                         |
-| 16 m  | 17480-17900 | Daytime, needs an active sun.                   |
-| 15 m  | 18900-19020 | Daytime, needs an active sun. Narrow band.      |
-| 13 m  | 21450-21850 | Daytime, needs an active sun.                   |
-| 11 m  | 25670-26100 | Daytime, needs an active sun. Narrow band.      |
+| Band  | kHz         | Rule of thumb                                                  |
+| ----- | ----------- | -------------------------------------------------------------- |
+| 120 m | 2300-2495   | Tropical band. Regional, mostly at night.                      |
+| 90 m  | 3200-3400   | Tropical band. Regional, mostly at night.                      |
+| 75 m  | 3900-4000   | Night, medium distances.                                       |
+| 60 m  | 4750-5060   | Tropical band. Night.                                          |
+| 49 m  | 5900-6200   | The classic evening and night band.                            |
+| 41 m  | 7200-7450   | Evening and night, busy.                                       |
+| 31 m  | 9400-9900   | The all-rounder: evening, night, and often day.                |
+| 25 m  | 11600-12100 | Daytime, long distance. Often still open in the early evening. |
+| 22 m  | 13570-13870 | Daytime, long distance.                                        |
+| 19 m  | 15100-15800 | Daytime, long distance.                                        |
+| 16 m  | 17480-17900 | Daytime, needs an active sun.                                  |
+| 15 m  | 18900-19020 | Daytime, needs an active sun. Narrow band.                     |
+| 13 m  | 21450-21850 | Daytime, needs an active sun.                                  |
+| 11 m  | 25670-26100 | Daytime, needs an active sun. Narrow band.                     |
 
-These are rules of thumb. The 120, 90 and 60 m bands are the "tropical bands", set aside for broadcasting in the tropics; in Europe they are mainly of interest to hobbyists. Band limits agree with [Bands and presets](/receivers/ats-mini-berndt/bands#broadcast). Do not confuse a band such as 49 m with a _preset_ of your radio: a preset is a tuning range of the device, a band is an international convention.
+These are rules of thumb. The 120, 90 and 60 m bands are the "tropical bands", set aside for broadcasting in the tropics; in Europe they are mainly of interest to hobbyists. Band limits agree with [Bands and presets](/receivers/ats-mini-berndt/bands#broadcast). Do not confuse a band such as 49 m (a _metre band_) with a _BAND preset_ of your radio: a preset is a tuning range of the device, a metre band is an international convention ([both on the ATS Mini](/receivers/ats-mini-berndt/concepts#bands)).
 
-### Who else is there
+### Who else is there {#who-else-is-there}
 
 Between the broadcast bands the radio hears other services:
 
@@ -93,7 +93,7 @@ Between the broadcast bands the radio hears other services:
 
 The Planner lists a few amateur and weather lanes as _activity_: stations come and go without a schedule.
 
-### Channel spacing
+### Channel spacing {#channel-spacing}
 
 Broadcast stations sit on a fixed grid so that neighbours do not overlap. Your receiver's **tuning step** follows the grid:
 
@@ -164,16 +164,20 @@ _Low bands need the night, high bands need daylight. Illustration._
 
 In central Europe in winter, as a general rule of thumb:
 
-| Time of day (local)    | Usually open                                                   | Mostly closed                     |
-| ---------------------- | -------------------------------------------------------------- | --------------------------------- |
-| Morning, after sunrise | 31, 25, 22 m, and 19 m as the sun climbs; 49 and 41 m fade out | 120 to 75 m                       |
-| Midday                 | 25, 22, 19, 16 m (higher ones only with an active sun)         | 90 to 41 m except nearby stations |
-| Evening, around sunset | 31, 25 m, and 49 and 41 m as it gets dark                      | 16 m and higher                   |
-| Night                  | 75, 60, 49, 41 m, sometimes 31 m                               | 25 m and higher                   |
+| Time of day (local)    | Usually open                                                            | Mostly closed                     |
+| ---------------------- | ----------------------------------------------------------------------- | --------------------------------- |
+| Morning, after sunrise | 31, 25, 22 m, and 19 m as the sun climbs; 49 and 41 m fade out          | 120 to 75 m                       |
+| Midday                 | 25, 22, 19, 16 m (higher ones only with an active sun)                  | 90 to 41 m except nearby stations |
+| Evening, around sunset | 31 m, 25 m while the path is still lit, and 49 and 41 m as it gets dark | 16 m and higher                   |
+| Night                  | 75, 60, 49, 41 m, sometimes 31 m                                        | 25 m and higher                   |
 
-It is a general pattern. The sun's 11-year cycle, the season, space weather, transmitter power and the direction of the beam all change it. [The challenge](./the-challenge.md) explains the physics and [How we calculate](./how-we-calculate.md) turns it into a score; use the [Planner](/tools/planner) for an estimate at your place and time.
+It is a general pattern. The sun's 11-year cycle, the season, space weather, transmitter power and the direction of the beam all change it. [The challenge](./the-challenge.md) explains the physics and [How we calculate](./how-we-calculate.md) turns it into a score; use the [Planner](/tools/planner) for an estimate at your place and time ([how to use it](./using-the-planner.md)).
 
 **Fading** is the other everyday effect. A sky wave often arrives over several paths that add up and cancel as the layer moves, so strength rises and falls over seconds to minutes. A brief dip is normal.
+
+### Which bands are evening bands? {#evening-bands}
+
+The evening bands are 49 m and 41 m: they open as the path goes dark and stay open at night. 31 m works at both ends of the day. 25 m and the bands above it are daytime bands; around sunset one may stay open for a while on a path that is still partly in daylight, until it goes dark. This follows the model: it penalises a frequency above the MUF, which falls after dark, and the D layer absorbs the lower bands by day ([How we calculate](./how-we-calculate.md#step-3-shortwave-1-710-to-30-000-khz)).
 
 ## Time {#time}
 
@@ -190,7 +194,7 @@ Broadcasters also change their schedule twice a year. The **A season** (summer) 
 
 ## Reading a schedule {#reading-a-schedule}
 
-One line of the [EiBi schedule](/guide/sources) looks like this. It is an invented example, not a real broadcast:
+One line of the [EiBi schedule](./sources.md) looks like this. It is an invented example, not a real broadcast:
 
 ```text
 6150;1900-2000;1245;D;Example Radio Intl.;E;WEu;
@@ -206,7 +210,7 @@ One line of the [EiBi schedule](/guide/sources) looks like this. It is an invent
 | Language  | `E`                   | English.                                                                  |
 | Target    | `WEu`                 | Aimed at Western Europe.                                                  |
 
-What the line **does not** say: whether you can hear it. It does not give the transmitter power, the antenna direction or the weather in the ionosphere, and the station may have changed its plan since the file was written. A line is a plan. Whether you hear it is what [Propagation](#propagation) and the [Planner](/tools/planner) estimate, and what your own listening decides. The field list is on [Sources](/guide/sources).
+What the line **does not** say: whether you can hear it. It does not give the transmitter power, the antenna direction or the weather in the ionosphere, and the station may have changed its plan since the file was written. A line is a plan. Whether you hear it is what [Propagation](#propagation) and the [Planner](/tools/planner) estimate, and what your own listening decides. The field list is on [Sources](./sources.md).
 
 ## Glossary {#glossary}
 

@@ -4,13 +4,11 @@ Two side pages by the firmware author, about what a shortwave listener can hear 
 
 ## In short {#short}
 
-The 49 m band is a shortwave broadcast band (5900 to 6200 kHz) that lies inside the ATS Mini's preset SW2 ([Bands and presets](./bands.md#broadcast)). In the morning a European listener can hear a dozen stations there. This page copies the author's observations of one 49 m morning and his notes on a 10 euro pocket radio, the XHDATA D-220, which he uses to compare. Nothing here is needed to operate the ATS Mini. Read it for ideas on what to listen for, or if you own a D-220. Most readers come for:
+The 49 m band is a shortwave broadcast band (5900 to 6200 kHz; see [Radio basics](/guide/radio-basics#bands)) that lies inside the ATS Mini's BAND preset SW2 ([Bands and presets](./bands.md#broadcast)). In the morning a European listener can hear a dozen stations there. This page copies the author's observations of one 49 m morning and his notes on a 10 euro pocket radio, the XHDATA D-220, which he uses to compare. Nothing here is needed to operate the ATS Mini. Read it for ideas on what to listen for, or if you own a D-220. Most readers come for:
 
 - [which station is on which kHz at what time](#morning), as one author's list at one location, not a schedule,
 - [the DWD sea-weather voice broadcasts](#scan-2024) on 5905 and 6180 kHz,
 - [the D-220 modification that spreads the 49 m band over the whole scale](#mod).
-
-Sources: [49 m Europe band](http://www.hjberndt.de/dvb/europaband.html) (2026), which also repeats the D-220 sections on tuning behaviour, the bike radio, the AD9850 and the battery, and [XHDATA D-220 with AD9850](http://www.hjberndt.de/dvb/xdata220.html) (2024), which alone has the frequency ranges, the scale arithmetic and the 2024 scan. The Europe page links to `xdata220.html#_49m`, but the D-220 page has no anchor of that name when checked on 1 December 2026, and the stretched-scale modification is on the Europe page.
 
 ## The 49 m Europe band in 2026 {#europe-band}
 
@@ -18,9 +16,9 @@ Shortwave is still interesting in 2026. A European listener can hear several sta
 
 ![Five-hour band monitor display of the radio showing yellow lines for stations in 5800 to 6200 kHz, labelled MINI RADIO BAND MONITOR](./img/miniv3Monitor.jpg)
 
-_A five-hour record of the real band occupancy at the author's location, 8 January 2026, 12:00 to 17:00, from 5800 to 6200 kHz. It was made in RadioScript, intended for later inclusion in the RTTY/CW firmware. The frequencies along the bottom are 6165, 5930, 5940, 5955, 6085, 6105, 6130, 6140 and 6160. Image: H. J. Berndt._
+_A five-hour record of the real band occupancy at the author's location, 8 January 2026, 12:00 to 17:00, from 5800 to 6200 kHz. It was first made in RadioScript. The firmware now has the same display as its Band Monitor (Backlight 38 or 39 in ETM, see [Controls](./controls.md#backlight)). The date and the wording of this caption come from the Europe-band page and were not re-checked. The frequencies along the bottom are 6165, 5930, 5940, 5955, 6085, 6105, 6130, 6140 and 6160. Image: H. J. Berndt._
 
-(The firmware's [band monitor](./scanning.md) is this display. The devlog says it was first developed in [RadioScript](http://www.hjberndt.de/soft/espbasic/espRadioScript.html) for the 49 m page.)
+(The firmware's [band monitor](./scanning.md#band-monitor) is this display. The devlog says it was first developed in [RadioScript](http://www.hjberndt.de/soft/espbasic/espRadioScript.html) for the 49 m band and is now built into the firmware: "Ursprünglich in RadioScript entwickelt für das 49m-Band ... nun auch in dieser Firmware integriert", [devlog #monitor](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#monitor), [#etmmon](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#etmmon). The devlog says nothing about including it in an RTTY/CW firmware.)
 
 ### A morning at 49 m {#morning}
 
@@ -154,3 +152,9 @@ _First ad-hoc reception (without sync) of a fax transmission with the D-220 and 
 ### Current and run time {#battery}
 
 Despite digital technology the pocket radio runs for a very long time on two AA cells, in contrast to a criticism the author read elsewhere. With Japanese Ladda cells (1900 mAh each, from the Swedish furniture store, see [akkutest.org](https://akkutest.org/test-die-neuen-ikea-ladda-akkus-2022-1900-2450-und-750-mah/)) and a measured current of about 27 mA in AM and about 30 mA in FM, he gets about 70 hours or more of continuous operation. In practice it plays subjectively as long as a frugal analogue radio from the 1980s.
+
+## Sources {#sources}
+
+- [49 m Europe band](http://www.hjberndt.de/dvb/europaband.html) (2026), which also repeats the D-220 sections on tuning behaviour, the bike radio, the AD9850 and the battery, and [XHDATA D-220 with AD9850](http://www.hjberndt.de/dvb/xdata220.html) (2024), which alone has the frequency ranges, the scale arithmetic and the 2024 scan. The Europe page links to `xdata220.html#_49m`, but the D-220 page has no anchor of that name when checked on 1 December 2026, and the stretched-scale modification is on the Europe page.
+- The firmware author's devlog for the band monitor: [#monitor](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#monitor) and [#etmmon](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#etmmon).
+- Other pages: [Bands and presets](./bands.md#broadcast), [Scanning](./scanning.md#band-monitor), [Radio basics](/guide/radio-basics#bands).

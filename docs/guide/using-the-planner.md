@@ -8,7 +8,7 @@ What each part of the Planner screen is, what it does and how to read a result. 
 - **Everything is an estimate, not a guarantee.** The score comes from a simple model of the ionosphere and your place, not from a measurement. Local noise, your antenna and last-minute schedule changes can beat it. How it is calculated: [How we calculate](./how-we-calculate.md#short).
 - The screen has seven parts, from top to bottom: the **top row**, the **view bar**, the **time bar**, the **band chips**, a **dial strip** (one view only), the **schedule** and the **tune dock** (only while you are tuned to a frequency). A click on a broadcast opens the **detail drawer** on the right.
 - Two views show the same data: **By frequency** (a dial laid out left to right, hours running down) and **On air now** (one row per frequency, for the selected moment).
-- The normal path is: pick the time, pick a band chip, look for green, click the frequency, then tune your radio to the number shown.
+- For "what can I hear at this moment?", use **On air now**: pick the time, pick a band chip, look for green, click the frequency, then tune your radio to the number shown ([a worked example](#reading)).
 - Everything you set is kept in your browser. There is no account and no server of ours that stores anything ([what is stored where](#storage)).
 
 ![The Planner screen as seven numbered boxes: top row, view bar, time bar, band chips, dial strip, schedule, tune dock.](./img/using-the-planner-layout.svg)
@@ -71,7 +71,7 @@ The view bar starts with a switch: **By frequency** and **On air now**. The choi
 
 |                            | **By frequency**                                                                                               | **On air now**                                                                                     |
 | -------------------------- | -------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| Question                   | What is on this part of the dial, and when?                                                                    | What can I hear at the selected moment?                                                            |
+| Question                   | What is on this part of the dial, and when?                                                                    | What can I hear at the selected moment? Use this view for tonight.                                 |
 | Layout                     | Bands left to right, one column per frequency. Hours run down, local time with UTC beside it.                  | A list: one row per frequency, in dial order, grouped by band.                                     |
 | What a mark is             | A block for each scheduled broadcast, coloured by its audibility over time.                                    | A row: meter, station, language, target, until when, what follows, and a strip for the next hours. |
 | Effect of the level filter | A broadcast whose best level in its time slot is below the filter shrinks to a thin mark on the column's edge. | A frequency is listed only if its strongest candidate right now reaches the level.                 |
@@ -217,18 +217,20 @@ The score is the model's estimate of how well a signal from that transmitter cou
 
 **A worked example: "What can I hear at 20:00 tonight?"**
 
-1. **Set the time.** Open the clock, enter 01.12.2026 20:00 under **Other time** and press **Go**. (**Tonight** would give 15:20, the start of the evening.) The clock now reads `20:00`, `19:00 UTC · in 10½ h`, and the Conditions summary reads `SFI 103 · Kp 0.3 · Sunrise 07:43`.
-2. **Pick a band.** Switch to **On air now** and take the chip **SW2**: 56 frequencies are on air at 20:00 and 11 of them are shared ([the picture above](#views)).
+1. **Set the time.** Open the clock, enter today's date and 20:00 under **Other time** (here 01.12.2026 20:00) and press **Go**. (**Tonight** is not 20:00: it jumps to one hour before sunset, here 15:20.) The clock now reads `20:00`, `19:00 UTC · in 10½ h`, and the Conditions summary reads `SFI 103 · Kp 0.3 · Sunrise 07:43`.
+2. **Pick a band.** Switch to **On air now** and pick a chip for an evening band. The Planner opens on the band with the most likely broadcasts, and the number on a chip is how many frequencies are listed for that moment. In the 49 m band (an [evening band](./radio-basics.md#evening-bands)) the chip is **SW2**: 56 frequencies are on air at 20:00 and 11 of them are shared ([the picture above](#views)).
 3. **Find a candidate.** Scroll to **6160**: _Radio Romania Int., Romanian, to SEu_, a green meter, until 22:00, then WBCQ The Planet in English. "Also here" lists China Radio Int. (German) and WBCQ The Planet (English), both amber.
 4. **Check the frequency.** Click **6160**. The dock ([the picture above](#tune)) ranks three candidates: **80** Radio Romania Int. (Galbeni, 1,145 km), **63** China Radio Int. (Xian-Xianyang "594" (Shaanxi), 7,741 km) and **46** WBCQ The Planet (Monticello, ME (WBCQ), 5,718 km). The first is likely, the other two possible. The first two are 17 points apart, more than 10, so there is no "close call": the Romanian broadcast is the best bet. Click its name for the reasons.
-5. **Take it to the radio.** The drawer's "Tune it on your ATS Mini V4" section gives, for an AM broadcast at this frequency, mode AM, step 5 kHz, bandwidth about 4 kHz and two notes: the band (SW2, 5500 to 6500 kHz) and "AGC on". On the radio, choose the BAND preset SW2, set AM and turn the knob to **6160**, the number on the display ([display](/receivers/ats-mini-berndt/concepts#display), [TUNE](/receivers/ats-mini-berndt/concepts#tune)).
+5. **Take it to the radio.** The drawer's "Tune it on your ATS Mini V4" section gives, for an AM broadcast at this frequency, mode AM, step 5 kHz, bandwidth about 4 kHz and two notes: the band (SW2, 5500 to 6500 kHz) and "AGC on". On the radio, click the knob to open the menu, turn to **10 BAND** and choose the preset SW2, then set **03 Mode** to AM, **02 Step** to 5 kHz and **05 Bandwidth** to about 4 kHz ([the numbered menu](/receivers/ats-mini-berndt/controls#menu-numbered), [how the knob works](/receivers/ats-mini-berndt/concepts#knob); what step and bandwidth mean: [Modes](./radio-basics.md#modes), [Bandwidth](./radio-basics.md#bandwidth)). With TUNE on `FREQ`, turn the knob to **6160**, the number on the display ([display](/receivers/ats-mini-berndt/concepts#display), [TUNE](/receivers/ats-mini-berndt/concepts#tune)). A worked AM session on the radio is in [everyday sessions](/receivers/ats-mini-berndt/everyday-use#am).
 
 **What the levels mean in practice.**
 
 - **Likely.** Try these first. The model sees a path, a frequency the ionosphere supports and a target area that covers you. Noise at home can still hide it.
-- **Possible.** Worth a try when nothing green is on air. A 63 is two points short of "likely"; treat scores near a limit as a toss-up. Success depends on your antenna and on how noisy it is around the radio.
+- **Possible.** Worth a try when nothing green is on air. A 63 is two points short of "likely" (which starts at 65); treat scores near a limit as a toss-up. Success depends on your antenna and on how noisy it is around the radio.
 - **Unlikely.** The model finds no good path, or the frequency is too high or low for the hour. Not worth waiting for, though not impossible.
 - **Close call.** The two strongest candidates are both audible and within 10 points of each other. The Planner does not name a winner; the language you hear tells you which one it is.
+
+In this example the answer is one likely broadcast (80) with two possible ones on the same frequency: a good bet, not a sure thing, because the score cannot see your noise or your antenna.
 
 The schedule says what is on air. The score says whether it can reach you. Neither knows your noise level; for that see [Signal and noise](/receivers/ats-mini-berndt/signal).
 

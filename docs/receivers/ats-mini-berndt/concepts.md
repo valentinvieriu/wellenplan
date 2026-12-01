@@ -4,15 +4,15 @@ Read this page once, before the reference pages. It gives the mental model of Be
 
 ## In short {#short}
 
-The radio keeps **four separate lists**: [memories](#memories) (yours, permanent), the [ETM list](#etm) (scan hits, temporary), the [station directory](#stations) (labels for AM frequencies) and the [EiBi schedule](#eibi) (a file on the drive). Store is the one documented way to copy something from one list to another: it copies the current frequency, including an ETM hit, into a memory. **TUNE** (menu 19) decides what turning the knob does: change the frequency, walk the memories, or walk the ETM hits. A click opens the menu and four hold lengths give quick functions, so [one knob does everything](#knob). BAND is a [tuning range of this radio](#bands), not a broadcast band, and ALL covers everything. Backlight and SoftMute are [numbers that also select functions](#numbers), so set them back after use.
+The radio keeps **four separate lists**: [memories](#memories) (yours, permanent), the [ETM list](#etm) (scan hits, temporary), the [station directory](#stations) (labels for AM frequencies) and the [EiBi schedule](#eibi) (a file on the drive). Store is the one documented way to copy something from one list to another: it copies the current frequency, including an ETM hit, into a memory. **TUNE** (menu 19) decides what turning the knob does: change the frequency, walk the memories, or walk the ETM hits. A click opens the menu and four hold lengths give quick functions, so [one knob does everything](#knob). BAND is a [tuning range of this radio](#bands), not a broadcast band, and the preset ALL covers 145 to 30000 kHz, everything the radio can tune. Backlight and SoftMute are [numbers that also select functions](#numbers), so set them back after use.
 
 ## One knob does everything {#knob}
 
 ![Two boxes: a click opens the menu, turning does what TUNE says. Below, a time axis from 0 to 3.5 seconds of holding the button with marks at 0.5 s (volume), 1.5 s (TuneLock), 2.5 s (Fast Tune on or off) and 3.5 s (Freeze, which runs the Backlight action).](./img/concepts-knob.svg)
 
-_Click, turn, and four hold lengths. Illustration._
+_The overview: click, turn and the four hold lengths in one picture. Where a hold does something else, [Controls](./controls.md#long-press) has the exceptions. Illustration._
 
-This is the default **Info** mode (menu 16). In Classic mode a single click switches the band and a double click opens the menu. The hold lengths are approximate ([devlog #longpress](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#longpress)).
+To reach a numbered menu item, click to open the menu, turn the knob to the item and click again. This is the default **Info** mode (menu 16). In Classic mode a single click switches the band and a double click opens the menu. The hold lengths are approximate ([devlog #longpress](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#longpress); [measure them on your radio](./check-on-your-radio.md#check-hold)).
 
 - **0.5 s** opens the volume setting without the menu.
 - **1.5 s** is TuneLock: the knob stops tuning, the menu still works. The TUNE section of the devlog says "slightly more than one second" for the same lock, so treat 1.5 s as approximate.
@@ -53,16 +53,16 @@ On FM, station names come from RDS, not from any of these lists. Exports need a 
 
 ### Memories {#memories}
 
-- **Entry:** a tuning state: frequency, band, mode (FM, AM, USB or LSB) and BFO ([format](./files.md#mem-txt)). It has no name field.
-- **Lives:** permanently, in the EEPROM area, and survives power-off. Storing the frequency 9999 frees a slot ([devlog #store](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#store)). A `mem.txt` on the drive overwrites the slots it lists at every start.
-- **Reach:** Store writes the current frequency to the slot you turn to and click. Recall (18) and [TUNE MEM](#tune) walk the slots and tune each at once.
+- **Entry:** a tuning state: frequency, band, mode (FM, AM, USB or LSB) and BFO, the fine-tuning offset that SSB needs (see [Radio basics](/guide/radio-basics#modes)) ([format](./files.md#mem-txt)). It has no name field.
+- **Lives:** permanently, in the EEPROM area (memory inside the radio that keeps its content without power), and survives power-off. Storing the frequency 9999 frees a slot ([devlog #store](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#store)). A `mem.txt` on the drive overwrites the slots it lists at every start.
+- **Reach:** Store writes the current frequency to the slot you turn to and click. Recall (18) and [TUNE MEM](#tune) walk the slots and tune each at once. To find a free slot, export `memo.txt` and read it; whether Recall shows empty slots is not documented ([check it on your radio](./check-on-your-radio.md#check-recall)).
 - **For:** stations you want back tomorrow, in any mode. The author keeps his strongest local RDS station on slot 64 as a clock source.
-- **Typical mistake:** leaving `mem.txt` on the drive after an import, so it overwrites changes made on the radio at the next start. What Store does to an occupied slot is not documented.
+- **Typical mistake:** leaving `mem.txt` on the drive after an import, so it overwrites changes made on the radio at the next start. What Store does to an occupied slot is not documented ([check it on your radio](./check-on-your-radio.md#check-store)).
 
 ### ETM list {#etm}
 
 - **Entry:** one hit of the last ETM scan, in ascending frequency order. The export holds frequency, a strength and quality value and, on FM, the RDS code and name ([devlog #etm](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#etm), [#sporadic](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#sporadic)).
-- **Lives:** in volatile memory ([devlog #etmam](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#etmam)), and the devlog states that the data are lost when the radio is switched off or reset ([#sporadic](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#sporadic)). That a new scan replaces the old list is inferred; the devlog does not say.
+- **Lives:** in volatile memory ([devlog #etmam](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#etmam)), and the devlog states that the data are lost when the radio is switched off or reset ([#sporadic](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#sporadic)). That a new scan replaces the old list is inferred; the devlog does not say ([check it on your radio](./check-on-your-radio.md#check-etm)).
 - **Reach:** after the scan the radio is in TUNE ETM, and the knob steps through the hits (`E05`).
 - **For:** a quick picture of what is on the air now, at this place, with this antenna. Storing a hit in a memory keeps it.
 - **Typical mistake:** expecting a hit to be there tomorrow. Also, in USB and LSB ETM does not scan: it loads fixed frequencies (RTTY, WeFax, time signals, FT8).
@@ -96,7 +96,7 @@ On FM, station names come from RDS, not from any of these lists. Exports need a 
 
 ## TUNE decides what the knob does {#tune}
 
-![Three TUNE states in a row, FREQ, Mnn and Enn, with click arrows between them, and a dashed return path from Enn back to FREQ. Below: LOCK, reached by holding the knob 1.5 s or left through the TUNE menu item; ETM scan ends leading to Enn; a NumPad box opened by a long press on the TUNE item; a dashed TUNE SEEK box, optional.](./img/concepts-tune.svg)
+![Three TUNE states in a row, FREQ, Mnn and Enn, with a solid click arrow from FREQ to Mnn, a dashed click arrow from Mnn to Enn and a dashed return path from Enn back to FREQ. Below: LOCK, reached by holding the knob 1.5 s or left through the TUNE menu item; ETM scan ends leading to Enn; a NumPad box opened by a long press on the TUNE item; a dashed TUNE SEEK box, optional.](./img/concepts-tune.svg)
 
 _The TUNE states and the documented ways between them. Dashed means the devlog does not give the order. Illustration._
 
@@ -110,13 +110,13 @@ _The TUNE states and the documented ways between them. Dashed means the devlog d
 
 Source: [devlog #tune](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#tune), [#tuneseek](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#tuneseek). Full table: [Controls](./controls.md#tune).
 
-**Moving between states.** Click to open the menu, choose TUNE and click. In the author's FM session, one click after power-on opens the menu and a second click gives `TUNE M01`; turning left from there reaches `M64` ([devlog #alltag](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#alltag)). After an ETM scan the radio enters TUNE ETM by itself. The devlog describes the ETM state as the "third" method after FREQ and MEM, and says SEEK adds one more state when enabled, but it does **not** state the order in which repeated clicks cycle. Click, read the status window, and repeat.
+**Moving between states.** Click to open the menu, choose TUNE and click. In the author's FM session, one click after power-on opens the menu and a second click gives `TUNE M01`; turning left from there reaches `M64` ([devlog #alltag](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#alltag)). After an ETM scan the radio enters TUNE ETM by itself. The devlog describes the ETM state as the "third" method after FREQ and MEM, and says SEEK adds one more state when enabled, but it does **not** state the order in which repeated clicks cycle ([check it on your radio](./check-on-your-radio.md#check-cycle)). Click, read the status window, and repeat.
 
 **Back to plain tuning.** From ETM, "press TUNE several times until `TUNE FREQ` appears" (devlog, #alltag). From LOCK, open menu TUNE and choose another state ([devlog #lock](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#lock)). If the knob suddenly does not tune, look for `LOCK`.
 
-**NumPad.** Hold the click on the TUNE item a bit over 350 ms. Turn to a key, click to type it, use the Enter key at the bottom right. The entry is applied only if it lies in the current band; otherwise the pad closes without a change. The decimal point works on FM only, and a long press deletes the last character ([Controls](./controls.md#numpad)). Which TUNE state is active afterwards is not documented.
+**NumPad.** Hold the click on the TUNE item a bit over 350 ms. Turn to a key, click to type it, use the Enter key at the bottom right. The entry is applied only if it lies in the current band; otherwise the pad closes without a change. The decimal point works on FM only, and a long press deletes the last character ([Controls](./controls.md#numpad)). Which TUNE state is active afterwards is not documented ([check it on your radio](./check-on-your-radio.md#check-numpad)).
 
-### Recall versus TUNE MEM
+### Recall versus TUNE MEM {#recall-vs-mem}
 
 |                        | Recall (menu 18)                                 | TUNE MEM                                                    |
 | ---------------------- | ------------------------------------------------ | ----------------------------------------------------------- |
@@ -126,11 +126,11 @@ Source: [devlog #tune](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.ht
 | Signal, clock, battery | Not refreshed while Recall is open               | No such limit is documented                                 |
 | On FM                  | Not documented                                   | The amplifier is switched off briefly to avoid a click      |
 
-Whether Recall shows empty slots is not documented.
+Whether Recall shows empty slots is not documented ([check it on your radio](./check-on-your-radio.md#check-recall)). **To get a stored station back tomorrow, Recall is the simpler way:** click, choose 18 Recall, turn to the slot and click. TUNE MEM needs the click order of the TUNE states, which is not documented.
 
-### Station menu versus TUNE
+### Station menu versus TUNE {#station-vs-tune}
 
-The Station menu (21) is a one-off jump: it tunes one directory entry in band ALL and mode AM. TUNE does not jump anywhere; it chooses what the knob walks: the frequency itself (FREQ), the memories (MEM) or the ETM hits (ETM). There is no TUNE state for the station directory. Whether Station changes the TUNE state is not documented.
+The Station menu (21) is a one-off jump: it tunes one directory entry in band ALL and mode AM. TUNE does not jump anywhere; it chooses what the knob walks: the frequency itself (FREQ), the memories (MEM) or the ETM hits (ETM). There is no TUNE state for the station directory. Whether Station changes the TUNE state is not documented ([check it on your radio](./check-on-your-radio.md#check-station)).
 
 ## BAND presets, metre bands and the scale {#bands}
 
@@ -169,7 +169,7 @@ All steps are from the devlog's everyday sessions ([#alltag](http://www.hjberndt
 
 1. **Tune by hand (TUNE FREQ).** Read the status window: it should say `TUNE FREQ`. Turn the knob and the frequency changes. Turn quickly and the readout jumps in yellow (Fast Tune, [devlog #fasttune](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#fasttune)).
 2. **Scan with ETM and walk the hits (ETM list).** Click, choose menu 22 ETM, click. On FM it takes about 30 s. The status window then reads `TUNE Enn`. Turn the knob to step through the hits; brighter yellow marks are stronger.
-3. **Store one hit, find it again (memories).** On a hit, click, choose 17 Store, turn to a slot you do not use yet and click. The author uses slot 64 for the strongest local station. Then click, choose TUNE and click until the window shows `TUNE Mnn`, and turn to your slot. Because the cycle order is not documented, read the window after each click. Store on an occupied slot is not documented, so export `memo.txt` first if you have memories to protect.
+3. **Store one hit, find it again (memories).** On a hit, click, choose 17 Store, turn to a slot you do not use yet and click. The author uses slot 64 for the strongest local station. Then click, choose TUNE and click until the window shows `TUNE Mnn`, and turn to your slot. Because the cycle order is not documented, read the window after each click. Store on an occupied slot is not documented ([check](./check-on-your-radio.md#check-store)), and so is how to see which slots are free, so export `memo.txt` and read it first if you have memories to protect.
 4. **Look up a named station (station directory).** Choose menu 21 Station and click. In the author's session this lands on SWRadioGold, 6160 kHz, band ALL, mode AM, with the green line at the bottom of the screen.
 5. **Jump with the NumPad (TUNE).** Click, choose TUNE and hold the click a little over 0.35 s. Turn to a digit, click, and so on; for example `6100` (AM is in kHz on the display; the devlog gives no AM example). Choose Enter at the bottom right. Because you are in ALL, any value from 145 to 30000 is accepted.
 
@@ -177,10 +177,12 @@ Afterwards, power the radio off and on. The memory is still there; the ETM list 
 
 ## What the devlog does not say {#gaps}
 
-- The order in which repeated clicks cycle the TUNE states.
-- What Store does to an occupied slot, and whether Recall shows empty slots.
-- Whether a new ETM scan replaces the old list (inferred) and which TUNE state follows the NumPad.
-- Whether the Station menu changes the TUNE state.
+Each open point has a check you can run on your own radio: [Check it on your radio](./check-on-your-radio.md).
+
+- The order in which repeated clicks cycle the TUNE states ([check](./check-on-your-radio.md#check-cycle)).
+- What Store does to an occupied slot ([check](./check-on-your-radio.md#check-store)), and whether Recall shows empty slots ([check](./check-on-your-radio.md#check-recall)).
+- Whether a new ETM scan replaces the old list (inferred, [check](./check-on-your-radio.md#check-etm)) and which TUNE state follows the NumPad ([check](./check-on-your-radio.md#check-numpad)).
+- Whether the Station menu changes the TUNE state ([check](./check-on-your-radio.md#check-station)).
 
 ## Sources {#sources}
 

@@ -23,7 +23,7 @@ Flashing Mini Radio Script **replaces** the Berndt radio firmware (and any other
 :::
 
 ::: tip Contrast with the Berndt radio firmware
-The Berndt radio firmware deliberately avoids Wi-Fi ([Overview](./index.md)). Mini Radio Script is the opposite: it needs a good Wi-Fi link to the radio both to program it and for any browser-based radio panel. Programs that only draw on the TFT display and read the encoder run on the radio alone, with no browser connected.
+The Berndt radio firmware deliberately avoids Wi-Fi ([Overview](./index.md)). Mini Radio Script is the opposite: it needs a good Wi-Fi link to the radio both to program it and for any browser-based radio panel. Programs that only draw on the TFT display and read the knob (a rotary encoder) run on the radio alone, with no browser connected.
 :::
 
 ## What it is {#what-it-is}
