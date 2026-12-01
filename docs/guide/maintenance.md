@@ -2,7 +2,14 @@
 
 What changes over time, and what to do when it does. Most of it is automatic. Three jobs are done by hand: updating dependencies, following a new firmware build, and rescanning FM.
 
-## At a glance
+## In short {#short}
+
+- Schedules and the listed FM transmitters refresh every Monday through the `Pages` workflow. Weather and space weather are fetched live. Neither needs you.
+- You update dependencies, follow new firmware builds, rescan FM and swap the radio's `eibi.txt` twice a year.
+- Locally use `vp` commands only. The workflow runs the same package scripts through pnpm; you do not.
+- Every change ends with `vp check`, `vp test` and `vp run build`.
+
+## At a glance {#at-a-glance}
 
 | What changes                                    | When                                              | Who does it                         |
 | ----------------------------------------------- | ------------------------------------------------- | ----------------------------------- |
@@ -28,17 +35,17 @@ Then open the site once (`vp run dev`) and click through the planner: both views
 
 ## Schedule data {#schedules}
 
-Nothing to do in the normal case. The `Pages` workflow runs `vp run ingest` every Monday, commits `docs/public/data/` only when a source changed, and redeploys. The EiBi season is chosen automatically (`season: "auto"`: today's season, falling back to the previous one until the new file exists). Details are on [Sources](./sources.md#refreshing-the-data).
+Nothing to do in the normal case. The `Pages` workflow runs the package script `ingest` (the script behind `vp run ingest`; CI calls it as `pnpm run ingest`) every Monday at 05:17 UTC, commits `docs/public/data/` only when a source changed, and redeploys. The EiBi season is chosen automatically (`season: "auto"`: today's season, falling back to the previous one until the new file exists). Details are on [Sources](./sources.md#refreshing-the-data).
 
 By hand:
 
 - **The weekly run failed.** Open the run under Actions and read the "Refresh schedule data" job. A source that was briefly offline fixes itself next week. To retry now, start the workflow by hand ("Run workflow").
-- **A source changed its format.** Fix the parser in `src/adapters/ingest/<source>/`, add a synthetic fixture and a test for the new shape, and raise the adapter's `version`. Without the new `version` the output is not rewritten, because the raw bytes did not change.
+- **A source changed its format.** Fix the parser in `src/adapters/ingest/<source>/`, add a synthetic fixture and a test for the new shape, and raise the adapter's `version`. The runner rewrites an output when the raw hash, the `version` or the normalized JSON differs from the file on disk; the `version` bump is what records the parser change in `manifest.json` and keeps the rule explicit. To rebuild without a network, run `vp run ingest -- --offline` (reads `data/raw/` only); `--force` rewrites every output.
 - **You changed something else and want a deploy without new data.** Start the workflow by hand with "Deploy even if the data did not change".
 
 ## Dependencies {#dependencies}
 
-Nothing updates dependencies automatically. Use `vp` only, never npm, pnpm or yarn.
+Nothing updates dependencies automatically. Use `vp` only, never npm, pnpm or yarn. (The workflow itself installs with pnpm and a frozen lockfile; that is CI, not something you run.)
 
 ```sh
 vp outdated                      # what is behind
@@ -51,7 +58,7 @@ Most packages are pinned to an exact version on purpose, so plain `vp update` mo
 
 | Group                                                | Where it is pinned                 | What to watch                                                                                                                                                                                                                                                              |
 | ---------------------------------------------------- | ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Vite+ (`vite-plus` and the `vite` override)          | `catalog` in `pnpm-workspace.yaml` | The two move together. The `vite` entry must be the exact `vite` version that the new `vite-plus` names in its own `package.json` (`node_modules/vite-plus/package.json`, `dependencies.vite`).                                                                            |
+| Vite+ (`vite-plus` and the `vite` override)          | `catalog` in `pnpm-workspace.yaml` | The two move together. The `vite` entry is an alias (`npm:@voidzero-dev/vite-plus-core@<version>`) and must be exactly the one the new `vite-plus` names in its own `package.json` (`node_modules/vite-plus/package.json`, `dependencies.vite`).                           |
 | VitePress (`vitepress`, with `vue` and `oxc-minify`) | `package.json`, exact              | VitePress 2 is an alpha: read its release notes first. `oxc-minify` is there because VitePress asks for it as a peer; take the version it asks for. After the update, look at the built site (`vp run preview`), not only at the build log.                                |
 | AI SDK (`ai`, `@ai-sdk/*`)                           | `package.json`, exact              | Update all of them together. There are no evals, so ask the assistant one question in the browser against a provider you have (a local Ollama model is enough). If you use the ChatGPT plan, try it on `vp run dev` too: it goes through `@ai-sdk/openai`'s Responses API. |
 | `zod`, `@types/node`                                 | `package.json`, ranges             | `@types/node` follows the Node version of the workflow (24).                                                                                                                                                                                                               |
@@ -112,7 +119,7 @@ If a `mem.txt` with narrow band codes does not load on the new build, set `recei
 
 FM has three layers (see [Sources](./sources.md#how-the-fm-lane-decides-what-to-show)), and a rescan can feed two of them.
 
-### For yourself, in the browser
+### For yourself, in the browser {#fm-browser}
 
 This needs no change to the repository and is enough for most uses.
 
@@ -122,7 +129,7 @@ This needs no change to the repository and is enough for most uses.
 
 The stations are stored in your browser for that place and shown as measured. Importing a newer scan for the same place is the whole rescan.
 
-### For the region file
+### For the region file {#fm-region}
 
 `regions/<name>/fm.ts` is what every visitor sees. It is curated by hand and never scraped, and no script edits it. Review it after a move, a new antenna, or about once a year.
 
@@ -153,3 +160,14 @@ The site switches to a new EiBi season by itself. The radio does not: its lookup
 Some pages state when a fact was checked: the FM sources and the list of rejected sources on [Sources](./sources.md), the build table on [Bands and presets](/receivers/ats-mini-berndt/bands#method), the notes in `regions/<name>/notes.md`. About once a year, recheck the ones you rely on and update the date. If a term of use changed, the code that uses the source changes with it.
 
 The model has its own rule: when a constant or rule in `src/domain/propagation.ts` changes, [How we calculate](./how-we-calculate.md) changes in the same commit.
+
+## Sources {#sources}
+
+This page relies on these files:
+
+- `.github/workflows/pages.yml`: schedule, jobs, Node version, `force_deploy` input.
+- `scripts/ingest.ts` (`--offline`, `--force`, the rewrite rule), `scripts/radio-backup.ts` (`--label`, `--receiver`), `scripts/firmware-info.ts` (`--compare`, `--out`, `--json`, `--strings`), `scripts/lib/esp-image.ts`.
+- `package.json` and `pnpm-workspace.yaml`: scripts, pins, the `catalog` and the `vite` override.
+- `src/adapters/receivers/ats-mini-berndt/` (`presets.ts`, `export.ts`, `etm-import.ts`, `tips.ts`, `index.ts` for `memBand`).
+- `src/app/fm.ts`, `src/domain/types.ts` (`FmEntry`), `regions/bavaria/fm.ts` and `notes.md`.
+- `wellenplan.config.ts`, `wellenplan.ingest.ts`.

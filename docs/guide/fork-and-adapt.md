@@ -2,12 +2,29 @@
 
 Wellenplan is a small **ports and adapters** (hexagonal) app. The reference setup is Germany/Bavaria with an ATS Mini V4 (Berndt firmware), but everything specific to that setup sits behind an interface. To make it yours you edit one config file, one region folder and, if needed, write a few small adapters. The app itself does not change.
 
+## In short {#short}
+
+- Everything specific to one place or one radio sits behind an interface (a **port**). The code that implements a port is an **adapter**.
+- A fork edits `wellenplan.config.ts` (runtime), `wellenplan.ingest.ts` (build time) and a copy of `regions/bavaria/`. The app code stays as it is.
+- Write a new adapter only where an existing one does not fit: weather, receiver, schedule source, station source or assistant provider.
+- Locally you use `vp ...` commands. The GitHub workflow runs the same package scripts through pnpm; you never run pnpm yourself.
+- Before you finish, run the [checklist](#checklist).
+
 ::: info Implemented and planned
-**Implemented:** schedule ingest (EiBi), Open-Meteo weather (DWD ICON or best-match), NOAA SWPC space weather, heuristic ionosphere, the ATS Mini receiver profile, radio backups, the Bavaria region.
+**Implemented:**
+
+- Schedule ingest: EiBi (`src/adapters/ingest/eibi/`).
+- FM station ingest: the German Wikipedia transmitter list (`src/adapters/ingest/wikipedia-fm-de/`).
+- Weather: Open-Meteo, with the DWD ICON model or worldwide best-match (`src/adapters/live/open-meteo-dwd.ts`).
+- Space weather: NOAA SWPC (`noaa-swpc.ts`). Ionosphere: the heuristic model (`heuristic-ionosphere.ts`).
+- Receiver profile: ATS Mini V4 with Berndt firmware (`src/adapters/receivers/ats-mini-berndt/`).
+- Assistant providers (`src/adapters/llm/`): Ollama, LM Studio, OpenAI, ChatGPT plan (local dev server only), Anthropic and any OpenAI-compatible server.
+- The Bavaria region (`regions/bavaria/`). Radio backups and firmware reading are scripts in `scripts/`, not adapters.
+
 **Planned:** a measured ionosonde adapter (the port exists, only the heuristic is implemented), a second receiver profile, more schedule sources.
 :::
 
-## The architecture
+## The architecture {#architecture}
 
 ```text
             wellenplan.config.ts          wellenplan.ingest.ts
@@ -20,15 +37,17 @@ Wellenplan is a small **ports and adapters** (hexagonal) app. The reference setu
                    |                      adapters/ingest
    +---------------+--------------+        (schedule sources)
    |              app             |             |
-   |  plan, conditions, my list   |             v
+   |  conditions, FM, storage     |             v
    +-------+---------------+------+      docs/public/data/
            |               |             <source>.json, manifest.json
            v               v
    +-------+-------+   +---+--------------------------+
    |    domain     |   |           ports              |
-   | pure: sun,    |<--| interfaces: ScheduleSource,  |
-   | geo, bands,   |   | Weather, SpaceWeather,       |
-   | propagation   |   | Ionosphere, ReceiverProfile, |
+   | pure: sun,    |<--| ScheduleSource,              |
+   | geo, bands,   |   | StationSource, WeatherPort,  |
+   | propagation   |   | SpaceWeatherPort,            |
+   |               |   | IonospherePort,              |
+   |               |   | ReceiverProfile,             |
    +---------------+   | LlmProvider, RegionConfig    |
                        +---------------+--------------+
                                        ^
@@ -40,27 +59,27 @@ Wellenplan is a small **ports and adapters** (hexagonal) app. The reference setu
                        +------------------------------+
 ```
 
-| Layer    | Folder            | Rule                                                                                                                                      |
-| -------- | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| Domain   | `src/domain/`     | Pure TypeScript: types, geometry, sun, band plan, the propagation model. No I/O.                                                          |
-| Ports    | `src/ports/`      | Interfaces only. Domain and ports never import an adapter.                                                                                |
-| Adapters | `src/adapters/`   | `ingest/` (schedules, build time), `live/` (weather, space weather, ionosphere), `receivers/` (your radio), `llm/` (assistant providers). |
-| App      | `src/app/`        | Use cases: plan the next hours, fetch conditions (one path for planner and assistant), My list, storage.                                  |
-| UI       | `src/ui/`         | Vue components. The UI renders what the receiver profile offers and never checks which receiver or weather adapter is configured.         |
-| Region   | `regions/<name>/` | Plain data: place, bounds, band plan, FM stations, activities.                                                                            |
+| Layer    | Folder            | Rule                                                                                                                                                                                                        |
+| -------- | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Domain   | `src/domain/`     | Pure TypeScript: types, geometry, sun, band plan, the propagation model. No I/O.                                                                                                                            |
+| Ports    | `src/ports/`      | Interfaces only. Domain and ports never import an adapter.                                                                                                                                                  |
+| Adapters | `src/adapters/`   | `ingest/` (schedules, build time), `live/` (weather, space weather, ionosphere), `receivers/` (your radio), `llm/` (assistant providers).                                                                   |
+| App      | `src/app/`        | Use cases: fetch conditions (one path for planner and assistant), choose FM stations for a place, browser storage.                                                                                          |
+| UI       | `src/ui/`         | Vue components and composables (the plan and My list logic sit in `src/ui/composables/`). The UI renders what the receiver profile offers and never checks which receiver or weather adapter is configured. |
+| Region   | `regions/<name>/` | Plain data: place, bounds, band plan, FM stations, activities.                                                                                                                                              |
 
-### Two config files
+### Two config files {#config-files}
 
 |                        | Runs in              | Contains                                                                                         |
 | ---------------------- | -------------------- | ------------------------------------------------------------------------------------------------ |
 | `wellenplan.config.ts` | Browser **and** Node | Site name, region, receiver, live adapters, assistant providers. No `node:*`, no DOM, no `.vue`. |
-| `wellenplan.ingest.ts` | Node only            | Remote schedule sources and output folders. Run by `vp run ingest`.                              |
+| `wellenplan.ingest.ts` | Node only            | Remote schedule and FM station sources, output folders. Run by `vp run ingest`.                  |
 
 They are separate because a browser cannot read files or fetch most schedule sites (no CORS headers), while the live adapters must run in the browser. Remote sources go through ingest at build time; region data is a typed TS file bundled directly.
 
-## Make it yours
+## Make it yours {#make-it-yours}
 
-### 1. Copy the region
+### 1. Copy the region {#copy-the-region}
 
 ```sh
 cp -r regions/bavaria regions/<yours>
@@ -71,21 +90,37 @@ Edit `regions/<yours>/region.ts`:
 | Field          | What to set                                                                                                                                     |
 | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
 | `id`, `label`  | Name of the region.                                                                                                                             |
-| `defaultPlace` | Where the planner starts (`lat`, `lon`, `label`).                                                                                               |
+| `defaultPlace` | Where the planner starts (`lat`, `lon`, `label`, and `source: "default"`).                                                                      |
 | `bounds`       | A box (`south`, `west`, `north`, `east`). Station entries without coordinates show anywhere inside it.                                          |
 | `targetTags`   | Schedule target codes that count as "beamed at me", for Bavaria `Eu`, `CEu`, `WEu`, `D`.                                                        |
 | `bandPlan`     | The bands on the dial. Check the mediumwave step (9 kHz in Europe, 10 kHz in the Americas): it also sets the channels the frequency view draws. |
 | `activities`   | Unscheduled activity: ham windows, utility or weather broadcasts (`activities.ts`).                                                             |
 | `fm`           | FM stations (`fm.ts`), curated by hand.                                                                                                         |
 
-Each FM entry has a frequency, name, optional `site` with `lat`/`lon` (shown within about 120 km of the site) and a `verified` level:
+Each FM entry (`FmEntry` in `src/domain/types.ts`) has these fields:
 
-| `verified`   | Meaning                                                          |
-| ------------ | ---------------------------------------------------------------- |
-| `official`   | From the broadcaster's own public frequency table.               |
-| `rds`        | Your radio decoded the station name on that frequency.           |
-| `scan`       | Your scan found a strong carrier; the name is a frequency match. |
-| `unverified` | Heard about, not confirmed.                                      |
+| Field          | Required | Meaning                                                                  |
+| -------------- | -------- | ------------------------------------------------------------------------ |
+| `mhz`          | yes      | Frequency in MHz, for example `88.4`.                                    |
+| `name`         | yes      | Station name.                                                            |
+| `verified`     | yes      | Evidence level, see the table below.                                     |
+| `site`         | no       | Name of the transmitter site (a string).                                 |
+| `lat`, `lon`   | no       | Site position in decimal degrees. Both are needed for the distance test. |
+| `erpKw`        | no       | Effective radiated power in kilowatts.                                   |
+| `polarization` | no       | `"h"` (horizontal), `"v"` (vertical) or `"m"` (mixed or circular).       |
+| `region`       | no       | State or similar administrative region of the site.                      |
+| `source`       | no       | Short source label, for example `"br.de"` or `"ETM scan 2026-11"`.       |
+| `note`         | no       | Free text, for example the PI code.                                      |
+
+An entry with `lat` and `lon` is shown when the place is within the reach of its transmitter (`src/app/fm.ts`): 180 km from 50 kW, 140 km from 10 kW, 80 km from 1 kW, 40 km from 0.1 kW, 30 km below that or with unknown power. Curated entries (`regions/<name>/fm.ts`) and entries imported from your radio use 120 km when `erpKw` is missing. An entry without coordinates is shown anywhere inside `bounds`. The `verified` levels:
+
+| `verified`   | Meaning                                                                             |
+| ------------ | ----------------------------------------------------------------------------------- |
+| `official`   | From the broadcaster's own public frequency table.                                  |
+| `rds`        | Your radio decoded the station name on that frequency.                              |
+| `scan`       | Your scan found a strong carrier; the name is a frequency match.                    |
+| `listed`     | From a public reference list, not the broadcaster. Set by station sources (step 5). |
+| `unverified` | Heard about, not confirmed.                                                         |
 
 Then point the config at it:
 
@@ -108,7 +143,7 @@ live: {
 },
 ```
 
-- **Weather.** `openMeteo({ model: "dwd-icon" })` uses Germany's ICON model and adds lightning potential. Outside Central Europe use `model: "forecast"`. [Bright Sky](https://brightsky.dev/) is a German alternative with CORS headers: write a `WeatherPort` for it.
+- **Weather.** `openMeteo({ model: "dwd-icon" })` uses Germany's ICON model and adds lightning potential. Outside Central Europe use `model: "forecast"`. [Bright Sky](https://brightsky.dev/) is a German alternative that this project does not implement: write a `WeatherPort` for it, and check first that it sends CORS headers, because the adapter runs in the browser.
 - **Space weather.** NOAA SWPC (solar flux and Kp) is the default. GFZ Potsdam's Kp is the official index but sends no CORS header, so a browser cannot use it.
 - **Ionosphere.** The heuristic adapter implements the model in [How we calculate](./how-we-calculate.md). A measured adapter (KC2G ionosonde) is planned.
 
@@ -188,11 +223,11 @@ export function myRadio(): ReceiverProfile {
 }
 ```
 
-Register it in `wellenplan.config.ts` (`receiver: myRadio()`). The UI picks up exporters and importers automatically. If the profile has `presets`, the planner's chips and sections are those presets, in menu order. A chip lists every frequency inside its preset's range, like the radio's own band menu (overlapping presets list the same frequency; the `catchAll` entry lists everything but FM). The tune dock, the tuning hint and the `mem.txt` band code use the narrowest preset that contains the frequency, with the `catchAll` entry only as a fallback. The broadcast band becomes the secondary label. Set `planner: { groupBy: "bands" }` in `wellenplan.config.ts` to group by the broadcast bands instead (the default is `"receiver"`). A profile without `presets` always groups by bands.
+Register it in `wellenplan.config.ts` (`receiver: myRadio()`). The UI picks up exporters and importers automatically. If the profile has `presets`, the planner's chips and sections are those presets, in menu order. A chip lists every frequency inside its preset's range, like the radio's own band menu (overlapping presets list the same frequency, and a `catchAll` entry lists everything in its range). The tune dock, the tuning hint and the `mem.txt` band code use the narrowest preset that contains the frequency, with the `catchAll` entry only as a fallback. The broadcast band becomes the secondary label. Set `planner: { groupBy: "bands" }` in `wellenplan.config.ts` to group by the broadcast bands instead (the default is `"receiver"`). A profile without `presets` always groups by bands.
 
-The ATS Mini adapter takes the table as an option: `atsMiniBerndt({ presets })`; `memBand: "all"` makes the `mem.txt` export write the all-band code for every non-FM memory instead of the preset index. The default is `atsMiniBerndtPresets` in `src/adapters/receivers/ats-mini-berndt/presets.ts`, which a fork can copy and edit. After a firmware update, compare the new build's table (`vp run firmware -- <image>` prints it) with that file and edit the entries. Receiver adapters run in the browser: no `node:*`. Add a unit test with a **synthetic** fixture, never your real radio files.
+The ATS Mini adapter takes options: `atsMiniBerndt({ presets, memBand })`. `presets` is the band table; `memBand: "all"` makes the `mem.txt` export write the all-band code for every non-FM memory instead of the preset index. The default is `atsMiniBerndtPresets` in `src/adapters/receivers/ats-mini-berndt/presets.ts`, which a fork can copy and edit. After a firmware update, compare the new build's table (`vp run firmware -- <image>` prints it) with that file and edit the entries. Receiver adapters run in the browser: no `node:*`. Add a unit test with a **synthetic** fixture, never your real radio files.
 
-### 4. Add a schedule source
+### 4. Add a schedule source {#add-a-schedule-source}
 
 A `ScheduleSource` fetches and normalizes a schedule at build time. It never touches the disk itself; the runner gives it an `IngestIO`:
 
@@ -218,17 +253,18 @@ export function mySchedule(): ScheduleSource {
 }
 ```
 
-Every broadcast is normalized: `khz`, `startUtc`, `endUtc`, `utcWeekdays` (bitmask, Mon=1 to Sun=64) or explicit `dates`, optional `valid` range and `status`, `station`, `lang`, `country`, `target` (`key` and `tags`), and an optional site. The app has no knowledge of the original format. Add the source to `wellenplan.ingest.ts`:
+Every broadcast is normalized: `khz`, `startUtc`, `endUtc`, `utcWeekdays` (bitmask, Mon=1 to Sun=64) or explicit `dates`, optional `valid` range and `status`, `station`, `lang`, `country`, `target` (`key` and `tags`), and optionally `siteKey` (into `schedule.sites`), `siteGuessed` and `lastHeard` (`YYYY-MM`). The full type is `NormalizedBroadcast` in `src/domain/types.ts`. The app has no knowledge of the original format. Add the source to `wellenplan.ingest.ts`:
 
 ```ts
 export default defineIngest({
   sources: [eibi({ season: "auto" }), mySchedule()],
+  stations: [/* StationSource list, see step 5 */],
   outDir: "docs/public/data",
   rawDir: "data/raw",
 });
 ```
 
-### 5. Add a station source
+### 5. Add a station source {#add-a-station-source}
 
 A `StationSource` builds FM station entries at build time, the same way a schedule source builds broadcasts. It returns `FmEntry[]` instead of a schedule:
 
@@ -259,9 +295,9 @@ export function myStations(): StationSource {
 - Bump `version` whenever the parser or filter changes, so the output rebuilds.
 - Put the licence and attribution in `meta`. The output is listed in `manifest.json` with kind `stations`, and the [Sources](./sources.md#fm-transmitters-in-germany) page shows it.
 
-The reference implementation is `src/adapters/ingest/wikipedia-fm-de/`. Check the source's terms first.
+The reference implementation is `src/adapters/ingest/wikipedia-fm-de/`; `wellenplan.ingest.ts` lists station sources under `stations`. Check the source's terms first.
 
-### 6. Choose the assistant's providers
+### 6. Choose the assistant's providers {#assistant-providers}
 
 `assistant.providers` in `wellenplan.config.ts` lists the models the assistant settings offer. `defaultProviders()` (`src/adapters/llm/`) gives Ollama, LM Studio, OpenAI, a ChatGPT plan, Anthropic and any OpenAI-compatible server; pass a subset or add your own `LlmProvider`. The browser calls the provider directly with the user's key, which stays in memory unless the user ticks "Remember key on this device".
 
@@ -272,24 +308,26 @@ A provider with `signIn` replaces the base URL and key with an account sign-in, 
 - **Sign out** revokes the token and keeps the app's registration, so the next sign-in is shorter. Delete `.wellenplan/chatgpt/` to forget it too.
 - On the published site, the provider says it needs the dev server. Hosting it would need a backend that holds each user's tokens, which this project avoids.
 
-## The weekly workflow
+## The weekly workflow {#weekly-workflow}
 
-`.github/workflows/pages.yml`:
+`.github/workflows/pages.yml` (CI installs with pnpm and a frozen lockfile and runs the package scripts `lint`, `ingest` and `build` plus `vp test` through it; locally you use the `vp` commands):
 
 - **Push to `main`:** check, test, build, deploy.
-- **Every Monday and on manual run:** `vp run ingest`; if anything under `docs/public/data/` changed, commit it and redeploy. Otherwise nothing happens.
+- **Every Monday at 05:17 UTC and on manual run:** the package script `ingest` (`node scripts/ingest.ts`, the script behind `vp run ingest`). If anything under `docs/public/data/` changed, the workflow commits it and redeploys. Otherwise nothing happens, unless you start it by hand with "Deploy even if the data did not change".
+
+`vp run ingest` rewrites an output only when the source's raw hash, the adapter's `version` or the normalized JSON changed (`--force` rewrites everything, `--offline` reads only `data/raw/`).
 
 One-time setup: **Settings, Pages, Source: GitHub Actions**. The workflow sets `BASE_PATH` to `/<repo>/`; locally it is `/`.
 
-## Radio backups
+## Radio backups {#radio-backups}
 
 ```sh
 vp run backup -- /Volumes/<RADIO>
 ```
 
-copies the files named by your receiver profile into `radio-backups/<receiver>/<YYYY-MM-DD>/` and writes a `manifest.json`. A snapshot identical to the previous one is skipped. `radio-backups/` is git-ignored: it is your personal data and never committed.
+copies the files named by your receiver profile (`backup.files`) into `radio-backups/<receiver>/<YYYY-MM-DD>/` (with `-HHMM` added when that day already has a snapshot) and writes a `manifest.json`. `--label <note>` stores a note in the manifest. Without a path the command lists existing snapshots. A snapshot identical to the previous one is skipped. `radio-backups/` is git-ignored: it is your personal data and never committed.
 
-## Checklist
+## Checklist {#checklist}
 
 1. `vp check` passes (lint, format, types).
 2. `vp test` passes.
@@ -298,3 +336,15 @@ copies the files named by your receiver profile into `radio-backups/<receiver>/<
 5. No personal radio files, keys, backups or `.wellenplan/` sign-ins in the repository.
 
 Once your fork runs, [Maintenance](./maintenance.md) lists what to do when dependencies, the firmware or the FM stations around you change.
+
+## Sources {#sources}
+
+This page relies on these files:
+
+- `wellenplan.config.ts` and `wellenplan.ingest.ts`: the two config files.
+- `src/ports/index.ts`: every port, `defineConfig` and `defineIngest`.
+- `src/domain/types.ts`: `FmEntry`, `NormalizedBroadcast`, `ReceiverPreset`.
+- `src/app/fm.ts`: FM reach and the three layers.
+- `src/adapters/` (`ingest/`, `live/`, `receivers/ats-mini-berndt/`, `llm/`) and `.vitepress/chatgpt/`.
+- `regions/bavaria/` (`region.ts`, `fm.ts`, `activities.ts`, `notes.md`).
+- `scripts/ingest.ts`, `scripts/radio-backup.ts`, `.github/workflows/pages.yml`, `package.json`.
