@@ -48,7 +48,7 @@ This is not a USB stick with its own controller. According to the author, ESP32-
 
 A drive that acts strangely can be formatted from the PC. This deletes every file on it but not the firmware, and afterwards the drive should work properly ([devlog #format](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#format)). Back up first and format the right drive. A healthy file system also matters for the fast EiBi lookup (see [below](#eibi)).
 
-If the drive is not created at all, the author's recovery uses the [WebSerial ESPTool](https://adafruit.github.io/Adafruit_WebSerial_ESPTool/):
+If the drive is not created at all, the author's recovery uses the [WebSerial ESPTool](https://adafruit.github.io/Adafruit_WebSerial_ESPTool/) (Espressif's [ESP Tool](./flashing.md#esptool-js) does the same with **Erase Flash** and Flash Address `0x0`):
 
 1. Erase all.
 2. Flash `targetDRIVE.bin` to address `0x0`.

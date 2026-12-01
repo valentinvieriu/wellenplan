@@ -98,7 +98,7 @@ The full procedure (browser, Android, DTR/RTS, backing up the original firmware)
 The drive is ESP32 flash, rated at roughly 100,000 writes (reads do not count). Always eject after a write.
 
 1. **Format from the PC.** Formatting removes all files but keeps the firmware and usually cures odd behaviour ([devlog #format](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#format)). Copy off readable files first, and format the right drive. See [Files and formats](./files.md) for what the files contain.
-2. **If the drive is not created at all**, first check the simple causes: was drive mode entered (knob held while switching on, drive symbol on the screen) and is the cable a data cable, not charge-only ([No USB drive appears](#symptoms-drive))? Only then use the author's recovery with the [WebSerial ESPTool](https://adafruit.github.io/Adafruit_WebSerial_ESPTool/):
+2. **If the drive is not created at all**, first check the simple causes: was drive mode entered (knob held while switching on, drive symbol on the screen) and is the cable a data cable, not charge-only ([No USB drive appears](#symptoms-drive))? Only then use the author's recovery with the [WebSerial ESPTool](https://adafruit.github.io/Adafruit_WebSerial_ESPTool/) (or Espressif's [ESP Tool](./flashing.md#esptool-js): **Erase Flash**, then Flash Address `0x0`):
    1. Erase all.
    2. Flash `targetDRIVE.bin` at `0x0`.
    3. Switch off and on. The radio starts normally. Let it run for more than 10 seconds.

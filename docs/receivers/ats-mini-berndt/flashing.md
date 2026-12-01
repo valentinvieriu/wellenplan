@@ -16,11 +16,11 @@ The shortest safe path, from this page:
 
 1. Back up the original firmware ([Back up the original firmware](#backup-original)) and the files on the radio ([Quick start](./quick-start.md#backup)).
 2. Download the current Zip from the devlog page and unpack it.
-3. Open the [WebSerial ESP Tool](https://adafruit.github.io/Adafruit_WebSerial_ESPTool/) in Chrome or Edge, switch the radio on, connect it with a USB data cable, click **Connect** and choose its port.
-4. In the row with offset `0x0` (the address in flash where the file is written) choose the unpacked `.bin`, then click **Program**.
+3. Open Espressif's [ESP Tool](https://espressif.github.io/esptool-js/) in Chrome or Edge, switch the radio on, connect it with a USB data cable, click **Connect** and choose its port.
+4. Change **Flash Address** from the preset `0x1000` to `0x0` (the address in flash where the file is written), choose the unpacked `.bin` under **File**, then click **Program**.
 5. Switch the radio off and on once and check which build is running ([Troubleshooting](./troubleshooting.md#firmware)).
 
-Flashing is at your own risk. If the firmware then behaves strangely, use the tool's **Erase** and flash again.
+Flashing is at your own risk. If the firmware then behaves strangely, use the tool's **Erase Flash** and flash again. The firmware author uses a different web flasher; both are described [below](#browser).
 
 ::: warning Not needed for routine file editing
 Do not reflash the firmware to solve a configuration problem. Flashing is at your own risk. Save the original firmware first (see [Back up the original firmware](#backup-original)).
@@ -41,6 +41,42 @@ The author adapted this firmware to his own shortwave interests for [this receiv
 File names are those on the devlog at snapshot time and may change. The name "TinySA" is an internal target name; it does not mean the TinySA hardware link is required. Note which build you run before and after flashing (see [Troubleshooting](./troubleshooting.md#firmware)).
 
 ## Flashing in the browser (PC) {#browser}
+
+Two web pages do this job. Both run in the browser, need no installation and work through WebSerial, a browser feature that lets a web page talk to a serial port (a serial port is the data link the radio presents over USB). Use Chrome or Edge; Espressif's page says of itself that it does not work in Safari.
+
+|                          | [ESP Tool](https://espressif.github.io/esptool-js/) (esptool-js) | [WebSerial ESP Tool](https://adafruit.github.io/Adafruit_WebSerial_ESPTool/)  |
+| ------------------------ | ---------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| Made by                  | Espressif, the maker of the radio's ESP32-S3 chip                | Adafruit; jason2866 publishes a variant                                       |
+| Used by                  | This guide, as the first choice                                  | The firmware author in the devlog                                             |
+| Where the address is set | One row, preset to `0x1000`. **You must change it to `0x0`**     | Several rows with fixed offsets. You pick the row with `0x0`                  |
+| Erasing the whole flash  | **Erase Flash**, or tick **Erase all** before **Program**        | **Erase**                                                                     |
+| Reading the firmware out | No such function on the page                                     | The jason2866 page can, see [Back up the original firmware](#backup-original) |
+
+The devlog describes only the second tool. Everything about the first one below is read from its page (1 December 2026), and the offset `0x0` is the devlog's.
+
+### With Espressif's ESP Tool (first choice) {#esptool-js}
+
+1. Download the current firmware Zip from the devlog page and unpack it into any folder.
+2. Open the [ESP Tool](https://espressif.github.io/esptool-js/) in Chrome or Edge. The page has two parts, **Program** and **Console**. Leave **WebUSB (CH340)** unticked: that option is for CH340 USB adapters, and the radio connects through the chip's own USB port (inferred from the vendor ID 0x303a, Espressif's, that the author's tool reports).
+3. Switch the radio **on** and connect it with a USB data cable.
+4. Under **Program**, leave **Baudrate** at the preset 921600 and click **Connect**. Select the radio's serial port in the browser's list.
+5. When the connection stands, the page shows **Connected to device** with the chip type, and the buttons **Disconnect** and **Erase Flash** appear, with a table that has the columns **Flash Address** and **File**. With the author's tool the radio switches itself off at this point; expect the same here (inferred: both tools put the chip into download mode in the same way).
+6. **Set Flash Address to `0x0`.** The field is preset to `0x1000`, which is wrong for this firmware: the devlog gives offset `0x0` for the `.bin`. This is the one step where this tool needs more care than the author's.
+7. Under **File**, choose the unpacked `.bin`. Leave **Flash Mode** and **Flash Frequency** on `keep`, **Flash Size** on `detect`, and **Erase all** unticked. These are the presets.
+8. Click **Program** and wait until the log on the page says the write is finished.
+9. Click **Disconnect**, then switch the radio **off and on once** and check which build is running ([Troubleshooting](./troubleshooting.md#firmware)).
+
+If something goes wrong:
+
+- **Connect finds no chip.** The radio is not in download mode. See [DTR and RTS without Boot/Reset buttons](#no-buttons).
+- **The write stops part way.** Choose a lower **Baudrate**, for example 115200, connect again and repeat. This is general advice for Espressif's flashers, not from the devlog.
+- **The firmware behaves strangely afterwards.** The usual cause is leftover memory layout from an earlier firmware (devlog). Click **Erase Flash** to wipe the whole flash, then program again at `0x0`; or tick **Erase all** and click **Program**, which does both in one go. Erasing removes memories and user data, so back up first ([Quick start](./quick-start.md#backup)).
+
+The **Console** part of the page is a serial monitor with **Start**, **Stop** and **Reset**. It is not needed for flashing.
+
+Not documented, because the devlog does not use this tool: what exactly the log prints at the end, and whether the radio restarts by itself after **Program**. Switching off and on once, as the devlog asks, covers both cases.
+
+### With the WebSerial ESP Tool, as the author does {#webserial}
 
 1. Download the current firmware Zip from the devlog page and unpack it into any folder.
 2. Open the [WebSerial ESP Tool](https://adafruit.github.io/Adafruit_WebSerial_ESPTool/) (Adafruit) in a WebSerial-capable browser such as Chrome or Edge.
@@ -102,9 +138,9 @@ Newer units sometimes have problems with the display built into them, so keep th
 2. Open the new tab **chipInfoDump**.
 3. Choose the right serial **port**. **Chip Info** shows details of the connected ESP.
 4. Use **Read Flash** with address `0x0` and size `0x200000`. The tool saves the 2 MB flash as a `.bin` in a folder `flash_dump`.
-5. To restore the original state, upload this file in the browser as described above.
+5. To restore the original state, upload this file in the browser at `0x0` as described [above](#browser).
 
-Since the end of 2025 the [ESPTool page by jason2866](https://jason2866.github.io/) can also download the contained firmware (read it out of the radio). The 2 MB size is the author's example for his hardware; it is not a validated full V4 backup.
+Since the end of 2025 the [ESPTool page by jason2866](https://jason2866.github.io/) can also download the contained firmware (read it out of the radio). Espressif's [ESP Tool](#esptool-js) page has no read function, so it cannot make this backup; it can write the saved file back. The 2 MB size is the author's example for his hardware; it is not a validated full V4 backup.
 
 ## Going back {#going-back}
 
@@ -112,4 +148,4 @@ The devlog offers the previous build and the May 2025 legacy build as fallbacks.
 
 ## Sources {#sources}
 
-Devlog sections: [#download](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#download), [#android](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#android), [#hinweis](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#hinweis), [#format](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#format). Pages here: [Quick start](./quick-start.md#backup), [Troubleshooting](./troubleshooting.md#firmware), [Remote control](./remote-control.md). The 1c3d guide is cited under [Flashing in the browser](#browser).
+Devlog sections: [#download](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#download), [#android](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#android), [#hinweis](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#hinweis), [#format](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#format). Pages here: [Quick start](./quick-start.md#backup), [Troubleshooting](./troubleshooting.md#firmware), [Remote control](./remote-control.md). The 1c3d guide is cited under [the author's tool](#webserial). Espressif's [ESP Tool](https://espressif.github.io/esptool-js/) (esptool-js): the labels, presets and options in [its section](#esptool-js) were read from the page on 1 December 2026; nothing in that section comes from the devlog except the offset `0x0` and the advice to erase.
