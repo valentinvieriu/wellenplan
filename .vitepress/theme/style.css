@@ -18,6 +18,10 @@
   /* The AI assistant's one colour. */
   --ex-ai: #7c3aed;
   --ex-ai-soft: rgba(124, 58, 237, 0.12);
+  /* FM proximity: how far the transmitter is (near, regional, distant). */
+  --ex-fm-near: var(--vp-c-brand-1);
+  --ex-fm-regional: color-mix(in srgb, var(--vp-c-brand-1) 45%, var(--vp-c-bg));
+  --ex-fm-distant: var(--ex-unlikely);
   /* Night shading on the time axis. */
   --ex-night: rgba(30, 41, 59, 0.07);
   /* Night as a surface on the home page: the time axis shade, doubled. */

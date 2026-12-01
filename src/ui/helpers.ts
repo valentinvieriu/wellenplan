@@ -8,6 +8,7 @@ import type {
   Window,
 } from "../domain/types.ts";
 import { sunTimes } from "../domain/sun.ts";
+import { fmKey } from "../app/fm.ts";
 
 // ---------------------------------------------------------------- selection
 
@@ -24,8 +25,15 @@ export function selectionKey(sel: Selection | undefined): string | undefined {
   if (!sel) return undefined;
   if (sel.kind === "slot") return slotKey(sel.slot);
   if (sel.kind === "activity") return `act:${sel.activity.id}`;
-  return `fm:${sel.station.mhz}`;
+  return fmSelKey(sel.station);
 }
+export const fmSelKey = (st: FmStation): string => `fm:${fmKey(st)}`;
+
+/** The proximity colour of an FM station; neutral when its transmitter is not known. */
+export const fmColor = (st: FmStation): string =>
+  st.transmitter ? `var(--ex-fm-${st.transmitter.proximity})` : "var(--vp-c-text-3)";
+/** CSS class for the proximity tier: "near", "regional", "distant" or "unknown". */
+export const fmTier = (st: FmStation): string => st.transmitter?.proximity ?? "unknown";
 
 // -------------------------------------------------------------------- time
 

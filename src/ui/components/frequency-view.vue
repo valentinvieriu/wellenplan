@@ -6,8 +6,11 @@ import type { Activity, FmStation, Level, Place, Slot, Window } from "../../doma
 import { BANDS } from "../../domain/bands.ts";
 import { buildDial, candidatesAt, layoutLanes, rangeLabel, type DialSegment } from "../dial.ts";
 import type { Lane, Lanes } from "../lanes.ts";
+import { fmSummary } from "../../app/fm.ts";
 import {
   bestLevelOf,
+  fmSelKey,
+  fmTier,
   fmtLocal,
   LEVEL_RANK,
   levelGradient,
@@ -268,7 +271,7 @@ const model = computed<SegView[]>(() => {
       src: sg,
       label: b ? b.label : range,
       sub: b
-        ? `${range} · ${wide} ${b.kind === "fm" ? "local" : "audible"}`
+        ? `${range} · ${wide} ${b.kind === "fm" ? "in reach" : "audible"}`
         : `between bands · ${wide} audible`,
       gap,
       open,
@@ -591,11 +594,15 @@ const strip = computed(() => {
   const ranges: { key: string; left: string; width: string; title: string }[] = [];
   for (const c of src.columns) {
     if (c.fm) {
+      // The colour of the nearest transmitter on the channel.
+      const nearest = c.fm.reduce((a, b) =>
+        (b.transmitter?.distanceKm ?? Infinity) < (a.transmitter?.distanceKm ?? Infinity) ? b : a,
+      );
       marks.push({
         key: `f${c.khz}`,
         left: pos(c.khz),
         bottom: "26px",
-        cls: "fm",
+        cls: `fm ${fmTier(nearest)}`,
         title: `${(c.khz / 1000).toFixed(1)} MHz ${c.fm.map((s) => s.name).join(", ")}`,
       });
     } else if (c.activity) {
@@ -804,9 +811,9 @@ function onStrip(e: MouseEvent) {
                     v-for="(st, i) in c.fm"
                     :key="st.name + i"
                     class="bl v"
-                    :class="{ sel: selKey === 'fm:' + st.mhz }"
+                    :class="[fmTier(st), { sel: selKey === fmSelKey(st) }]"
                     :style="{ left: i * FM_LANE + 1 + 'px', width: FM_LANE - 3 + 'px' }"
-                    :title="`${st.mhz.toFixed(1)} MHz ${st.name}${st.note ? ' · ' + st.note : ''}`"
+                    :title="`${st.mhz.toFixed(1)} MHz ${st.name} · ${fmSummary(st)}`"
                     @click="emit('select', { kind: 'fm', station: st })"
                   >
                     {{ st.name }}
@@ -992,7 +999,17 @@ function onStrip(e: MouseEvent) {
   width: 3px;
   height: 9px;
   margin-left: -1.5px;
-  background: var(--vp-c-brand-1);
+  background: var(--vp-c-text-3);
+}
+.dm.fm.near {
+  background: var(--ex-fm-near);
+}
+.dm.fm.regional {
+  background: var(--ex-fm-regional);
+}
+.dm.fm.distant {
+  background: var(--ex-fm-distant);
+  opacity: 0.6;
 }
 .da {
   position: absolute;
@@ -1359,13 +1376,29 @@ button.ch:hover {
   display: flex;
   align-items: center;
   padding: 6px 0;
+  /* The colour says how far the transmitter is: near, regional, distant (or unknown). */
+  --c: var(--vp-c-text-3);
+  --fill: transparent;
   border-left: 1px solid var(--line);
-  border-top: 3px solid var(--vp-c-brand-1);
-  background: linear-gradient(var(--vp-c-brand-soft), var(--vp-c-brand-soft)), var(--vp-c-bg);
+  border-top: 3px solid var(--c);
+  background: linear-gradient(var(--fill), var(--fill)), var(--vp-c-bg);
   writing-mode: vertical-rl;
   font-size: 11.5px;
   font-weight: 600;
   white-space: nowrap;
+}
+.bl.v.near {
+  --c: var(--ex-fm-near);
+  --fill: var(--vp-c-brand-soft);
+}
+.bl.v.regional {
+  --c: var(--ex-fm-regional);
+  --fill: color-mix(in srgb, var(--vp-c-brand-soft) 45%, transparent);
+}
+.bl.v.distant {
+  --c: var(--ex-fm-distant);
+  font-weight: 500;
+  color: var(--vp-c-text-2);
 }
 .bl:hover {
   z-index: 2;

@@ -2,6 +2,7 @@
 import { computed, reactive, ref, watch } from "vue";
 import { withBase } from "vitepress";
 import type {
+  FmStation,
   ListItem,
   Mode,
   Place,
@@ -14,11 +15,24 @@ import type { ReceiverProfile } from "../../ports/index.ts";
 import { BANDS } from "../../domain/bands.ts";
 import { codeName, lastHeardText, scheduleText, statusText } from "../../domain/schedule.ts";
 import StationOverview from "./station-overview.vue";
+import WhipFigure from "./whip-figure.vue";
+import {
+  EVIDENCE,
+  evidenceDetail,
+  fmKey,
+  fmSummary,
+  POLARIZATION_LABEL,
+  PROXIMITY_HINT,
+  PROXIMITY_LABEL,
+  sameChannelAs,
+  sameProgramme,
+} from "../../app/fm.ts";
 import {
   bearing,
   compass,
   copyText,
   distKm,
+  fmColor,
   fmtLocal,
   fmtMinutes,
   fmtUtc,
@@ -34,6 +48,8 @@ const props = defineProps<{
   selection: Selection;
   allSlots: readonly Slot[];
   schedule: RuntimeSchedule;
+  /** Every FM station for the place, to find the same programme and the same channel elsewhere. */
+  fm: readonly FmStation[];
   /** The planning window and the selected time, for the station overview. */
   window: Window;
   at: Date;
@@ -50,6 +66,7 @@ const emit = defineEmits<{
   remove: [string];
   ask: [Slot];
   select: [Slot];
+  selectFm: [FmStation];
 }>();
 
 const optionValues = reactive<Record<string, number>>({});
@@ -106,6 +123,33 @@ const others = computed(() => {
     .sort((a, b) => a.slot.from.getTime() - b.slot.from.getTime());
 });
 
+// --------------------------------------------------------------- FM data
+const tx = computed(() => fm.value?.transmitter);
+const fmElsewhere = computed(() => (fm.value ? sameProgramme(fm.value, props.fm) : []));
+const fmCoChannel = computed(() => (fm.value ? sameChannelAs(fm.value, props.fm) : []));
+/** The records behind the station, those of one kind and source as one line. */
+const evidence = computed(() => {
+  const groups = new Map<
+    string,
+    { label: string; detail: string; caveat?: string; names: string[] }
+  >();
+  for (const e of fm.value?.evidence ?? []) {
+    const detail = evidenceDetail(e);
+    const key = `${e.verified}|${detail}`;
+    const g = groups.get(key) ?? { ...EVIDENCE[e.verified], detail, names: [] };
+    if (e.name !== fm.value!.name && !g.names.includes(e.name)) g.names.push(e.name);
+    groups.set(key, g);
+  }
+  return [...groups.values()];
+});
+const mapUrl = computed(() => {
+  const t = tx.value;
+  return t
+    ? `https://www.openstreetmap.org/?mlat=${t.lat}&mlon=${t.lon}#map=13/${t.lat}/${t.lon}`
+    : undefined;
+});
+const coord = (v: number, pos: string, neg: string) =>
+  `${Math.abs(v).toFixed(4)}° ${v >= 0 ? pos : neg}`;
 const unusual = computed(() => (slot.value ? statusText(slot.value.broadcast) : undefined));
 
 const title = computed(
@@ -349,10 +393,106 @@ const siteName = (key: string | undefined) => (key ? props.schedule.sites[key]?.
       </section>
 
       <section v-else-if="fm">
-        <h4>Local FM station</h4>
-        <p>
-          {{ fm.mhz.toFixed(1) }} MHz, on air around the clock.
-          <span v-if="fm.note">{{ fm.note }}</span>
+        <h4>
+          Local FM station
+          <span v-if="tx" class="tier" :title="PROXIMITY_HINT[tx.proximity]">
+            <i class="px" :style="{ background: fmColor(fm) }" />{{ PROXIMITY_LABEL[tx.proximity] }}
+          </span>
+        </h4>
+        <p>On air around the clock.</p>
+        <p v-if="fm.note">{{ fm.note }}</p>
+        <p v-if="fm.programmeUrl" class="hint">
+          <a :href="fm.programmeUrl" target="_blank" rel="noopener">About the programme</a>
+        </p>
+      </section>
+
+      <section v-if="fm">
+        <h4>Transmitter</h4>
+        <dl v-if="tx">
+          <dt>Site</dt>
+          <dd>
+            <a v-if="tx.siteUrl" :href="tx.siteUrl" target="_blank" rel="noopener">{{
+              tx.site ?? "Site"
+            }}</a>
+            <template v-else>{{ tx.site ?? "not named" }}</template>
+          </dd>
+          <dt>Distance</dt>
+          <dd>
+            {{ Math.round(tx.distanceKm).toLocaleString() }} km, bearing
+            {{ Math.round(tx.bearingDeg) }}° {{ compass(tx.bearingDeg) }}
+            <small class="more">{{ PROXIMITY_HINT[tx.proximity] }}.</small>
+          </dd>
+          <dt>Power</dt>
+          <dd>
+            <template v-if="tx.erpKw !== undefined">{{ tx.erpKw }} kW ERP</template>
+            <template v-else>not recorded</template>
+            <small class="more">Estimated reach about {{ tx.reachKm }} km.</small>
+          </dd>
+          <template v-if="tx.polarization">
+            <dt>Polarization</dt>
+            <dd>
+              {{ POLARIZATION_LABEL[tx.polarization] }}
+              <WhipFigure :polarization="tx.polarization" :bearing-deg="tx.bearingDeg" />
+            </dd>
+          </template>
+          <template v-if="tx.region">
+            <dt>State</dt>
+            <dd>{{ tx.region }}</dd>
+          </template>
+          <dt>Position</dt>
+          <dd>
+            {{ coord(tx.lat, "N", "S") }}, {{ coord(tx.lon, "E", "W") }}
+            <a :href="mapUrl" target="_blank" rel="noopener">Map</a>
+          </dd>
+        </dl>
+        <p v-else class="caveat">
+          The transmitter is not known: only a scan has this station, and no listed transmitter
+          within reach is on this frequency. Distance, power and polarization cannot be shown.
+        </p>
+      </section>
+
+      <section v-if="fm">
+        <h4>Where this comes from</h4>
+        <ul class="evid">
+          <li v-for="(e, i) in evidence" :key="i">
+            <b>{{ e.label }}</b>
+            <span v-if="e.detail"> · {{ e.detail }}</span>
+            <small v-if="e.caveat || e.names.length">
+              {{ e.caveat }}
+              <template v-if="e.names.length">Named there: {{ e.names.join(", ") }}.</template>
+            </small>
+          </li>
+        </ul>
+        <p class="hint">
+          <a :href="withBase('/guide/sources')">About the FM data and its licences</a>
+        </p>
+      </section>
+
+      <section v-if="fm && fmElsewhere.length">
+        <h4>Same programme on other frequencies</h4>
+        <ul class="others">
+          <li v-for="o in fmElsewhere" :key="fmKey(o)">
+            <button @click="emit('selectFm', o)">
+              <i class="px" :style="{ background: fmColor(o) }" />
+              <b>{{ o.mhz.toFixed(1) }}</b> {{ fmSummary(o) }}
+            </button>
+          </li>
+        </ul>
+      </section>
+
+      <section v-if="fm && fmCoChannel.length">
+        <h4>Also on this channel</h4>
+        <ul class="others">
+          <li v-for="o in fmCoChannel" :key="fmKey(o)">
+            <button @click="emit('selectFm', o)">
+              <i class="px" :style="{ background: fmColor(o) }" />
+              <b>{{ o.name }}</b> {{ fmSummary(o) }}
+            </button>
+          </li>
+        </ul>
+        <p class="hint">
+          Stations sharing {{ fm.mhz.toFixed(1) }} MHz within reach: the stronger one usually wins,
+          and at the edge they interfere.
         </p>
       </section>
 
@@ -625,6 +765,46 @@ small {
   text-align: left;
   color: var(--vp-c-brand-1);
   cursor: pointer;
+}
+/* The proximity tier: a dot in the tier's colour, the word in the text colour. */
+.tier {
+  padding: 0 8px 0 6px;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 999px;
+  font-size: 11px;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--vp-c-text-1);
+}
+.evid {
+  margin: 0;
+  padding-left: 18px;
+  list-style: disc;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+.evid b {
+  font-weight: 600;
+}
+.evid li + li {
+  margin-top: 4px;
+}
+.evid small,
+small.more {
+  display: block;
+  font-size: 12px;
+  line-height: 1.4;
+}
+.px {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 4px;
+  border-radius: 50%;
+}
+dd a,
+.hint a {
+  color: var(--vp-c-brand-1);
 }
 .clash {
   font-size: 11px;

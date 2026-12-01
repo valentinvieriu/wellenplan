@@ -3,7 +3,8 @@ import { parseDms, parseStations, tableRows } from "./parse.ts";
 
 const HTML = `<table class="wikitable sortable"><tbody><tr>
 <th>Frequenz in MHz</th><th>Programm</th><th>Bundesland</th><th>Senderstandort</th><th>Koordinaten</th><th>ERP in kW</th><th>Polarisation</th></tr>
-<tr><td>88,4</td><td><a href="/wiki/Bayern_2">Bayern 2</a></td><td>Bayern</td><td><a href="/x">Ismaning</a></td><td>48°15'02 N 11°45'03 O</td><td>25</td><td>horizontal
+<tr><td>87,9</td><td>BAYERN 2</td><td>Bayern</td><td>Ismaning/Sender</td><td>48°15'02 N 11°45'03 O</td><td>25</td><td>horizontal</td></tr>
+<tr><td>88,4</td><td><a href="/wiki/Bayern_2">Bayern 2</a></td><td>Bayern</td><td><a href="/w/index.php?title=Ismaning&amp;action=edit&amp;redlink=1" class="new">Ismaning</a>/<a href="/wiki/Sender_Ismaning">Sender</a></td><td>48°15'02 N 11°45'03 O</td><td>25</td><td>horizontal
 </td></tr>
 <tr><td>93,0</td><td rowspan="2">Antenne X&#91;1&#93; &amp; Co</td><td>Sachsen</td><td>Löbau</td><td>51°05'04 N 14°40'16 O</td><td>0,05</td><td>vertikal</td></tr>
 <tr><td>93,2</td><td>Hamburg</td><td>Hafen</td><td>53°31'09" N 10°06'10" O</td><td></td><td>c</td></tr>
@@ -23,8 +24,8 @@ describe("parseDms", () => {
 describe("tableRows", () => {
   it("expands rowspan into the following row", () => {
     const rows = tableRows(HTML);
-    expect(rows[2]).toHaveLength(7);
-    expect(rows[3][1]).toBe("Antenne X & Co");
+    expect(rows[3]).toHaveLength(7);
+    expect(rows[4][1]).toBe("Antenne X & Co");
   });
 });
 
@@ -32,17 +33,24 @@ describe("parseStations", () => {
   it("maps rows, drops unusable ones", () => {
     const { stations, skipped } = parseStations(HTML);
     expect(skipped).toBe(2);
-    expect(stations).toHaveLength(3);
-    expect(stations[0]).toMatchObject({
+    expect(stations).toHaveLength(4);
+    expect(stations[1]).toMatchObject({
       mhz: 88.4,
       name: "Bayern 2",
-      site: "Ismaning",
+      site: "Ismaning/Sender",
       erpKw: 25,
       polarization: "h",
       region: "Bayern",
       verified: "listed",
       source: "de.wikipedia",
     });
-    expect(stations[1]).toMatchObject({ erpKw: 0.05, polarization: "v", name: "Antenne X & Co" });
+    expect(stations[1].links).toEqual({
+      programme: "https://de.wikipedia.org/wiki/Bayern_2",
+      site: "https://de.wikipedia.org/wiki/Sender_Ismaning",
+    });
+    expect(stations[2]).toMatchObject({ erpKw: 0.05, polarization: "v", name: "Antenne X & Co" });
+    expect(stations[2].links).toBeUndefined();
+    // A row of the same programme and site gets the links, even above the linked one.
+    expect(stations[0].links).toEqual(stations[1].links);
   });
 });

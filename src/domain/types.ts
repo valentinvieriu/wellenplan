@@ -20,11 +20,60 @@ export interface Site {
   readonly lon: number;
 }
 
-/** A local FM station (static list, no schedule: on air around the clock). */
+/** How far the transmitter is from the place: see `fmProximity` in src/app/fm.ts. */
+export type FmProximity = "near" | "regional" | "distant";
+
+export type FmPolarization = "h" | "v" | "m";
+
+/** The transmitter behind an FM station, with what follows from the listener's place. */
+export interface FmTransmitter {
+  readonly site?: string;
+  readonly lat: number;
+  readonly lon: number;
+  readonly erpKw?: number;
+  readonly polarization?: FmPolarization;
+  /** State (Bundesland) or similar administrative region of the site. */
+  readonly region?: string;
+  /** A page about the site, if the source links one. */
+  readonly siteUrl?: string;
+  /** From the place to the mast. */
+  readonly distanceKm: number;
+  /** Compass bearing from the place to the mast, degrees clockwise from north. */
+  readonly bearingDeg: number;
+  readonly proximity: FmProximity;
+  /** Estimated reach of this transmitter, from its ERP. */
+  readonly reachKm: number;
+}
+
+/** One record that speaks for an FM station: a scan, a broadcaster's table, a list row. */
+export interface FmEvidence {
+  /** Where the record comes from: the receiver's own files, the region file, an ingested list. */
+  readonly layer: "measured" | "curated" | "listed";
+  readonly verified: FmEntry["verified"];
+  readonly source?: string;
+  /** The programme name as this record has it. */
+  readonly name: string;
+  /** Where it was received, for records that do not know the transmitter. */
+  readonly heardAt?: string;
+}
+
+/**
+ * A local FM station as the planner shows it for one place (no schedule: on air
+ * around the clock). Built by `fmFor` from the FmEntry records of all layers.
+ */
 export interface FmStation {
   readonly mhz: number;
   readonly name: string;
+  /** Hand-written remarks from the records. */
   readonly note?: string;
+  /** Absent when only a scan knows the station: it was heard, the mast is unknown. */
+  readonly transmitter?: FmTransmitter;
+  /** The strongest evidence behind the station. */
+  readonly verified: FmEntry["verified"];
+  /** Every record merged into this station, strongest first. */
+  readonly evidence: readonly FmEvidence[];
+  /** A page about the programme, if a source links one. */
+  readonly programmeUrl?: string;
 }
 
 export type Mode = "AM" | "FM" | "USB" | "LSB";
@@ -251,18 +300,32 @@ export interface SourceMeta {
   readonly attribution?: string;
 }
 
-/** One local FM station in a region file. */
+/**
+ * One record about an FM station: a row of a region file, of an ingested
+ * transmitter list, or of a scan. Several records can describe one station;
+ * `fmFor` merges them into an FmStation.
+ */
 export interface FmEntry {
   readonly mhz: number;
   readonly name: string;
+  /** The transmitter site. `lat` and `lon` are the mast's position, never the listener's. */
   readonly site?: string;
   readonly lat?: number;
   readonly lon?: number;
+  /** Effective radiated power, kW. */
   readonly erpKw?: number;
   /** Transmit polarization: horizontal, vertical, or mixed/circular. */
-  readonly polarization?: "h" | "v" | "m";
+  readonly polarization?: FmPolarization;
   /** State (Bundesland) or similar administrative region of the site. */
   readonly region?: string;
+  /** Pages about the programme and the site, if the source links them (absolute URLs). */
+  readonly links?: { readonly programme?: string; readonly site?: string };
+  /**
+   * Where the station was received, for scan and RDS records that do not know
+   * the transmitter. Such a record counts around this point and takes its
+   * transmitter facts from a record on the same channel that has them.
+   */
+  readonly heardAt?: { readonly lat: number; readonly lon: number; readonly label?: string };
   /**
    * Where the entry comes from: the broadcaster's table, decoded RDS, the owner's
    * scan, a public reference list (not the broadcaster), or unknown.

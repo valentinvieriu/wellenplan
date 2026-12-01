@@ -92,7 +92,7 @@ describe("buildDial", () => {
       slot(3600, "In ham range", 0, 60, [80, 80]),
     ],
     [],
-    [{ mhz: 95.5, name: "Local" }],
+    [{ mhz: 95.5, name: "Local", verified: "listed", evidence: [] }],
   );
   const keys = dial.map((s) => s.key);
   it("runs in frequency order, with FM last", () => {

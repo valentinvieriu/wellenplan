@@ -37,32 +37,52 @@ export function cellText(html: string): string {
     .trim();
 }
 
-/** The rows of the first table as plain-text cells, rowspan and colspan expanded. */
-export function tableRows(html: string): string[][] {
+interface Cell {
+  readonly text: string;
+  /** The first link to an existing wiki page in the cell. */
+  readonly href?: string;
+}
+
+const WIKI = "https://de.wikipedia.org";
+
+/** The first article link of a cell as an absolute URL; red links (missing pages) are skipped. */
+export function cellLink(html: string): string | undefined {
+  for (const m of html.matchAll(/<a\b([^>]*)>/gi)) {
+    const href = /href="([^"]+)"/i.exec(m[1])?.[1];
+    if (!href || /class="[^"]*\bnew\b/i.test(m[1])) continue;
+    const path = decodeEntities(href);
+    if (path.startsWith("/wiki/") && !path.includes("redlink=1")) return WIKI + path;
+  }
+  return undefined;
+}
+
+/** The rows of the first table as cells (text and first link), rowspan and colspan expanded. */
+function tableCells(html: string): Cell[][] {
   const start = html.indexOf("<table");
   const end = html.indexOf("</table>", start);
   if (start < 0) return [];
   const table = html.slice(start, end < 0 ? undefined : end);
-  const rows: string[][] = [];
-  const carry: { text: string; left: number }[] = []; // rowspan carry per column
+  const rows: Cell[][] = [];
+  const carry: { cell: Cell; left: number }[] = []; // rowspan carry per column
   for (const tr of table.split(/<tr\b[^>]*>/i).slice(1)) {
-    const row: string[] = [];
+    const row: Cell[] = [];
     let col = 0;
     const fill = () => {
       while (carry[col]?.left > 0) {
-        row[col] = carry[col].text;
+        row[col] = carry[col].cell;
         carry[col].left--;
         col++;
       }
     };
     for (const m of tr.matchAll(/<(td|th)\b([^>]*)>([\s\S]*?)(?=<\/t[dh]>|<t[dh]\b|$)/gi)) {
       fill();
-      const text = cellText(m[3]);
+      const href = cellLink(m[3]);
+      const cell: Cell = { text: cellText(m[3]), ...(href ? { href } : {}) };
       const rs = Number(/rowspan="?(\d+)/i.exec(m[2])?.[1] ?? 1);
       const cs = Number(/colspan="?(\d+)/i.exec(m[2])?.[1] ?? 1);
       for (let i = 0; i < cs; i++) {
-        row[col] = text;
-        if (rs > 1) carry[col] = { text, left: rs - 1 };
+        row[col] = cell;
+        if (rs > 1) carry[col] = { cell, left: rs - 1 };
         col++;
       }
     }
@@ -70,6 +90,11 @@ export function tableRows(html: string): string[][] {
     if (row.length) rows.push(row);
   }
   return rows;
+}
+
+/** The rows of the first table as plain-text cells, rowspan and colspan expanded. */
+export function tableRows(html: string): string[][] {
+  return tableCells(html).map((r) => r.map((c) => c.text));
 }
 
 /** "48°15'02 N 11°45'03 O" or `50°3'20" N 8°44'46" O` (O = Ost, W = West). */
@@ -100,24 +125,46 @@ export function parsePolarization(s: string): FmEntry["polarization"] {
   return undefined;
 }
 
-/** Parses the list's table into FmEntry rows; rows without frequency or coordinates are skipped. */
+/**
+ * Parses the list's table into FmEntry rows; rows without frequency or coordinates are skipped.
+ * Columns: frequency, programme, state, site, coordinates, ERP in kW, polarization.
+ */
 export function parseStations(html: string): { stations: FmEntry[]; skipped: number } {
-  const rows = tableRows(html);
-  const header = rows.findIndex((r) => /Frequenz/i.test(r[0] ?? ""));
+  const rows = tableCells(html);
+  const header = rows.findIndex((r) => /Frequenz/i.test(r[0]?.text ?? ""));
   const stations: FmEntry[] = [];
+  const body = rows.slice(header + 1);
+  // The list links an article only on some of its mentions: every row of the
+  // same programme or site gets the link, wherever in the table it appears.
+  const programmes = new Map<string, string>();
+  const sites = new Map<string, string>();
+  const learn = (m: Map<string, string>, c?: Cell) => {
+    const k = c?.text.toLowerCase();
+    if (k && c?.href && !m.has(k)) m.set(k, c.href);
+  };
+  for (const r of body) {
+    learn(programmes, r[1]);
+    learn(sites, r[3]);
+  }
   let skipped = 0;
-  for (const r of rows.slice(header + 1)) {
-    const mhz = num(r[0] ?? "");
-    const pos = parseDms(r[4] ?? "");
-    const name = (r[1] ?? "").replace(/\s*\?$/, "").trim();
+  for (const r of body) {
+    const text = (i: number) => r[i]?.text ?? "";
+    const mhz = num(text(0));
+    const pos = parseDms(text(4));
+    const name = text(1)
+      .replace(/\s*\?$/, "")
+      .trim();
     // Drive-in cinema sound (Film-Begleitton) is not a radio programme.
     if (mhz === undefined || mhz < 87 || mhz > 108.5 || !pos || /^Film-Begleitton/i.test(name)) {
       skipped++;
       continue;
     }
-    const erpKw = num(r[5] ?? "");
-    const pol = parsePolarization(r[6] ?? "");
-    const site = r[3] || undefined;
+    const erpKw = num(text(5));
+    const pol = parsePolarization(text(6));
+    const site = text(3) || undefined;
+    const programme = name ? programmes.get(text(1).toLowerCase()) : undefined;
+    const siteLink = sites.get(text(3).toLowerCase());
+    const links = { ...(programme ? { programme } : {}), ...(siteLink ? { site: siteLink } : {}) };
     stations.push({
       mhz,
       name: name || "Unknown programme",
@@ -126,7 +173,8 @@ export function parseStations(html: string): { stations: FmEntry[]; skipped: num
       lon: pos.lon,
       ...(erpKw !== undefined && erpKw > 0 ? { erpKw } : {}),
       ...(pol ? { polarization: pol } : {}),
-      ...(r[2] ? { region: r[2] } : {}),
+      ...(text(2) ? { region: text(2) } : {}),
+      ...(links.programme || links.site ? { links } : {}),
       verified: "listed",
       source: "de.wikipedia",
     });

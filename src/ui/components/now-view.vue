@@ -6,7 +6,10 @@ import type { Activity, Band, FmStation, Level, Slot, Window } from "../../domai
 import type { Lane, Lanes, Secondary } from "../lanes.ts";
 import PresetTag from "./preset-tag.vue";
 import { candidatesAt, isCloseCall, rangeLabel, sampleAt, type Candidate } from "../dial.ts";
+import { fmSummary, PROXIMITY_HINT, PROXIMITY_LABEL } from "../../app/fm.ts";
 import {
+  fmSelKey,
+  fmTier,
   fmtLocal,
   LEVEL_RANK,
   modeGroup,
@@ -327,7 +330,7 @@ const rowSelected = (r: Row) =>
   r.kind === "slot"
     ? selKey.value === slotKey(r.top!.slot)
     : r.kind === "fm"
-      ? selKey.value === `fm:${r.fm!.mhz}`
+      ? selKey.value === fmSelKey(r.fm!)
       : selKey.value === `act:${r.activity!.id}`;
 
 const list = ref<HTMLElement>();
@@ -402,7 +405,15 @@ function subText(x: Secondary, count: number, l: Lane): string {
   if (x.catchAll) return "no narrower band on the radio";
   const range =
     x.fromKhz === undefined || x.toKhz === undefined ? "" : presetRange(x.fromKhz, x.toKhz);
-  return [range, `${count} ${l.fm ? "local" : "on air"}`].filter(Boolean).join(" · ");
+  return [range, `${count} ${l.fm ? "in reach" : "on air"}`].filter(Boolean).join(" · ");
+}
+/** FM rows of a group whose transmitter is nearby. */
+const nearCount = (g: Group) =>
+  g.rows.filter((r) => r.fm?.transmitter?.proximity === "near").length;
+/** "Nearby: transmitter within 30 km", or why a station has no tier. */
+function tierTitle(st: FmStation): string {
+  const p = st.transmitter?.proximity;
+  return p ? `${PROXIMITY_LABEL[p]}: ${PROXIMITY_HINT[p].toLowerCase()}` : "Transmitter not known";
 }
 const pickSlot = (slot: Slot) => emit("select", { kind: "slot", slot });
 </script>
@@ -447,8 +458,9 @@ const pickSlot = (slot: Slot) => emit("select", { kind: "slot", slot });
             <span v-else class="rb">{{ sec.label }}</span>
           </template>
           <span class="cnt">
-            {{ g.rows.length }} {{ g.lane.fm ? "local" : "on air"
-            }}<template v-if="g.shared"> · {{ g.shared }} shared</template>
+            {{ g.rows.length }} {{ g.lane.fm ? "in reach" : "on air"
+            }}<template v-if="g.lane.fm && nearCount(g)"> · {{ nearCount(g) }} nearby</template
+            ><template v-if="g.shared"> · {{ g.shared }} shared</template>
           </span>
         </h3>
         <p v-if="g.lane.fm && !g.rows.length" class="empty">
@@ -551,12 +563,18 @@ const pickSlot = (slot: Slot) => emit("select", { kind: "slot", slot });
                   >
                     {{ it.row.fm.name }}
                   </button>
-                  <span v-if="it.row.fm.note" class="tgt">{{ it.row.fm.note }}</span>
+                  <span class="tgt" :title="it.row.fm.note">
+                    <i class="px" :class="fmTier(it.row.fm)" :title="tierTitle(it.row.fm)" />{{
+                      fmSummary(it.row.fm)
+                    }}
+                  </span>
                 </div>
               </div>
               <div class="until">{{ it.row.until }}</div>
               <div class="next" />
-              <div class="strip plain"><i class="sg fm" style="left: 0; width: 100%" /></div>
+              <div class="strip plain" :title="tierTitle(it.row.fm)">
+                <i class="sg fm" :class="fmTier(it.row.fm)" style="left: 0; width: 100%" />
+              </div>
             </template>
 
             <template v-else-if="it.row.activity">
@@ -907,9 +925,41 @@ button.k:hover,
 .sg.sh {
   background-image: repeating-linear-gradient(135deg, transparent 0 3px, var(--vp-c-bg) 3px 4.5px);
 }
+/* FM: no audibility over time, the colour says how far the transmitter is. */
 .sg.fm {
-  background-color: var(--vp-c-brand-1);
-  opacity: 0.35;
+  background-color: var(--vp-c-text-3);
+  opacity: 0.25;
+}
+.sg.fm.near {
+  background-color: var(--ex-fm-near);
+  opacity: 0.85;
+}
+.sg.fm.regional {
+  background-color: var(--ex-fm-regional);
+  opacity: 1;
+}
+.sg.fm.distant {
+  background-color: var(--ex-fm-distant);
+  opacity: 0.4;
+}
+.px {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 50%;
+  border: 1px solid var(--vp-c-text-3);
+}
+.px.near {
+  border-color: var(--ex-fm-near);
+  background: var(--ex-fm-near);
+}
+.px.regional {
+  border-color: var(--ex-fm-regional);
+  background: var(--ex-fm-regional);
+}
+.px.distant {
+  border-color: var(--ex-fm-distant);
 }
 .empty {
   margin: 0;

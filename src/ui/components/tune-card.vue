@@ -7,7 +7,8 @@ import { bandFor } from "../../domain/bands.ts";
 import type { Lanes } from "../lanes.ts";
 import PresetTag from "./preset-tag.vue";
 import { candidatesAt, isCloseCall } from "../dial.ts";
-import { fmtLocal, fmtUtc, LEVEL_RANK, type Selection } from "../helpers.ts";
+import { fmSummary } from "../../app/fm.ts";
+import { fmColor, fmtLocal, fmtUtc, LEVEL_RANK, type Selection } from "../helpers.ts";
 
 const props = defineProps<{
   /** kHz, FM included. */
@@ -158,7 +159,9 @@ const above = computed(() => near(1));
           <button class="stn" title="Details" @click="emit('select', { kind: 'fm', station: s })">
             {{ s.name }}
           </button>
-          <span class="meta">local station, on air around the clock</span>
+          <span class="meta"
+            ><i class="px" :style="{ background: fmColor(s) }" />{{ fmSummary(s) }}</span
+          >
         </li>
       </ul>
       <p v-else><b>No local station is listed on {{ (khz / 1000).toFixed(1) }} MHz.</b></p>
@@ -351,6 +354,13 @@ button.nb:hover {
 .meta {
   font-size: 12px;
   color: var(--vp-c-text-2);
+}
+.px {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 50%;
 }
 p {
   margin: 0;

@@ -48,7 +48,8 @@ export function wikipediaFmDe(opts: WikipediaFmDeOptions = {}): StationSource {
       attribution:
         "Wikipedia contributors, 'Liste der UKW-Hörfunksender in Deutschland', German Wikipedia (CC BY-SA 4.0).",
     },
-    version: 1,
+    // 2: programme and site article links.
+    version: 2,
 
     async ingest(io: IngestIO) {
       let bytes: Uint8Array | undefined;

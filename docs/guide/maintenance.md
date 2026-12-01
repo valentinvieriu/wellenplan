@@ -117,11 +117,7 @@ If a `mem.txt` with narrow band codes does not load on the new build, set `recei
 
 ## FM rescan {#fm}
 
-FM has three layers (see [Sources](./sources.md#how-the-fm-lane-decides-what-to-show)), and a rescan can feed two of them.
-
-### For yourself, in the browser {#fm-browser}
-
-This needs no change to the repository and is enough for most uses.
+FM has three layers (see [Sources](./sources.md#how-the-fm-lane-decides-what-to-show)). A rescan feeds the first one, your own measurements, and needs no change to the repository.
 
 1. On the radio, run an ETM-FM scan with the antenna fully out ([Scanning](/receivers/ats-mini-berndt/scanning#etm)).
 2. Export the result to `etm.txt` (Backlight 53 + Freeze, see [etm.txt](/receivers/ats-mini-berndt/scanning#etm-txt)).
@@ -129,25 +125,7 @@ This needs no change to the repository and is enough for most uses.
 
 The stations are stored in your browser for that place and shown as measured. Importing a newer scan for the same place is the whole rescan.
 
-### For the region file {#fm-region}
-
-`regions/<name>/fm.ts` is what every visitor sees. It is curated by hand and never scraped, and no script edits it. Review it after a move, a new antenna, or about once a year.
-
-1. Scan and export as above. ETM favours speed over accuracy, so scan twice and trust what shows up both times.
-2. Take a snapshot: `vp run backup -- /Volumes/<RADIO> --label fm-scan`. The scan is then in `radio-backups/<receiver>/<date>/etm.txt`.
-3. Go through the file next to `fm.ts`. The frequency column is in units of 10 kHz: `8840` is 88.4 MHz.
-
-| In the scan                                    | In `fm.ts`                                                                                                                                                                 |
-| ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A row with an RDS name                         | Add the entry or raise it to `verified: "rds"`. Put the PI code in `note`.                                                                                                 |
-| A strong carrier without a name                | Find the station for that frequency (the listed entry in the planner, the broadcaster's table, the references in `regions/<name>/notes.md`). Add it as `verified: "scan"`. |
-| Nothing, where `fm.ts` has a `scan` entry      | Missing in both scans: remove the entry, or keep it as `unverified` with a note.                                                                                           |
-| Nothing, where `fm.ts` has an `official` entry | Keep it. Check it against the broadcaster's table instead: a scan from one spot does not disprove a transmitter.                                                           |
-
-4. Give changed entries a dated `source`, for example `"ETM scan 2027-03"`, and add the date of the review to `regions/<name>/notes.md`.
-5. Run [the checks](#checks).
-
-Only facts go into the repository: frequency, name, PI code. The `etm.txt` itself stays in `radio-backups/`, which is git-ignored personal data. Do not copy it into fixtures or docs.
+Scans do not go into `regions/<name>/fm.ts`. That file is what every visitor sees, and what a radio receives depends on where it stands. It holds only what the broadcasters publish, and no script edits it.
 
 The `official` entries have their own review: reread the broadcaster's frequency tables (for Bavaria the BR tables linked in `regions/bavaria/notes.md`) about once a year. The listed transmitters from Wikipedia refresh every week with the schedules.
 

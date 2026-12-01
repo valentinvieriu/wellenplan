@@ -13,6 +13,7 @@ import type { AssistantContext, Slot, Window } from "../../domain/types.ts";
 import { codeName } from "../../domain/schedule.ts";
 import config from "../../../wellenplan.config.ts";
 import { createStore } from "../../app/storage.ts";
+import { fmSummary } from "../../app/fm.ts";
 import { usePlace } from "../composables/use-place.ts";
 import { useConditions } from "../composables/use-conditions.ts";
 import { usePlan } from "../composables/use-plan.ts";
@@ -272,7 +273,9 @@ const shownFm = computed(() => {
   const f = filters.value;
   if (f.langs.length || f.beamed) return [];
   const q = f.text.trim().toLowerCase();
-  return fm.value.filter((s) => !q || `${s.name} ${s.note ?? ""}`.toLowerCase().includes(q));
+  return fm.value.filter(
+    (s) => !q || `${s.name} ${fmSummary(s)} ${s.note ?? ""}`.toLowerCase().includes(q),
+  );
 });
 const counts = computed(() => ({
   total: pool.value.length,
@@ -594,6 +597,7 @@ const errorCount = computed(() => conditions.value.errors.length);
       :selection="selection"
       :all-slots="slots"
       :schedule="schedule"
+      :fm="fm"
       :window="win"
       :at="at"
       :place="place"
@@ -606,6 +610,7 @@ const errorCount = computed(() => conditions.value.errors.length);
       @remove="removeFromList"
       @ask="askAbout"
       @select="selectSlot"
+      @select-fm="select({ kind: 'fm', station: $event })"
     />
 
     <MyListDialog

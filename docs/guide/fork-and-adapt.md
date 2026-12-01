@@ -95,30 +95,32 @@ Edit `regions/<yours>/region.ts`:
 | `targetTags`   | Schedule target codes that count as "beamed at me", for Bavaria `Eu`, `CEu`, `WEu`, `D`.                                                        |
 | `bandPlan`     | The bands on the dial. Check the mediumwave step (9 kHz in Europe, 10 kHz in the Americas): it also sets the channels the frequency view draws. |
 | `activities`   | Unscheduled activity: ham windows, utility or weather broadcasts (`activities.ts`).                                                             |
-| `fm`           | FM stations (`fm.ts`), curated by hand.                                                                                                         |
+| `fm`           | FM stations (`fm.ts`) from the broadcasters' own tables, curated by hand. No scans: listeners import their own.                                 |
 
 Each FM entry (`FmEntry` in `src/domain/types.ts`) has these fields:
 
-| Field          | Required | Meaning                                                                  |
-| -------------- | -------- | ------------------------------------------------------------------------ |
-| `mhz`          | yes      | Frequency in MHz, for example `88.4`.                                    |
-| `name`         | yes      | Station name.                                                            |
-| `verified`     | yes      | Evidence level, see the table below.                                     |
-| `site`         | no       | Name of the transmitter site (a string).                                 |
-| `lat`, `lon`   | no       | Site position in decimal degrees. Both are needed for the distance test. |
-| `erpKw`        | no       | Effective radiated power in kilowatts.                                   |
-| `polarization` | no       | `"h"` (horizontal), `"v"` (vertical) or `"m"` (mixed or circular).       |
-| `region`       | no       | State or similar administrative region of the site.                      |
-| `source`       | no       | Short source label, for example `"br.de"` or `"ETM scan 2026-11"`.       |
-| `note`         | no       | Free text, for example the PI code.                                      |
+| Field          | Required | Meaning                                                                                                                            |
+| -------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `mhz`          | yes      | Frequency in MHz, for example `88.4`.                                                                                              |
+| `name`         | yes      | Station name.                                                                                                                      |
+| `verified`     | yes      | Evidence level, see the table below.                                                                                               |
+| `site`         | no       | Name of the transmitter site (a string).                                                                                           |
+| `lat`, `lon`   | no       | Position of the transmitter mast in decimal degrees. Both are needed for the distance test. Never the place where a scan was made. |
+| `erpKw`        | no       | Effective radiated power in kilowatts.                                                                                             |
+| `polarization` | no       | `"h"` (horizontal), `"v"` (vertical) or `"m"` (mixed or circular).                                                                 |
+| `region`       | no       | State or similar administrative region of the site.                                                                                |
+| `heardAt`      | no       | `{ lat, lon, label? }`: where a scan or RDS record was received. Set by "Import from radio" for records that do not know the mast. |
+| `links`        | no       | `{ programme?, site? }`: absolute URLs of pages about the programme and the site, such as Wikipedia articles.                      |
+| `source`       | no       | Short source label, for example `"br.de"`.                                                                                         |
+| `note`         | no       | Free text, for example the PI code.                                                                                                |
 
-An entry with `lat` and `lon` is shown when the place is within the reach of its transmitter (`src/app/fm.ts`): 180 km from 50 kW, 140 km from 10 kW, 80 km from 1 kW, 40 km from 0.1 kW, 30 km below that or with unknown power. Curated entries (`regions/<name>/fm.ts`) and entries imported from your radio use 120 km when `erpKw` is missing. An entry without coordinates is shown anywhere inside `bounds`. The `verified` levels:
+An entry with `lat` and `lon` is shown when the place is within the reach of its transmitter (`src/app/fm.ts`): 180 km from 50 kW, 140 km from 10 kW, 80 km from 1 kW, 40 km from 0.1 kW, 30 km below that or with unknown power. Curated entries (`regions/<name>/fm.ts`) and entries imported from your radio use 120 km when `erpKw` is missing. An entry without coordinates is shown anywhere inside `bounds`, unless it has `heardAt`: then it is shown within 30 km of that point. Scan and RDS records come from "Import from radio" and stay in the listener's browser; keep them out of the region file, which every visitor gets. An entry is a record, not a station. `fmFor` merges the records about one transmitter into one station: a record with `heardAt` joins the transmitter on the same channel that has the same programme name, else the strongest one there, and the station takes its site, power and polarization from that transmitter. A scan alone makes a station whose transmitter is not known. The name comes from RDS first, then the curated entry, then the list. The `verified` levels:
 
 | `verified`   | Meaning                                                                             |
 | ------------ | ----------------------------------------------------------------------------------- |
 | `official`   | From the broadcaster's own public frequency table.                                  |
-| `rds`        | Your radio decoded the station name on that frequency.                              |
-| `scan`       | Your scan found a strong carrier; the name is a frequency match.                    |
+| `rds`        | Your radio decoded the station name on that frequency. Set by the import.           |
+| `scan`       | Your scan found a carrier; a scan knows no name. Set by the import.                 |
 | `listed`     | From a public reference list, not the broadcaster. Set by station sources (step 5). |
 | `unverified` | Heard about, not confirmed.                                                         |
 
@@ -291,6 +293,7 @@ export function myStations(): StationSource {
 ```
 
 - Filter by region inside the adapter, so the published file stays small.
+- Fill `links` when the source links an article about the programme or the site; the detail drawer shows them.
 - Mark entries `verified: "listed"` unless the source is the broadcaster itself (`official`).
 - Bump `version` whenever the parser or filter changes, so the output rebuilds.
 - Put the licence and attribution in `meta`. The output is listed in `manifest.json` with kind `stations`, and the [Sources](./sources.md#fm-transmitters-in-germany) page shows it.
@@ -344,7 +347,7 @@ This page relies on these files:
 - `wellenplan.config.ts` and `wellenplan.ingest.ts`: the two config files.
 - `src/ports/index.ts`: every port, `defineConfig` and `defineIngest`.
 - `src/domain/types.ts`: `FmEntry`, `NormalizedBroadcast`, `ReceiverPreset`.
-- `src/app/fm.ts`: FM reach and the three layers.
+- `src/app/fm.ts`: FM reach, merging records into stations, and the proximity tiers.
 - `src/adapters/` (`ingest/`, `live/`, `receivers/ats-mini-berndt/`, `llm/`) and `.vitepress/chatgpt/`.
 - `regions/bavaria/` (`region.ts`, `fm.ts`, `activities.ts`, `notes.md`).
 - `scripts/ingest.ts`, `scripts/radio-backup.ts`, `.github/workflows/pages.yml`, `package.json`.

@@ -36,8 +36,8 @@ export function useImported(store: Store, place: Ref<Place>) {
           name: s.label ?? `Scan ${mhz.toFixed(1)}`,
           verified: s.pi ? "rds" : "scan",
           source,
-          lat: place.value.lat,
-          lon: place.value.lon,
+          // Where the radio was: a scan does not know where the mast is.
+          heardAt: { lat: place.value.lat, lon: place.value.lon, label: place.value.label },
         });
       } else other.set(`${s.mode}${Math.round(s.khz)}`, s);
     }
