@@ -28,9 +28,18 @@ _The order of the session. Illustration._
 
 ### 2. Which V4 revision {#check-revision}
 
-- **Do:** gather what is visible from outside: the seller's listing, the order date, any marking on the box. Nothing is documented on the screen or on the case that names the revision. Then do check 12 (the 1 kHz check), which tests the part that differs.
+- **Do:** gather what is visible from outside: the seller's listing, the order date, any marking on the box. Nothing is documented on the screen or on the case that names the revision. Then do check 12 (the 1 kHz check), which tests whether the audio link exists. It does not separate all three revisions (see the table below).
 - **Look for:** (a) the listing or date says V4, V4a (December 2025) or V4b (from January 2026); (b) nothing says. The aluminium case hides the board. The sources tell the three apart only by parts on the board, so **a firm answer needs the case opened, which this page does not recommend.** Treat (a) as a hint only (inferred: sellers may ship old stock under a new date).
 - **Source today:** [Signal and noise](./signal.md#hardware) and [Decoders](./decoders.md#hardware) (Neufeld's table): "Which revision your V4 is" is listed as not known.
+- **What check 12 can tell** (strictly from Neufeld's picture table: V4 has neither decoding resistor nor capacitor, V4a the resistor only, V4b both; see [Decoders](./decoders.md#hardware)):
+
+| Check 12 result            | Fits                                                                                                          | Does not decide                                      |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| The backlight reacts       | The audio link works: a V4b, or a modified radio. Whether a V4a with the resistor alone reacts is not stated. | Whether it is a V4a or a V4b if the V4a also reacts. |
+| The backlight never reacts | A V4, or a V4a if the resistor alone is not enough (not stated).                                              | V4 versus V4a.                                       |
+
+V4a versus V4b stays open without opening the case, and this page does not recommend that.
+
 - **Depends:** [decoders.md#hardware](./decoders.md#hardware), [signal.md#hardware](./signal.md#hardware).
 
 ## Just switched on {#g-on}
@@ -45,8 +54,8 @@ _The order of the session. Illustration._
 ### 4. The `-5` after the date {#check-dateline}
 
 - **Do:** find the date on the screen and copy the whole line exactly, including the `-5`. Note the mode (FM or AM), whether the clock came from RDS or was never set, and the time and date shown. If the clock is unset, tune the RDS station on slot 64 or another strong FM station and wait for the next full minute ([Everyday use](./everyday-use.md#fm)). Look again on a second day, and note the colour of the time on a Sunday or public holiday.
-- **Look for:** (a) the number is the same on both days; (b) it differs; (c) it appears only in FM, or only with a synchronised clock; (d) it never appears again. Write down which, and do not guess a meaning.
-- **Source today:** not documented. The receiver pages and the devlog mention the date only as set by RDS or by the NumPad, as `01.01.1970` on an unset clock, and say that the time turns red on Sundays and public holidays. Nothing explains a number after the date.
+- **Look for:** (a) the number is the same on both days; (b) it differs; (c) it appears only in FM, or only with a synchronised clock; (d) it never appears again. Write down the weekday next to each reading.
+- **Source today:** not documented. The receiver pages and the devlog mention the date only as set by RDS or by the NumPad, as `01.01.1970` on an unset clock, and say that the time turns red on Sundays and public holidays. Nothing explains a number after the date. Two of the author's screenshots show it: `03.07.2025-5` ([Files and formats](./files.md#station-list)) and `01.01.1970-5` ([Files and formats](./files.md#eibi-distance)). Both dates are Thursdays. Inferred from these two pictures only: the number may be the day of the week, counted from Sunday as 1, so Thursday is 5. Two readings on the same weekday cannot tell that from a fixed number. A reading on any other weekday settles it: on a Tuesday a weekday number would read `-3`.
 - **Depends:** [controls.md#time-date](./controls.md#time-date), [files.md#clock](./files.md#clock).
 
 ### 5. How long the holds really are {#check-hold}

@@ -329,6 +329,8 @@ Wellenplan's `mem.txt` export (from My list) writes AM, SSB and FM entries sorte
 - **An erase when flashing** probably removes them (inferred, see [above](#drive-format)).
 - **Formatting the drive** and **flashing without erase**: not documented, see [above](#drive-format).
 
+**The rule:** export `memo.txt` (Backlight 51 + Freeze, SoftMute not 0) before any flash or format, and copy it to your computer ([Quick start](./quick-start.md#export)). To put the memories back afterwards, rename a copy to `mem.txt`.
+
 ### Typical mistakes {#mem-mistakes}
 
 - **Import not applied.** Check the first line `9999`, five fields per line, the import name `mem.txt` (not the export name `memo.txt`), a slot between 01 and 64, and a normal restart. Compare with a fresh `memo.txt` export.
@@ -617,7 +619,7 @@ The example uses approximate Munich city-centre coordinates; the author's devlog
 
 An ETM export headed `ETM at 01.01.1970 - 00:02 Local` indicates an unset clock at the time of the scan.
 
-Tune a strong FM station that transmits RDS clock time. Wait at least until the next full minute, and try another station if time does not appear. Verify both local time and UTC on screen. RDS is preferable where it supplies the local offset. Not every station provides clock time.
+Tune a strong FM station that transmits RDS clock time. Wait at least until the next full minute, and try another station if time does not appear. Verify both local time and UTC on screen: the red local clock is at the top right and the UTC time sits beside the frequency ([where UTC is shown](./controls.md#time-shown)). RDS is preferable where it supplies the local offset. Not every station provides clock time.
 
 **UTC or local time: what to enter by hand.** A manual entry is not tagged. The devlog says the firmware "does not distinguish between world time and local time" ("Es wird nicht zwischen Welt- und Lokalzeit unterschieden") and shows the same value as local time and as UTC ("UTC=Local, da manuelle Eingabe"). The features then read that one value differently ([UTC](/guide/radio-basics#time) is the world time that schedules use):
 
@@ -632,7 +634,7 @@ Recommendation (inferred, the devlog gives none): if you use the EiBi line or IB
 
 #### Manual time and date via NumPad (February 2026, experimental) {#clock-numpad}
 
-If the time cannot be synchronised by RDS, enter it by hand. EiBi data then become fully usable, and the band monitor shows the time ([devlog #time](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#time)). Select TUNE and open the NumPad with a button press just over 350 ms (the same steps, with the key by key detail, are in [Controls](./controls.md#time-date)). Turn the knob to select a key, click to enter it, use the bottom-right Enter key to accept; a long press deletes the last character. Examples shown in grey below the input field are `11.55` and `21.02.1989`. For serial control the documented examples are `T12.45.23` and `D21.04.2026`. Whether your build has this feature depends on its date ([how the builds were read](./bands.md#method), [check which build you have](./check-on-your-radio.md#check-build)).
+If the time cannot be synchronised by RDS, enter it by hand. EiBi data then become fully usable, and the band monitor shows the time ([devlog #time](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#time)). The numbered steps (menu TUNE, hold the click just over 350 ms, type, Enter) are in [Controls](./controls.md#time-date); the list of what needs the clock is in [What needs the clock](./controls.md#clock-needs). Examples shown in grey below the input field are `11.55` and `21.02.1989`. For serial control the documented examples are `T12.45.23` and `D21.04.2026`. Whether your build has this feature depends on its date ([how the builds were read](./bands.md#method), [check which build you have](./check-on-your-radio.md#check-build)).
 
 - The firmware does not distinguish between world time (UTC) and local time.
 - Entering `11.55` sets five to twelve; the radio then counts as synchronised. The devlog's examples use the form `HH.MM`; whether a 24-hour entry such as `21.30` works is not documented. The devlog says "Uhrzeit und/oder Datum" (time and/or date), so time and date can each be entered on their own.

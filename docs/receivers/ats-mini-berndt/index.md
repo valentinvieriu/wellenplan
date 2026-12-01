@@ -7,6 +7,8 @@ A practical reference for the ATS Mini V4 running H. J. Berndt's custom firmware
 - These pages describe the ATS Mini V4 with H. J. Berndt's firmware: one knob, one display, files on a small USB drive.
 - They are written from the author's devlog and from tables read out of the firmware image. Where the source is silent, a page says "not documented". [Check it on your radio](./check-on-your-radio.md) collects those open points as a checklist.
 - Start with [How the radio is organised](./concepts.md), then [Everyday use](./everyday-use.md). The [page map](#page-map) lists everything else.
+- What do the two numbers after `SIGNAL` mean, and what makes them better? See [Signal and noise](./signal.md#short).
+- Which V4 you have (V4, V4a or V4b) matters for the decoders and the headphone cable: see the warning below and [check it on your radio](./check-on-your-radio.md#check-revision).
 - The firmware author has no V4. V4 hardware facts come from one third-party source and are marked where they appear.
 
 ::: tip New to this radio?
@@ -16,7 +18,7 @@ Read [How the radio is organised](./concepts.md) first: the four lists (memories
 ::: warning Hardware revision is not firmware version
 The firmware author says he tests mainly **V1/V3** hardware. At the time of this snapshot he had not been supplied with an ATS Mini **V4** or an official V4 schematic. A V4 unit can run this firmware (a minimal `user.txt` import was confirmed to work on one), but individual features and hardware modifications have not all been tested on V4. Do not modify V4 hardware based on V1/V3 wiring assumptions.
 
-There are three V4 revisions (V4, V4a, V4b), and sellers do not always say which one they ship. They differ in ways that matter: only the V4b has the audio connection the RTTY and Morse decoders need ([Decoders](./decoders.md#short)), and the headphone cable is wired into the antenna path differently ([Signal and noise](./signal.md#hardware)). These statements come from Peter Neufeld's reverse engineering, not from the firmware author.
+There are three V4 revisions (V4, V4a, V4b), and sellers do not always say which one they ship. They differ in ways that matter: only the V4b has the complete audio connection the RTTY and Morse decoders need (the V4 has none, the V4a has one of its two parts and whether it decodes is not stated: [Decoders](./decoders.md#short)), and the headphone cable is wired into the antenna path differently ([Signal and noise](./signal.md#hardware)). These statements come from Peter Neufeld's reverse engineering, not from the firmware author.
 :::
 
 ::: warning Personal firmware, closed binaries

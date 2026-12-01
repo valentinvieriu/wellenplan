@@ -5,9 +5,9 @@ The BAND menu (menu 10) offers 20 presets: FM, three mediumwave ranges, amateur 
 ## In short {#short}
 
 - A **preset** is a tuning range of this radio: it decides which frequencies the knob can reach and where the scale starts and ends. It is not the same as a broadcast "metre band" such as 49 m (5900 to 6200 kHz), which is an international convention. The 49 m band lies inside preset SW2.
-- **ALL** (145 to 30000 kHz) covers every AM frequency of the other presets, so it reaches everything except FM. It is the safe choice when you are unsure, but the scale then spans the whole range.
+- **ALL** (145 to 30000 kHz) covers every AM frequency of the other presets, so it reaches everything except FM. It is the safe choice when you are unsure, and it tunes normally like any other preset. The scale on screen stays a window of about 400 kHz around the tuned frequency in AM ([devlog #etl](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#etl): "im eingestellten Skalenbereich von 400 kHz bzw. 4 MHz"), so ALL does not make the scale span the whole range. On the November 2026 build its entry reads `SW`, not to be confused with SW1 to SW9 ([note under the table](#presets)).
 - **Which preset for which band:** 49 m is in SW2, 31 m in SW4, 41 m in SW3 (40M stops at 7300 kHz, SW3 holds the whole band), 25 m in SW5, 22 m in SW6, 19 m in SW7, 16 m in SW8, 13 m in SW9. The full list is in [Broadcast bands by preset](#broadcast).
-- **Which preset for an evening session:** choose SW2 (49 m), SW3 (41 m, the whole band, which 40M does not cover) or SW4 (31 m), or ALL if you are unsure. Which broadcast bands are evening bands is explained in [Radio basics](/guide/radio-basics#bands); the [Planner](/tools/planner) shows what is likely at your time. ALL changes only how ETM scans, with a wider rule, see [Concepts](./concepts.md#bands); no other cost is documented.
+- **Which preset for an evening session:** choose SW2 (49 m), SW3 (41 m, the whole band, which 40M does not cover) or SW4 (31 m), or ALL if you are unsure. A preset is one tuning range, so you pick one at a time and switch in menu 10 when you want another; start with SW2 (49 m). The evening bands are 49 m and 41 m (31 m works at both ends of the day), see [Radio basics](/guide/radio-basics#evening-bands); the [Planner](/tools/planner) shows what is likely at your time. ALL changes only how ETM (the radio's automatic search for stations) scans, with a wider rule, see [Concepts](./concepts.md#bands); no other cost is documented.
 - **Three gaps:** 11000 to 11100, 18000 to 20000 and 22800 to 26000 kHz belong to no preset except ALL. Two broadcast bands sit in them: 15 m (18900 to 19020 kHz) and most of 11 m (25670 to 26000 kHz). The rest of 11 m, 26000 to 26100 kHz, is in CB.
 - Presets **overlap** in a few places, so one frequency can be stored under more than one band code.
 
@@ -69,7 +69,7 @@ A frequency in an overlap can therefore be stored under more than one band code.
 
 ## Broadcast bands by preset {#broadcast}
 
-Which preset holds which broadcast band, using the band limits of the second table below:
+A preset holds more than the broadcast band inside it: SW2 runs from 5500 to 6500 kHz, while the 49 m band is only 5900 to 6200 kHz. Which preset holds which broadcast band, using the band limits of the second table below:
 
 | Broadcast band | Range kHz   | Preset                                   |
 | -------------- | ----------- | ---------------------------------------- |

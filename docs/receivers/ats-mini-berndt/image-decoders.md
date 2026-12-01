@@ -8,11 +8,11 @@ The devlog calls the work experimental. It was developed mostly on a modified AT
 
 **What it needs.** Not the GPIO11 wire of the [text decoders](./decoders.md#short), but a small digital microphone (INMP441) wired to the processor over **I2S** (a three-wire digital audio link between chips). It hears the radio's loudspeaker, or the speaker of a second radio or a phone.
 
-| Revision     | Microphone from the factory | What is documented                                                                                                                               |
-| ------------ | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| V1           | No                          | The devlog: wiring table and tests on a V1 ([below](#i2s))                                                                                       |
-| V3           | No                          | Devlog statements are for V1; Neufeld says his V4 fitting also suits a V3                                                                        |
-| V4, V4a, V4b | No                          | Neufeld, July 2026: placement and wiring for a V4 ([below](#i2s-v4)). One third-party source, not tested here. There is no official V4 schematic |
+| Revision     | Microphone from the factory | What is documented                                                                                                                                                                                                                                                                           |
+| ------------ | --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| V1           | No                          | The devlog: wiring table and tests on a V1 ([below](#i2s))                                                                                                                                                                                                                                   |
+| V3           | No                          | Devlog statements are for V1; Neufeld says his V4 fitting also suits a V3                                                                                                                                                                                                                    |
+| V4, V4a, V4b | No                          | Neufeld, July 2026: placement and wiring for a V4 ([below](#i2s-v4)). His posts give one modification for "V4 to V4B" and do not say that the wiring differs between V4, V4a and V4b; a difference is not stated. One third-party source, not tested here. There is no official V4 schematic |
 
 So **your V4 needs a modification for SSTV, WeFax and the spectrum**, on any revision. Without it, the radio works as usual and these three features are not available. Nothing was measured on your unit. The one picture route that needs no modification is WeFax with a phone ([below](#wefax-phone)).
 

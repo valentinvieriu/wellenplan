@@ -49,8 +49,7 @@ The radio is now ready for everyday sessions. See [Scanning](./scanning.md) for 
 
 - **No time yet.** Wait for the full minute. If the clock still does not set, try another strong stored FM station, as step 3 says.
 - **Slot 64 is empty.** Most likely the fresh-install session was not done on this radio (inferred). Repeat [that session](#fresh).
-- **There is no RDS station you can receive where you are.** Then no slot can carry the clock. Set it by hand with the NumPad, see [Manual time and date](./controls.md#time-date); the clock decides the time-dependent EiBi lines and the IBP display, so a wrong clock (often by one or two hours) misleads, see [Correct the clock](./files.md#clock).
-- **You can set the clock by hand instead.** See [Manual time and date](./controls.md#time-date).
+- **There is no RDS station you can receive where you are.** Set the clock by hand on the NumPad (the on-screen number pad, opened by a long click on the TUNE menu item), see [Manual time and date](./controls.md#time-date). The clock decides the time-dependent EiBi lines and the IBP display, so a wrong clock (often by one or two hours) misleads, see [Correct the clock](./files.md#clock).
 
 ## Everyday session with AM {#am}
 

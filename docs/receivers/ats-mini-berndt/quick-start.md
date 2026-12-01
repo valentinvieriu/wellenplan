@@ -20,7 +20,7 @@ _The left column is what you put on the drive, the right column is what the radi
 
 1. Switch the radio off.
 2. Hold the knob down while turning the radio on.
-3. Connect a data-capable USB cable to the computer (or use USB OTG with a compatible mobile device). A USB drive symbol should appear and the computer should recognise a drive. If not, try unplugging and reconnecting the cable while in drive mode.
+3. Connect a data-capable USB cable to the computer (or use USB OTG with a compatible mobile device). A USB drive symbol should appear on the radio and the computer should show a removable drive (the screenshot below shows it in Windows Explorer). The drive's name is not documented. If not, try unplugging and reconnecting the cable while in drive mode.
    ![The radio start screen in drive mode: USB stick symbol with the text Mini Radio Flash Drive](./img/miniv3flashsplash.png)
 
    _The screen in drive mode. Image: H. J. Berndt._
@@ -56,7 +56,7 @@ The radio writes exports only in normal use, not in drive mode:
 
 1. Set **SoftMute to 1** (the default, or another nonzero value): click the knob, turn to **07 SoftMute**, click, turn to the value, click ([how the knob works](./concepts.md#knob)).
 2. Select Backlight **51, 52, 53 or 54** the same way: click, turn to **12 Backlight**, click, turn to the number, click.
-3. Hold the knob until **Freeze** appears (about 3.5 seconds). This is "Backlight n + Freeze" ([Controls](./controls.md#freeze-steps)). The devlog describes Freeze as freezing the second screen and names no other confirmation, so a success message is not documented: check the file on the drive afterwards.
+3. While the radio is running normally (not in drive mode), hold the knob until **Freeze** appears (about 3.5 seconds). This is "Backlight n + Freeze" ([Controls](./controls.md#freeze-steps)). The devlog describes Freeze as freezing the second screen and names no other confirmation, so a success message is not documented: check the file on the drive afterwards.
 4. Return Backlight and SoftMute to your desired listening settings afterwards.
 
 | Backlight | Exports                                     |
@@ -69,6 +69,10 @@ The radio writes exports only in normal use, not in drive mode:
 ::: warning SoftMute 0 displays instead of exporting
 With SoftMute 0, Backlight 51 to 55 + Freeze shows the existing file in the terminal (the text view on the radio's display, the one used for RTTY and Replay data) instead of writing it; if the file does not exist, an empty info box appears ([devlog #tyfile](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#tyfile), [#backlight](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#backlight)). This is the most common reason an expected export does not appear on the drive. The other common reason is that the radio was in drive mode, where exports are not made.
 :::
+
+Backlight 55 is not an export: with SoftMute nonzero it toggles the playlist, with SoftMute 0 it shows the playlist file ([Controls](./controls.md#backlight): "Activate/deactivate or show the playlist"). That is why the warning above says 51 to 55 while the table lists 51 to 54.
+
+The exported file is written to the radio's flash drive, the file system of the firmware (devlog: "Dateisystem der Firmware (Flash-Drive)"), which is the same drive that drive mode shows; the screenshot in [the drive section](#usb-drive) shows `etm.txt` and `memo.txt` on it after exports. Inferred: the file stays there through the restart into drive mode and a switch-off, as files do on a drive.
 
 An export that is missing was either made with SoftMute 0 or never made because the radio was in drive mode. Export in normal mode first, then restart in drive mode and copy the exported files to your computer. See [Files and formats](./files.md) for what each file contains and [Controls](./controls.md#backlight) for the full Backlight table.
 

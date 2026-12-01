@@ -8,7 +8,7 @@ What each part of the Planner screen is, what it does and how to read a result. 
 - **Everything is an estimate, not a guarantee.** The score comes from a simple model of the ionosphere and your place, not from a measurement. Local noise, your antenna and last-minute schedule changes can beat it. How it is calculated: [How we calculate](./how-we-calculate.md#short).
 - The screen has seven parts, from top to bottom: the **top row**, the **view bar**, the **time bar**, the **band chips**, a **dial strip** (one view only), the **schedule** and the **tune dock** (only while you are tuned to a frequency). A click on a broadcast opens the **detail drawer** on the right.
 - Two views show the same data: **By frequency** (a dial laid out left to right, hours running down) and **On air now** (one row per frequency, for the selected moment).
-- For "what can I hear at this moment?", use **On air now**: pick the time, pick a band chip, look for green, click the frequency, then tune your radio to the number shown ([a worked example](#reading)).
+- For "what can I hear at this moment?", use **On air now**: set the time (through the clock and its "Jump to" panel, or the slider; [time](#time)), pick a band chip, look for green, click the frequency, then tune your radio to the number shown ([a worked example](#reading)).
 - Everything you set is kept in your browser. There is no account and no server of ours that stores anything ([what is stored where](#storage)).
 
 ![The Planner screen as seven numbered boxes: top row, view bar, time bar, band chips, dial strip, schedule, tune dock.](./img/using-the-planner-layout.svg)
@@ -168,11 +168,13 @@ For the ATS Mini there are two exporters. Neither writes to the radio; you copy 
 The memory export fills slots from the first slot upwards and stops at 64. With the default of 50 there is room for 15 items. A list of 15 or more therefore overwrites **slot 64**, where the firmware author keeps his strongest local RDS station as a clock source ([concepts](/receivers/ats-mini-berndt/concepts#memories)). The dialog's warning names the slots it will overwrite but knows nothing about this use. Set **First memory slot** lower, or keep the list short, so the last slot stays below 64. Check which slots are free first.
 :::
 
+The radio **reads** `user.txt` and `mem.txt` (what My list exports) and **writes** `memo.txt` and `etm.txt` (what [Import](#import) reads); the names are easy to mix up. How to export from the radio: [quick start](/receivers/ats-mini-berndt/quick-start#export).
+
 `mem.txt` is read at every start and overwrites its slots each time, so remove it from the drive once the radio has taken it ([typical mistakes](/receivers/ats-mini-berndt/files#mem-mistakes)). `user.txt` stays in force while it is on the drive; delete it to get the built-in directory back ([concepts](/receivers/ats-mini-berndt/concepts#stations)). What a memory, a station directory and the other lists are: [How the radio is organised](/receivers/ats-mini-berndt/concepts#lists).
 
 ## Importing from the radio {#import}
 
-The other direction: **Import from radio** reads a file the radio wrote and feeds it to the Planner.
+The other direction: **Import from radio** reads a file the radio wrote and feeds it to the Planner. Note that the radio writes `memo.txt` (memories) and `etm.txt` (scan), but reads `mem.txt` and `user.txt` ([My list](#my-list)).
 
 1. Choose the **File type**: **ETM scan (etm.txt)** or **Memories (memo.txt)**. How the radio writes them: [etm.txt](/receivers/ats-mini-berndt/files#etm-txt) and [memories](/receivers/ats-mini-berndt/files#mem-txt). An ETM list disappears when the radio is switched off, so export it first ([concepts](/receivers/ats-mini-berndt/concepts#etm)).
 2. Choose the **File**. A preview shows how many stations were found, how many FM and how many other.
@@ -217,9 +219,9 @@ The score is the model's estimate of how well a signal from that transmitter cou
 
 **A worked example: "What can I hear at 20:00 tonight?"**
 
-1. **Set the time.** Open the clock, enter today's date and 20:00 under **Other time** (here 01.12.2026 20:00) and press **Go**. (**Tonight** is not 20:00: it jumps to one hour before sunset, here 15:20.) The clock now reads `20:00`, `19:00 UTC · in 10½ h`, and the Conditions summary reads `SFI 103 · Kp 0.3 · Sunrise 07:43`.
-2. **Pick a band.** Switch to **On air now** and pick a chip for an evening band. The Planner opens on the band with the most likely broadcasts, and the number on a chip is how many frequencies are listed for that moment. In the 49 m band (an [evening band](./radio-basics.md#evening-bands)) the chip is **SW2**: 56 frequencies are on air at 20:00 and 11 of them are shared ([the picture above](#views)).
-3. **Find a candidate.** Scroll to **6160**: _Radio Romania Int., Romanian, to SEu_, a green meter, until 22:00, then WBCQ The Planet in English. "Also here" lists China Radio Int. (German) and WBCQ The Planet (English), both amber.
+1. **Set the time.** Open the clock, enter today's date and 20:00 under **Other time** (here 01.12.2026 20:00) and press **Go**. The field is the browser's own date and time picker, so its format follows the browser's language. If 20:00 today has already passed, enter tomorrow's date: the field accepts one day back to six days ahead. (**Tonight** is not 20:00: it jumps to one hour before sunset, here 15:20.) The clock now reads `20:00`, `19:00 UTC · in 10½ h`, and the Conditions summary reads `SFI 103 · Kp 0.3 · Sunrise 07:43`: its sun event is the next sunrise or sunset after the selected time, so at 20:00 it is the sunrise of the next morning.
+2. **Pick a band.** Switch to **On air now** and pick a chip for an evening band. A chip is a BAND preset of the radio (SW2, MW1), while an evening band is named in metres (49 m); the section header under the chip gives both, and [the full mapping](/receivers/ats-mini-berndt/bands#broadcast) lists which preset holds which metre band. The Planner opens on the band with the most likely broadcasts, and the number on a chip is how many frequencies are listed for that moment. In the 49 m band (an [evening band](./radio-basics.md#evening-bands)) the chip is **SW2**: 56 frequencies are on air at 20:00 and 11 of them are shared ([the picture above](#views)).
+3. **Find a candidate.** Scroll to **6160**: _Radio Romania Int., Romanian, to SEu_, a green meter, until 22:00, then WBCQ The Planet in English. **then** is who is on the frequency when the top broadcast ends. "Also here" are the other broadcasts on the same frequency at the selected time, so WBCQ is on air now as a weaker candidate and is still on air after 22:00. "Also here" lists China Radio Int. (German) and WBCQ The Planet (English), both amber.
 4. **Check the frequency.** Click **6160**. The dock ([the picture above](#tune)) ranks three candidates: **80** Radio Romania Int. (Galbeni, 1,145 km), **63** China Radio Int. (Xian-Xianyang "594" (Shaanxi), 7,741 km) and **46** WBCQ The Planet (Monticello, ME (WBCQ), 5,718 km). The first is likely, the other two possible. The first two are 17 points apart, more than 10, so there is no "close call": the Romanian broadcast is the best bet. Click its name for the reasons.
 5. **Take it to the radio.** The drawer's "Tune it on your ATS Mini V4" section gives, for an AM broadcast at this frequency, mode AM, step 5 kHz, bandwidth about 4 kHz and two notes: the band (SW2, 5500 to 6500 kHz) and "AGC on". On the radio, click the knob to open the menu, turn to **10 BAND** and choose the preset SW2, then set **03 Mode** to AM, **02 Step** to 5 kHz and **05 Bandwidth** to about 4 kHz ([the numbered menu](/receivers/ats-mini-berndt/controls#menu-numbered), [how the knob works](/receivers/ats-mini-berndt/concepts#knob); what step and bandwidth mean: [Modes](./radio-basics.md#modes), [Bandwidth](./radio-basics.md#bandwidth)). With TUNE on `FREQ`, turn the knob to **6160**, the number on the display ([display](/receivers/ats-mini-berndt/concepts#display), [TUNE](/receivers/ats-mini-berndt/concepts#tune)). A worked AM session on the radio is in [everyday sessions](/receivers/ats-mini-berndt/everyday-use#am).
 
@@ -229,6 +231,8 @@ The score is the model's estimate of how well a signal from that transmitter cou
 - **Possible.** Worth a try when nothing green is on air. A 63 is two points short of "likely" (which starts at 65); treat scores near a limit as a toss-up. Success depends on your antenna and on how noisy it is around the radio.
 - **Unlikely.** The model finds no good path, or the frequency is too high or low for the hour. Not worth waiting for, though not impossible.
 - **Close call.** The two strongest candidates are both audible and within 10 points of each other. The Planner does not name a winner; the language you hear tells you which one it is.
+
+**How long a result is valid.** Scores are computed every 30 minutes for the window ([time](#time)), and solar flux and Kp are today's values. Read the row again when you move the time. With the default **Possible+** a quiet band can show few or no rows; **All** shows everything.
 
 In this example the answer is one likely broadcast (80) with two possible ones on the same frequency: a good bet, not a sure thing, because the score cannot see your noise or your antenna.
 
@@ -246,7 +250,7 @@ Everything is kept in your browser's local storage, under keys that start with `
 | View and full view | `view`, `full`              | Your last choice.                                                                      |
 | Assistant settings | `ai`                        | Provider, URL and model. The API key only when you tick "Remember key on this device". |
 
-The selected time, the filters and the tuned frequency are not stored; each visit starts live with the default filters. Beyond your browser, the Planner talks to Open-Meteo (weather, with your place) and NOAA (space weather), and the assistant to the provider you chose. Clearing the site's data in your browser removes all of the above.
+The selected time, the filters and the tuned frequency are not stored: a pinned time is gone after a reload, and the page follows the clock again. Each visit starts live with the default filters. Beyond your browser, the Planner talks to Open-Meteo (weather, with your place) and NOAA (space weather), and the assistant to the provider you chose. Clearing the site's data in your browser removes all of the above.
 
 ## Sources {#sources}
 
