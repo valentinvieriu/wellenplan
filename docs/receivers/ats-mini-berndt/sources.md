@@ -1,5 +1,13 @@
 # Sources and verification notes
 
+## In short {#short}
+
+- The main source is the firmware author's devlog. It is a development log, not a manual, and it changes.
+- The band tables were read from two firmware images. The author has not confirmed them.
+- V4 hardware facts come from Peter Neufeld's posts, because the firmware author has no V4.
+- Chip behaviour (RSSI, SNR, defaults, property numbers) comes from Silicon Labs AN332 and AN383.
+- Apart from a few file exports from one V4 unit (source 2 below), nothing was checked or measured on a radio. The open points are collected in [Check it on your radio](./check-on-your-radio.md).
+
 ## Primary sources {#primary}
 
 1. H. J. Berndt, [Mini-Radio-Firmware development log](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html), snapshot through November 2026. The anchor links throughout these pages point to the relevant sections of the original site; they may change in a newer revision.

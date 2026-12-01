@@ -2,6 +2,13 @@
 
 A practical reference for the ATS Mini V4 running H. J. Berndt's custom firmware: configuration files, memory management, scanning, decoders and remote control. It is a community-style companion, not an official manual. It is based mainly on the developer's own development log, which he describes as an evolving log rather than a manual (snapshot through November 2026).
 
+## In short {#short}
+
+- These pages describe the ATS Mini V4 with H. J. Berndt's firmware: one knob, one display, files on a small USB drive.
+- They are written from the author's devlog and from tables read out of the firmware image. Where the source is silent, a page says "not documented". [Check it on your radio](./check-on-your-radio.md) collects those open points as a checklist.
+- Start with [How the radio is organised](./concepts.md), then [Everyday use](./everyday-use.md). The [page map](#page-map) lists everything else.
+- The firmware author has no V4. V4 hardware facts come from one third-party source and are marked where they appear.
+
 ::: tip New to this radio?
 Read [How the radio is organised](./concepts.md) first: the four lists (memories, ETM list, station directory, EiBi schedule), what TUNE does to the knob, and what the screen shows. Then follow [Everyday use](./everyday-use.md) with the radio in your hand. General radio terms (kHz, metre bands, AM and SSB, UTC) are explained in [Radio basics](/guide/radio-basics).
 :::
@@ -52,9 +59,9 @@ The firmware's three working areas mirror the receiver: **FM** (stereo and RDS; 
 
 Since October 2025 the author also offers a way to program the radio's behaviour yourself, as a separate firmware: see [Mini Radio Script](./mini-radio-script.md). For the earliest public build (May 2025) see [Legacy May 2025 build](./legacy-2025.md).
 
-## What the radio offers
+## What the radio offers {#what-the-radio-offers}
 
-- Shortwave, mediumwave and FM reception (Si4735 based), with AM, USB, LSB and FM modes.
+- Shortwave, mediumwave and FM reception (SI4732 receiver chip), with AM, USB, LSB and FM modes.
 - 64 permanent memory slots, plus a built-in AM station directory.
 - A flash drive exposed over USB, for configuration and schedule files.
 - Lookup of the tuned frequency in the EiBi schedule, with transmitter distance when site data and a home position are present.
@@ -62,7 +69,7 @@ Since October 2025 the author also offers a way to program the radio's behaviour
 - Optional decoders (RTTY/DWD, Morse, SSTV, WeFax) depending on hardware, plus an I2S spectrum waterfall.
 - Local serial remote control over USB, an experimental BLE build, and (since November 2026) a serial link to a TinySA spectrum analyser. The firmware deliberately avoids Wi-Fi and the internet.
 
-## What Wellenplan uses from it
+## What Wellenplan uses from it {#what-wellenplan-uses-from-it}
 
 Wellenplan itself runs in a browser and never talks to the radio. It uses the radio's file formats as an interchange layer:
 
@@ -72,9 +79,9 @@ Wellenplan itself runs in a browser and never talks to the radio. It uses the ra
 | Export of presets and station labels  | [`user.txt`](./files.md#user-txt) (AM station directory) and [`mem.txt`](./files.md#mem-txt) (memories) |
 | Import of scan results                | [`etm.txt`](./scanning.md#etm-txt) produced by an ETM scan                                              |
 
-The Evening Planner automates the "what is on tonight" part of the listening workflow below. For the wider picture of how Wellenplan models your radio, see [Your radio](/guide/your-radio).
+The [Planner](/tools/planner) automates the "what is on tonight" part of the listening workflow below ([Using the Planner](/guide/using-the-planner) explains its screen). For the wider picture of how Wellenplan models your radio, see [Your radio](/guide/your-radio).
 
-## Listening workflow
+## Listening workflow {#listening-workflow}
 
 A generic workflow for finding strong shortwave broadcasts after sunset. A schedule is not a reception forecast, so the loop is: scan, listen, check against EiBi, save.
 
@@ -87,7 +94,7 @@ A generic workflow for finding strong shortwave broadcasts after sunset. A sched
 
 For winter evenings, generally start with the lower shortwave broadcast bands around 3.9-10 MHz, and mediumwave after dark. Nearby transmitters are not necessarily strong on shortwave because of skip zones. For additional schedule browsing use [EiBi](http://www.eibispace.de/) or [HFCC](https://new.hfcc.org/).
 
-### Local FM
+### Local FM {#local-fm}
 
 Establish reliable local FM first. Run the standard FM ETM (about 30 s across 87-108 MHz), wait for RDS names, and save the favourites with Store or prepare a verified [`mem.txt`](./files.md#mem-txt). Scan readings are relative raw values from one scan, not permanent reception scores. Closely spaced hits can be adjacent-channel responses. Try RDS clock synchronisation before moving to AM.
 
@@ -95,7 +102,7 @@ Establish reliable local FM first. Run the standard FM ETM (about 30 s across 87
 
 `SIGNAL:52/34` means RSSI 52 (everything arriving, station plus noise) and SNR 34 (how far the station stands above the noise). Aim for the highest SNR, not the highest RSSI: about 10 is listenable, 20 or more is comfortable. Use the signal plotter (Backlight 90) to compare a full minute before and after each change. The telescopic antenna is only half of the antenna; the other half is the radio's ground, so hold the radio or hang a loose wire on it. Unplug the charger, extend the antenna, move to a window and as high as you can, tune exactly and choose a fitting bandwidth. Lower Gain only if a longer wire makes SNR fall. On FM, the stereo percentage is a second meter. [Signal and noise](./signal.md) explains the numbers, shows what to look for on the plotter, has a test for whether more antenna can help, and walks through an antenna session, the radio's settings and FM stereo. It also lists what differs between the V1 to V3 units and the V4, V4a and V4b.
 
-## Starting settings
+## Starting settings {#starting-settings}
 
 Recommendations, not numeric file values:
 
@@ -111,23 +118,30 @@ SoftMute is overloaded in this firmware: it is also a numeric threshold for Auto
 
 ## Page map {#page-map}
 
-| Page                                        | Contents                                                                                                 |
-| ------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| [How the radio is organised](./concepts.md) | Start here: the knob, the screen, the four lists, TUNE, bands and presets, the two overloaded numbers    |
-| [Quick start](./quick-start.md)             | USB drive access, backup, exporting your configuration                                                   |
-| [Flashing](./flashing.md)                   | Firmware builds, web flasher and Android flashing, original-firmware backup, going back                  |
-| [Everyday use](./everyday-use.md)           | The author's everyday sessions: fresh install, FM, AM, SSB                                               |
-| [Signal and noise](./signal.md)             | RSSI and SNR, the signal plotter, noise sources, antenna and ground, settings, FM stereo, V4 differences |
-| [Files and formats](./files.md)             | `user.txt`, `mem.txt`, `setting.txt`, EiBi files, playlist, flag files, magic headers                    |
-| [Controls](./controls.md)                   | Menu, Backlight and SoftMute functions, encoder long press, TUNE states, NumPad, Seek, Gain/AGC, display |
-| [Scanning](./scanning.md)                   | ETM, `etm.txt`, memory scan, plotter, band monitor, waterfalls, Sporadic-E, IBP, logger                  |
-| [Decoders](./decoders.md)                   | Hardware limits, GPIO11 wire mod, RTTY/DWD, Morse, terminal, Instant Tuning, RDS and RadioText           |
-| [Image decoders](./image-decoders.md)       | SSTV, WeFax, I2S spectrum and waterfall, INMP441 microphone                                              |
-| [Remote control](./remote-control.md)       | USB serial and BLE commands, macros, USB isolation, phone and PC terminal apps                           |
-| [TinySA link](./tinysa.md)                  | Serial link between the radio and a TinySA spectrum analyser                                             |
-| [Mini Radio Script](./mini-radio-script.md) | The separate scripting firmware for the same hardware                                                    |
-| [Band notes](./band-notes.md)               | The 49 m Europe band and the XHDATA D-220 comparison                                                     |
-| [Troubleshooting](./troubleshooting.md)     | Symptom table, firmware update caveats, recovery                                                         |
-| [Changelog](./changelog.md)                 | Dated list of firmware changes, newest first, with devlog links                                          |
-| [Legacy May 2025 build](./legacy-2025.md)   | What only the older devlog version documents                                                             |
-| [Sources](./sources.md)                     | Source links, devlog anchor table, and what is documented versus observed versus inferred                |
+| Page                                               | Contents                                                                                                                                                           |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [How the radio is organised](./concepts.md)        | Start here: the knob, the screen, the four lists, TUNE, bands and presets, the two overloaded numbers                                                              |
+| [Quick start](./quick-start.md)                    | USB drive access, backup, exporting your configuration                                                                                                             |
+| [Flashing](./flashing.md)                          | Firmware builds, web flasher and Android flashing, original-firmware backup, going back                                                                            |
+| [Everyday use](./everyday-use.md)                  | The author's everyday sessions: fresh install, FM, AM, SSB                                                                                                         |
+| [Signal and noise](./signal.md)                    | RSSI and SNR, the signal plotter, noise sources, antenna and ground, settings, FM stereo, V4 differences                                                           |
+| [Check it on your radio](./check-on-your-radio.md) | A twenty-minute checklist that settles what these pages call not documented or inferred: TUNE order, Store, Recall, ETM, the bars, the 1 kHz check, antenna length |
+| [Files and formats](./files.md)                    | `user.txt`, `mem.txt`, `setting.txt`, EiBi files, playlist, flag files, magic headers                                                                              |
+| [Controls](./controls.md)                          | Menu, Backlight and SoftMute functions, knob long press, TUNE states, NumPad, Seek, Gain/AGC, display                                                              |
+| [Bands and presets](./bands.md)                    | The 20 BAND presets with their limits, which metre band lies in which preset, band labels                                                                          |
+| [Inside the firmware image](./firmware-image.md)   | What the tables and strings in the firmware image show, and how they were read                                                                                     |
+| [Scanning](./scanning.md)                          | ETM, `etm.txt`, memory scan, plotter, band monitor, waterfalls, Sporadic-E, IBP, logger                                                                            |
+| [Decoders](./decoders.md)                          | Hardware limits, GPIO11 wire mod, RTTY/DWD, Morse, terminal, Instant Tuning, RDS and RadioText                                                                     |
+| [Image decoders](./image-decoders.md)              | SSTV, WeFax, I2S spectrum and waterfall, INMP441 microphone                                                                                                        |
+| [Remote control](./remote-control.md)              | USB serial and BLE commands, macros, USB isolation, phone and PC terminal apps                                                                                     |
+| [TinySA link](./tinysa.md)                         | Serial link between the radio and a TinySA spectrum analyser                                                                                                       |
+| [Mini Radio Script](./mini-radio-script.md)        | The separate scripting firmware for the same hardware                                                                                                              |
+| [Band notes](./band-notes.md)                      | The 49 m Europe band and the XHDATA D-220 comparison                                                                                                               |
+| [Troubleshooting](./troubleshooting.md)            | Symptom table, firmware update caveats, recovery                                                                                                                   |
+| [Changelog](./changelog.md)                        | Dated list of firmware changes, newest first, with devlog links                                                                                                    |
+| [Legacy May 2025 build](./legacy-2025.md)          | What only the older devlog version documents                                                                                                                       |
+| [Sources](./sources.md)                            | Source links, devlog anchor table, and what is documented versus observed versus inferred                                                                          |
+
+## Sources {#sources}
+
+This overview rests on the author's [devlog](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html) (sections [#Start](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#Start) and [#download](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#download)) and on the pages it links. [Sources](./sources.md) lists every source, the devlog anchors and what is documented, observed, read from the image or inferred. The listening workflow and the starting settings are recommendations written for these pages, not the author's.

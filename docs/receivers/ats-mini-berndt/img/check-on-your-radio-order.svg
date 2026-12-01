@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 180" width="640" height="180" font-family="ui-monospace, Menlo, Consolas, monospace">
+<rect width="640" height="180" rx="10" fill="#111"/>
+<rect x="20" y="24" width="108" height="92" rx="6" fill="none" stroke="#999" stroke-width="1.5"/>
+<text x="74.0" y="46" font-size="12" fill="#fff" font-weight="bold" text-anchor="middle">Radio off</text>
+<text x="74.0" y="68" font-size="11" fill="#4f4" text-anchor="middle">checks 1, 2</text>
+<text x="74.0" y="90" font-size="11" fill="#ccc" text-anchor="middle">ruler,</text>
+<text x="74.0" y="106" font-size="11" fill="#ccc" text-anchor="middle">listing</text>
+<path d="M130 70 L141 70" stroke="#ccc" stroke-width="1.5"/>
+<path d="M137 66 L141 70 L137 74" fill="none" stroke="#ccc" stroke-width="1.5"/>
+<rect x="143" y="24" width="108" height="92" rx="6" fill="none" stroke="#999" stroke-width="1.5"/>
+<text x="197.0" y="46" font-size="12" fill="#fff" font-weight="bold" text-anchor="middle">Switched on</text>
+<text x="197.0" y="68" font-size="11" fill="#4f4" text-anchor="middle">checks 3 to 5</text>
+<text x="197.0" y="90" font-size="11" fill="#ccc" text-anchor="middle">read only</text>
+<path d="M253 70 L264 70" stroke="#ccc" stroke-width="1.5"/>
+<path d="M260 66 L264 70 L260 74" fill="none" stroke="#ccc" stroke-width="1.5"/>
+<rect x="266" y="24" width="108" height="92" rx="6" fill="none" stroke="#2a8fd6" stroke-width="1.5"/>
+<text x="320.0" y="46" font-size="12" fill="#fff" font-weight="bold" text-anchor="middle">Lists</text>
+<text x="320.0" y="68" font-size="11" fill="#4f4" text-anchor="middle">checks 6 to 10</text>
+<text x="320.0" y="90" font-size="11" fill="#ccc" text-anchor="middle">ETM, TUNE,</text>
+<text x="320.0" y="106" font-size="11" fill="#ccc" text-anchor="middle">Recall</text>
+<path d="M376 70 L387 70" stroke="#ccc" stroke-width="1.5"/>
+<path d="M383 66 L387 70 L383 74" fill="none" stroke="#ccc" stroke-width="1.5"/>
+<rect x="389" y="24" width="108" height="92" rx="6" fill="none" stroke="#2a8fd6" stroke-width="1.5"/>
+<text x="443.0" y="46" font-size="12" fill="#fff" font-weight="bold" text-anchor="middle">Listening</text>
+<text x="443.0" y="68" font-size="11" fill="#4f4" text-anchor="middle">checks 11, 12</text>
+<text x="443.0" y="90" font-size="11" fill="#ccc" text-anchor="middle">bars,</text>
+<text x="443.0" y="106" font-size="11" fill="#ccc" text-anchor="middle">1 kHz tone</text>
+<path d="M499 70 L510 70" stroke="#ccc" stroke-width="1.5"/>
+<path d="M506 66 L510 70 L506 74" fill="none" stroke="#ccc" stroke-width="1.5"/>
+<rect x="512" y="24" width="108" height="92" rx="6" fill="none" stroke="#e8a33d" stroke-width="1.5"/>
+<text x="566.0" y="46" font-size="12" fill="#fff" font-weight="bold" text-anchor="middle">Writes</text>
+<text x="566.0" y="68" font-size="11" fill="#4f4" text-anchor="middle">checks 13, 14</text>
+<text x="566.0" y="90" font-size="11" fill="#ccc" text-anchor="middle">backup first</text>
+<text x="20" y="144" font-size="11" fill="#999">Grey: nothing changes. Blue: nothing permanent is written.</text>
+<text x="20" y="162" font-size="11" fill="#999">Orange: files and slots change. About twenty minutes, then the computer.</text>
+</svg>

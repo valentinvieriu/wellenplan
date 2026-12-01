@@ -32,6 +32,7 @@ const receivers = [
       { text: "Flashing", link: `${atsMini}flashing` },
       { text: "Everyday Use", link: `${atsMini}everyday-use` },
       { text: "Signal and Noise", link: `${atsMini}signal` },
+      { text: "Check on Your Radio", link: `${atsMini}check-on-your-radio` },
       { text: "Files and Formats", link: `${atsMini}files` },
       { text: "Controls", link: `${atsMini}controls` },
       { text: "Bands and Presets", link: `${atsMini}bands` },
