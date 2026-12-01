@@ -20,6 +20,8 @@
   --ex-ai-soft: rgba(124, 58, 237, 0.12);
   /* Night shading on the time axis. */
   --ex-night: rgba(30, 41, 59, 0.07);
+  /* Night as a surface on the home page: the time axis shade, doubled. */
+  --ex-night-fill: rgba(30, 41, 59, 0.14);
 }
 
 .dark {
@@ -35,6 +37,7 @@
   --ex-ai: #a78bfa;
   --ex-ai-soft: rgba(167, 139, 250, 0.14);
   --ex-night: rgba(148, 163, 184, 0.07);
+  --ex-night-fill: rgba(148, 163, 184, 0.14);
 }
 
 /* A tool page uses the full width; the planner fills the height under the nav. */
