@@ -6,6 +6,7 @@ import {
   keptText,
   LinkError,
   type OpenTransport,
+  type RadioLinkOptions,
 } from "./radio-link.ts";
 
 const bytes = (text: string) => Uint8Array.from(text, (c) => c.charCodeAt(0));
@@ -33,8 +34,10 @@ function fakeRadio(replies: Record<string, string[]>) {
   const sent: { at: number; text: string }[] = [];
   let opened = 0;
   let closed = 0;
-  const open: OpenTransport = async (onData) => {
+  let lose: (() => void) | undefined;
+  const open: OpenTransport = async (onData, onLost) => {
     opened++;
+    lose = onLost;
     return {
       async write(data) {
         const command = String.fromCharCode(...data);
@@ -48,8 +51,15 @@ function fakeRadio(replies: Record<string, string[]>) {
       },
     };
   };
-  const fast = { openMs: 0, settleMs: 10, pollMs: 2, idleCloseMs: 30 };
-  return { sent, open, fast, opened: () => opened, closed: () => closed };
+  const fast = { openMs: 0, settleMs: 10, pollMs: 2 };
+  return { sent, open, fast, opened: () => opened, closed: () => closed, unplug: () => lose?.() };
+}
+
+/** A link on the fake radio, with its port open. */
+async function connected(radio: ReturnType<typeof fakeRadio>, options: RadioLinkOptions = {}) {
+  const run = createRadioLink(link, radio.open, { ...radio.fast, ...options });
+  await run.open();
+  return run;
 }
 
 describe("radio link", () => {
@@ -57,7 +67,7 @@ describe("radio link", () => {
     const radio = fakeRadio({
       "?": ["13\t0\r\n", "400,6070,84,SW ,AM", " ,5,0,13,0,4.84\r\n12\t0\r\n"],
     });
-    const run = createRadioLink(link, radio.open, radio.fast);
+    const run = await connected(radio);
     expect(await run.run(text("?", { kind: "line" }))).toBe("400,6070,84,SW ,AM ,5,0,13,0,4.84");
   });
 
@@ -65,14 +75,14 @@ describe("radio link", () => {
     const radio = fakeRadio({
       "?": ["Some Band - A Song Title\r\n", "400,9450,84,FM ,FM ,5,0,32,6,4.84\r\n"],
     });
-    const run = createRadioLink(link, radio.open, radio.fast);
+    const run = await connected(radio);
     const status = text("?", { kind: "line", match: (line) => /^\d+,\d+,/.test(line) });
     expect(await run.run(status)).toBe("400,9450,84,FM ,FM ,5,0,32,6,4.84");
   });
 
-  it("keeps the quiet time between two commands and then lets go of the port", async () => {
+  it("keeps the quiet time between two commands on one open port", async () => {
     const radio = fakeRadio({ a: ["one\n"], b: ["two\n"] });
-    const run = createRadioLink(link, radio.open, radio.fast);
+    const run = await connected(radio);
     const both = await Promise.all([
       run.run(text("a", { kind: "line" })),
       run.run(text("b", { kind: "line" })),
@@ -80,8 +90,31 @@ describe("radio link", () => {
     expect(both).toEqual(["one", "two"]);
     expect(radio.sent[1].at - radio.sent[0].at).toBeGreaterThanOrEqual(link.quietMs);
     expect(radio.opened()).toBe(1);
-    await new Promise((resolve) => setTimeout(resolve, 60));
+    expect(radio.closed()).toBe(0);
+  });
+
+  it("takes commands only while the port is open, and ends a running one on close", async () => {
+    const radio = fakeRadio({});
+    const closes: boolean[] = [];
+    const run = createRadioLink(link, radio.open, {
+      ...radio.fast,
+      onClose: (lost) => closes.push(lost),
+    });
+    await expect(run.run(text("?", { kind: "line" }))).rejects.toMatchObject({ status: 503 });
+    expect(radio.sent).toEqual([]);
+
+    await run.open();
+    const silent = run.run(text("?", { kind: "line" }, 5000));
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    await run.close();
+    await expect(silent).rejects.toMatchObject({ status: 503 });
     expect(radio.closed()).toBe(1);
+
+    // An unplugged radio closes the port by itself.
+    await run.open();
+    radio.unplug();
+    await expect(run.run(text("?", { kind: "line" }))).rejects.toMatchObject({ status: 503 });
+    expect(closes).toEqual([false, true]);
   });
 
   it("reads to a marker, to silence, and reads nothing as an empty list", async () => {
@@ -89,7 +122,7 @@ describe("radio link", () => {
       "type a.txt": ["\r\n9998\n147,One\n", "Done.\r\n"],
       "5": ["9998\n", "  147,One\n", " 3955,Two\n"],
     });
-    const run = createRadioLink(link, radio.open, radio.fast);
+    const run = await connected(radio);
     expect(await run.run(text("type a.txt", { kind: "marker", text: "Done." }))).toContain(
       "147,One\nDone.",
     );
@@ -97,9 +130,36 @@ describe("radio link", () => {
     expect(await run.run(text("!", { kind: "idle", ms: 25 }, 30))).toBe("");
   });
 
+  it("sends a block line by line with a pause after each, and reports the progress", async () => {
+    const radio = fakeRadio({ "two\n": ["2 entries found.\n"] });
+    const progress: [number | undefined, number | undefined][] = [];
+    const run = await connected(radio, {
+      onProgress: (p) => p.sent !== undefined && progress.push([p.sent, p.total]),
+    });
+    const block = { ...text("copy a.txt\none\ntwo\n", { kind: "line" }), lineMs: 20 };
+    expect(await run.run(block)).toBe("2 entries found.");
+    expect(radio.sent.map((s) => s.text)).toEqual(["copy a.txt\n", "one\n", "two\n"]);
+    expect(radio.sent[1].at - radio.sent[0].at).toBeGreaterThanOrEqual(20);
+    expect(radio.sent[2].at - radio.sent[1].at).toBeGreaterThanOrEqual(20);
+    expect(progress).toEqual([
+      [1, 3],
+      [2, 3],
+      [3, 3],
+    ]);
+  });
+
+  it("ends a reply as soon as `seen` accepts the text so far", async () => {
+    const radio = fakeRadio({ dir: ["a.txt -- Size: 1\n", "Free Space: 0.5 MB\n", "late\n"] });
+    const run = await connected(radio);
+    const dir = text("dir", { kind: "seen", done: (t) => t.includes("MB") });
+    expect(await run.run(dir)).toBe("a.txt -- Size: 1\nFree Space: 0.5 MB\n");
+    const never = text("dir", { kind: "seen", done: () => false }, 40);
+    await expect(run.run(never)).rejects.toBeInstanceOf(LinkError);
+  });
+
   it("reports a radio that stays silent", async () => {
     const radio = fakeRadio({});
-    const run = createRadioLink(link, radio.open, radio.fast);
+    const run = await connected(radio);
     await expect(run.run(text("?", { kind: "line" }, 30))).rejects.toBeInstanceOf(LinkError);
   });
 

@@ -176,6 +176,8 @@ export type LinkReplyEnd =
   | { readonly kind: "line"; readonly match?: (line: string) => boolean }
   /** Text that ends with this marker. */
   | { readonly kind: "marker"; readonly text: string }
+  /** Text; complete as soon as `done` accepts everything received so far. */
+  | { readonly kind: "seen"; readonly done: (text: string) => boolean }
   /** Text; over when nothing arrived for `ms` after its first byte. */
   | { readonly kind: "idle"; readonly ms: number }
   /** A bitmap; its header gives the length. */
@@ -191,6 +193,11 @@ export interface LinkReply {
 /** One command for the radio: what to send, when the reply is complete, how to read it. */
 export interface LinkCommand<T> {
   readonly send: string;
+  /**
+   * Send `send` line by line with this pause after each line, for a block the
+   * radio works through one line at a time (a file, a list of records).
+   */
+  readonly lineMs?: number;
   readonly end: LinkReplyEnd;
   /** How long to wait for the reply to start (for a marker or a bitmap: to finish). Default 5 s. */
   readonly timeoutMs?: number;
@@ -218,6 +225,137 @@ export interface LinkStations {
   readonly stations: readonly ImportedStation[];
 }
 
+/** Where a statement about the radio comes from, most certain first. */
+export type LinkBasis = "observed" | "read" | "documented" | "inferred";
+
+/** Something the page sends to the radio: the text, as a file one could also copy by hand. */
+export interface LinkWrite {
+  /** The file this is on the radio's drive, or the name its file would have. */
+  readonly filename: string;
+  readonly text: string;
+  /** Things the listener should know before sending. */
+  readonly warnings: readonly string[];
+  /** Reasons the radio would not take it; with any of these there are no commands. */
+  readonly problems: readonly string[];
+  /** In order. Empty when there is nothing to send. */
+  readonly commands: readonly LinkCommand<void>[];
+}
+
+/** One memory of the radio. The page edits a list of these and syncs it back. */
+export interface MemoryEntry {
+  /** 1 to `LinkMemories.slots`. */
+  readonly slot: number;
+  /** Always kHz, FM included. */
+  readonly khz: number;
+  readonly mode: Mode;
+  /** The radio's own fields, carried along untouched (a band code, a fine-tuning offset). */
+  readonly raw?: Readonly<Record<string, number>>;
+}
+
+/** The radio's memories as a bank of numbered slots. */
+export interface LinkMemories {
+  readonly slots: number;
+  read(): LinkCommand<readonly MemoryEntry[]>;
+  /** Why the radio cannot store this entry, if it cannot. */
+  problem?(entry: Pick<MemoryEntry, "khz" | "mode">): string | undefined;
+  /** The commands that turn `from` (what the radio holds) into `to`. Only slots that differ are sent. */
+  write(to: readonly MemoryEntry[], from: readonly MemoryEntry[]): LinkWrite;
+  /**
+   * Memories a file on the radio's drive writes again at every start, which
+   * undoes a sync for those slots. `undefined` when there is no such file.
+   */
+  readonly startFile?: {
+    readonly name: string;
+    read(): LinkCommand<readonly MemoryEntry[] | undefined>;
+    /** Deletes the file; the memories themselves stay. */
+    remove(): LinkCommand<void>;
+  };
+}
+
+/** One entry of the radio's station directory: a name for a frequency. */
+export interface StationEntry {
+  readonly khz: number;
+  readonly label: string;
+}
+
+/** The listener's own station directory on the radio (names on the dial). */
+export interface LinkStationList {
+  readonly max: number;
+  readonly maxLabel: number;
+  readonly fromKhz: number;
+  readonly toKhz: number;
+  /** What the list is on this radio and what replacing it means, for the page. */
+  readonly about: string;
+  /** A label as the radio can show it (its character set, its length). */
+  label(text: string): string;
+  /** The listener's list; `undefined` when the radio has none and uses its built-in one. */
+  read(): LinkCommand<readonly StationEntry[] | undefined>;
+  /** The directory the radio uses right now: the listener's, or the built-in one. */
+  readActive?(): LinkCommand<readonly StationEntry[]>;
+  write(list: readonly StationEntry[]): LinkWrite;
+  /** Removes the listener's list. `note` says when the built-in one is back. */
+  readonly remove?: { readonly note: string; command(): LinkCommand<void> };
+}
+
+/** One setting of the radio, as the page explains and edits it. */
+export interface SettingField {
+  readonly key: string;
+  readonly label: string;
+  /** A heading the page groups fields under. */
+  readonly group: string;
+  /** What the setting does, in one or two sentences. */
+  readonly help: string;
+  readonly input:
+    | {
+        readonly kind: "number";
+        readonly min: number;
+        readonly max: number;
+        readonly unit?: string;
+      }
+    | { readonly kind: "choice"; readonly choices: readonly { value: number; label: string }[] }
+    | { readonly kind: "switch"; readonly on: string; readonly off: string }
+    /** Latitude and longitude, written as `lat, lon`. */
+    | { readonly kind: "position" };
+  /** Where the meaning of the values comes from. */
+  readonly basis: LinkBasis;
+  /** Shown when the listener switches the setting on, e.g. that it forces the volume at every start. */
+  readonly caution?: string;
+  /** False for a value the radio reports but does not take back. */
+  readonly writable?: boolean;
+  /** A docs path with more, relative to the site root. */
+  readonly docs?: string;
+}
+
+/** One line of the radio's settings: a key the page knows, or one it only carries along. */
+export interface SettingLine {
+  readonly key: string;
+  readonly value: string;
+}
+
+/** The radio's settings as a short list of lines the listener chooses. */
+export interface LinkSettings {
+  /** What the list is and when the radio applies it, for the page. */
+  readonly about: string;
+  readonly fields: readonly SettingField[];
+  /** Why the radio would not take this value, if it would not. */
+  problem(line: SettingLine): string | undefined;
+  /** The lines in force; `undefined` when the radio has none. */
+  read(): LinkCommand<readonly SettingLine[] | undefined>;
+  /** The values the radio last wrote out by itself, if it has done so. `note` says how to make it. */
+  readonly current?: {
+    readonly note: string;
+    read(): LinkCommand<readonly SettingLine[] | undefined>;
+  };
+  write(lines: readonly SettingLine[]): LinkWrite;
+}
+
+/** The radio's storage, as far as the page needs it before it writes a file. */
+export interface LinkDrive {
+  readonly files: readonly { readonly name: string; readonly bytes: number }[];
+  readonly freeBytes?: number;
+  readonly totalBytes?: number;
+}
+
 /**
  * What a radio can do over its serial port. Every operation except `status`
  * is optional; an adapter lists only what was verified on a device.
@@ -225,6 +363,7 @@ export interface LinkStations {
 export interface ReceiverLink {
   /** USB ids of the port, lower-case hex, so the browser's port chooser lists only this radio. */
   readonly usb: { readonly vendorId: string; readonly productId: string };
+  /** The port speed the radio usually answers at. The page starts with it and lets the listener choose another. */
   readonly baudRate: number;
   /** Quiet time the radio needs after the end of one reply before it accepts the next command. */
   readonly quietMs: number;
@@ -237,24 +376,18 @@ export interface ReceiverLink {
   setClock?(now: Date): readonly LinkCommand<void>[];
   /** The radio's screen as an image file. */
   screenshot?(): { readonly type: string; readonly command: LinkCommand<Uint8Array> };
-  readMemories?(): LinkCommand<LinkStations>;
-  /** Options `writeMemories` takes (e.g. the first memory slot), for the page to offer. */
-  readonly memoryOptions?: Exporter["options"];
-  /** My list as memories. No command when nothing fits. */
-  writeMemories?(
-    items: readonly ListItem[],
-    options?: Record<string, number>,
-  ): {
-    readonly text: string;
-    readonly warnings: readonly string[];
-    readonly command?: LinkCommand<void>;
-  };
+  /** The memories, to read, edit in the browser and sync back. */
+  readonly memories?: LinkMemories;
+  /** The listener's station directory, the same way. */
+  readonly stations?: LinkStationList;
+  /** The settings, the same way. */
+  readonly settings?: LinkSettings;
+  /** What is on the radio's storage and how much room is left. */
+  drive?(): LinkCommand<LinkDrive>;
   /** Start a band scan and return what it found. */
   scan?(): LinkCommand<LinkStations>;
   /** The result of the last scan, if the radio still has it. */
   lastScan?(): LinkCommand<LinkStations>;
-  /** The radio's own station directory. */
-  readStations?(): LinkCommand<LinkStations>;
   /** A file from the radio's storage; `undefined` when it does not exist. Throws on a name it does not accept. */
   readFile?(name: string): LinkCommand<string | undefined>;
 }

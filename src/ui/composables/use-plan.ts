@@ -13,9 +13,10 @@ import type {
   Window,
 } from "../../domain/types.ts";
 import type { DataManifest, WellenplanConfig } from "../../ports/index.ts";
-import { buildSlots, loadSchedule, mergeSchedules } from "../../domain/schedule.ts";
+import { buildSlots } from "../../domain/schedule.ts";
 import { bandFor, buildActivities } from "../../domain/bands.ts";
 import { fmFor } from "../../app/fm.ts";
+import { loadFmLists, loadManifest, loadSchedules } from "../../app/data.ts";
 
 export function usePlan(
   place: Ref<Place>,
@@ -36,29 +37,13 @@ export function usePlan(
 
   onMounted(async () => {
     try {
-      const res = await fetch(withBase("/data/manifest.json"));
-      if (!res.ok) throw new Error(`Could not load the data manifest (${res.status})`);
-      const m = (await res.json()) as DataManifest;
+      const m = await loadManifest(withBase);
       manifest.value = m; // source names are known before the schedules arrive
-      const isStations = (k?: string) => k === "stations";
       // FM lists are optional extras: a failed one must not block the schedule.
-      void Promise.all(
-        m.sources
-          .filter((src) => isStations(src.kind))
-          .map(async (src) => {
-            const r = await fetch(withBase(`/data/${src.file}`));
-            return r.ok ? ((await r.json()) as FmEntry[]) : [];
-          }),
-      )
-        .then((lists) => (listedFm.value = lists.flat()))
+      void loadFmLists(m, withBase)
+        .then((list) => (listedFm.value = list))
         .catch(() => {});
-      const loaded = await Promise.all(
-        m.sources
-          .filter((src) => !isStations(src.kind))
-          .map((src) => loadSchedule(withBase(`/data/${src.file}`))),
-      );
-      if (!loaded.length) throw new Error("No schedule sources in the data manifest");
-      schedule.value = mergeSchedules(loaded);
+      schedule.value = await loadSchedules(m, withBase);
     } catch (e) {
       loadError.value = e instanceof Error ? e.message : String(e);
     }

@@ -348,9 +348,19 @@ The devlog gives the commands but no value ranges, no timing rule and no descrip
 
 **`copy` (read).** Each line that follows the file name is stripped of spaces at both ends, echoed with its number and written to the file. When 5 s have passed without a character, the file is closed, the count is printed and `user.txt` is read again. The code has no step that could leave the file empty when the drive has room, and with room the file was written.
 
+**Files read at start (read).** The same build was read for the routines that load `setting.txt` and `user.txt` when the radio starts and for the one that writes `memo.txt`. The accepted keys and values of `setting.txt` are in [Files and formats](./files.md#setting-values), the rules for `user.txt` (header, range, length, count) in [Files and formats](./files.md#user-txt), and the rule that a memory at 9999 kHz is left out of `memo.txt` in [Files and formats](./files.md#mem-change). The tables are not repeated here.
+
 ### Wellenplan's Radio page {#radio-page}
 
-On a local copy of this site (`vp run dev`) the [Radio page](/tools/radio) uses these commands straight from the browser, over the same USB cable: it reads the status, the memories, the station list, a scan and files from the drive, takes a screenshot, tunes, sets the clock, and writes "My list" into memory slots and reads them back. It needs Chrome, Edge or Opera, and it keeps the pause between commands by itself. See [Your radio](/guide/your-radio#radio-page).
+On a local copy of this site (`vp run dev`) the [Radio page](/tools/radio) uses these commands straight from the browser, over the same USB cable. It needs Chrome, Edge or Opera, and it keeps the pause between commands by itself. You choose the baud rate before you connect (9600 Bd to start with), and the page holds the port until you press "Disconnect".
+
+Besides reading the status, a scan, files and the drive (`dir`), taking a screenshot, tuning and setting the clock, the page is an editor for three lists. It keeps a draft in the browser, shows what differs from the radio, syncs, then reads the list back and compares.
+
+- **Settings:** writes `setting.txt` with `copy`; it takes effect at the next start. Keys: [Files and formats](./files.md#setting-values).
+- **Memories:** reads with `4`, sends only the differing slots as a `9999` block (a freed slot has frequency `09999`), reads back. Names stay in the browser. If `mem.txt` is on the drive, the page warns and offers `remove mem.txt`. See [Files and formats](./files.md#mem-txt).
+- **Stations:** reads `user.txt` with `type`, writes it with `copy`, and checks the count the radio reports. Format: [Files and formats](./files.md#user-txt).
+
+`copy` is sent line by line, 0.35 s after each line (0.45 s for a memory record), after a `dir` that checks the free space. Verified on the unit: `type`, `dir`, `4`, `5`, the `9999` import, freeing a slot, `remove`, and `copy` of a short file as one block. **Not verified:** `copy` or `9999` line by line with pauses, `copy user.txt`, an empty `user.txt`, long lists. See [Your radio](/guide/your-radio#radio-page).
 
 ## Sources {#sources}
 

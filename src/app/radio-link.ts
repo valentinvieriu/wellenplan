@@ -1,8 +1,8 @@
-// Runs a receiver's serial commands one at a time. It keeps the quiet time the
-// radio needs between two commands, drops what the radio sends on its own, and
-// lets go of the port when nothing has been asked for a while, so other
-// programs can use it. The transport is injected: Web Serial in the browser
-// (web-serial.ts), a fake in the tests.
+// Runs a receiver's serial commands one at a time, on a port the caller opens
+// and closes (the page's Connect and Disconnect). It keeps the quiet time the
+// radio needs between two commands and drops what the radio sends on its own.
+// The transport is injected: Web Serial in the browser (web-serial.ts), a fake
+// in the tests.
 
 import type { LinkCommand, LinkReplyEnd, ReceiverLink } from "../ports/index.ts";
 
@@ -11,8 +11,14 @@ export interface Transport {
   close(): Promise<void>;
 }
 
-/** Opens the port and reports every chunk that arrives. */
-export type OpenTransport = (onData: (chunk: Uint8Array) => void) => Promise<Transport>;
+/**
+ * Opens the port and reports every chunk that arrives. `onLost` is for a port
+ * that ends by itself (the radio was unplugged or switched off).
+ */
+export type OpenTransport = (
+  onData: (chunk: Uint8Array) => void,
+  onLost: () => void,
+) => Promise<Transport>;
 
 export class LinkError extends Error {
   readonly status: number;
@@ -23,8 +29,6 @@ export class LinkError extends Error {
 }
 
 export interface RadioLinkOptions {
-  /** Close the port after this long without a command. */
-  readonly idleCloseMs?: number;
   /** How long a command without a reply gets before the next step. */
   readonly settleMs?: number;
   /** Wait after opening, for text the radio had buffered (its boot banner). */
@@ -34,6 +38,8 @@ export interface RadioLinkOptions {
   readonly maxQueue?: number;
   /** Called whenever the link starts waiting, talking or resting. */
   readonly onProgress?: (progress: LinkProgress) => void;
+  /** Called when an open port is closed; `lost` when it ended by itself. */
+  readonly onClose?: (lost: boolean) => void;
 }
 
 export interface LinkProgress {
@@ -43,12 +49,18 @@ export interface LinkProgress {
   readonly pending: number;
   /** End of the quiet time, as a timestamp. */
   readonly until?: number;
+  /** For a block sent line by line: lines out so far, and how many there are. */
+  readonly sent?: number;
+  readonly total?: number;
 }
 
 export interface RadioLink {
+  /** Opens the port. Commands are refused until this has succeeded. */
+  open(): Promise<void>;
   run<T>(command: LinkCommand<T>): Promise<T>;
   /** Commands waiting or running. */
   readonly pending: () => number;
+  /** Closes the port. A command that is waiting or running ends with an error. */
   close(): Promise<void>;
 }
 
@@ -97,7 +109,6 @@ export function createRadioLink(
   open: OpenTransport,
   options: RadioLinkOptions = {},
 ): RadioLink {
-  const idleCloseMs = options.idleCloseMs ?? 20_000;
   const settleMs = options.settleMs ?? 2000;
   const openMs = options.openMs ?? 400;
   const pollMs = options.pollMs ?? 25;
@@ -109,7 +120,7 @@ export function createRadioLink(
   let lastCommandAt = 0;
   let pending = 0;
   let queue: Promise<unknown> = Promise.resolve();
-  let closeTimer: ReturnType<typeof setTimeout> | undefined;
+  let opening: Promise<void> | undefined;
 
   const received = (): Uint8Array => {
     if (chunks.length > 1) {
@@ -126,25 +137,41 @@ export function createRadioLink(
   const own = (line: string) => link.unsolicited?.(line) ?? false;
   const text = () => keptText(latin1(received()), own);
 
-  const release = async (): Promise<void> => {
-    clearTimeout(closeTimer);
+  const release = async (lost = false): Promise<void> => {
     const current = transport;
+    if (!current) return;
     transport = undefined;
-    await current?.close().catch(() => {});
+    chunks = [];
+    options.onClose?.(lost);
+    await current.close().catch(() => {});
   };
 
-  const connect = async (): Promise<Transport> => {
-    if (transport) return transport;
-    transport = await open((chunk) => {
-      chunks.push(chunk);
-      lastByteAt = Date.now();
-    });
+  const connect = async (): Promise<void> => {
+    if (transport) return;
+    const opened: Transport = await open(
+      (chunk) => {
+        // Between commands the radio's own output (a signal reading every second) is not kept.
+        if (pending > 0) chunks.push(chunk);
+        lastByteAt = Date.now();
+      },
+      () => {
+        if (transport === opened) void release(true);
+      },
+    );
+    transport = opened;
+    // The radio may have text waiting from before (its boot banner). Each
+    // command starts with an empty buffer, so it is dropped.
     await sleep(openMs);
-    return transport;
+  };
+
+  /** Throws once `port` is no longer the open one: a waiting command ends there. */
+  const held = (port: Transport): void => {
+    if (transport !== port) throw new LinkError(503, "The connection to the radio was closed.");
   };
 
   /** Waits until `done` returns a value, or throws when `timeoutMs` has passed. */
   const until = async <T>(
+    port: Transport,
     done: () => T | undefined,
     timeoutMs: number,
     message: string,
@@ -153,25 +180,37 @@ export function createRadioLink(
     for (;;) {
       const value = done();
       if (value !== undefined) return value;
+      held(port);
       if (Date.now() >= deadline) throw new LinkError(504, message);
       await sleep(pollMs);
     }
   };
+  /** One poll interval; ends the command when the port was closed meanwhile. */
+  const pause = async (port: Transport): Promise<void> => {
+    await sleep(pollMs);
+    held(port);
+  };
 
-  const collect = async (end: LinkReplyEnd, timeoutMs: number): Promise<Uint8Array> => {
+  const collect = async (
+    port: Transport,
+    end: LinkReplyEnd,
+    timeoutMs: number,
+  ): Promise<Uint8Array> => {
     const silent = "The radio did not answer. Is it switched on, and not in drive mode?";
     switch (end.kind) {
       case "none": {
         // Some radios answer a command that has no reply of its own (a list they
         // still hold, for example). Let that pass, then drop it.
-        await sleep(settleMs);
+        const settled = Date.now() + settleMs;
+        while (Date.now() < settled) await pause(port);
         const limit = Date.now() + 6000;
-        while (Date.now() - lastByteAt < 500 && Date.now() < limit) await sleep(pollMs);
+        while (Date.now() - lastByteAt < 500 && Date.now() < limit) await pause(port);
         return new Uint8Array(0);
       }
       case "line":
         return bytesOf(
           await until(
+            port,
             () =>
               text()
                 .split("\n")
@@ -184,19 +223,24 @@ export function createRadioLink(
       case "marker":
         return bytesOf(
           await until(
+            port,
             () => (text().trimEnd().endsWith(end.text) ? text() : undefined),
             timeoutMs,
             silent,
           ),
         );
+      case "seen":
+        return bytesOf(
+          await until(port, () => (end.done(text()) ? text() : undefined), timeoutMs, silent),
+        );
       case "idle": {
         // Nothing at all is a valid answer here (an empty list).
         const deadline = Date.now() + timeoutMs;
-        while (text() === "" && Date.now() < deadline) await sleep(pollMs);
+        while (text() === "" && Date.now() < deadline) await pause(port);
         let seen = text();
         let changedAt = Date.now();
         while (seen !== "" && Date.now() - changedAt < end.ms) {
-          await sleep(pollMs);
+          await pause(port);
           const now = text();
           if (now !== seen) {
             seen = now;
@@ -207,6 +251,7 @@ export function createRadioLink(
       }
       default:
         return until(
+          port,
           () => bitmapIn(received()),
           timeoutMs,
           "The radio did not send a complete image.",
@@ -215,20 +260,30 @@ export function createRadioLink(
   };
 
   const execute = async <T>(command: LinkCommand<T>): Promise<T> => {
-    clearTimeout(closeTimer);
+    const port = transport;
+    if (!port) throw new LinkError(503, "The radio is not connected.");
     try {
-      const port = await connect();
-      const wait = lastCommandAt + link.quietMs - Date.now();
-      if (wait > 0) {
-        options.onProgress?.({ phase: "waiting", pending, until: lastCommandAt + link.quietMs });
-        await sleep(wait);
+      const ready = lastCommandAt + link.quietMs;
+      if (ready > Date.now()) {
+        options.onProgress?.({ phase: "waiting", pending, until: ready });
+        while (Date.now() < ready) await pause(port);
       }
       options.onProgress?.({ phase: "talking", pending });
       chunks = [];
-      await port.write(bytesOf(command.send));
+      if (command.lineMs === undefined) await port.write(bytesOf(command.send));
+      else {
+        // One line at a time: the radio works through a block slowly and its input buffer is small.
+        const lines = command.send.match(/[^\n]*\n|[^\n]+$/g) ?? [];
+        for (const [i, line] of lines.entries()) {
+          await port.write(bytesOf(line));
+          options.onProgress?.({ phase: "talking", pending, sent: i + 1, total: lines.length });
+          const next = Date.now() + command.lineMs;
+          while (Date.now() < next) await pause(port);
+        }
+      }
       let bytes: Uint8Array;
       try {
-        bytes = await collect(command.end, command.timeoutMs ?? DEFAULT_TIMEOUT_MS);
+        bytes = await collect(port, command.end, command.timeoutMs ?? DEFAULT_TIMEOUT_MS);
       } finally {
         // An unanswered command restarts the radio's quiet time as well.
         lastCommandAt = Date.now();
@@ -238,17 +293,17 @@ export function createRadioLink(
         text: command.end.kind === "bmp" ? "" : keptText(latin1(bytes), own),
       });
     } catch (error) {
-      if (!(error instanceof LinkError) || error.status === 503) await release();
+      // A write that failed means the port is gone.
+      if (!(error instanceof LinkError)) await release(true);
       throw error;
-    } finally {
-      if (transport) {
-        closeTimer = setTimeout(() => void release(), idleCloseMs);
-        closeTimer.unref?.();
-      }
     }
   };
 
   return {
+    open() {
+      opening ??= connect().finally(() => (opening = undefined));
+      return opening;
+    },
     run<T>(command: LinkCommand<T>): Promise<T> {
       if (pending >= maxQueue) {
         return Promise.reject(
@@ -268,6 +323,6 @@ export function createRadioLink(
       return result;
     },
     pending: () => pending,
-    close: release,
+    close: () => release(),
   };
 }

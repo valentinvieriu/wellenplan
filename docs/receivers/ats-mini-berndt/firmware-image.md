@@ -36,7 +36,7 @@ It accepts a `.bin` or a `.zip`. Without options it prints a text report; `--jso
 
 The same tags are used here. Limits:
 
-- Only constants and text are visible to the script. Anything that lives in code is not: the serial command characters, global defaults such as start-up volume or backlight, and which step table a band's step index selects. The serial commands were later read from the code itself, by hand with a disassembler; that is reported on [Remote control](./remote-control.md#firmware), not here.
+- Only constants and text are visible to the script. Anything that lives in code is not: the serial command characters and global defaults such as start-up volume or backlight. The serial commands, the routines that read `setting.txt` and `user.txt`, and the use of the option and step tables were later read from the code itself, by hand with a disassembler; that is reported on [Remote control](./remote-control.md#firmware) and [Files and formats](./files.md#setting-values), and where it settles a point on this page the text says so.
 - The author has not confirmed any of this and nothing was checked on a physical radio. Another build may differ.
 - The script finds tables by content, not at fixed offsets, so a new build may still parse. A section that is missing in the report means the table was not found, not that it is gone.
 
@@ -46,17 +46,17 @@ The images carry no version number. Each one contains a date-shaped string next 
 
 Differences between the two builds that a user can notice:
 
-| Item                           | February 2026 build | November 2026 build        |
-| ------------------------------ | ------------------- | -------------------------- |
-| All-band preset name           | `ALL`               | `SW`                       |
-| Menu item 6                    | `AGC/Att`           | `Gain/AGC`                 |
-| Decoder options                | no WeFAX, no SSTV   | WeFAX and SSTV present     |
-| NCDXF beacon list              | not found           | present (18 entries)       |
-| `/eibi.idx`, `/eibi.chk` names | not present         | present                    |
-| Setting keys `noise`, `detect` | not present         | present                    |
-| Setting key `play`             | not present         | in the `settings.txt` list |
-| Built-in station directory     | 445 entries         | 489 entries                |
-| Built-in SSB frequency list    | 30 entries          | 35 entries                 |
+| Item                           | February 2026 build | November 2026 build    |
+| ------------------------------ | ------------------- | ---------------------- |
+| All-band preset name           | `ALL`               | `SW`                   |
+| Menu item 6                    | `AGC/Att`           | `Gain/AGC`             |
+| Decoder options                | no WeFAX, no SSTV   | WeFAX and SSTV present |
+| NCDXF beacon list              | not found           | present (18 entries)   |
+| `/eibi.idx`, `/eibi.chk` names | not present         | present                |
+| Setting keys `noise`, `detect` | not present         | present                |
+| Setting key `play`             | not present         | present                |
+| Built-in station directory     | 445 entries         | 489 entries            |
+| Built-in SSB frequency list    | 30 entries          | 35 entries             |
 
 All other band numbers are identical, see [Bands and presets](./bands.md#presets).
 
@@ -80,31 +80,42 @@ The 22 menu names are stored as one run of pointers (a list of addresses, each p
 
 [Controls](./controls.md#menu) uses the names from the devlog (SeekUp, SeekDn, TUNE, ETM, Classic/Info). The on-screen strings differ slightly, as above.
 
-Next to the menu the image holds the option values as one pointer run (26 strings in November, 24 in February). That the values belong to certain menu items is **inferred** from their names; the data does not link them. Split before each `Off`:
+Next to the menu the image holds the option values as one pointer run (26 strings in November, 24 in February). The menus draw their options from separate pointer tables inside that run (read, from the code of the November build), so the run can be split where each table starts:
 
-- `Off, Pop/TA, SNR, RSSI, Pop, News, Time, On`: no menu item recognised. These look like AutoMute and related options, see [AutoMute](./controls.md#automute).
-- Decoder and Battery: `Off, Tone/BL, RTTY, RTTY45, RTTY75, Morse, Replay, WeFAX, SSTV, Icon, Percent, Voltage, CpuTemp`. The first part (up to `SSTV`) names the decoder choices, the last four (`Icon` to `CpuTemp`) the battery display choices. The February build has the same list without `WeFAX` and `SSTV`.
-- Mode: `Off, FM, LSB, USB, AM`, in this order. The order agrees with the mode codes in [`mem.txt`](./files.md#mem-txt) (0 FM, 1 LSB, 2 USB, 3 AM). The leading `Off` comes from the split rule above; its role is not established.
+- AutoMute: `Off, Pop/TA, SNR, RSSI, Pop, News, Time, On` (8 strings), see [AutoMute](./controls.md#automute). That the number in `setting.txt` is the position in this order is inferred.
+- Decoder: `Off, Tone/BL, RTTY, RTTY45, RTTY75, Morse, Replay, WeFAX, SSTV` (9 strings). The February build has the same list without `WeFAX` and `SSTV`.
+- Battery: `Icon, Percent, Voltage, CpuTemp, Off` (5 strings). The `Off` after `CpuTemp` is Battery's fifth option.
+- Mode: `FM, LSB, USB, AM`, without an `Off`. The order agrees with the mode codes in [`mem.txt`](./files.md#mem-txt) (0 FM, 1 LSB, 2 USB, 3 AM).
+
+An earlier version of this page split the run before each `Off`. That gave Battery four options and put Battery's last `Off` at the start of the Mode list; the code settles it as above.
 
 The image also holds the 31 RDS programme type names (News, Current Affairs, Information, Sport and so on) just before the menu, **inferred** from position.
 
 ## Bandwidth and step tables {#bandwidth-steps}
 
-Each BAND record carries a step index and a bandwidth index, see [Bands and presets](./bands.md#method). Three bandwidth tables are stored as value and label pairs. The labels are as read. Which table serves which mode is **inferred** from the table sizes (5, 7 and 6 entries).
+Each BAND record carries a step index and a bandwidth index, see [Bands and presets](./bands.md#method). Three bandwidth tables are stored as value and label pairs. The labels are as read. That the tables serve FM, AM and SSB follows from the menu code (read, November build); the unit, kHz, is not stored.
 
-| Table (inferred use) | Index order as read, index: label                      |
-| -------------------- | ------------------------------------------------------ |
-| FM                   | 0: AUT, 1: 110, 2: 84, 3: 60, 4: 40                    |
-| AM                   | 4: 1.0, 5: 1.8, 3: 2.0, 6: 2.5, 2: 3.0, 1: 4.0, 0: 6.0 |
-| SSB                  | 4: 0.5, 5: 1.0, 0: 1.2, 1: 2.2, 2: 3.0, 3: 4.0         |
+The first field of each pair is the code that is handed to the receiver chip. The menus and the `bandwidth` keys of [`setting.txt`](./files.md#setting-values) use the **position** in the table, counted from 0. Position order, with the chip code in brackets:
 
-The unit is not stored. Every AM and SSB band record has bandwidth index 4, which resolves to `1.0` in the AM table and `0.5` in the SSB table. The FM record has index 0, which is `AUT`.
+| Table | Position order, label (chip code)                             |
+| ----- | ------------------------------------------------------------- |
+| FM    | AUT (0), 110 (1), 84 (2), 60 (3), 40 (4)                      |
+| AM    | 1.0 (4), 1.8 (5), 2.0 (3), 2.5 (6), 3.0 (2), 4.0 (1), 6.0 (0) |
+| SSB   | 0.5 (4), 1.0 (5), 1.2 (0), 2.2 (1), 3.0 (2), 4.0 (3)          |
 
-The step values are stored as one run of 22 value and label pairs, listed here as read (the quote marks are part of some labels in the image):
+An earlier version of this page read the first field as the index. That was wrong. Every AM and SSB band record has bandwidth index 4: as a position that is 3.0 kHz in the AM table and 3.0 kHz in the SSB table, not 1.0 and 0.5. The FM record has index 0, which is `AUT`. Whether the band records hold a position or a chip code is not shown by the table itself; the positions agree with the reading of the menu code.
 
-`500:0.5, 1000:1, 5000:5, 9000:9, 10000:10` | `10:0.01, 25:.025, 50:0.05, 100:0.1` | `1:1, 5:5, 9:9, 10:10, 50:50, 100:100, 1000:1000` | `5:50, 10:100, 20:200, 50:500, 100:1000` | `1:10`
+The step values are stored as one run of 22 value and label pairs, listed here as read (the quote marks are part of some labels in the image). The code that handles the step command settles which group belongs to which mode (read):
 
-The bars mark places where the value falls, which suggests the start of a new table. The grouping is **inferred**, the split between tables is not established, and which group serves which mode is decided in code. The BAND records use step index 0 for MW1, 2 for MW2 and 1 for the rest, but what those indexes select is not recoverable from the data. For the documented step behaviour see [Controls](./controls.md#ssb-tuning).
+| Mode | Entries | Steps                                                                                |
+| ---- | ------- | ------------------------------------------------------------------------------------ |
+| FM   | 6       | 50, 100, 200, 500, 1000, 10 kHz (stored as 5, 10, 20, 50, 100, 1 in units of 10 kHz) |
+| AM   | 7       | 1, 5, 9, 10, 50, 100, 1000 kHz                                                       |
+| SSB  | 9       | 0.5, 1, 5, 9, 10 kHz, then 0.01, 0.025, 0.05, 0.1 kHz (the last four stored in Hz)   |
+
+Stored as read: `500:0.5, 1000:1, 5000:5, 9000:9, 10000:10` | `10:0.01, 25:.025, 50:0.05, 100:0.1` | `1:1, 5:5, 9:9, 10:10, 50:50, 100:100, 1000:1000` | `5:50, 10:100, 20:200, 50:500, 100:1000` | `1:10`
+
+The BAND records use step index 0 for MW1, 2 for MW2 and 1 for the rest. With the tables above, index 1 is 5 kHz in AM bands and 100 kHz in FM. That the records hold positions is inferred, as for the bandwidths. For the documented step behaviour see [Controls](./controls.md#ssb-tuning).
 
 ## Files, formats and setting keys {#files}
 
@@ -125,19 +136,19 @@ File names appear as strings in the image. The formats and keys listed under a n
 
 The field meanings given in brackets for `memo.txt` match the documented [record fields](./files.md#record-fields). The meaning of the five fields in the `etm.txt` record format is not stored; the first two look like a running number and a hexadecimal value (an RDS identifier on FM is plausible). The markers 9997, 9998 and 9999 sit next to the same files that [Magic headers](./files.md#magic-headers) lists.
 
-The key lists are **read**; that they are the keys of `setting.txt` and `settings.txt` is **inferred** from the file name that precedes them. A key stored only as the tail of another string is not found by the scan, so the lists may be incomplete.
+The key lists are **read**; that they are the keys of `setting.txt` and `settings.txt` is **inferred** from the file name that precedes them. A key stored only as the tail of another string is not found by the scan, so the string lists may be incomplete: `inverse`, `greyscale` and `play` are missing from the import list in this way.
 
-`setting.txt` (import), November build, in stored order:
+`setting.txt` (import). The routine that reads the file was read with a disassembler (November build), so this list is complete and in the order the routine tests the keys:
 
-`menu`, `bandwidthSSB`, `bandwidthAM`, `bandwidthFM`, `stepFM`, `stepAM`, `stepSSB`, `mode`, `battery`, `decoder`, `automute`, `band`, `store`, `station`, `volume`, `softmute`, `bfo`, `backlight`, `tint`, `home`, `slow`, `seek`, `noise`, `detect`
+`menu`, `bandwidthSSB`, `bandwidthAM`, `bandwidthFM`, `stepFM`, `stepAM`, `stepSSB`, `mode`, `battery`, `decoder`, `automute`, `band`, `store`, `station`, `volume`, `softmute`, `bfo`, `backlight`, `tint`, `inverse`, `greyscale`, `home`, `slow`, `seek`, `play`, `noise`, `detect`
 
-The February list is the same up to `seek`.
+The accepted values of each key are in the table on [Files and formats](./files.md#setting-values). The February list found by the string scan is the same up to `seek`.
 
-`settings.txt` (export), November build, in stored order:
+`settings.txt` (export), November build, in stored order (string scan):
 
 `menu`, `bandwidthSSB`, `bandwidthAM`, `bandwidthFM`, `stepSSB`, `stepAM`, `stepFM`, `mode`, `battery`, `decoder`, `automute`, `band`, `store`, `station`, `volume`, `agcFM`, `agcAM`, `agcSSB`, `softmute`, `bfo`, `frequency`, `backlight`, `tint`, `inverse`, `greyscale`, `home`, `slow`, `seek`, `play`, `noise`, `detect`
 
-The February list is the same up to `seek`. The import list is shorter than the export list: `frequency`, the three `agc` keys, `inverse`, `greyscale` and `play` appear only in the export list. Whether an import accepts every export key is not shown by the data. See [Documented setting keys](./files.md#setting-keys).
+The February list is the same up to `seek`. Four keys appear only in the export: `frequency`, `agcFM`, `agcAM` and `agcSSB`. The import routine has no branch for them (read), so a `setting.txt` that contains them ignores those lines. See [Documented setting keys](./files.md#setting-keys).
 
 The image also holds the text of a few other fixed strings, among them the flag file names `/noserial` and `/rotate`, which are covered under [flag files](./files.md#flag-files).
 

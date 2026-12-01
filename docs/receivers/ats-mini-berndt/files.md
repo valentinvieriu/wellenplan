@@ -207,14 +207,24 @@ _ETM hit 14 (`TUNE E14`) on 15520 kHz in AM with the label ExtEspana, strong sig
 
 Export `stations.txt` (Backlight 52 + Freeze), save a backup, edit a copy and rename it `user.txt`; at the next restart the radio uses that list. If a large import fails, try the exact two-line Ankara example, then a small sorted list without leading spaces before the frequency. Leading spaces do appear in some exports, so they are not proven to be the cause of a failure; the simplified format avoids unnecessary uncertainty. On a serial connection the `user` command reports the number of active user entries and `5` exports the AM directory (see [Remote control](./remote-control.md#serial-files)). Verify via Station, not Recall or ETM. See [Station](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#station) and [drive](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#drive).
 
-Wellenplan's `user.txt` export (from My list) follows these rules: only AM and shortwave broadcasts, one line per kHz, ascending, ASCII only (accents folded, commas replaced by a space), labels cut to 16 characters, and several broadcasters on one frequency joined with `/` (cut to 18). It warns that the file replaces the whole directory. The 16-character limit is that exporter's choice; the devlog gives no length limit.
+Read from the firmware (November 2026 build, from the code that reads the file at start; nothing was run on a radio, and another build may differ):
+
+- The first line must be `9998`. Otherwise the radio prints `No 9998 found` and keeps the built-in directory. With the header it prints `Userdata found`, and at the end `<n> user stations ready.`. Without the file it prints `no user stations`.
+- Each line is split at the first comma: a whole number in kHz before it, the label after it.
+- Frequencies from 147 to 30000 kHz are accepted. Lines outside that range are skipped.
+- At most 1000 entries are taken, and at most 18 characters of each label are kept.
+- If no entry was taken (a file with only the header), the built-in directory stays in use. That directory has 530 entries.
+- The code does not check the order of the lines. The devlog still says the entries must be ascending, so keep that advice; the reader itself does not enforce it.
+
+Wellenplan's `user.txt` export (from My list) follows these rules: only AM and shortwave broadcasts, one line per kHz, ascending, ASCII only (accents folded, commas replaced by a space), labels cut to 16 characters, and several broadcasters on one frequency joined with `/` (cut to 18). It warns that the file replaces the whole directory. The 16-character limit is that exporter's choice: the firmware keeps 18 characters (read, see above), and the devlog gives no length limit.
 
 ### Typical mistakes {#user-mistakes}
 
-- **File ignored.** Check the exact name `user.txt` in the drive root, first line exactly `9998`, integer frequencies in ascending order, plain text with no blank first line, and a normal restart (not drive mode). If a large file still fails, test the exact Ankara example above.
+- **File ignored.** Check the exact name `user.txt` in the drive root, first line exactly `9998` (otherwise the radio prints `No 9998 found` on serial), integer frequencies from 147 to 30000 kHz in ascending order, plain text with no blank first line, and a normal restart (not drive mode). If a large file still fails, test the exact Ankara example above.
 - **Expecting an addition.** The file replaces the built-in list. Your list contains only what is in the file.
 - **FM labels.** The directory is AM only. `9550,Charivari` is read as 9550 kHz. Use [`mem.txt`](#mem-txt) and RDS for FM.
 - **Expecting a mode.** Picking a label through Station tunes AM, even if the label says USB or LSB. Use a memory for SSB.
+- **Frequency out of range, label too long.** A line below 147 or above 30000 kHz is skipped, and a label is cut to 18 characters (read, [above](#user-edit)). A file in which no line was taken leaves the built-in directory in use.
 - **Comma in a label.** The comma separates frequency and label, so a comma inside a label is likely to break the line (inferred from the format; the devlog does not say).
 - **Forgetting the file is there.** It stays in force at every start. Delete it and restart to get the built-in list back.
 
@@ -222,7 +232,7 @@ Wellenplan's `user.txt` export (from My list) follows these rules: only AM and s
 
 **What it is for.** `mem.txt` writes memories into chosen slots without using the menu: to restore a backup, or to prepare many at once on the PC ([concepts](./concepts.md#memories)). **Do you need it?** No. Store (menu 17) on the radio is the normal way. **Smallest working example:** the two lines below.
 
-A memory saves a **tuning state**. Unlike the station directory, it supports FM, AM, USB and LSB. The firmware documents 64 memory slots for serial import. Memories are stored with Store (menu 17) in the EEPROM area (non-volatile memory inside the radio, which keeps its content without power), survive power-off, and can be read out and read in over serial or through the drive. Storing the frequency 9999 kHz frees a slot, which then shows as unoccupied; use that on-device method deliberately, not as a normal listening preset. Import selectively overwrites the numbered slots, so back up before changing them.
+A memory saves a **tuning state**. Unlike the station directory, it supports FM, AM, USB and LSB. The firmware documents 64 memory slots for serial import. Memories are stored with Store (menu 17) in the EEPROM area (non-volatile memory inside the radio, which keeps its content without power), survive power-off, and can be read out and read in over serial or through the drive. Storing the frequency 9999 kHz frees a slot, which then shows as unoccupied (the export leaves such a slot out, see [below](#mem-change)); use that on-device method deliberately, not as a normal listening preset. Import selectively overwrites the numbered slots, so back up before changing them.
 
 ```text
 9999
@@ -350,7 +360,7 @@ Wellenplan's `mem.txt` export (from My list) writes AM, SSB and FM entries sorte
 ### What can change or remove a memory {#mem-change}
 
 - **Store** writes the current tuning into the slot you chose. Whether it warns before it overwrites an occupied slot is not documented ([check it on your radio](./check-on-your-radio.md#check-store)). To confirm a Store worked, open Recall (menu 18) and turn to the slot.
-- **Storing 9999 kHz** frees the slot; it then shows as unoccupied ([devlog #store](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#store)).
+- **Storing 9999 kHz** frees the slot; it then shows as unoccupied ([devlog #store](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#store)). The export code agrees (read, November 2026 build): a record is the frequency, the band, the mode and the BFO value, and `memo.txt` and the serial command `4` leave out every slot whose frequency is 9999, whatever its band and mode. So 9999 kHz, and in FM units 99.99 MHz, cannot be kept as a memory.
 - **A `mem.txt` on the drive** overwrites the slots it lists at every normal start, so a Store into one of those slots is undone at the next start.
 - **An erase when flashing** probably removes them (inferred, see [above](#drive-format)).
 - **Formatting the drive** and **flashing without erase**: not documented, see [above](#drive-format).
@@ -436,27 +446,60 @@ greyscale 1
 
 The radio then starts with a grey tone and the battery in percent. The devlog says tint is set through the AM frequency in the range 150 to 30,000 but its own example uses 55000; this is unexplained, so do not assume a mapping.
 
-Other values may be exported depending on the build. Do not treat the table as an exhaustive key list or assume that a menu setting's displayed value equals its serialised index.
+Other values may be exported depending on the build. The table above is the devlog's own and is not a key list. The next part is.
 
-The firmware images confirm these names: both builds contain the keys below as strings next to the settings file names (see [Inside the firmware image](./firmware-image.md#files)). The image also holds the keys `home`, `slow` and `seek` documented above, and in the November build `play`, `noise` and `detect` (the last three are not documented in the devlog text used here). A key name says nothing about its numeric values, so this is **not a verified numeric schema for this receiver**:
+### Accepted values, read from the firmware {#setting-values}
 
-| Area            | Keys in the image                                                 |
-| --------------- | ----------------------------------------------------------------- |
-| Tuning          | `frequency`, `band`, `mode`, `bfo`, `stepAM`, `stepFM`, `stepSSB` |
-| Filters         | `bandwidthAM`, `bandwidthFM`, `bandwidthSSB`                      |
-| Audio and gain  | `volume`, `softmute`, `automute`, `agcAM`, `agcFM`, `agcSSB`      |
-| Interface/state | `menu`, `store`, `station`, `decoder`, `backlight`                |
+The routine that reads `setting.txt` at start was read in the November 2026 build (`targetRemoteNoBLE.bin`) with a disassembler; see [Remote control](./remote-control.md#firmware) for how. Nothing was run on a radio, the author has not confirmed any of it, and another build may differ. The devlog marks the settings feature as experimental, so the author may change it.
 
-::: tip Establishing an enum
-Export settings, change **one** menu option on the radio, export again and compare the two files. Repeat for any setting you want. Use the values generated by your installed firmware. Prefer a minimal `setting.txt` containing only intentional overrides; a full exported configuration may reset tuning and other state at every boot.
+How the file is read (read):
+
+- The first line must be `9997`. The radio then prints `Setting found` on serial.
+- Every following line is read as a word and a whole number, separated by a space. The word must equal a key exactly. A value outside the accepted range is dropped without a message, and a line with another key is ignored.
+- `home` is the exception: everything after `home ` is kept as the position text.
+
+The keys the import accepts, in the order the firmware tests them (read, apart from the cells that say otherwise):
+
+| Key                                             | Accepted        | Meaning of the number                                                                                                                          |
+| ----------------------------------------------- | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `menu`                                          | 0 to 21         | Position in the [numbered menu](./controls.md#menu-numbered), counted from 0: 0 is VOLUME, 21 is ETM                                           |
+| `bandwidthSSB`                                  | 0 to 5          | Position in the SSB bandwidth table: 0.5, 1.0, 1.2, 2.2, 3.0, 4.0 kHz                                                                          |
+| `bandwidthAM`                                   | 0 to 6          | Position in the AM table: 1.0, 1.8, 2.0, 2.5, 3.0, 4.0, 6.0 kHz                                                                                |
+| `bandwidthFM`                                   | 0 to 4          | Position in the FM table: AUT, 110, 84, 60, 40 kHz                                                                                             |
+| `stepFM`                                        | 0 to 5          | Position in the FM step table: 50, 100, 200, 500, 1000, 10 kHz                                                                                 |
+| `stepAM`                                        | 0 to 6          | Position in the AM step table: 1, 5, 9, 10, 50, 100, 1000 kHz                                                                                  |
+| `stepSSB`                                       | 0 to 8          | Position in the SSB step table: 0.5, 1, 5, 9, 10 kHz, then 10, 25, 50, 100 Hz                                                                  |
+| `mode`                                          | 0 to 3          | FM, LSB, USB, AM (the codes of [`mem.txt`](#record-fields))                                                                                    |
+| `battery`                                       | 0 to 4          | Icon, Percent, Voltage, CpuTemp, Off. `battery 1` is percent, as in the devlog's example                                                       |
+| `decoder`                                       | 0 to 8          | Off, Tone/BL, RTTY, RTTY45, RTTY75, Morse, Replay, WeFAX, SSTV                                                                                 |
+| `automute`                                      | 0 to 7          | The option names are stored in the order Off, Pop/TA, SNR, RSSI, Pop, News, Time, On; that the number is the position in this list is inferred |
+| `band`                                          | 0 to 20         | Index of the [BAND preset](#band-codes); this page documents 0 to 19, the code accepts one more                                                |
+| `store`                                         | 0 to 63         | By name and range the position of the Store menu, counted from 0 (inferred)                                                                    |
+| `station`                                       | 0 to 529        | Index into the built-in station directory, the position of the Station menu; the directory has 530 entries                                     |
+| `volume`                                        | 0 to 63         | The serial command `V` takes 0 to 62                                                                                                           |
+| `softmute`                                      | 0 to 32         |                                                                                                                                                |
+| `bfo`                                           | -14000 to 14000 |                                                                                                                                                |
+| `backlight`                                     | 1 to 99         |                                                                                                                                                |
+| `tint`                                          | 0 to 65535      | A 16-bit colour value                                                                                                                          |
+| `inverse`, `greyscale`, `seek`, `play`, `noise` | 0 or 1          | `noise` is not explained by the devlog or by the code that was read                                                                            |
+| `detect`                                        | 1000 or 880     | Only these two values; not documented by the author                                                                                            |
+| `home`                                          | text            | Everything after `home ` is kept                                                                                                               |
+| `slow`                                          | 1               | Only the value 1 does something (it switches to the slow speed); any other value is ignored                                                    |
+
+The bandwidth and step numbers are positions in the tables as the menus list them, not the codes the firmware hands to the receiver chip. The tables are on [Inside the firmware image](./firmware-image.md#bandwidth-steps). An export from a V4 unit held `stepFM 1`, which is the 100 kHz step by that table: the file holds the position.
+
+**Four keys are export only.** The import has no branch for `frequency`, `agcFM`, `agcAM` and `agcSSB`. They appear in the export `settings.txt` and are ignored in `setting.txt`. A whole export renamed to `setting.txt` therefore does not force the frequency, but it does force band, mode, volume, steps, bandwidths and the rest at every start (read).
+
+::: tip Checking it on your own build
+Export settings, change **one** menu option on the radio, export again and compare the two files. This still works as a check of the table above on your own firmware, and it is the way to learn a value for a key that the table does not explain. Prefer a minimal `setting.txt` containing only intentional overrides.
 :::
 
 ### Typical mistakes {#setting-mistakes}
 
 - **Wrong name.** The import is `setting.txt` (no "s"); the export is `settings.txt`. A file with the wrong name is not read as an import. The first line must be `9997`.
 - **Settings do not persist.** A `setting.txt` on the drive is applied at every start, so it overrides what you changed on the radio for the keys it lists. Remove those lines or the file.
-- **Importing a whole export.** A full exported configuration may reset tuning and other state at every boot. Keep only the lines you intend.
-- **Assuming a menu value equals the number in the file.** The devlog gives no complete value table. Change one menu option, export again and compare.
+- **Importing a whole export.** It forces band, mode, volume, steps, bandwidths and the other keys at every boot. The frequency is not among them: the import ignores `frequency` and the three `agc` keys ([read](#setting-values)). Keep only the lines you intend.
+- **Assuming a menu value equals the number in the file.** The number is the position in the menu's option list, counted from 0 (table [above](#setting-values)): `bandwidthAM 4` is 3.0 kHz, not 4.0. A value outside the range is dropped without a message. To check on your own build, change one menu option, export again and compare.
 - **Tint without greyscale.** `tint` has an effect only together with `greyscale 1`.
 - **`slow 1` and decoders.** Starting in SLOW disables the decoders.
 - **Treating it as stable.** The devlog marks the settings feature as experimental.

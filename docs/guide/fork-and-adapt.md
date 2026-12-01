@@ -228,7 +228,18 @@ export function myRadio(): ReceiverProfile {
 }
 ```
 
-A radio that takes commands over a USB serial port can describe them in `link` (`ReceiverLink` in `src/ports/index.ts`): the USB ids of its port, the pause it needs between commands, and one function per operation (`status`, `tune`, `readMemories`, `writeMemories`, `scan` and so on). Each function returns what to send, how to tell that the reply is complete, and how to read it. The Radio page (`docs/tools/radio.md`) runs them from the browser over Web Serial and shows only the operations the profile has; there is no backend. List an operation only after you have tried it on a device. The ATS Mini's set is `src/adapters/receivers/ats-mini-berndt/serial.ts`. The page runs on local copies only (`local` in `src/ui/components/radio-page.vue`).
+A radio that takes commands over a USB serial port can describe them in `link` (`ReceiverLink` in `src/ports/index.ts`, section "radio link"): the USB ids of its port, its usual port speed (`baudRate`; the page starts with it and lets the listener choose another), the pause it needs between commands, and one function per operation (`status`, `tune`, `scan` and so on). Each function returns what to send, how to tell that the reply is complete, and how to read it. A command can also set `lineMs`, the pause after each line when it sends a file.
+
+The Radio page edits three lists, and each is an optional part of `link`. The page shows a tab only when the profile has it:
+
+- `memories` (`LinkMemories`): a bank of numbered slots. It has `read`, `write(to, from)` that returns only the commands for what differs, `problem` and an optional `startFile`.
+- `stations` (`LinkStationList`): the listener's station directory, with its limits, a `label`, `read`, `readActive` and `write`.
+- `settings` (`LinkSettings`): a table of `SettingField`s, each with an explanation and a `basis` (where the knowledge comes from), plus `read`, an optional `current`, `write` and `problem`.
+- `drive()` (`LinkDrive`): the files and the free space.
+
+A write returns a `LinkWrite`: the text as a file, warnings, problems that stop it, and the commands to send. The page keeps a draft in the browser, shows the difference, runs the commands and reads the list back. The old `readMemories`, `writeMemories` and `readStations` are gone.
+
+The Radio page (`docs/tools/radio.md`) runs all of this from the browser over Web Serial; there is no backend. List an operation only after you have tried it on a device, or say clearly what was not tried. The ATS Mini's set is `src/adapters/receivers/ats-mini-berndt/serial.ts` and `settings.ts` (the settings table; keep its `basis` entries in line with [Files on the radio](/receivers/ats-mini-berndt/files#setting-values)). The page runs on local copies only (`local` in `src/ui/components/radio-page.vue`).
 
 Register it in `wellenplan.config.ts` (`receiver: myRadio()`). The UI picks up exporters and importers automatically. If the profile has `presets`, the planner's chips and sections are those presets, in menu order. A chip lists every frequency inside its preset's range, like the radio's own band menu (overlapping presets list the same frequency, and a `catchAll` entry lists everything in its range). The tune dock, the tuning hint and the `mem.txt` band code use the narrowest preset that contains the frequency, with the `catchAll` entry only as a fallback. The broadcast band becomes the secondary label. Set `planner: { groupBy: "bands" }` in `wellenplan.config.ts` to group by the broadcast bands instead (the default is `"receiver"`). A profile without `presets` always groups by bands.
 
