@@ -46,7 +46,7 @@ This is not a USB stick with its own controller. According to the author, ESP32-
 
 ### If the drive behaves oddly {#drive-format}
 
-A drive that acts strangely can be formatted from the PC. This deletes every file on it but not the firmware, and afterwards the drive should work properly ([devlog #format](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#format)). Back up first and format the right drive. A healthy file system also matters for the fast EiBi lookup (see [below](#eibi)).
+First check whether the drive is simply [full](#drive-full). A drive that acts strangely can be formatted from the PC. This deletes every file on it but not the firmware, and afterwards the drive should work properly ([devlog #format](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#format)). Back up first and format the right drive. A healthy file system also matters for the fast EiBi lookup (see [below](#eibi)).
 
 If the drive is not created at all, the author's recovery uses the [WebSerial ESPTool](https://adafruit.github.io/Adafruit_WebSerial_ESPTool/) (Espressif's [ESP Tool](./flashing.md#esptool-js) does the same with **Erase Flash** and Flash Address `0x0`):
 
@@ -59,6 +59,32 @@ If the drive is not created at all, the author's recovery uses the [WebSerial ES
 7. Ready.
 
 Erasing all flash also removes stored memories and user data (inferred from the devlog's "gesamte Speicher gelöscht", the whole memory erased), so back them up first if the radio still runs (see [Quick start](./quick-start.md#backup)). The same sequence is summarised in [Troubleshooting](./troubleshooting.md); the flashing procedure itself is on the [flashing page](./flashing.md).
+
+### A full drive {#drive-full}
+
+The drive is small: 1.328 MB on the V4 unit measured for these pages, of which `eibi.txt` alone takes about 630 kB. A Mac can use up the rest without showing it in the Finder:
+
+- **The Trash.** A file deleted in the Finder is moved to a hidden `.Trashes` folder on the same drive. It keeps its space until you empty the Trash while the drive is connected. An old `eibi.txt` in the Trash and a new one beside it do not fit together.
+- **Companion files.** For files it copies, macOS can add a hidden file of the same name with `._` in front. Each one took 4096 bytes here, and nearly every file had one.
+
+On that unit the drive had no free space left, and three things went wrong that looked unrelated: the serial `copy` command created files that stayed empty, the radio's own `eibi.idx` and `eibi.chk` had a size of 0, and `setting.txt` held the beginning of another file. Once the Trash was emptied, 0.586 MB were free, `copy` stored its file, and at its next start the radio wrote a new `eibi.idx` (66,768 bytes) and `eibi.chk` (4 bytes) by itself. That the full drive also caused the damaged `setting.txt` is inferred.
+
+To check, send `dir` over [serial](./remote-control.md#observed) and read the last line, `Free Space`. Or, with the radio in drive mode on a Mac, in Terminal:
+
+```sh
+ls -la /Volumes/<name>
+df -k /Volumes/<name>
+```
+
+To make room on a Mac, back up first ([Backups](/guide/your-radio#backups)), then with the drive connected:
+
+1. Empty the Trash in the Finder.
+2. Remove the companion files: `dot_clean -m /Volumes/<name>`.
+3. Check with `df -k /Volumes/<name>` that space is free again, then eject.
+
+To keep it that way, delete files on the drive in Terminal (`rm /Volumes/<name>/old.txt`) instead of the Finder, and copy with `cp -X`, which leaves the companion file out. The devlog's advice to [edit `eibi.txt` in place](#eibi-edit) instead of overwriting it with a copy fits the same limit: there is room for one `eibi.txt`, not for two (inferred).
+
+If files are still wrong afterwards, format the drive as described above.
 
 **Do formatting and flashing touch the memories?** The devlog says only that formatting deletes the files on the drive and keeps the firmware ("alle darauf gespeicherten Dateien löscht (Firmware bleibt erhalten)", [#format](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#format)). Store saves a memory "im ausgewählten Speicherplatz und EEPROM-Bereich" ([#store](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#store)), an area the devlog does not describe as part of the drive, so formatting probably leaves memories alone (inferred; not documented). For flashing, the devlog says that odd behaviour is usually caused by the memory layout of a previous firmware and that the whole memory should then be erased first ("Vor der Übertragung sollte dann mit dem ESPTool der gesamte Speicher gelöscht (Erase) werden", [#download](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#download)). Whether flashing **without** erase keeps the memories is not documented; whether erasing removes them is inferred from "gesamte Speicher". The safe course is the same in all three cases: export `memo.txt` first ([what can change or remove a memory](#mem-change)).
 
@@ -562,7 +588,7 @@ Open and save the file **directly on the radio drive** in a plain-text editor. S
 7. Eject the USB drive safely.
 8. Restart the radio.
 
-Back up first. Changing `eibi.txt` often means many flash writes (see the [flash warning](#drive)). To pause the lookup temporarily, the serial command `rename eibi.txt eibi.tmp` works ([Remote control](./remote-control.md#serial-files)).
+Back up first, and on a Mac make sure the old file is not left in the [Trash](#drive-full). Changing `eibi.txt` often means many flash writes (see the [flash warning](#drive)). To pause the lookup temporarily, the serial command `rename eibi.txt eibi.tmp` works ([Remote control](./remote-control.md#serial-files)).
 
 ### Transmitter site and distance {#eibi-distance}
 

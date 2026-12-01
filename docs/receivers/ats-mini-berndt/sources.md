@@ -73,7 +73,9 @@ The devlog page links the current firmware (a zip of about 417 kB containing one
 
 ### Firmware images {#firmware-images}
 
-The band tables on [Bands and presets](./bands.md) were read from two firmware images linked in the devlog download section (downloaded 28 November 2026): `targetRemoteNoBLE.bin` from `targetTinySA.zip` (November 2026) and `targetSEEK.bin` from `targetSEEK.zip` (February 2026). Sizes, dates and SHA-256 hashes are listed [there](./bands.md#method). The tables were located as constant data and read by hand; no code was disassembled or run. The images are not rehosted. The reading is automated by `scripts/firmware-info.ts` (`vp run firmware path/to/image`), and what it finds beyond the band tables is on [Inside the firmware image](./firmware-image.md).
+The band tables on [Bands and presets](./bands.md) were read from two firmware images linked in the devlog download section (downloaded 28 November 2026): `targetRemoteNoBLE.bin` from `targetTinySA.zip` (November 2026) and `targetSEEK.bin` from `targetSEEK.zip` (February 2026). Sizes, dates and SHA-256 hashes are listed [there](./bands.md#method). The tables were located as constant data and read by hand; no code was disassembled or run for them. The images are not rehosted. The reading is automated by `scripts/firmware-info.ts` (`vp run firmware path/to/image`), and what it finds beyond the band tables is on [Inside the firmware image](./firmware-image.md).
+
+One part of the November 2026 image was read as code: the handler of the serial commands, with a disassembler (Ghidra), in December 2026. It was read to check the timing, the value ranges and the `?` line that the devlog does not describe; the image was not changed, and no decompiled code is reproduced on these pages. The findings, each tagged as read or inferred, are on [Remote control](./remote-control.md#firmware).
 
 ## What is established versus uncertain {#confidence}
 

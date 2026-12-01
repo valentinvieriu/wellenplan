@@ -176,7 +176,7 @@ export function createRadioLink(
               text()
                 .split("\n")
                 .slice(0, -1)
-                .find((line) => line.trim() !== ""),
+                .find((line) => line.trim() !== "" && (end.match?.(line) ?? true)),
             timeoutMs,
             silent,
           ),

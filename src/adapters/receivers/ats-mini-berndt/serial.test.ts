@@ -42,7 +42,7 @@ describe("serial link", () => {
       "T09.05.07",
       "D01.12.2026",
     ]);
-    expect(link.setVolume!(200).send).toBe("V63");
+    expect(link.setVolume!(200).send).toBe("V62");
     expect(link.readFile!("user.txt").send).toBe("type user.txt");
     expect(() => link.readFile!("../x")).toThrow(RangeError);
   });

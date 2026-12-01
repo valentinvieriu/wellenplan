@@ -172,8 +172,8 @@ export interface ReceiverProfile {
 export type LinkReplyEnd =
   /** The command has no reply; whatever arrives is dropped. */
   | { readonly kind: "none" }
-  /** One line of text. */
-  | { readonly kind: "line" }
+  /** One line of text: the first that is not empty, or with `match` the first it accepts. */
+  | { readonly kind: "line"; readonly match?: (line: string) => boolean }
   /** Text that ends with this marker. */
   | { readonly kind: "marker"; readonly text: string }
   /** Text; over when nothing arrived for `ms` after its first byte. */
@@ -226,7 +226,7 @@ export interface ReceiverLink {
   /** USB ids of the port, lower-case hex, so the browser's port chooser lists only this radio. */
   readonly usb: { readonly vendorId: string; readonly productId: string };
   readonly baudRate: number;
-  /** Quiet time the radio needs after one command before it accepts the next. */
+  /** Quiet time the radio needs after the end of one reply before it accepts the next command. */
   readonly quietMs: number;
   /** True for a line the radio sends on its own (e.g. a signal reading every second). */
   unsolicited?(line: string): boolean;

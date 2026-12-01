@@ -62,7 +62,7 @@ Importers read what the radio measured. The "Import from radio" button offers th
 
 On a local copy of the site (`vp run dev`) the navigation has a [Radio](/tools/radio) page. It talks to the radio over the USB cable from the browser itself, with no extra program: press "Connect radio" and choose the radio's port in the browser's dialog. It needs Chrome, Edge or Opera on a computer; other browsers cannot reach serial devices.
 
-What it offers comes from the receiver profile. On the ATS Mini: the current frequency, volume and signal; a screenshot; tuning; setting the clock; reading the memories, the station list and files from the drive; a scan whose result you can import for your place, like a scan file; and writing "My list" into memory slots, which the page then reads back to check. The radio takes one command about every 10 seconds, so every button needs a moment, and the page shows the wait.
+What it offers comes from the receiver profile. On the ATS Mini: the current frequency, volume and signal; a screenshot; tuning; setting the clock; reading the memories, the station list and files from the drive; a scan whose result you can import for your place, like a scan file; and writing "My list" into memory slots, which the page then reads back to check. The radio takes one command about every 7 seconds, so every button needs a moment, and the page shows the wait.
 
 The page is switched off on the published site because it writes to a radio and its commands were measured on one unit. Details of the commands: [Remote control](/receivers/ats-mini-berndt/remote-control#observed).
 

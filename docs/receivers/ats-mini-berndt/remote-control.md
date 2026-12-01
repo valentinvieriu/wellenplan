@@ -44,40 +44,40 @@ You need a terminal program, a program that sends typed characters to a serial p
 
 Documented in the October 2026 remote-control section. The command letters match the author's list entry for entry. Rows with a concrete value (`F9550`, `B0`, `B19`, `V44`) are examples; `F10000`, `B0`/`B19`, `V44` and `L50` are the author's own, `F9550` follows the same rule (inferred).
 
-| Command       | Action                                                                                                 |
-| ------------- | ------------------------------------------------------------------------------------------------------ |
-| `R` / `r`     | Knob rotation + / -                                                                                    |
-| `V` / `v`     | Volume + / -                                                                                           |
-| `A` / `a`     | Gain/AGC + / -                                                                                         |
-| `W` / `w`     | Bandwidth + / -                                                                                        |
-| `M` / `m`     | Mode + / -                                                                                             |
-| `B` / `b`     | Band + / -                                                                                             |
-| `S` / `s`     | Step + / -                                                                                             |
-| `L` / `l`     | Backlight + / -                                                                                        |
-| `D` / `d`     | AutoMute + / -                                                                                         |
-| `p`           | Battery display +                                                                                      |
-| `t`           | TUNE +                                                                                                 |
-| `e`           | ETM                                                                                                    |
-| `o`           | BFO                                                                                                    |
-| `N` / `n`     | Seek + / -                                                                                             |
-| `x`           | Button press                                                                                           |
-| `F9550`       | Tune raw frequency, interpreted by the current band (95.50 MHz in FM; 9550 kHz in AM)                  |
-| `F10000`      | 100.00 MHz in FM or 10000 kHz in AM                                                                    |
-| `B0` / `B19`  | Select FM / ALL                                                                                        |
-| `Bnn`         | Select band number nn                                                                                  |
-| `V44`         | Set volume 44 (the devlog's example for hardware V3, not a recommendation for all hardware)            |
-| `Lnn`         | Set Backlight nn (`L50` switches the signal plotter on; the DWD macro uses `L68`)                      |
-| `T12.45.23`   | Set time                                                                                               |
-| `D21.04.2026` | Set date (same formats as the NumPad examples)                                                         |
-| `.20`         | Select menu 20                                                                                         |
-| `SM1`         | Set SoftMute 1                                                                                         |
-| `?`           | Output version, frequency and similar                                                                  |
-| `ram`         | Available memory (labelled "test" by the author)                                                       |
-| `X`           | Freeze. Not in the devlog table; it appears in the author's exported button files (see the note below) |
+| Command       | Action                                                                                            |
+| ------------- | ------------------------------------------------------------------------------------------------- |
+| `R` / `r`     | Knob rotation + / -                                                                               |
+| `V` / `v`     | Volume + / -                                                                                      |
+| `A` / `a`     | Gain/AGC + / -                                                                                    |
+| `W` / `w`     | Bandwidth + / -                                                                                   |
+| `M` / `m`     | Mode + / -                                                                                        |
+| `B` / `b`     | Band + / -                                                                                        |
+| `S` / `s`     | Step + / -                                                                                        |
+| `L` / `l`     | Backlight + / -                                                                                   |
+| `D` / `d`     | AutoMute + / -                                                                                    |
+| `p`           | Battery display +                                                                                 |
+| `t`           | TUNE +                                                                                            |
+| `e`           | ETM                                                                                               |
+| `o`           | BFO                                                                                               |
+| `N` / `n`     | Seek + / -                                                                                        |
+| `x`           | Button press                                                                                      |
+| `F9550`       | Tune raw frequency, interpreted by the current band (95.50 MHz in FM; 9550 kHz in AM)             |
+| `F10000`      | 100.00 MHz in FM or 10000 kHz in AM                                                               |
+| `B0` / `B19`  | Select FM / ALL                                                                                   |
+| `Bnn`         | Select band number nn                                                                             |
+| `V44`         | Set volume 44 (the devlog's example for hardware V3, not a recommendation for all hardware)       |
+| `Lnn`         | Set Backlight nn (`L50` switches the signal plotter on; the DWD macro uses `L68`)                 |
+| `T12.45.23`   | Set time                                                                                          |
+| `D21.04.2026` | Set date (same formats as the NumPad examples)                                                    |
+| `.20`         | Select menu 20                                                                                    |
+| `SM1`         | Set SoftMute 1                                                                                    |
+| `?`           | Output version, frequency and similar                                                             |
+| `ram`         | Available memory (labelled "test" by the author)                                                  |
+| `X`           | Freeze. Not in the devlog table; it is in the author's exported button files (see the note below) |
 
 Commands are case-sensitive as documented. Send simple remote-control commands as raw characters, **without CR/LF**. The devlog gives no value ranges and no list of `Bnn` codes. To tune 95.5 MHz from another band, send `B0`, wait, then send `F9550` (the same pattern as the author's DLF example below).
 
-The uppercase `X` for Freeze is unconfirmed: the devlog table lists only lowercase `x` (button press), but the author's button files use `X` for the "Freeze" button.
+The devlog table lists only lowercase `x` (button press); the uppercase `X` comes from the author's button files, where it is the "Freeze" button. The firmware image has `X` as a command of its own ([read from the code](#firmware)), so the command exists; that it means Freeze rests on the button files. The value ranges the devlog does not give are in the same section.
 
 ## Macros {#macros}
 
@@ -301,16 +301,52 @@ Using it:
 
 Measured in December 2026 on one V4 with the build of 19 November 2026, over USB from a Mac. The devlog does not state these points; other units and builds may differ.
 
-- **One command about every 8 seconds.** The reply starts 1.2 s after the last character. A second command sent within 6 s of the first got no reply and no error; with 8 s or more between them, every command was answered. The devlog's own macros pause 2 to 3 s. A program that talks to the radio should leave 10 s.
-- **No line ending for the word commands either.** `type user.txt` works; the same text followed by Enter gets no reply.
+- **One command about every 6 to 7 seconds.** The radio takes the next command 5 s after it has finished the previous one. Sent without a line ending, a `?` is answered after 1.2 s, so the next one is accepted about 6.2 s after the first was sent: in the tests a second `?` got no reply and no error after 5.9 s and was answered after 6.7 s. A command that comes too early is dropped and starts the 5 s again. `ram` and `user` are answered at any moment, but they also start the 5 s again for the other commands. The devlog's own macros pause 2 to 3 s. A program that talks to the radio should wait 6 to 7 s after the end of a reply.
+- **A line feed at the end is accepted, a carriage return is not.** `?`, `ram` and `user` followed by a line feed (LF) were answered after 0.2 s instead of 1.2 s. `user` followed by CR and LF got no reply: the carriage return stays part of the command. That is the Enter key of most terminals, and why the devlog says to send without it.
 - **Opening the port did not restart the radio.** A restart on purpose is DTR off and a short pulse on RTS, the same lines a flasher uses. It clears the clock and the ETM list.
-- **`?` returns one line** of ten fields, for example `400,6400,84,FM ,FM ,5,10,16,6,4.70`: the second is the frequency (in FM in units of 10 kHz), the fourth and fifth the band and the mode, the seventh the volume, the eighth and ninth RSSI and SNR as on the screen, the last the battery voltage.
-- **`e` streams the ETM hits while it scans**, in the layout of `etm.txt`. Afterwards any character that is no command sends the list again, and so do the control commands as a side effect.
+- **`?` returns one line** of ten fields, for example `400,6400,84,FM ,FM ,5,10,16,6,4.70`: the second is the frequency (in FM in units of 10 kHz), the fourth and fifth the band and the mode, the seventh the volume, the eighth and ninth RSSI and SNR as on the screen, the last the battery voltage. The other fields are explained [below](#firmware).
+- **`e` streams the ETM hits while it scans**, in the layout of `etm.txt`. Afterwards a character that is no command sends the list again (the tests used `!`), and so do the control commands as a side effect. Do not pick that character at random: the digits `1` to `5` are commands, and `2` [restarts the radio](#firmware).
 - **In AM the radio sends RSSI and SNR about once a second** (two numbers with a tab between them), also between and after other replies. `3` answers `off` and `on`.
+- **In FM it sends the RadioText** of a station with RDS whenever the text changes, for example one line per song title. The lines wait in the USB buffer until a program opens the port, so the first thing a program reads can be minutes old.
 - **`1` sends a complete bitmap** of 320 x 170 pixels with 24 bits per pixel, 163,254 bytes, in about 3.5 s.
 - **`9999` with memory records works as one block**, with LF or CRLF line endings and without a delay between characters. The radio answers `Receiving Memories...` and, about 5 s plus 0.4 s per record later, `Done.`. A record with the frequency `09999` frees its slot.
-- **`B19` and `B0`** switch to the all-band preset and back to FM; `F` then takes the frequency in that band's unit. `T` and `D` set the clock; `V10` sets the volume.
-- **`type`, `rename` and `remove` work.** `copy` created the file but left it empty on this unit, whose drive had a damaged file system at the time; it has to be tested again on a healthy drive. The `9998` station import was not tested.
+- **`B19` and `B0`** switch to the all-band preset and back to FM; `F` then takes the frequency in that band's unit. `B0` did not bring back the station the radio was on before `B19`: it had been tuned by hand to 94.50 MHz and came back on 64.00 MHz, where an earlier serial session had left the band. Tune again after a band change. `T` and `D` set the clock; `V10` sets the volume.
+- **`dir` lists the drive.** It is not in the devlog. The reply names every file with its size, folders included, and ends with `Total Space` and `Free Space` in MB (1.328 MB in total on this unit). By the code it is answered at any moment, like `ram`.
+- **`type`, `rename`, `remove` and `copy` work.** `copy` takes the file name on its first line and the content on the lines below, sent as one block with line feeds. The radio echoes each line with its number and, 5 s after the last character, answers `2 entries found.` (for two lines) and reads `user.txt` again; `type` then showed the file as sent. On a drive with no free space the same command created the file and left it empty, without an error ([a full drive](./files.md#drive-full)). The `9998` station import was not tested.
+
+### Read from the firmware's code {#firmware}
+
+The devlog gives the commands but no value ranges, no timing rule and no description of the `?` line. To check the points above, the command handler of the same build (`targetRemoteNoBLE.bin`, 19 November 2026) was read with a disassembler. Nothing was changed or run, and none of this comes from the author. "Read" means the code says it directly, "inferred" means deduced from it; another build may differ.
+
+**Timing (read; it matches the measurements above).** A command is complete at a line feed, or when no further character has arrived for 1 s; the radio then waits another 200 ms before it acts. After every received line it notes the time. Only when 5000 ms have passed since then does it accept a command again, and at that same moment it closes a running import: the `Done.` after `9999` and the `entries found.` after `copy` are printed by this timeout, and the radio is ready for the next command as soon as they appear. `erase`, `del`, `show`, `dir`, `user` and `ram` are not held back by the 5 s.
+
+**Commands the devlog does not list.**
+
+| Command | What the code does                                                                                                                                                                | Status                    |
+| ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------- |
+| `X`     | A command of its own, next to `x`                                                                                                                                                 | read; not tried           |
+| `f`     | The same as `F`                                                                                                                                                                   | read; not tried           |
+| `dir`   | Lists the drive with file sizes, then the total and the free space                                                                                                                | read; tried, see above    |
+| `show`  | Prints `SHOW` and reads `user.txt` again, as at start-up                                                                                                                          | read; not tried           |
+| `2`     | Prints `Radio will destroy in two seconds...`, waits one second and calls a routine that never returns. By its place in the code that routine is the chip's restart, not an erase | inferred; **do not send** |
+
+`2` was not tried on a radio. A restart costs the clock and the ETM list; if the reading is wrong, it costs more. `t`, `e` and `o` are shortcuts to the menu entries 19 (TUNE), 22 (ETM) and 4 (Bfo), which fits the devlog's names for them (read).
+
+**Value ranges (read).** A value outside its range is dropped without a message.
+
+| Command  | Accepted                                                                    |
+| -------- | --------------------------------------------------------------------------- |
+| `B<nn>`  | 0 to 20, the 21 [band presets](./bands.md)                                  |
+| `F<nnn>` | the limits of the current band; switch with `B` first                       |
+| `V<nn>`  | 0 to 62                                                                     |
+| `L<nn>`  | 0 to 98                                                                     |
+| `SM<nn>` | 0 to 32                                                                     |
+| `.<nn>`  | 1 to 22, the [numbered menu](./controls.md#menu-numbered)                   |
+| `9999`   | records for the slots 1 to 64; another slot number answers `Error in line:` |
+
+**The `?` line.** Field 1 is the text `400` in the firmware itself, not a number that changes with the build (read). Field 3 is the variable the firmware uses as the BFO offset in SSB (read); what its value means in FM is not known. Field 6 is the position of the `A` / `a` command, 0 to 35, where 0 shows as "AGC ON" on the radio (read).
+
+**`copy` (read).** Each line that follows the file name is stripped of spaces at both ends, echoed with its number and written to the file. When 5 s have passed without a character, the file is closed, the count is printed and `user.txt` is read again. The code has no step that could leave the file empty when the drive has room, and with room the file was written.
 
 ### Wellenplan's Radio page {#radio-page}
 

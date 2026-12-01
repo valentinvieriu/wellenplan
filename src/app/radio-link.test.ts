@@ -61,6 +61,15 @@ describe("radio link", () => {
     expect(await run.run(text("?", { kind: "line" }))).toBe("400,6070,84,SW ,AM ,5,0,13,0,4.84");
   });
 
+  it("skips lines a command does not accept as its reply", async () => {
+    const radio = fakeRadio({
+      "?": ["Some Band - A Song Title\r\n", "400,9450,84,FM ,FM ,5,0,32,6,4.84\r\n"],
+    });
+    const run = createRadioLink(link, radio.open, radio.fast);
+    const status = text("?", { kind: "line", match: (line) => /^\d+,\d+,/.test(line) });
+    expect(await run.run(status)).toBe("400,9450,84,FM ,FM ,5,0,32,6,4.84");
+  });
+
   it("keeps the quiet time between two commands and then lets go of the port", async () => {
     const radio = fakeRadio({ a: ["one\n"], b: ["two\n"] });
     const run = createRadioLink(link, radio.open, radio.fast);

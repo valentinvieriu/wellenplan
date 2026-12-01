@@ -16,9 +16,15 @@ import type { ImportedStation, Mode } from "../../../domain/types.ts";
 import { etmTxt, memoTxt } from "./etm-import.ts";
 import { memTxt, type MemBandRule } from "./export.ts";
 
-/** 8 s between two commands worked every time, 6 s and less did not. */
-const QUIET_MS = 10_000;
-const MAX_VOLUME = 63;
+/**
+ * The firmware takes the next command 5 s after it has finished the last one
+ * (a constant in the image; measured: 5.5 s after a reply was answered, 4.7 s
+ * was not). The rest is room for a command that keeps the radio busy after its
+ * reply, such as a band change.
+ */
+const QUIET_MS = 6500;
+/** `V63` and above are ignored by the firmware. */
+const MAX_VOLUME = 62;
 const DONE = "Done.";
 const MODES: readonly string[] = ["AM", "FM", "USB", "LSB"];
 const isMode = (value: string): value is Mode => MODES.includes(value);
@@ -38,6 +44,10 @@ const act = (send: string): LinkCommand<void> => ({
   end: { kind: "none" },
   parse: () => undefined,
 });
+
+/** Ten fields that start with two numbers. In FM the radio also sends RadioText lines on its own. */
+const isStatusLine = (line: string) =>
+  /^\d+,\d+,/.test(line.trim()) && line.split(",").length >= 10;
 
 const number = (value: string) => (Number.isFinite(Number(value)) ? Number(value) : undefined);
 
@@ -103,7 +113,8 @@ export function berndtLink(rule: MemBandRule): ReceiverLink {
     // In AM the radio sends RSSI and SNR about once a second: two numbers and a tab.
     unsolicited: (line) => /^\d+\t\d+$/.test(line),
 
-    status: () => query("?", { kind: "line" }, ({ text }) => parseStatus(text)),
+    status: () =>
+      query("?", { kind: "line", match: isStatusLine }, ({ text }) => parseStatus(text)),
 
     tune({ khz, mode }, now) {
       if (mode === "FM") {
@@ -154,7 +165,8 @@ export function berndtLink(rule: MemBandRule): ReceiverLink {
 
     // The hits arrive one by one while the radio scans (FM: from about 9 s, for about 22 s).
     scan: () => query("e", { kind: "idle", ms: 4000 }, scanList, 60_000),
-    // Any character that is no command makes the radio send the list again; nothing if there is none.
+    // A character that is no command makes the radio send the list again; nothing if there is
+    // none. Keep it at `!`: other characters are commands, and `2` restarts the radio.
     lastScan: () => query("!", { kind: "idle", ms: 800 }, scanList, 3500),
 
     readStations: () => query("5", { kind: "idle", ms: 800 }, listed(parseStations)),

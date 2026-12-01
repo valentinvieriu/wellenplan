@@ -131,7 +131,7 @@ The `official` entries have their own review: reread the broadcaster's frequency
 
 ## The radio's own `eibi.txt` {#radio-eibi}
 
-The site switches to a new EiBi season by itself. The radio does not: its lookup reads the `eibi.txt` on its drive. At the end of March and the end of October, back up the radio, then replace `eibi.txt` and `README.txt` as described in [Files and formats](/receivers/ats-mini-berndt/files#eibi). Check afterwards that the file on the drive is complete.
+The site switches to a new EiBi season by itself. The radio does not: its lookup reads the `eibi.txt` on its drive. At the end of March and the end of October, back up the radio, then replace `eibi.txt` and `README.txt` as described in [Files and formats](/receivers/ats-mini-berndt/files#eibi). Check afterwards that the file on the drive is complete. The drive has room for one `eibi.txt`, not for two: on a Mac, empty the Trash while the drive is connected before you copy the new file, or the copy is cut short ([a full drive](/receivers/ats-mini-berndt/files#drive-full)).
 
 ## Dated claims in the docs {#dated-claims}
 

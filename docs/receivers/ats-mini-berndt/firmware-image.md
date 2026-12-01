@@ -36,7 +36,7 @@ It accepts a `.bin` or a `.zip`. Without options it prints a text report; `--jso
 
 The same tags are used here. Limits:
 
-- Only constants and text are visible. Anything that lives in code is not: the serial command characters, global defaults such as start-up volume or backlight, and which step table a band's step index selects.
+- Only constants and text are visible to the script. Anything that lives in code is not: the serial command characters, global defaults such as start-up volume or backlight, and which step table a band's step index selects. The serial commands were later read from the code itself, by hand with a disassembler; that is reported on [Remote control](./remote-control.md#firmware), not here.
 - The author has not confirmed any of this and nothing was checked on a physical radio. Another build may differ.
 - The script finds tables by content, not at fixed offsets, so a new build may still parse. A section that is missing in the report means the table was not found, not that it is gone.
 
