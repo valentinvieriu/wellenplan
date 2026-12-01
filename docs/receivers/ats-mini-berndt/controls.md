@@ -300,7 +300,7 @@ While SLOW is active, the `settings.txt` export contains `slow 1`. A `setting.tx
 
 _Blend display (August 2025): "46% STEREO", with the colon after SIGNAL and the AFC row below. Image: H. J. Berndt._
 
-The Si4732 reduces the separation of the two stereo channels when reception is poor, to suppress hiss. The firmware shows the full-size word STEREO only from 95 % separation. Below that the word is smaller and has the blend percentage in front of it. With very good reception nothing changes. A red label only means that a stereo pilot tone is present ([devlog #blend](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#blend)).
+The Si4732 reduces the separation of the two stereo channels when reception is poor, to suppress hiss. The firmware shows the full-size word STEREO only from 95 % separation. Below that the word is smaller and has the blend percentage in front of it. With very good reception nothing changes. A red label only means that a stereo pilot tone is present ([devlog #blend](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#blend)). What the percentage depends on and how to raise it: [Signal and noise](./signal.md#fm-stereo).
 
 ### Mute one stereo channel {#stereo-channels}
 

@@ -85,9 +85,9 @@ For winter evenings, generally start with the lower shortwave broadcast bands ar
 
 Establish reliable local FM first. Run the standard FM ETM (about 30 s across 87-108 MHz), wait for RDS names, and save the favourites with Store or prepare a verified [`mem.txt`](./files.md#mem-txt). Scan readings are relative raw values from one scan, not permanent reception scores. Closely spaced hits can be adjacent-channel responses. Try RDS clock synchronisation before moving to AM.
 
-### Improve signal-to-noise
+### Improve signal-to-noise {#snr}
 
-Use the telescopic antenna near a window and battery operation first. Disconnect noisy chargers and move away from LED lamps, computers and power supplies. Compare antenna positions and times. A modest external receiving antenna may help, but too much signal can overload the radio, so compare gain/attenuation settings. Avoid unsafe outdoor antenna arrangements near power lines and during thunderstorms. Observe local rules on reception: focus on public broadcasting, publicly intended weather services and permitted amateur reception. In Germany, non-public communications are subject to legal restrictions.
+`SIGNAL:52/34` means RSSI 52 (everything arriving, station plus noise) and SNR 34 (how far the station stands above the noise). Aim for the highest SNR, not the highest RSSI: about 10 is listenable, 20 or more is comfortable. Use the signal plotter (Backlight 90) to compare a full minute before and after each change. The radio's antenna needs a ground: hold the radio or plug in headphones. Then unplug the charger, extend the antenna, move to a window, and lower Gain if a longer wire makes SNR fall. On FM, the stereo percentage is a second meter. [Signal and noise](./signal.md) explains the numbers, shows what to look for on the plotter, and walks through an antenna session and FM stereo.
 
 ## Starting settings
 
@@ -110,6 +110,7 @@ SoftMute is overloaded in this firmware: it is also a numeric threshold for Auto
 | [Quick start](./quick-start.md)             | USB drive access, backup, exporting your configuration                                                   |
 | [Flashing](./flashing.md)                   | Firmware builds, web flasher and Android flashing, original-firmware backup, going back                  |
 | [Everyday use](./everyday-use.md)           | The author's everyday sessions: fresh install, FM, AM, SSB                                               |
+| [Signal and noise](./signal.md)             | RSSI and SNR, good values, reading the signal plotter, finding the best antenna position                 |
 | [Files and formats](./files.md)             | `user.txt`, `mem.txt`, `setting.txt`, EiBi files, playlist, flag files, magic headers                    |
 | [Controls](./controls.md)                   | Menu, Backlight and SoftMute functions, encoder long press, TUNE states, NumPad, Seek, Gain/AGC, display |
 | [Scanning](./scanning.md)                   | ETM, `etm.txt`, memory scan, plotter, band monitor, waterfalls, Sporadic-E, IBP, logger                  |

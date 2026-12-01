@@ -14,6 +14,7 @@
    - [Older devlog version (May 2025)](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoderOld.html): [Legacy May 2025 build](./legacy-2025.md).
 7. The author's [Mini Radio Scripting page](http://www.hjberndt.de/soft/espbasic/espRadioScript.html) (October 2025) and its subpages, captured on [Mini Radio Script](./mini-radio-script.md): [downloads](http://www.hjberndt.de/soft/espbasic/downloads.html), [Wi-Fi on/off](http://www.hjberndt.de/soft/espbasic/WiFiAnAus.html), [programming environment](http://www.hjberndt.de/soft/espbasic/Programmierumgebung.htm), the language reference (`espScript32ReferenzH.htm`), the `espscript32` page, and the sample scripts under `espRadioScript32/`. The script page's own anchors `#download` and `#android` are used for flashing notes.
 8. Third-party tools named in the devlog remote section: Serial Bluetooth Terminal and Serial USB Terminal (Kai Morich, Play Store), BLE-Serial-Terminal and Serial Terminal Plus (GitHub, healthywalk), CoolTerm (Roger Meier) for desktop terminals. See [Remote control](./remote-control.md).
+9. Background for [Signal and noise](./signal.md): Peter Neufeld's ATS Mini antenna notes, Silicon Labs AN332 (stereo blend defaults) and the other references listed at the end of that page.
 
 ## Image credit {#image-credit}
 

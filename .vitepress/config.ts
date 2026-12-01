@@ -28,6 +28,7 @@ const receivers = [
       { text: "Quick Start", link: `${atsMini}quick-start` },
       { text: "Flashing", link: `${atsMini}flashing` },
       { text: "Everyday Use", link: `${atsMini}everyday-use` },
+      { text: "Signal and Noise", link: `${atsMini}signal` },
       { text: "Files and Formats", link: `${atsMini}files` },
       { text: "Controls", link: `${atsMini}controls` },
       { text: "Bands and Presets", link: `${atsMini}bands` },

@@ -158,6 +158,8 @@ The signal plotter (Backlight 20, 50 or 90) is a time plotter of reception stren
 
 Backlight 50 + Freeze saves a screenshot instead; see the numeric functions in [Controls](./controls.md#backlight).
 
+How to read the curves, with examples, and how to use them to find the best antenna position: [Signal and noise](./signal.md#plotter).
+
 ## Band monitor (five hours) {#band-monitor}
 
 ![Band monitor screen: grid with yellow and blue traces for 5800 to 6200 kHz, labelled MINI RADIO BAND MONITOR](./img/miniv3Monitor.jpg)
