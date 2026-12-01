@@ -297,6 +297,25 @@ Using it:
 - With very little RAM, BLE could no longer be activated after a freshly flashed firmware, even after several attempts. It worked again, automatically and manually, once the files `noserial` and `ble` were on the drive (tested on an AMNVOLT V3 with a defective encoder).
 - The more stable BLE test version is about 525 kB zipped, without I2S. It installs from `0x0` (the start address, called the offset, in the flasher; see [Flashing](./flashing.md#browser)) like earlier `targetxxx.bin` files (the firmware file) and was developed and tested on and for hardware V1 and V3 only. The author warns that ignoring his notes leads to frustration or wrong conclusions.
 
+## Observed on a V4 unit {#observed}
+
+Measured in December 2026 on one V4 with the build of 19 November 2026, over USB from a Mac. The devlog does not state these points; other units and builds may differ.
+
+- **One command about every 8 seconds.** The reply starts 1.2 s after the last character. A second command sent within 6 s of the first got no reply and no error; with 8 s or more between them, every command was answered. The devlog's own macros pause 2 to 3 s. A program that talks to the radio should leave 10 s.
+- **No line ending for the word commands either.** `type user.txt` works; the same text followed by Enter gets no reply.
+- **Opening the port did not restart the radio.** A restart on purpose is DTR off and a short pulse on RTS, the same lines a flasher uses. It clears the clock and the ETM list.
+- **`?` returns one line** of ten fields, for example `400,6400,84,FM ,FM ,5,10,16,6,4.70`: the second is the frequency (in FM in units of 10 kHz), the fourth and fifth the band and the mode, the seventh the volume, the eighth and ninth RSSI and SNR as on the screen, the last the battery voltage.
+- **`e` streams the ETM hits while it scans**, in the layout of `etm.txt`. Afterwards any character that is no command sends the list again, and so do the control commands as a side effect.
+- **In AM the radio sends RSSI and SNR about once a second** (two numbers with a tab between them), also between and after other replies. `3` answers `off` and `on`.
+- **`1` sends a complete bitmap** of 320 x 170 pixels with 24 bits per pixel, 163,254 bytes, in about 3.5 s.
+- **`9999` with memory records works as one block**, with LF or CRLF line endings and without a delay between characters. The radio answers `Receiving Memories...` and, about 5 s plus 0.4 s per record later, `Done.`. A record with the frequency `09999` frees its slot.
+- **`B19` and `B0`** switch to the all-band preset and back to FM; `F` then takes the frequency in that band's unit. `T` and `D` set the clock; `V10` sets the volume.
+- **`type`, `rename` and `remove` work.** `copy` created the file but left it empty on this unit, whose drive had a damaged file system at the time; it has to be tested again on a healthy drive. The `9998` station import was not tested.
+
+### Wellenplan's Radio page {#radio-page}
+
+On a local copy of this site (`vp run dev`) the [Radio page](/tools/radio) uses these commands straight from the browser, over the same USB cable: it reads the status, the memories, the station list, a scan and files from the drive, takes a screenshot, tunes, sets the clock, and writes "My list" into memory slots and reads them back. It needs Chrome, Edge or Opera, and it keeps the pause between commands by itself. See [Your radio](/guide/your-radio#radio-page).
+
 ## Sources {#sources}
 
 - Devlog: [#serial](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#serial), [#serial2 (serial file extensions)](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#serial2), [#remote](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#remote), [#ble](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#ble).

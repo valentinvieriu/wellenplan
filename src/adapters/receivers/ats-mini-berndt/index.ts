@@ -5,6 +5,7 @@ import type { ReceiverProfile } from "../../../ports/index.ts";
 import type { ReceiverPreset } from "../../../domain/types.ts";
 import { memTxt, userTxt } from "./export.ts";
 import { etmTxt, memoTxt } from "./etm-import.ts";
+import { berndtLink } from "./serial.ts";
 import { presetFor } from "../../../domain/presets.ts";
 import { atsMiniBerndtPresets } from "./presets.ts";
 import { tips } from "./tips.ts";
@@ -59,6 +60,8 @@ export function atsMiniBerndt(
     },
     exporters: [userTxt, memTxt({ presets, memBand })],
     importers: [etmTxt, memoTxt],
+    // USB serial, from the Radio page (Web Serial).
+    link: berndtLink({ presets, memBand }),
     assistantTips: tips,
     docsPath: "/receivers/ats-mini-berndt/",
     backup: {

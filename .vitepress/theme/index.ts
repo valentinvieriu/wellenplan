@@ -11,6 +11,10 @@ const theme: Theme = {
       "Planner",
       defineAsyncComponent(() => import("../../src/ui/components/planner.vue")),
     );
+    app.component(
+      "RadioPage",
+      defineAsyncComponent(() => import("../../src/ui/components/radio-page.vue")),
+    );
   },
 };
 

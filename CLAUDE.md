@@ -21,13 +21,14 @@ src/app/               use cases (plan, conditions, My list, storage)
 src/ui/                Vue components, composables
 src/assistant/         AI assistant (lazy)
 scripts/               ingest.ts, radio-backup.ts, firmware-info.ts, lib/ (parsers and their tests)
-docs/                  content: index.md, guide/, receivers/, tools/planner.md (tools/evening.md forwards old links)
+docs/                  content: index.md, guide/, receivers/, tools/planner.md, tools/radio.md (tools/evening.md forwards old links)
 ```
 
 ## Rules
 
 - `src/domain/` and `src/ports/` never import adapters.
 - The UI never checks which receiver or weather adapter is configured; it renders what the receiver profile (exporters, importers, tuning hints, band presets) offers. The planner's band chips and sections come from `planner.groupBy` in `wellenplan.config.ts` (`"receiver"`: the profile's `presets`, falling back to the region's bands; `"bands"`: the region's broadcast bands).
+- The Radio page (`docs/tools/radio.md`, `src/ui/components/radio-page.vue`) talks to the receiver over USB from the browser (Web Serial, `src/app/web-serial.ts`, `src/app/radio-link.ts`): no backend, no serial package. It offers only the operations in the receiver profile's `link`, and an adapter lists only commands that were verified on a device. It runs on local copies only (`import.meta.env.DEV`).
 - Adapters that run in the browser must not import `node:*`. Build-time code (ingest, scripts) gets `fetch` and the file cache from the runner.
 - Code shared between Node and the browser uses explicit `.ts` import extensions and erasable syntax only (Node runs it with type stripping).
 - `src/ports/index.ts` is the contract. Change it there first, then update the adapters and code that use it.

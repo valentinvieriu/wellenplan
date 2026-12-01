@@ -20,6 +20,7 @@ Wellenplan does not hard-code a radio. One **receiver profile** is configured in
 | **Importers**      | The "Import from radio" button (under "More" on a narrow screen): a choice of file type, for example the scan file or the memories the radio writes.                                          |
 | **Assistant tips** | Short radio-specific hints the assistant may quote.                                                                                                                                           |
 | **Backup files**   | Which files `vp run backup` copies from the radio's drive. This is a command, not part of the planner screen.                                                                                 |
+| **USB link**       | The [Radio page](#radio-page), on a local copy of the site: the commands the radio takes over its USB serial port, if the profile lists them.                                                 |
 
 The planner never checks which receiver is configured: it renders whatever the profile offers. A different radio means a different profile, nothing else. See [Fork & adapt](./fork-and-adapt.md#write-a-receiver-adapter).
 
@@ -55,6 +56,14 @@ The `mem.txt` export writes, for each AM or SSB memory, the band code of the rad
 ## Radio to plan: scan import {#radio-to-plan-scan-import}
 
 Importers read what the radio measured. The "Import from radio" button offers the file types the profile knows. On the ATS Mini there are two: an ETM scan (`etm.txt`, the radio's ETM list) and the radio's memories (`memo.txt`). FM stations from a file join the FM band, marked as measured; other stations mark their frequency in the schedule. They are stored in your browser per place, and "Clear imported" removes them. Measured stations also tell you how well the model fits your location; see [calibrating the model](./how-we-calculate.md#how-to-calibrate-it-yourself).
+
+## Straight over USB: the Radio page {#radio-page}
+
+On a local copy of the site (`vp run dev`) the navigation has a [Radio](/tools/radio) page. It talks to the radio over the USB cable from the browser itself, with no extra program: press "Connect radio" and choose the radio's port in the browser's dialog. It needs Chrome, Edge or Opera on a computer; other browsers cannot reach serial devices.
+
+What it offers comes from the receiver profile. On the ATS Mini: the current frequency, volume and signal; a screenshot; tuning; setting the clock; reading the memories, the station list and files from the drive; a scan whose result you can import for your place, like a scan file; and writing "My list" into memory slots, which the page then reads back to check. The radio takes one command about every 10 seconds, so every button needs a moment, and the page shows the wait.
+
+The page is switched off on the published site because it writes to a radio and its commands were measured on one unit. Details of the commands: [Remote control](/receivers/ats-mini-berndt/remote-control#observed).
 
 ## Backups {#backups}
 

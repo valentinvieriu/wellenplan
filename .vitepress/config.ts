@@ -7,6 +7,10 @@ import wellenplan from "../wellenplan.config.ts";
 // from actions/configure-pages. Locally it is "/".
 const base = process.env.BASE_PATH ?? "/";
 
+// The Radio page (docs/tools/radio.md) works on a local copy only, so the
+// navigation shows it only there (`vp run dev`).
+const serving = process.argv.includes("dev");
+
 // Local, git-ignored state of the dev server (the ChatGPT plan sign-in).
 const LOCAL_DIR = ".wellenplan";
 
@@ -111,7 +115,8 @@ export default defineConfig({
     nav: [
       { text: "Guide", link: guide[0].link, activeMatch: "^/guide/" },
       { text: "Receivers", link: atsMini, activeMatch: "^/receivers/" },
-      { text: "Planner", link: "/tools/planner", activeMatch: "^/tools/" },
+      { text: "Planner", link: "/tools/planner", activeMatch: "^/tools/(planner|evening)" },
+      ...(serving ? [{ text: "Radio", link: "/tools/radio", activeMatch: "^/tools/radio" }] : []),
     ],
     sidebar: {
       "/guide/": [

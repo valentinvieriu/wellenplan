@@ -152,6 +152,105 @@ export interface ReceiverProfile {
    * simple globs. Used by `vp run backup` (Node only, scripts/radio-backup.ts).
    */
   readonly backup?: { readonly files: readonly string[]; readonly note?: string };
+  /**
+   * The radio's USB serial link, if it has one. The Radio page talks to it
+   * straight from the browser (Web Serial, src/app/web-serial.ts) and shows
+   * the operations that are present here.
+   */
+  readonly link?: ReceiverLink;
+}
+
+// ------------------------------------------------------------- radio link
+
+/** When a reply is complete. */
+export type LinkReplyEnd =
+  /** The command has no reply; whatever arrives is dropped. */
+  | { readonly kind: "none" }
+  /** One line of text. */
+  | { readonly kind: "line" }
+  /** Text that ends with this marker. */
+  | { readonly kind: "marker"; readonly text: string }
+  /** Text; over when nothing arrived for `ms` after its first byte. */
+  | { readonly kind: "idle"; readonly ms: number }
+  /** A bitmap; its header gives the length. */
+  | { readonly kind: "bmp" };
+
+export interface LinkReply {
+  /** The reply as text, without carriage returns and without the lines `unsolicited` matched. */
+  readonly text: string;
+  /** The raw bytes (for a bitmap: exactly the image). */
+  readonly bytes: Uint8Array;
+}
+
+/** One command for the radio: what to send, when the reply is complete, how to read it. */
+export interface LinkCommand<T> {
+  readonly send: string;
+  readonly end: LinkReplyEnd;
+  /** How long to wait for the reply to start (for a marker or a bitmap: to finish). Default 5 s. */
+  readonly timeoutMs?: number;
+  /** Throws when the reply is not what the command expects. */
+  parse(reply: LinkReply): T;
+}
+
+export interface LinkStatus {
+  /** Always kHz, FM included. */
+  readonly khz: number;
+  readonly mode: Mode;
+  /** The band as the radio names it. */
+  readonly band?: string;
+  readonly volume?: number;
+  /** Raw readings, not calibrated. */
+  readonly rssi?: number;
+  readonly snr?: number;
+  readonly batteryV?: number;
+  readonly firmware?: string;
+}
+
+/** A list read from the radio: the text as sent, and what it holds. */
+export interface LinkStations {
+  readonly text: string;
+  readonly stations: readonly ImportedStation[];
+}
+
+/**
+ * What a radio can do over its serial port. Every operation except `status`
+ * is optional; an adapter lists only what was verified on a device.
+ */
+export interface ReceiverLink {
+  /** USB ids of the port, lower-case hex, so the browser's port chooser lists only this radio. */
+  readonly usb: { readonly vendorId: string; readonly productId: string };
+  readonly baudRate: number;
+  /** Quiet time the radio needs after one command before it accepts the next. */
+  readonly quietMs: number;
+  /** True for a line the radio sends on its own (e.g. a signal reading every second). */
+  unsolicited?(line: string): boolean;
+  status(): LinkCommand<LinkStatus>;
+  /** The commands that tune to a frequency, given where the radio is now. Throws a RangeError outside its ranges. */
+  tune?(target: { khz: number; mode: Mode }, now: LinkStatus): readonly LinkCommand<void>[];
+  setVolume?(value: number): LinkCommand<void>;
+  setClock?(now: Date): readonly LinkCommand<void>[];
+  /** The radio's screen as an image file. */
+  screenshot?(): { readonly type: string; readonly command: LinkCommand<Uint8Array> };
+  readMemories?(): LinkCommand<LinkStations>;
+  /** Options `writeMemories` takes (e.g. the first memory slot), for the page to offer. */
+  readonly memoryOptions?: Exporter["options"];
+  /** My list as memories. No command when nothing fits. */
+  writeMemories?(
+    items: readonly ListItem[],
+    options?: Record<string, number>,
+  ): {
+    readonly text: string;
+    readonly warnings: readonly string[];
+    readonly command?: LinkCommand<void>;
+  };
+  /** Start a band scan and return what it found. */
+  scan?(): LinkCommand<LinkStations>;
+  /** The result of the last scan, if the radio still has it. */
+  lastScan?(): LinkCommand<LinkStations>;
+  /** The radio's own station directory. */
+  readStations?(): LinkCommand<LinkStations>;
+  /** A file from the radio's storage; `undefined` when it does not exist. Throws on a name it does not accept. */
+  readFile?(name: string): LinkCommand<string | undefined>;
 }
 
 export interface AiSettingsLike {
