@@ -66,7 +66,7 @@ The page starts with the speed in the receiver profile (9600 Bd for the ATS Mini
 
 What it offers comes from the receiver profile, and the page shows a tab only when the profile has the matching part. On the ATS Mini there are four tabs: Overview, Settings, Memories and Stations. The bar at the top shows the connection. The radio takes one command about every 7 seconds, so every button needs a moment, and the bar shows the wait.
 
-**Overview.** The current frequency, volume and signal; a screenshot; tuning; setting the clock; a scan whose result you can import for your place, like a scan file; reading a file from the drive; where the three lists stand; "Read all from the radio"; and the drive (its files and the free space).
+**Overview.** "Now on the radio": the frequency, signal and battery as a snapshot (with its age and a Refresh button), tuning, the volume, setting the clock, and the radio's screen with a save link. Below it, where the three lists stand, with "Read all from the radio" (each tile opens its tab). Then a scan whose result you can import for your place, like a scan file, and the drive: its files, the free space, and a View button for text files.
 
 **One way of working for all three lists.** Settings, memories and stations follow the same steps:
 

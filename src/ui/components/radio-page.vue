@@ -121,7 +121,12 @@ const importScan = (stations: readonly ImportedStation[]) =>
           <template v-else-if="radio.connecting">Connecting…</template>
           <template v-else>Not connected</template>
         </span>
-        <span v-if="glance" class="glance" :class="{ stale: !radio.connected }">{{ glance }}</span>
+        <span
+          v-if="glance && tab !== 'overview'"
+          class="glance"
+          :class="{ stale: !radio.connected }"
+          >{{ glance }}</span
+        >
         <span class="activity">{{ radio.activity }}</span>
         <button v-if="radio.connected" class="leave" @click="radio.disconnect">Disconnect</button>
         <span
@@ -238,7 +243,7 @@ const importScan = (stations: readonly ImportedStation[]) =>
           :now="stationInfo.now.value"
         />
       </div>
-      <p v-if="receiver.docsPath" class="hint">
+      <p v-if="receiver.docsPath" class="hint foot">
         What the commands do:
         <a :href="withBase(`${receiver.docsPath}remote-control`)">Remote control</a>.
       </p>
@@ -262,12 +267,6 @@ const importScan = (stations: readonly ImportedStation[]) =>
   margin: 0 0 6px;
   font-size: 15px;
   font-weight: 600;
-}
-.radio .grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-  gap: 12px;
-  margin-top: 12px;
 }
 .radio section {
   padding: 12px 14px;
@@ -335,10 +334,6 @@ const importScan = (stations: readonly ImportedStation[]) =>
 .radio .strip .glance {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-}
-.radio .strip .glance b {
-  font-size: 15px;
-  font-weight: 600;
 }
 .radio .strip .glance.stale {
   color: var(--vp-c-text-3);
@@ -498,53 +493,12 @@ const importScan = (stations: readonly ImportedStation[]) =>
   max-width: 78ch;
 }
 
-/* The frequency, as on a dial. */
-.radio .dial {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 6px;
-  margin: 2px 0 8px;
-  font-variant-numeric: tabular-nums;
-}
-.radio .dial b {
-  font-size: 34px;
-  font-weight: 600;
-  line-height: 1.1;
-  letter-spacing: -0.01em;
-}
-.radio .dial .unit {
-  margin-right: 4px;
-  color: var(--vp-c-text-2);
-  font-size: 15px;
-}
 .radio .tag {
   padding: 1px 8px;
   border-radius: 999px;
   background: var(--vp-c-brand-soft);
   font-size: 12px;
   font-weight: 500;
-}
-.radio .stats {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(84px, 1fr));
-  gap: 6px;
-  margin: 0 0 6px;
-}
-.radio .stats div {
-  padding: 6px 9px;
-  border-radius: 6px;
-  background: var(--vp-c-bg-soft);
-}
-.radio .stats dt {
-  font-size: 11.5px;
-}
-.radio .stats dd {
-  font-size: 15px;
-  font-weight: 500;
-}
-.radio .grid.off section {
-  background: var(--vp-c-bg-soft);
 }
 .radio .row {
   display: flex;
@@ -579,22 +533,39 @@ const importScan = (stations: readonly ImportedStation[]) =>
   padding: 4px 8px;
   border: 1px solid var(--vp-c-divider);
   border-radius: 6px;
-  background: var(--vp-c-bg);
+  background-color: var(--vp-c-bg);
   color: var(--vp-c-text-1);
   font-size: 13px;
   min-width: 0;
+}
+.radio select {
+  appearance: none;
+  padding-right: 26px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23888' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 8px center;
 }
 .radio .row input {
   flex: 1 1 90px;
 }
 .radio button {
-  padding: 4px 12px;
+  padding: 5px 12px;
   border: 1px solid var(--vp-c-divider);
   border-radius: 6px;
-  font-size: 12.5px;
+  font-size: 13px;
   background: var(--vp-c-bg-soft);
   color: var(--vp-c-text-1);
   cursor: pointer;
+}
+.radio a.button {
+  display: inline-block;
+  padding: 5px 12px;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 6px;
+  font-size: 13px;
+  background: var(--vp-c-bg-soft);
+  color: var(--vp-c-text-1);
+  text-decoration: none;
 }
 .radio button.primary {
   background: var(--vp-c-brand-1);
@@ -637,7 +608,7 @@ const importScan = (stations: readonly ImportedStation[]) =>
 }
 .radio .hint {
   font-size: 12px;
-  color: var(--vp-c-text-3);
+  color: var(--vp-c-text-2);
   line-height: 1.5;
 }
 .radio .dim {
@@ -698,6 +669,9 @@ const importScan = (stations: readonly ImportedStation[]) =>
   font-weight: 600;
   line-height: 18px;
   text-align: center;
+}
+.radio .foot {
+  margin-top: 12px;
 }
 .radio .panel {
   margin-top: 12px;

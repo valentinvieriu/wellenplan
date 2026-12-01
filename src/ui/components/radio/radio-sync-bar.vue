@@ -3,6 +3,7 @@
 // changes the draft holds, and the buttons that read, discard, download, sync.
 import { computed } from "vue";
 import { changeText } from "../../../app/radio-edit.ts";
+import { readTime } from "./when.ts";
 
 const props = defineProps<{
   /** "memories", "station list", "settings". */
@@ -19,13 +20,7 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ read: []; sync: []; discard: []; download: [] }>();
 
-const when = computed(() => {
-  if (!props.readAt) return "";
-  const at = new Date(props.readAt);
-  const today = at.toDateString() === new Date().toDateString();
-  const time = at.toLocaleTimeString([], { hour12: false, hour: "2-digit", minute: "2-digit" });
-  return today ? time : `${at.toLocaleDateString()} ${time}`;
-});
+const when = computed(() => (props.readAt ? readTime(props.readAt) : ""));
 </script>
 
 <template>
