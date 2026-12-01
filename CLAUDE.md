@@ -11,7 +11,7 @@ Wellenplan (formerly "EiBi Explorer") is a VitePress 2 site with one tool, the P
 ## Layout
 
 ```text
-wellenplan.config.ts   runtime config (browser + Node): site, region, receiver, live adapters, assistant
+wellenplan.config.ts   runtime config (browser + Node): site, region, receiver, antennas, live adapters, assistant
 wellenplan.ingest.ts   build-time config (Node only): schedule sources, output dirs
 regions/<name>/        region data (place, bounds, band plan, FM, activities)
 src/domain/            pure logic
@@ -39,7 +39,7 @@ docs/                  content: index.md, guide/, receivers/, tools/planner.md, 
 
 ## The model
 
-The model lives in `src/domain/propagation.ts`. **`docs/guide/how-we-calculate.md` must stay in sync with it**: when you change a constant or rule, update the page in the same change.
+The model lives in `src/domain/propagation.ts`. **`docs/guide/how-we-calculate.md` must stay in sync with it**: when you change a constant or rule, update the page in the same change. The same holds for the antenna sizes in `src/domain/antenna.ts` and the page's "The antenna's size" section.
 
 ## AI assistant rules
 

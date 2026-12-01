@@ -24,6 +24,7 @@ import type {
   Window,
 } from "../domain/types.ts";
 import type { LatLon } from "../domain/geo.ts";
+import type { Antenna, AntennaInput } from "../domain/antenna.ts";
 
 // ------------------------------------------------------------- build time
 
@@ -145,6 +146,11 @@ export interface ReceiverProfile {
   readonly importers: readonly Importer[];
   /** Short tips the assistant may quote, keyed by mode or topic. */
   readonly assistantTips: Readonly<Record<string, string>>;
+  /**
+   * What the antenna socket is. The planner's antenna advice says so when the
+   * tuned size of an antenna may not be the best one on this radio.
+   */
+  readonly antennaInput?: AntennaInput;
   /** A guide page about this radio, if the site has one (e.g. "/receivers/ats-mini-berndt/"). */
   readonly docsPath?: string;
   /**
@@ -334,6 +340,12 @@ export interface WellenplanConfig {
     readonly ionosphere: IonospherePort;
   };
   readonly assistant: { readonly providers: readonly LlmProvider[] };
+  /**
+   * The listener's antennas. The planner sizes the one in use for each
+   * frequency; the first is the default, and the listener can pick another and
+   * enter an own size. Without any, the planner shows no antenna advice.
+   */
+  readonly antennas?: readonly Antenna[];
   readonly planner?: {
     /**
      * What the planner's band chips and sections are. "receiver": the receiver

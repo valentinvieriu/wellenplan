@@ -16,6 +16,8 @@ import { BANDS } from "../../domain/bands.ts";
 import { codeName, lastHeardText, scheduleText, statusText } from "../../domain/schedule.ts";
 import StationOverview from "./station-overview.vue";
 import WhipFigure from "./whip-figure.vue";
+import AntennaAdvice from "./antenna-advice.vue";
+import type { AntennaSetup } from "../composables/use-antenna.ts";
 import {
   EVIDENCE,
   evidenceDetail,
@@ -57,6 +59,8 @@ const props = defineProps<{
   list: readonly ListItem[];
   canAsk: boolean;
   receiver: ReceiverProfile;
+  /** The listener's antennas and the one in use. */
+  antenna: AntennaSetup;
   /** The assistant panel is open next to the drawer (wide screens). */
   shift?: boolean;
 }>();
@@ -525,6 +529,12 @@ const siteName = (key: string | undefined) => (key ? props.schedule.sites[key]?.
           :site-name="siteName"
           @select="emit('select', $event)"
         />
+      </section>
+
+      <!-- the antenna's size for this frequency -->
+      <section v-if="antenna.selected">
+        <h4>Antenna</h4>
+        <AntennaAdvice :setup="antenna" :khz="item.khz" :input="receiver.antennaInput" />
       </section>
 
       <!-- tuning -->

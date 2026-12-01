@@ -11,16 +11,17 @@ Wellenplan does not hard-code a radio. One **receiver profile** is configured in
 
 ## What the receiver profile provides {#what-the-receiver-profile-provides}
 
-| Part               | Where it shows                                                                                                                                                                                |
-| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Capabilities**   | The frequency ranges, modes and number of memory slots the radio has. The profile declares them, but nothing in the planner reads them yet.                                                   |
-| **Tuning hints**   | In the detail view of a broadcast: step, mode, bandwidth and notes for the radio's menu (for example "Band SW2 (5500–6500 kHz)").                                                             |
-| **Band presets**   | The radio's own BAND presets (menu 10), if the profile lists it: the planner is grouped by it (see below).                                                                                    |
-| **Exporters**      | In "My list": one section per export format with Copy and Download buttons, for example the files the radio reads from its USB drive. The detail view shows the same lines for one broadcast. |
-| **Importers**      | The "Import from radio" button (under "More" on a narrow screen): a choice of file type, for example the scan file or the memories the radio writes.                                          |
-| **Assistant tips** | Short radio-specific hints the assistant may quote.                                                                                                                                           |
-| **Backup files**   | Which files `vp run backup` copies from the radio's drive. This is a command, not part of the planner screen.                                                                                 |
-| **USB link**       | The [Radio page](#radio-page), on a local copy of the site: the commands the radio takes over its USB serial port, if the profile lists them.                                                 |
+| Part               | Where it shows                                                                                                                                                                                       |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Capabilities**   | The frequency ranges, modes and number of memory slots the radio has. The profile declares them, but nothing in the planner reads them yet.                                                          |
+| **Tuning hints**   | In the detail view of a broadcast: step, mode, bandwidth and notes for the radio's menu (for example "Band SW2 (5500–6500 kHz)").                                                                    |
+| **Band presets**   | The radio's own BAND presets (menu 10), if the profile lists it: the planner is grouped by it (see below).                                                                                           |
+| **Antenna socket** | In the detail view's Antenna section: whether the socket is high-impedance or matched decides if the tuned size of a rod is the advice ([how it is calculated](./how-we-calculate.md#antenna-size)). |
+| **Exporters**      | In "My list": one section per export format with Copy and Download buttons, for example the files the radio reads from its USB drive. The detail view shows the same lines for one broadcast.        |
+| **Importers**      | The "Import from radio" button (under "More" on a narrow screen): a choice of file type, for example the scan file or the memories the radio writes.                                                 |
+| **Assistant tips** | Short radio-specific hints the assistant may quote.                                                                                                                                                  |
+| **Backup files**   | Which files `vp run backup` copies from the radio's drive. This is a command, not part of the planner screen.                                                                                        |
+| **USB link**       | The [Radio page](#radio-page), on a local copy of the site: the commands the radio takes over its USB serial port, if the profile lists them.                                                        |
 
 The planner never checks which receiver is configured: it renders whatever the profile offers. A different radio means a different profile, nothing else. See [Fork & adapt](./fork-and-adapt.md#write-a-receiver-adapter).
 

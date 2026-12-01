@@ -15,6 +15,7 @@ import config from "../../../wellenplan.config.ts";
 import { createStore } from "../../app/storage.ts";
 import { fmSummary } from "../../app/fm.ts";
 import { usePlace } from "../composables/use-place.ts";
+import { useAntenna } from "../composables/use-antenna.ts";
 import { useConditions } from "../composables/use-conditions.ts";
 import { usePlan } from "../composables/use-plan.ts";
 import { useList } from "../composables/use-list.ts";
@@ -143,6 +144,7 @@ const { conditions, condLoading, condNotes, sunText, sunShort } = useConditions(
 const { schedule, manifest, loadError, slots, activities, computing, computeError, fm, ready } =
   usePlan(place, win, conditions, config, measuredFm);
 const { list, restore: restoreList, addToList, removeFromList, clearList } = useList(store);
+const antenna = useAntenna(config.antennas ?? [], store);
 
 // A recompute (the window moved, new conditions) makes new slot objects: point
 // an open drawer at the same broadcast in the new plan, or keep the old one.
@@ -169,6 +171,7 @@ let tick: ReturnType<typeof setInterval> | undefined;
 onMounted(() => {
   restorePlace();
   restoreList();
+  antenna.restore();
   imported.restore();
   if (store.get<string>("view") === "now") view.value = "now";
   full.value = store.get<boolean>("full") === true;
@@ -604,6 +607,7 @@ const errorCount = computed(() => conditions.value.errors.length);
       :list="list"
       :can-ask="!!AssistantPanel"
       :receiver="receiver"
+      :antenna="antenna"
       :shift="assistantOpen"
       @close="selection = undefined"
       @add="addToList"

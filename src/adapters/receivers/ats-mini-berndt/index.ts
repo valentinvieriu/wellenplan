@@ -63,6 +63,8 @@ export function atsMiniBerndt(
     // USB serial, from the Radio page (Web Serial).
     link: berndtLink({ presets, memBand }),
     assistantTips: tips,
+    // About 1 megohm with 25 pF at the socket (Peter Neufeld).
+    antennaInput: "high-impedance",
     docsPath: "/receivers/ats-mini-berndt/",
     backup: {
       files: [

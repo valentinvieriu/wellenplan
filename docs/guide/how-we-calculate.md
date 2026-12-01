@@ -261,6 +261,50 @@ The model scores every broadcast on its own. It does not know that two stations 
 
 This is a display rule (`CLOSE_CALL` in `src/ui/dial.ts`), not part of the score.
 
+## The antenna's size {#antenna-size}
+
+This calculation is separate from the score and changes no score. The detail view's **Antenna** section says how far to pull out the antenna you use, for the frequency you opened ([Using the Planner](./using-the-planner.md#drawer)).
+
+Each antenna design has two sizes for a frequency:
+
+| Design             | Tuned size                          | Probe limit: below it, only a capacitive probe |
+| ------------------ | ----------------------------------- | ---------------------------------------------- |
+| Telescopic rod     | `71.5 / MHz` metres, a quarter wave | `30 / MHz` metres, a tenth of the wavelength   |
+| Dipole, tip to tip | `143 / MHz` metres, a half wave     | `60 / MHz` metres, a tenth on each side        |
+
+| Frequency | Rod: tuned | Rod: probe limit | Dipole: tuned |
+| --------: | ---------: | ---------------: | ------------: |
+|  87.5 MHz |      82 cm |            34 cm |        163 cm |
+|    98 MHz |      73 cm |            31 cm |        146 cm |
+|   108 MHz |      66 cm |            28 cm |        132 cm |
+|  6100 kHz |     11.7 m |            4.9 m |        23.4 m |
+
+The tuned sizes are the two formulas on [Design rules](/guide/antennas/design-rules#lengths). The probe limit is the usual rule of thumb for an electrically short antenna, not a sharp edge: below it the antenna is a small capacitor with almost no resistance of its own ([short antennas](/guide/antennas/design-rules#short-antennas)).
+
+The advice depends on the antenna's full size and on the receiver's antenna socket:
+
+| Case          | When                                                                     | Advice                                                                      |
+| ------------- | ------------------------------------------------------------------------ | --------------------------------------------------------------------------- |
+| Probe         | The full size is below the probe limit. A rod on every band below FM.    | Full size. There is no sweet spot within reach; more length is more signal. |
+| No sweet spot | Past the probe limit, a rod directly on a **high-impedance** socket.     | Full size. The socket does not tune the rod by its length.                  |
+| Short         | A **matched** socket, and the full size is below 97 % of the tuned size. | Full size.                                                                  |
+| Tuned         | A **matched** socket, and the tuned size is within reach.                | The tuned size.                                                             |
+
+The socket comes from the receiver profile (`antennaInput`). The ATS Mini's is high-impedance, so for its rod the advice on FM is "fully out": such an input takes the rod as a voltage source and does not need it matched ([short antennas](/guide/antennas/design-rules#short-antennas)). A dipole is fed through a cable that is terminated at the radio, so it always counts as matched. The **Socket** setting in the Antenna section calculates for the other kind; your choice, the antenna in use and your own sizes are stored in the browser.
+
+Past the probe limit the section draws the calculated level against the size, in dB against the tuned size:
+
+- **Matched socket:** the share of the power a load receives when it is matched to the tuned antenna, `4 × R × R0 / ((R + R0)² + X²)`. `R` and `X` are the resistance and the reactance of a thin antenna of that size and `R0` is its resistance at the tuned size. With `G = (π / 2) × size / tuned size`, `R` is `20 × G²` below `π / 4`, `24.7 × G^2.5` up to `π / 2` and `11.14 × G^4.17` above, and `X` is `−120 × (ln(length / radius) − 1) / tan(G)` with a length 300 times the radius (a rod about 5 mm thick). The curve peaks at the tuned size: 10 % off costs 1 to 2 dB, a 50 cm rod at 98 MHz about 11 dB.
+- **High-impedance socket:** the voltage of the unloaded rod, from its effective height `(λ / 2π) × tan(π × length / λ)`. The curve rises with the length: at 98 MHz a 50 cm rod is 5 dB below a 76 cm one, and a 100 cm rod 5 dB above the tuned size.
+
+Both curves end at 1.6 times the tuned size, where the approximations stop, and the chart shows them down to -15 dB.
+
+What it is worth:
+
+- **A calculation, not a measurement.** Both curves describe an ideal thin rod over a large ground. A pocket radio's ground is its case and your hand, which damps and shifts everything.
+- **The two sockets are the two ends.** A real input lies between them, and what the ATS Mini's board does on FM is not documented. To find out on your radio, compare the tuned size with the full size on a weak station and keep the better reading.
+- **Constants:** `QUARTER_WAVE_CM_KHZ`, `PROBE_CM_KHZ` and `TUNED_TOLERANCE` in `src/domain/antenna.ts`.
+
 ## Limits {#limits}
 
 - **A rule of thumb**, not a propagation simulation. The constants are plausible, not fitted to data.
@@ -294,6 +338,7 @@ Patterns matter more than single misses. If you find constants that fit your pla
 ## Sources {#sources}
 
 - The model: `src/domain/propagation.ts` (header comment and constants), with the sun position in `src/domain/sun.ts` and the path points in `src/domain/geo.ts`. The close-call rule is `CLOSE_CALL` in `src/ui/dial.ts`.
+- The antenna's size: `src/domain/antenna.ts`. The tuned sizes are those of [Design rules](/guide/antennas/design-rules#lengths). The resistance and reactance approximations for a thin antenna are the ones given in C. A. Balanis, _Antenna Theory_ (chapter 4, the linear dipole); the effective height is the standard one for a rod over a ground plane with a sinusoidal current. None of it was checked against a measurement.
 - Radio background for the rules (ground wave and sky wave, D layer, F2 layer, skip zone, MUF): [Radio basics](./radio-basics.md#propagation) and its sources.
 - Inputs: the EiBi schedule, DWD ICON weather through Open-Meteo, and solar flux and Kp from NOAA SWPC. See [Sources](./sources.md).
 - Not used yet: measured foF2 from ionosondes (Juliusruh JR055, Prague-Pruhonice PQ052) through a service such as KC2G's API, see [The ionosphere port](#the-ionosphere-port) and [Sources](./sources.md#not-used-and-why).
