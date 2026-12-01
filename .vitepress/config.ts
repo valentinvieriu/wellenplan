@@ -13,6 +13,7 @@ const LOCAL_DIR = ".wellenplan";
 const guide = [
   { text: "The Challenge", link: "/guide/the-challenge" },
   { text: "Radio Basics", link: "/guide/radio-basics" },
+  { text: "Using the Planner", link: "/guide/using-the-planner" },
   { text: "Sources", link: "/guide/sources" },
   { text: "How We Calculate", link: "/guide/how-we-calculate" },
   { text: "Your Radio", link: "/guide/your-radio" },
