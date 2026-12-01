@@ -52,7 +52,7 @@ Two web pages do this job. Both run in the browser, need no installation and wor
 | Erasing the whole flash  | **Erase Flash**, or tick **Erase all** before **Program**        | **Erase**                                                                     |
 | Reading the firmware out | No such function on the page                                     | The jason2866 page can, see [Back up the original firmware](#backup-original) |
 
-The devlog describes only the second tool. Everything about the first one below is read from its page (1 December 2026), and the offset `0x0` is the devlog's.
+The devlog describes only the second tool. What is said about the first one below is read from its page (1 December 2026) or was observed when flashing a V4 unit with it, and the offset `0x0` is the devlog's.
 
 ### With Espressif's ESP Tool (first choice) {#esptool-js}
 
@@ -60,21 +60,21 @@ The devlog describes only the second tool. Everything about the first one below 
 2. Open the [ESP Tool](https://espressif.github.io/esptool-js/) in Chrome or Edge. The page has two parts, **Program** and **Console**. Leave **WebUSB (CH340)** unticked: that option is for CH340 USB adapters, and the radio connects through the chip's own USB port (inferred from the vendor ID 0x303a, Espressif's, that the author's tool reports).
 3. Switch the radio **on** and connect it with a USB data cable.
 4. Under **Program**, leave **Baudrate** at the preset 921600 and click **Connect**. Select the radio's serial port in the browser's list.
-5. When the connection stands, the page shows **Connected to device** with the chip type, and the buttons **Disconnect** and **Erase Flash** appear, with a table that has the columns **Flash Address** and **File**. With the author's tool the radio switches itself off at this point; expect the same here (inferred: both tools put the chip into download mode in the same way).
+5. When the connection stands, the page shows **Connected to device** with the chip type, and the buttons **Disconnect** and **Erase Flash** appear, with a table that has the columns **Flash Address** and **File**. The radio's screen goes black at this point, as it does with the author's tool. That is normal. On a V4 unit **Connect** worked straight away: the radio did not have to be put into download mode first (observed).
 6. **Set Flash Address to `0x0`.** The field is preset to `0x1000`, which is wrong for this firmware: the devlog gives offset `0x0` for the `.bin`. This is the one step where this tool needs more care than the author's.
 7. Under **File**, choose the unpacked `.bin`. Leave **Flash Mode** and **Flash Frequency** on `keep`, **Flash Size** on `detect`, and **Erase all** unticked. These are the presets.
-8. Click **Program** and wait until the log on the page says the write is finished.
-9. Click **Disconnect**, then switch the radio **off and on once** and check which build is running ([Troubleshooting](./troubleshooting.md#firmware)).
+8. Click **Program** and wait until the log on the page stops. It usually ends with a line that tells you to restart the device (observed; the exact wording was not recorded).
+9. Click **Disconnect**, then switch the radio **off and on once**. The radio does not restart by itself after **Program** (observed), so this step is needed. Then check which build is running ([Troubleshooting](./troubleshooting.md#firmware)).
 
 If something goes wrong:
 
-- **Connect finds no chip.** The radio is not in download mode. See [DTR and RTS without Boot/Reset buttons](#no-buttons).
+- **Connect finds no chip.** Normally no preparation is needed (see step 5). If it happens anyway, check that the radio is on and the cable is a data cable, then put the radio into download mode by hand: see [DTR and RTS without Boot/Reset buttons](#no-buttons).
 - **The write stops part way.** Choose a lower **Baudrate**, for example 115200, connect again and repeat. This is general advice for Espressif's flashers, not from the devlog.
 - **The firmware behaves strangely afterwards.** The usual cause is leftover memory layout from an earlier firmware (devlog). Click **Erase Flash** to wipe the whole flash, then program again at `0x0`; or tick **Erase all** and click **Program**, which does both in one go. Erasing removes memories and user data, so back up first ([Quick start](./quick-start.md#backup)).
 
 The **Console** part of the page is a serial monitor with **Start**, **Stop** and **Reset**. It is not needed for flashing.
 
-Not documented, because the devlog does not use this tool: what exactly the log prints at the end, and whether the radio restarts by itself after **Program**. Switching off and on once, as the devlog asks, covers both cases.
+The statements marked "observed" come from flashing a V4 unit with this tool; the firmware author does not use it, so the devlog says nothing about them.
 
 ### With the WebSerial ESP Tool, as the author does {#webserial}
 
@@ -148,4 +148,4 @@ The devlog offers the previous build and the May 2025 legacy build as fallbacks.
 
 ## Sources {#sources}
 
-Devlog sections: [#download](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#download), [#android](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#android), [#hinweis](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#hinweis), [#format](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#format). Pages here: [Quick start](./quick-start.md#backup), [Troubleshooting](./troubleshooting.md#firmware), [Remote control](./remote-control.md). The 1c3d guide is cited under [the author's tool](#webserial). Espressif's [ESP Tool](https://espressif.github.io/esptool-js/) (esptool-js): the labels, presets and options in [its section](#esptool-js) were read from the page on 1 December 2026; nothing in that section comes from the devlog except the offset `0x0` and the advice to erase.
+Devlog sections: [#download](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#download), [#android](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#android), [#hinweis](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#hinweis), [#format](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#format). Pages here: [Quick start](./quick-start.md#backup), [Troubleshooting](./troubleshooting.md#firmware), [Remote control](./remote-control.md). The 1c3d guide is cited under [the author's tool](#webserial). Espressif's [ESP Tool](https://espressif.github.io/esptool-js/) (esptool-js): the labels, presets and options in [its section](#esptool-js) were read from the page on 1 December 2026, and the statements marked "observed" come from flashing a V4 unit with it. Nothing else in that section comes from the devlog except the offset `0x0` and the advice to erase.
