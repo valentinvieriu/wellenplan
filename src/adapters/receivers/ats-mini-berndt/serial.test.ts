@@ -2,6 +2,7 @@ import { describe, it, expect } from "vite-plus/test";
 import type { LinkCommand, MemoryEntry } from "../../../ports/index.ts";
 import { atsMiniBerndt } from "./index.ts";
 import { parseDrive, parseFile, parseMemories, parseStations, parseStatus } from "./serial.ts";
+import { textFrom } from "../../../app/radio-link.ts";
 
 const link = atsMiniBerndt().link!;
 const sends = (commands: readonly { send: string }[]) => commands.map((c) => c.send);
@@ -65,28 +66,77 @@ describe("serial link", () => {
     expect(link.unsolicited!("400,6070,84,SW ,AM ,5,0,13,0,4.84")).toBe(false);
   });
 
-  it("reads the drive's files and free space", () => {
-    const text = [
-      "Listing directory: /",
-      "  FILE: /mem.txt\tSIZE: 120",
-      "/user.txt -- Size: 2048",
-      "settings.txt\t\t\tSize: 310",
-      "Total Space: 1.328 MB",
-      "Free  Space: 0.586 MB",
-    ].join("\n");
+  it("reads the drive with its folders, to the last of several space lines", () => {
+    const space = ["Total Space: 1.328 MB", "Free  Space: 0.586 MB"];
+    const lines = [
+      "a.txt\t\t\tSize: 37",
+      ".one/",
+      "\tdeeper/",
+      "Failed to open directory: /deeper",
+      ...space,
+      ".two/",
+      "\tuser.txt\t\t\tSize: 9",
+      ...space,
+      "user.txt\t\t\tSize: 2048",
+      ...space,
+    ];
+    const drive = link.drive!();
+    expect(drive.send).toBe("dir");
+    const text = `${lines.join("\r\n")}\r\n`;
+    for (let n = 1; n < lines.length; n++) {
+      expect(done(drive, `${lines.slice(0, n).join("\r\n")}\r\n`)).toBe(false);
+    }
+    expect(done(drive, text)).toBe(true);
     expect(parseDrive(text)).toEqual({
       files: [
-        { name: "mem.txt", bytes: 120 },
+        { name: "a.txt", bytes: 37 },
+        { name: ".two/user.txt", bytes: 9 },
         { name: "user.txt", bytes: 2048 },
-        { name: "settings.txt", bytes: 310 },
       ],
       totalBytes: 1392509,
       freeBytes: 614466,
     });
-    const drive = link.drive!();
-    expect(drive.send).toBe("dir");
-    expect(done(drive, "x.txt -- Size: 1\nTotal Space: 1.328 MB\nFree  Space: 0.5")).toBe(false);
-    expect(done(drive, `${text}\n`)).toBe(true);
+  });
+
+  it("takes a file only whole, by the size in the drive's listing", () => {
+    const content = "9998\r\n6000,Example One\r\n";
+    const drive = { files: [{ name: "user.txt", bytes: content.length }] };
+    const raw = (text: string) => ({
+      text: text.replace(/\r/g, ""),
+      bytes: Uint8Array.from(text, (c) => c.charCodeAt(0)),
+    });
+    const read = link.stations!.read(drive);
+    const whole = [{ khz: 6000, label: "Example One" }];
+    expect(read.parse(raw(`\r\n${content}\nDone.\r\n`))).toEqual(whole);
+    // What the radio sends on its own around the reply does not count.
+    expect(read.parse(raw(`Title\r\n\r\n${content}\nDone.\r\n13\t0\r\n`))).toEqual(whole);
+    expect(() => read.parse(raw("\r\n9998\r\n6000,Ex\nDone.\r\n"))).toThrow(/did not send all/);
+    // Cut by as many bytes as a line break in front has: the start must not be mistaken.
+    for (const before of ["", "13\t0\r\n", "13\t0\r\n13\t0\r\n", "Title\r\n"]) {
+      for (let cut = 1; cut < content.length; cut++) {
+        const part = `${before}\r\n${content.slice(0, -cut)}\nDone.\r\n`;
+        expect(() => read.parse(raw(part))).toThrow(/did not send all/);
+      }
+    }
+    const none = link.stations!.read({ files: [] });
+    const missing = "Failed to open file: /user.txt\r\n\nDone.\r\n";
+    expect(none.parse(raw(missing))).toBeUndefined();
+    expect(() => none.parse(raw(`\r\n${content}\nDone.\r\n`))).toThrow(/listing/);
+    expect(() => read.parse(raw(missing))).toThrow();
+  });
+
+  it("starts a list at its header", () => {
+    for (const [command, header] of [
+      [link.memories!.read(), "9999"],
+      [link.stations!.readActive!(), "9998"],
+      [link.scan!(), "ETM at 01.01.1970 - 00:20 Local"],
+    ] as const) {
+      const end = command.end;
+      if (end.kind !== "idle") throw new Error("not a list");
+      expect(textFrom(`Title\n${header}\nrest`, end.starts)).toBe(`${header}\nrest`);
+      expect(textFrom("Title\n", end.starts)).toBe("");
+    }
+    expect(link.tuneModes).toEqual(["FM", "AM"]);
   });
 });
 
@@ -106,6 +156,7 @@ describe("memories", () => {
     expect(memories.problem!({ khz: 9999, mode: "AM" })).toMatch(/9999/);
     expect(memories.problem!({ khz: 99990, mode: "FM" })).toMatch(/99.99 MHz/);
     expect(memories.problem!({ khz: 50000, mode: "FM" })).toBeDefined();
+    expect(memories.problem!({ khz: 95555, mode: "FM" })).toMatch(/steps/);
     expect(memories.problem!({ khz: 31000, mode: "USB" })).toBeDefined();
     expect(memories.problem!({ khz: 7100, mode: "LSB" })).toBeUndefined();
   });
@@ -165,9 +216,9 @@ describe("station directory", () => {
       { khz: 6000, label: "Example One with a long name" },
     ]);
     expect(out.problems).toEqual([]);
-    expect(out.text).toBe("9998\n6000,Example One with a\n9500,Example Two");
+    expect(out.text).toBe("9998\n6000,Example One with\n9500,Example Two");
     const [command] = out.commands;
-    expect(command.send).toBe("copy user.txt\n9998\n6000,Example One with a\n9500,Example Two\n");
+    expect(command.send).toBe("copy user.txt\n9998\n6000,Example One with\n9500,Example Two\n");
     expect(command.lineMs).toBe(350);
     const stored = "1 9998\n2 6000,Example One with a\n3 9500,Example Two\n-----------------\n";
     expect(done(command, `${stored}3 entries found.\nUserdata found\n`)).toBe(false);
@@ -175,6 +226,16 @@ describe("station directory", () => {
     expect(done(command, ok)).toBe(true);
     expect(reply(command, ok)).toBeUndefined();
     expect(() => reply(command, `${stored}2 entries found.\n`)).toThrow(/2 of 3/);
+    expect(command.maxGapMs).toBeLessThan(5000);
+    // No count follows this one.
+    expect(done(command, "copy user.txt\n\nFailed to save incoming data\n")).toBe(true);
+    expect(() => reply(command, "copy user.txt\n\nFailed to save incoming data\n")).toThrow(
+      /could not open/,
+    );
+    expect(stations.write([{ khz: 6000, label: "Example One" }]).warnings.join()).not.toMatch(
+      /another form/,
+    );
+    expect(out.warnings.join()).toMatch(/2 name\(s\) .* 6000 kHz "Example One with"/);
     expect(() => reply(command, `${stored}3 entries found.\n No 9998 found\n`)).toThrow();
     expect(() => reply(command, `${stored}3 entries found.\n1 user stations ready.\n`)).toThrow();
 
@@ -204,7 +265,13 @@ describe("settings", () => {
       { key: "volume", value: "20" },
     ]);
     expect(reply(settings.read(), "Failed to open file: /setting.txt\nDone.\n")).toBeUndefined();
-    expect(settings.current!.read().send).toBe("type settings.txt");
+    const current = settings.current!.read();
+    expect(current.send).toBe("type settings.txt");
+    // The export's inverted switches come out as setting.txt reads them.
+    expect(reply(current, "\n9997\nseek 0\nvolume 1\n\nDone.\n")).toEqual([
+      { key: "seek", value: "1" },
+      { key: "volume", value: "1" },
+    ]);
   });
 
   it("writes setting.txt with copy and refuses bad lines", () => {

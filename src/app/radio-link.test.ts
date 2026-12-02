@@ -126,8 +126,46 @@ describe("radio link", () => {
     expect(await run.run(text("type a.txt", { kind: "marker", text: "Done." }))).toContain(
       "147,One\nDone.",
     );
-    expect(await run.run(text("5", { kind: "idle", ms: 25 }))).toBe("9998\n  147,One\n 3955,Two\n");
-    expect(await run.run(text("!", { kind: "idle", ms: 25 }, 30))).toBe("");
+    const starts = (line: string) => line === "9998";
+    expect(await run.run(text("5", { kind: "idle", ms: 25, starts }))).toBe(
+      "9998\n  147,One\n 3955,Two\n",
+    );
+    expect(await run.run(text("!", { kind: "idle", ms: 25, starts, optional: true }, 30))).toBe("");
+  });
+
+  it("waits for a list's first line, whatever the radio sends before it", async () => {
+    const radio = fakeRadio({
+      a: ["13", "\t0\r\n", "Artist - Title\r\n", "9999\r\n", "01,06000,19,3,0\r\n"],
+      b: ["Artist - Title\r\n"],
+    });
+    const run = await connected(radio);
+    const list = { kind: "idle", ms: 25, starts: (line: string) => line === "9999" } as const;
+    expect(await run.run(text("a", list))).toBe("9999\n01,06000,19,3,0\n");
+    // A reply without it is no empty list.
+    await expect(run.run(text("b", list, 40))).rejects.toMatchObject({ status: 504 });
+  });
+
+  it("ends at the marker on a line of its own, and goes on while text arrives", async () => {
+    const pieces = ["\r\n6000,All Done.", ...Array.from({ length: 12 }, () => "\r\nx")];
+    const radio = fakeRadio({ type: [...pieces, "\r\n\nDone.\r\n"] });
+    const run = await connected(radio);
+    const reply = await run.run(text("type", { kind: "marker", text: "Done." }, 30));
+    expect(reply).toMatch(/^\n6000,All Done\.\n(x\n)+\nDone\.\n$/);
+  });
+
+  it("keeps the port open when a reply cannot be read", async () => {
+    const radio = fakeRadio({ a: ["no\n"], b: ["yes\n"] });
+    const closes: boolean[] = [];
+    const run = await connected(radio, { onClose: (lost) => closes.push(lost) });
+    const refused = {
+      ...text("a", { kind: "line" }),
+      parse: () => {
+        throw new Error("The radio refused it.");
+      },
+    };
+    await expect(run.run(refused)).rejects.toThrow("The radio refused it.");
+    expect(await run.run(text("b", { kind: "line" }))).toBe("yes");
+    expect(closes).toEqual([]);
   });
 
   it("sends a block line by line with a pause after each, and reports the progress", async () => {
@@ -146,6 +184,30 @@ describe("radio link", () => {
       [2, 3],
       [3, 3],
     ]);
+  });
+
+  it("does not go on with a block the radio has ended or that was held up", async () => {
+    const radio = fakeRadio({ "copy a.txt\n": ["Failed\n"] });
+    const run = await connected(radio);
+    const block: LinkCommand<string> = {
+      ...text("copy a.txt\none\ntwo\n", { kind: "seen", done: (t) => t.includes("Failed") }),
+      lineMs: 1,
+      firstLineMs: 30,
+    };
+    expect(await run.run(block)).toBe("Failed\n");
+    expect(radio.sent.map((s) => s.text)).toEqual(["copy a.txt\n"]);
+
+    const slept = fakeRadio({});
+    const stalled = await connected(slept, {
+      onProgress(p) {
+        // The computer is busy or asleep.
+        for (const end = Date.now() + 60; p.sent === 2 && Date.now() < end;);
+      },
+    });
+    await expect(
+      stalled.run({ ...text("a\nb\nc\n", { kind: "line" }), lineMs: 1, maxGapMs: 40 }),
+    ).rejects.toMatchObject({ status: 408 });
+    expect(slept.sent.map((s) => s.text)).toEqual(["a\n", "b\n"]);
   });
 
   it("ends a reply as soon as `seen` accepts the text so far", async () => {

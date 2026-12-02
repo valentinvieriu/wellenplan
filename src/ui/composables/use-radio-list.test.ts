@@ -67,6 +67,57 @@ describe("radio list", () => {
     expect(rows.dirty).toBe(false);
   });
 
+  it("keeps the draft when a read-back after a sync lacks something, and can restore", () => {
+    const store = memoryStore();
+    const rows = list(store);
+    rows.took([row(1, "a"), row(2, "b")]);
+    rows.edit([row(1, "A"), row(2, "b")]);
+    const sent = [...rows.draft];
+    rows.sending();
+    // Row 2 was not edited and is gone from the radio: that is a difference.
+    expect(rows.sentAndRead(sent, [row(1, "A")])).toBe(1);
+    expect(rows.draft).toEqual(sent);
+    expect([...rows.changes]).toEqual([[2, "added"]]);
+    // Sent again: the copy from before the failed sync stays.
+    rows.sending();
+    expect(list(store).previous).toBeUndefined();
+    expect(rows.previous).toEqual([row(1, "a"), row(2, "b")]);
+    expect(rows.sentAndRead(sent, sent)).toBe(0);
+    rows.restorePrevious();
+    expect(rows.draft).toEqual([row(1, "a"), row(2, "b")]);
+    // A confirmed sync is the start of the next copy.
+    rows.sending();
+    expect(rows.previous).toEqual(sent);
+    const reloaded = list(store);
+    reloaded.restore();
+    expect(reloaded.previous).toEqual(sent);
+  });
+
+  it("keeps the whole draft when the radio is read after a sync that was cut off", () => {
+    const store = memoryStore();
+    const first = list(store);
+    first.took([row(1, "a"), row(2, "b"), row(3, "c")]);
+    first.edit([row(1, "A"), row(2, "b")]);
+    first.sending();
+    // The sync was cut off; the page was reloaded. Row 2 is lost, row 9 is new on the radio.
+    const rows = list(store);
+    rows.restore();
+    rows.took([row(1, "A"), row(3, "c"), row(9, "stored")]);
+    expect(rows.draft).toEqual([row(1, "A"), row(2, "b"), row(9, "stored")]);
+    expect([...rows.changes]).toEqual([
+      [2, "added"],
+      [3, "removed"],
+    ]);
+    // Still not settled: the next read does the same.
+    rows.took([row(1, "A"), row(9, "stored")]);
+    expect([...rows.changes]).toEqual([[2, "added"]]);
+    // Settled: the radio is followed again.
+    rows.took([row(1, "A"), row(2, "b"), row(9, "stored")]);
+    expect(rows.dirty).toBe(false);
+    rows.took([row(1, "A"), row(2, "b")]);
+    expect(rows.draft).toEqual([row(1, "A"), row(2, "b")]);
+  });
+
   it("survives a reload", () => {
     const store = memoryStore();
     const first = list(store);

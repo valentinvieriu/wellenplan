@@ -212,8 +212,8 @@ Read from the firmware (November 2026 build, from the code that reads the file a
 - The first line must be `9998`. Otherwise the radio prints `No 9998 found` and keeps the built-in directory. With the header it prints `Userdata found`, and at the end `<n> user stations ready.`. Without the file it prints `no user stations`.
 - Each line is split at the first comma: a whole number in kHz before it, the label after it.
 - Frequencies from 147 to 30000 kHz are accepted. Lines outside that range are skipped.
-- At most 1000 entries are taken, and at most 18 characters of each label are kept.
-- If no entry was taken (a file with only the header), the built-in directory stays in use. That directory has 530 entries.
+- At most 1000 entries are taken, and at most 18 characters of each label are kept. An 18-character label is copied without a terminator (read), which may be a problem; keep labels to 17 characters (a possible problem, not seen on a radio).
+- If no entry was taken (a file with only the header), the built-in directory stays in use. That directory has 529 entries (read; an earlier reading said 530).
 - The code does not check the order of the lines. The devlog still says the entries must be ascending, so keep that advice; the reader itself does not enforce it.
 
 Wellenplan's `user.txt` export (from My list) follows these rules: only AM and shortwave broadcasts, one line per kHz, ascending, ASCII only (accents folded, commas replaced by a space), labels cut to 16 characters, and several broadcasters on one frequency joined with `/` (cut to 18). It warns that the file replaces the whole directory. The 16-character limit is that exporter's choice: the firmware keeps 18 characters (read, see above), and the devlog gives no length limit.
@@ -456,39 +456,43 @@ How the file is read (read):
 
 - The first line must be `9997`. The radio then prints `Setting found` on serial.
 - Every following line is read as a word and a whole number, separated by a space. The word must equal a key exactly. A value outside the accepted range is dropped without a message, and a line with another key is ignored.
-- `home` is the exception: everything after `home ` is kept as the position text.
+- `home` is the exception: everything after `home ` is kept as the position text. Without a `home` the firmware uses 51.198467, 6.879189 (read).
 
 The keys the import accepts, in the order the firmware tests them (read, apart from the cells that say otherwise):
 
-| Key                                             | Accepted        | Meaning of the number                                                                                                                          |
-| ----------------------------------------------- | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `menu`                                          | 0 to 21         | Position in the [numbered menu](./controls.md#menu-numbered), counted from 0: 0 is VOLUME, 21 is ETM                                           |
-| `bandwidthSSB`                                  | 0 to 5          | Position in the SSB bandwidth table: 0.5, 1.0, 1.2, 2.2, 3.0, 4.0 kHz                                                                          |
-| `bandwidthAM`                                   | 0 to 6          | Position in the AM table: 1.0, 1.8, 2.0, 2.5, 3.0, 4.0, 6.0 kHz                                                                                |
-| `bandwidthFM`                                   | 0 to 4          | Position in the FM table: AUT, 110, 84, 60, 40 kHz                                                                                             |
-| `stepFM`                                        | 0 to 5          | Position in the FM step table: 50, 100, 200, 500, 1000, 10 kHz                                                                                 |
-| `stepAM`                                        | 0 to 6          | Position in the AM step table: 1, 5, 9, 10, 50, 100, 1000 kHz                                                                                  |
-| `stepSSB`                                       | 0 to 8          | Position in the SSB step table: 0.5, 1, 5, 9, 10 kHz, then 10, 25, 50, 100 Hz                                                                  |
-| `mode`                                          | 0 to 3          | FM, LSB, USB, AM (the codes of [`mem.txt`](#record-fields))                                                                                    |
-| `battery`                                       | 0 to 4          | Icon, Percent, Voltage, CpuTemp, Off. `battery 1` is percent, as in the devlog's example                                                       |
-| `decoder`                                       | 0 to 8          | Off, Tone/BL, RTTY, RTTY45, RTTY75, Morse, Replay, WeFAX, SSTV                                                                                 |
-| `automute`                                      | 0 to 7          | The option names are stored in the order Off, Pop/TA, SNR, RSSI, Pop, News, Time, On; that the number is the position in this list is inferred |
-| `band`                                          | 0 to 20         | Index of the [BAND preset](#band-codes); this page documents 0 to 19, the code accepts one more                                                |
-| `store`                                         | 0 to 63         | By name and range the position of the Store menu, counted from 0 (inferred)                                                                    |
-| `station`                                       | 0 to 529        | Index into the built-in station directory, the position of the Station menu; the directory has 530 entries                                     |
-| `volume`                                        | 0 to 63         | The serial command `V` takes 0 to 62                                                                                                           |
-| `softmute`                                      | 0 to 32         |                                                                                                                                                |
-| `bfo`                                           | -14000 to 14000 |                                                                                                                                                |
-| `backlight`                                     | 1 to 99         |                                                                                                                                                |
-| `tint`                                          | 0 to 65535      | A 16-bit colour value                                                                                                                          |
-| `inverse`, `greyscale`, `seek`, `play`, `noise` | 0 or 1          | `noise` is not explained by the devlog or by the code that was read                                                                            |
-| `detect`                                        | 1000 or 880     | Only these two values; not documented by the author                                                                                            |
-| `home`                                          | text            | Everything after `home ` is kept                                                                                                               |
-| `slow`                                          | 1               | Only the value 1 does something (it switches to the slow speed); any other value is ignored                                                    |
+| Key                                             | Accepted        | Meaning of the number                                                                                                                                                            |
+| ----------------------------------------------- | --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `menu`                                          | 0 to 21         | Position in the [numbered menu](./controls.md#menu-numbered), counted from 0: 0 is VOLUME, 21 is ETM                                                                             |
+| `bandwidthSSB`                                  | 0 to 5          | Position in the SSB bandwidth table: 0.5, 1.0, 1.2, 2.2, 3.0, 4.0 kHz                                                                                                            |
+| `bandwidthAM`                                   | 0 to 6          | Position in the AM table: 1.0, 1.8, 2.0, 2.5, 3.0, 4.0, 6.0 kHz                                                                                                                  |
+| `bandwidthFM`                                   | 0 to 4          | Position in the FM table: AUT, 110, 84, 60, 40 kHz                                                                                                                               |
+| `stepFM`                                        | 0 to 5          | Position in the FM step table: 50, 100, 200, 500, 1000, 10 kHz                                                                                                                   |
+| `stepAM`                                        | 0 to 6          | Position in the AM step table: 1, 5, 9, 10, 50, 100, 1000 kHz                                                                                                                    |
+| `stepSSB`                                       | 0 to 8          | Position in the SSB step table: 0.5, 1, 5, 9, 10 kHz, then 10, 25, 50, 100 Hz                                                                                                    |
+| `mode`                                          | 0 to 3          | FM, LSB, USB, AM (the codes of [`mem.txt`](#record-fields))                                                                                                                      |
+| `battery`                                       | 0 to 4          | Icon, Percent, Voltage, CpuTemp, Off. `battery 1` is percent, as in the devlog's example                                                                                         |
+| `decoder`                                       | 0 to 8          | Off, Tone/BL, RTTY, RTTY45, RTTY75, Morse, Replay, WeFAX, SSTV                                                                                                                   |
+| `automute`                                      | 0 to 7          | Off, Pop/TA, SNR, RSSI, Pop, News, Time, On: the number is the position in this list (read from the code on 2 December 2026)                                                     |
+| `band`                                          | 0 to 20         | Index of the [BAND preset](#band-codes); this page documents 0 to 19, the code accepts one more: 20 is the record named `292`, 9600 to 9700 kHz ([bands](./bands.md#presets))    |
+| `store`                                         | 0 to 63         | By name and range the position of the Store menu, counted from 0 (inferred)                                                                                                      |
+| `station`                                       | 0 to 529        | Index into the built-in station directory, the position of the Station menu; the directory has 529 entries, so 528 is its last. The radio replaces the value at start, see below |
+| `volume`                                        | 0 to 63         | The serial command `V` takes 0 to 62                                                                                                                                             |
+| `softmute`                                      | 0 to 32         |                                                                                                                                                                                  |
+| `bfo`                                           | -14000 to 14000 |                                                                                                                                                                                  |
+| `backlight`                                     | 1 to 99         |                                                                                                                                                                                  |
+| `tint`                                          | 0 to 65535      | A 16-bit colour value                                                                                                                                                            |
+| `inverse`, `greyscale`, `seek`, `play`, `noise` | 0 or 1          | `seek`, `play` and `noise` are inverted in the export, see below. `noise` is the decoder's noise threshold (Backlight 68 + Freeze), read                                         |
+| `detect`                                        | 1000 or 880     | The decoder tone in Hz (Backlight 64 + Freeze), read; only these two values; not documented by the author                                                                        |
+| `home`                                          | text            | Everything after `home ` is kept                                                                                                                                                 |
+| `slow`                                          | 1               | Only the value 1 does something (it switches to the slow speed); any other value is ignored                                                                                      |
 
 The bandwidth and step numbers are positions in the tables as the menus list them, not the codes the firmware hands to the receiver chip. The tables are on [Inside the firmware image](./firmware-image.md#bandwidth-steps). An export from a V4 unit held `stepFM 1`, which is the 100 kHz step by that table: the file holds the position.
 
-**Four keys are export only.** The import has no branch for `frequency`, `agcFM`, `agcAM` and `agcSSB`. They appear in the export `settings.txt` and are ignored in `setting.txt`. A whole export renamed to `setting.txt` therefore does not force the frequency, but it does force band, mode, volume, steps, bandwidths and the rest at every start (read).
+**Replaced by the radio at start (read).** `station` (reset in the start-up code) and `bandwidthFM`, `bandwidthAM` and `bandwidthSSB` (the radio uses the stored value of each band) are read, but replaced afterwards, so they have no lasting effect. The step key of the starting mode is replaced too: when the radio starts in FM, `stepAM` is replaced as well. A whole export used as `setting.txt` therefore does not force the bandwidths. Not checked on a radio.
+
+**The export writes `seek`, `play` and `noise` inverted (read, from the assembly; not checked on a radio).** In `settings.txt` a flag of 0 is written as `1`, while `setting.txt` reads the number as it is. Do not copy these three lines from an export into `setting.txt` unchanged.
+
+**Four keys are export only.** The import has no branch for `frequency`, `agcFM`, `agcAM` and `agcSSB`. They appear in the export `settings.txt` and are ignored in `setting.txt`. A whole export renamed to `setting.txt` therefore does not force the frequency, but it does force band, mode, volume, most steps and the rest at every start (read); the bandwidths and `station` are replaced by the radio, see above.
 
 ::: tip Checking it on your own build
 Export settings, change **one** menu option on the radio, export again and compare the two files. This still works as a check of the table above on your own firmware, and it is the way to learn a value for a key that the table does not explain. Prefer a minimal `setting.txt` containing only intentional overrides.
@@ -498,11 +502,12 @@ Export settings, change **one** menu option on the radio, export again and compa
 
 - **Wrong name.** The import is `setting.txt` (no "s"); the export is `settings.txt`. A file with the wrong name is not read as an import. The first line must be `9997`.
 - **Settings do not persist.** A `setting.txt` on the drive is applied at every start, so it overrides what you changed on the radio for the keys it lists. Remove those lines or the file.
-- **Importing a whole export.** It forces band, mode, volume, steps, bandwidths and the other keys at every boot. The frequency is not among them: the import ignores `frequency` and the three `agc` keys ([read](#setting-values)). Keep only the lines you intend.
+- **Importing a whole export.** It forces band, mode, volume, most steps and the other keys at every boot. The frequency is not among them: the import ignores `frequency` and the three `agc` keys, and the radio replaces the bandwidths and `station` ([read](#setting-values)). `seek`, `play` and `noise` are written inverted in the export. Keep only the lines you intend.
 - **Assuming a menu value equals the number in the file.** The number is the position in the menu's option list, counted from 0 (table [above](#setting-values)): `bandwidthAM 4` is 3.0 kHz, not 4.0. A value outside the range is dropped without a message. To check on your own build, change one menu option, export again and compare.
 - **Tint without greyscale.** `tint` has an effect only together with `greyscale 1`.
 - **`slow 1` and decoders.** Starting in SLOW disables the decoders.
 - **Treating it as stable.** The devlog marks the settings feature as experimental.
+- **A line that the radio runs as a command.** Sent with `copy`, a line that is only `erase`, `del`, `dir`, `user` or `ram`, or that starts with `show`, is run as a command and not stored (read; not tried on a radio). Keep such lines out of any file you send over serial.
 
 Sources: [settings](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#settings), [tint](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#tint), [transmitter distance](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#km), [slow/fast](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#slowfast), [seek](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#tuneseek), [softmute](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#softmute).
 

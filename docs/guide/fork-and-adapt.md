@@ -228,16 +228,18 @@ export function myRadio(): ReceiverProfile {
 }
 ```
 
-A radio that takes commands over a USB serial port can describe them in `link` (`ReceiverLink` in `src/ports/index.ts`, section "radio link"): the USB ids of its port, its usual port speed (`baudRate`; the page starts with it and lets the listener choose another), the pause it needs between commands, and one function per operation (`status`, `tune`, `scan` and so on). Each function returns what to send, how to tell that the reply is complete, and how to read it. A command can also set `lineMs`, the pause after each line when it sends a file.
+A radio that takes commands over a USB serial port can describe them in `link` (`ReceiverLink` in `src/ports/index.ts`, section "radio link"): the USB ids of its port, its usual port speed (`baudRate`; the page starts with it and lets the listener choose another), the pause it needs between commands, and one function per operation (`status`, `tune`, `scan` and so on). Each function returns what to send, how to tell that the reply is complete, and how to read it. A command can also set `lineMs`, the pause after each line when it sends a file, `firstLineMs` for the first line, and `maxGapMs`, the pause after which the radio closes the block by itself. `tuneModes` lists the modes `tune` can use (absent: all of the radio's modes; the ATS Mini lists FM and AM), and `notes` holds side effects the listener should know, shown next to the volume, clock and scan controls.
 
 The Radio page edits three lists, and each is an optional part of `link`. The page shows a tab only when the profile has it:
 
 - `memories` (`LinkMemories`): a bank of numbered slots. It has `read`, `write(to, from)` that returns only the commands for what differs, `problem` and an optional `startFile`.
 - `stations` (`LinkStationList`): the listener's station directory, with its limits, a `label`, `read`, `readActive` and `write`.
 - `settings` (`LinkSettings`): a table of `SettingField`s, each with an explanation and a `basis` (where the knowledge comes from), plus `read`, an optional `current`, `write` and `problem`.
-- `drive()` (`LinkDrive`): the files and the free space.
+- `drive()` (`LinkDrive`): the files (names as paths from the root, such as `user.txt` or `folder/user.txt`) and the free space. The page passes it to the file reads (`read(drive)`, `readFile(name, drive)`), so a read can check that the file arrived whole.
 
-A write returns a `LinkWrite`: the text as a file, warnings, problems that stop it, and the commands to send. The page keeps a draft in the browser, shows the difference, runs the commands and reads the list back. The old `readMemories`, `writeMemories` and `readStations` are gone.
+A reply that ends with `idle` has a `starts` function: the reply begins at the first line it accepts, and what came before is dropped. A reply that never starts is an error, or an empty text if `optional` is set. The ATS Mini uses this for `4` and `5`, whose replies start with a header.
+
+A write returns a `LinkWrite`: the text as a file, warnings, problems that stop it, and the commands to send. The page keeps a draft in the browser, shows the difference, runs the commands, reads the list back and compares it with what it sent. It keeps the list from before the last sync so the listener can restore it, and it does not close the port when the radio refuses a record. The old `readMemories`, `writeMemories` and `readStations` are gone.
 
 The Radio page (`docs/tools/radio.md`) runs all of this from the browser over Web Serial; there is no backend. List an operation only after you have tried it on a device, or say clearly what was not tried. The ATS Mini's set is `src/adapters/receivers/ats-mini-berndt/serial.ts` and `settings.ts` (the settings table; keep its `basis` entries in line with [Files on the radio](/receivers/ats-mini-berndt/files#setting-values)). The page runs on local copies only (`local` in `src/ui/components/radio-page.vue`).
 

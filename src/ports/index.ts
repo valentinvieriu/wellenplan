@@ -174,19 +174,28 @@ export type LinkReplyEnd =
   | { readonly kind: "none" }
   /** One line of text: the first that is not empty, or with `match` the first it accepts. */
   | { readonly kind: "line"; readonly match?: (line: string) => boolean }
-  /** Text that ends with this marker. */
+  /** Text that ends with this marker, alone on a line. `timeoutMs` starts again while text arrives. */
   | { readonly kind: "marker"; readonly text: string }
   /** Text; complete as soon as `done` accepts everything received so far. */
   | { readonly kind: "seen"; readonly done: (text: string) => boolean }
-  /** Text; over when nothing arrived for `ms` after its first byte. */
-  | { readonly kind: "idle"; readonly ms: number }
+  /**
+   * Text that starts with a line `starts` accepts (what comes before it is
+   * dropped); over when nothing arrived for `ms`. A reply that never starts is
+   * an error, or an empty text with `optional`.
+   */
+  | {
+      readonly kind: "idle";
+      readonly ms: number;
+      readonly starts: (line: string) => boolean;
+      readonly optional?: boolean;
+    }
   /** A bitmap; its header gives the length. */
   | { readonly kind: "bmp" };
 
 export interface LinkReply {
   /** The reply as text, without carriage returns and without the lines `unsolicited` matched. */
   readonly text: string;
-  /** The raw bytes (for a bitmap: exactly the image). */
+  /** The raw bytes (for a bitmap: exactly the image). With a marker: everything received, unchanged. */
   readonly bytes: Uint8Array;
 }
 
@@ -198,8 +207,15 @@ export interface LinkCommand<T> {
    * radio works through one line at a time (a file, a list of records).
    */
   readonly lineMs?: number;
+  /** Pause after the first line, where the radio needs longer to get ready for the rest. Default `lineMs`. */
+  readonly firstLineMs?: number;
+  /**
+   * The radio takes the block as finished when no line came for this long. A
+   * block that was held up longer (the computer slept) is not continued.
+   */
+  readonly maxGapMs?: number;
   readonly end: LinkReplyEnd;
-  /** How long to wait for the reply to start (for a marker or a bitmap: to finish). Default 5 s. */
+  /** How long to wait for the reply to start, or to go on (for a bitmap: to finish). Default 5 s. */
   readonly timeoutMs?: number;
   /** Throws when the reply is not what the command expects. */
   parse(reply: LinkReply): T;
@@ -266,7 +282,7 @@ export interface LinkMemories {
    */
   readonly startFile?: {
     readonly name: string;
-    read(): LinkCommand<readonly MemoryEntry[] | undefined>;
+    read(drive?: LinkDrive): LinkCommand<readonly MemoryEntry[] | undefined>;
     /** Deletes the file; the memories themselves stay. */
     remove(): LinkCommand<void>;
   };
@@ -288,8 +304,8 @@ export interface LinkStationList {
   readonly about: string;
   /** A label as the radio can show it (its character set, its length). */
   label(text: string): string;
-  /** The listener's list; `undefined` when the radio has none and uses its built-in one. */
-  read(): LinkCommand<readonly StationEntry[] | undefined>;
+  /** The listener's list; `undefined` when the radio has none and uses its built-in one. `drive`: see `LinkDrive`. */
+  read(drive?: LinkDrive): LinkCommand<readonly StationEntry[] | undefined>;
   /** The directory the radio uses right now: the listener's, or the built-in one. */
   readActive?(): LinkCommand<readonly StationEntry[]>;
   write(list: readonly StationEntry[]): LinkWrite;
@@ -339,18 +355,23 @@ export interface LinkSettings {
   readonly fields: readonly SettingField[];
   /** Why the radio would not take this value, if it would not. */
   problem(line: SettingLine): string | undefined;
-  /** The lines in force; `undefined` when the radio has none. */
-  read(): LinkCommand<readonly SettingLine[] | undefined>;
+  /** The lines in force; `undefined` when the radio has none. `drive`: see `LinkDrive`. */
+  read(drive?: LinkDrive): LinkCommand<readonly SettingLine[] | undefined>;
   /** The values the radio last wrote out by itself, if it has done so. `note` says how to make it. */
   readonly current?: {
     readonly note: string;
-    read(): LinkCommand<readonly SettingLine[] | undefined>;
+    read(drive?: LinkDrive): LinkCommand<readonly SettingLine[] | undefined>;
   };
   write(lines: readonly SettingLine[]): LinkWrite;
 }
 
-/** The radio's storage, as far as the page needs it before it writes a file. */
+/**
+ * The radio's storage, as far as the page needs it before it writes a file.
+ * A command that reads a file takes the listing too: it then checks that the
+ * file arrived whole, because a radio can cut a reply short without saying so.
+ */
 export interface LinkDrive {
+  /** `name` is the path from the root: "user.txt", "folder/user.txt". */
   readonly files: readonly { readonly name: string; readonly bytes: number }[];
   readonly freeBytes?: number;
   readonly totalBytes?: number;
@@ -372,6 +393,8 @@ export interface ReceiverLink {
   status(): LinkCommand<LinkStatus>;
   /** The commands that tune to a frequency, given where the radio is now. Throws a RangeError outside its ranges. */
   tune?(target: { khz: number; mode: Mode }, now: LinkStatus): readonly LinkCommand<void>[];
+  /** The modes `tune` can put the radio in. Absent: all of the radio's modes. */
+  readonly tuneModes?: readonly Mode[];
   setVolume?(value: number): LinkCommand<void>;
   setClock?(now: Date): readonly LinkCommand<void>[];
   /** The radio's screen as an image file. */
@@ -389,7 +412,9 @@ export interface ReceiverLink {
   /** The result of the last scan, if the radio still has it. */
   lastScan?(): LinkCommand<LinkStations>;
   /** A file from the radio's storage; `undefined` when it does not exist. Throws on a name it does not accept. */
-  readFile?(name: string): LinkCommand<string | undefined>;
+  readFile?(name: string, drive?: LinkDrive): LinkCommand<string | undefined>;
+  /** Side effects the listener should know, shown next to the control. `scan`: when a scan finds nothing. */
+  readonly notes?: { readonly volume?: string; readonly clock?: string; readonly scan?: string };
 }
 
 export interface AiSettingsLike {

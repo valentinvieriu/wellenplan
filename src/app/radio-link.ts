@@ -66,6 +66,8 @@ export interface RadioLink {
 
 const DEFAULT_TIMEOUT_MS = 5000;
 const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
+/** The longest a reply may go on (a 632 kB file takes about 30 s). */
+const MAX_REPLY_MS = 120_000;
 
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
@@ -87,6 +89,26 @@ export function keptText(raw: string, unsolicited?: (line: string) => boolean): 
   const lines = text.split("\n");
   const last = lines.pop() ?? "";
   return [...lines.filter((line) => !unsolicited(line)), last].join("\n");
+}
+
+/**
+ * True when the text ends with the marker, alone on a complete line. The line
+ * break matters: the marker's word may also stand at the end of a line of a file.
+ */
+export function endsWithMarker(text: string, marker: string): boolean {
+  const lines = text.replace(/\n+$/, "\n").split("\n");
+  return lines.length > 1 && lines.at(-1) === "" && lines.at(-2)?.trim() === marker;
+}
+
+/** The part of `text` from the first complete line `starts` accepts, or "" when there is none yet. */
+export function textFrom(text: string, starts: (line: string) => boolean): string {
+  let at = 0;
+  for (;;) {
+    const end = text.indexOf("\n", at);
+    if (end < 0) return "";
+    if (starts(text.slice(at, end).trim())) return text.slice(at);
+    at = end + 1;
+  }
 }
 
 /** The bitmap inside `buffer`, once it is complete. Text before it is skipped. */
@@ -220,28 +242,41 @@ export function createRadioLink(
             silent,
           ),
         );
-      case "marker":
-        return bytesOf(
-          await until(
-            port,
-            () => (text().trimEnd().endsWith(end.text) ? text() : undefined),
-            timeoutMs,
-            silent,
-          ),
-        );
+      case "marker": {
+        // The end is looked for in the last part only: a file may be long.
+        const limit = Date.now() + MAX_REPLY_MS;
+        let size = 0;
+        let deadline = Date.now() + timeoutMs;
+        for (;;) {
+          const raw = received();
+          if (endsWithMarker(keptText(latin1(raw.subarray(-512)), own), end.text)) {
+            return raw.slice();
+          }
+          held(port);
+          if (raw.length > size) {
+            // Text goes on arriving: only a pause ends the wait.
+            const fresh = keptText(latin1(raw.subarray(size)), own);
+            if (fresh.trim() !== "") deadline = Date.now() + timeoutMs;
+            size = raw.length;
+          }
+          if (Date.now() >= Math.min(deadline, limit)) throw new LinkError(504, silent);
+          await sleep(pollMs);
+        }
+      }
       case "seen":
         return bytesOf(
           await until(port, () => (end.done(text()) ? text() : undefined), timeoutMs, silent),
         );
       case "idle": {
-        // Nothing at all is a valid answer here (an empty list).
+        const reply = () => textFrom(text(), end.starts);
         const deadline = Date.now() + timeoutMs;
-        while (text() === "" && Date.now() < deadline) await pause(port);
-        let seen = text();
+        while (reply() === "" && Date.now() < deadline) await pause(port);
+        let seen = reply();
+        if (seen === "" && !end.optional) throw new LinkError(504, silent);
         let changedAt = Date.now();
         while (seen !== "" && Date.now() - changedAt < end.ms) {
           await pause(port);
-          const now = text();
+          const now = reply();
           if (now !== seen) {
             seen = now;
             changedAt = Date.now();
@@ -262,41 +297,59 @@ export function createRadioLink(
   const execute = async <T>(command: LinkCommand<T>): Promise<T> => {
     const port = transport;
     if (!port) throw new LinkError(503, "The radio is not connected.");
-    try {
-      const ready = lastCommandAt + link.quietMs;
-      if (ready > Date.now()) {
-        options.onProgress?.({ phase: "waiting", pending, until: ready });
-        while (Date.now() < ready) await pause(port);
+    const ready = lastCommandAt + link.quietMs;
+    if (ready > Date.now()) {
+      options.onProgress?.({ phase: "waiting", pending, until: ready });
+      while (Date.now() < ready) await pause(port);
+    }
+    options.onProgress?.({ phase: "talking", pending });
+    chunks = [];
+    // A write that failed means the port is gone. A reply that could not be read does not.
+    const write = async (data: Uint8Array): Promise<void> => {
+      try {
+        await port.write(data);
+      } catch {
+        await release(true);
+        throw new LinkError(503, "The connection to the radio was lost.");
       }
-      options.onProgress?.({ phase: "talking", pending });
-      chunks = [];
-      if (command.lineMs === undefined) await port.write(bytesOf(command.send));
+    };
+    let bytes: Uint8Array;
+    try {
+      if (command.lineMs === undefined) await write(bytesOf(command.send));
       else {
         // One line at a time: the radio works through a block slowly and its input buffer is small.
         const lines = command.send.match(/[^\n]*\n|[^\n]+$/g) ?? [];
+        let writtenAt = Date.now();
         for (const [i, line] of lines.entries()) {
-          await port.write(bytesOf(line));
+          // The radio may have ended the block by itself: the rest would be read as commands.
+          if (command.end.kind === "seen" && command.end.done(text())) break;
+          if (
+            i > 0 &&
+            command.maxGapMs !== undefined &&
+            Date.now() - writtenAt > command.maxGapMs
+          ) {
+            throw new LinkError(
+              408,
+              "The transfer was held up (did the computer sleep?) and the radio has closed it. The rest was not sent. Sync again.",
+            );
+          }
+          await write(bytesOf(line));
+          writtenAt = Date.now();
           options.onProgress?.({ phase: "talking", pending, sent: i + 1, total: lines.length });
-          const next = Date.now() + command.lineMs;
+          const next =
+            writtenAt + (i === 0 ? (command.firstLineMs ?? command.lineMs) : command.lineMs);
           while (Date.now() < next) await pause(port);
         }
       }
-      let bytes: Uint8Array;
-      try {
-        bytes = await collect(port, command.end, command.timeoutMs ?? DEFAULT_TIMEOUT_MS);
-      } finally {
-        // An unanswered command restarts the radio's quiet time as well.
-        lastCommandAt = Date.now();
-      }
-      return command.parse({
-        bytes,
-        text: command.end.kind === "bmp" ? "" : keptText(latin1(bytes), own),
-      });
-    } catch (error) {
-      // A write that failed means the port is gone.
-      if (!(error instanceof LinkError)) await release(true);
-      throw error;
+      bytes = await collect(port, command.end, command.timeoutMs ?? DEFAULT_TIMEOUT_MS);
+    } finally {
+      // An unanswered command restarts the radio's quiet time as well.
+      lastCommandAt = Date.now();
     }
+    return command.parse({
+      bytes,
+      text: command.end.kind === "bmp" ? "" : keptText(latin1(bytes), own),
+    });
   };
 
   return {

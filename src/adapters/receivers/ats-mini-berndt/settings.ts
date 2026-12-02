@@ -63,16 +63,30 @@ const MENU = [
 
 const START = "The radio then starts this way every time, whatever you set on it before.";
 
+/**
+ * Band 20 exists in the firmware's band table (named 292, 9600 to 9700 kHz)
+ * but not in presets.ts: adding it there would change the planner's grouping.
+ */
+const BAND_292 = { value: 20, label: "292 (9600 to 9700 kHz)" };
+
+const STEP_CAUTION =
+  "The radio replaces the step of the mode it starts in with the band's stored step. Starting in FM also replaces the step in AM.";
+const OVERWRITTEN = "Overwritten at start";
+const OVERWRITTEN_CAUTION =
+  "Keep it only so that an existing file still syncs: changing it does nothing you can rely on.";
+const OVERWRITTEN_HELP = "The radio replaces this at start, so it has no lasting effect.";
+
 export function berndtSettingFields(presets: readonly ReceiverPreset[]): readonly SettingField[] {
   const bands = presets
     .filter((p) => p.index !== undefined)
     .map((p) => ({ value: p.index!, label: `${p.label} (${p.fromKhz} to ${p.toKhz} kHz)` }));
+  if (!bands.some((b) => b.value === BAND_292.value)) bands.push(BAND_292);
   return [
     {
       key: "home",
       label: "Your position",
       group: "Place and display",
-      help: "Latitude and longitude of where you listen. With it the radio shows how far away a transmitter from its EiBi list is. A town centre is exact enough.",
+      help: "Latitude and longitude of where you listen. With it the radio shows how far away a transmitter from its EiBi list is. A town centre is exact enough. Without it the radio uses 51.198467, 6.879189.",
       input: { kind: "position" },
       basis: "documented",
       docs: `${DOCS}files#eibi-home`,
@@ -157,7 +171,7 @@ export function berndtSettingFields(presets: readonly ReceiverPreset[]): readonl
       group: "Sound",
       help: "Keeps the sound off until a condition is met: a programme type, the time of day, or a signal level.",
       input: choice(["Off", "Pop/TA", "SNR", "RSSI", "Pop", "News", "Time", "On"]),
-      basis: "inferred",
+      basis: "read",
       docs: `${DOCS}controls#automute`,
     },
     {
@@ -200,7 +214,7 @@ export function berndtSettingFields(presets: readonly ReceiverPreset[]): readonl
     {
       key: "decoder",
       label: "Decoder",
-      group: "Where the radio starts",
+      group: "Decoder",
       help: "The entry of the Decoder menu that is selected at start.",
       input: choice([
         "Off",
@@ -220,9 +234,9 @@ export function berndtSettingFields(presets: readonly ReceiverPreset[]): readonl
       key: "play",
       label: "Playlist",
       group: "Where the radio starts",
-      help: "By its name, whether the playlist from playlist.txt runs. The firmware takes 0 or 1; the meaning is not documented.",
-      input: { kind: "switch", on: "1", off: "0" },
-      basis: "inferred",
+      help: "Switches the playlist. The radio sets it by itself when playlist.txt exists. Backlight 55 + Freeze toggles it.",
+      input: { kind: "switch", on: "On", off: "Off" },
+      basis: "read",
       docs: `${DOCS}files#playlist-txt`,
     },
     {
@@ -232,6 +246,7 @@ export function berndtSettingFields(presets: readonly ReceiverPreset[]): readonl
       help: "How far one click of the knob tunes in FM.",
       input: choice(STEP_FM),
       basis: "read",
+      caution: STEP_CAUTION,
     },
     {
       key: "stepAM",
@@ -240,6 +255,7 @@ export function berndtSettingFields(presets: readonly ReceiverPreset[]): readonl
       help: "How far one click of the knob tunes in AM. Mediumwave in Europe uses 9 kHz, shortwave 5 kHz.",
       input: choice(STEP_AM),
       basis: "read",
+      caution: STEP_CAUTION,
     },
     {
       key: "stepSSB",
@@ -248,31 +264,35 @@ export function berndtSettingFields(presets: readonly ReceiverPreset[]): readonl
       help: "How far one click of the knob tunes in USB and LSB.",
       input: choice(STEP_SSB),
       basis: "read",
+      caution: STEP_CAUTION,
       docs: `${DOCS}controls#ssb-tuning`,
     },
     {
       key: "bandwidthFM",
       label: "Bandwidth in FM",
-      group: "Steps and filters",
-      help: "The width of the reception filter in FM. Narrower separates neighbours better and costs treble.",
+      group: OVERWRITTEN,
+      help: `The width of the reception filter in FM. Narrower separates neighbours better and costs treble. ${OVERWRITTEN_HELP}`,
       input: choice(BANDWIDTH_FM),
       basis: "read",
+      caution: OVERWRITTEN_CAUTION,
     },
     {
       key: "bandwidthAM",
       label: "Bandwidth in AM",
-      group: "Steps and filters",
-      help: "The width of the reception filter in AM. Narrower lets in less noise and less of the neighbour, and sounds duller.",
+      group: OVERWRITTEN,
+      help: `The width of the reception filter in AM. Narrower lets in less noise and less of the neighbour, and sounds duller. ${OVERWRITTEN_HELP}`,
       input: choice(BANDWIDTH_AM),
       basis: "read",
+      caution: OVERWRITTEN_CAUTION,
     },
     {
       key: "bandwidthSSB",
       label: "Bandwidth in SSB",
-      group: "Steps and filters",
-      help: "The width of the reception filter in USB and LSB.",
+      group: OVERWRITTEN,
+      help: `The width of the reception filter in USB and LSB. ${OVERWRITTEN_HELP}`,
       input: choice(BANDWIDTH_SSB),
       basis: "read",
+      caution: OVERWRITTEN_CAUTION,
     },
     {
       key: "menu",
@@ -294,29 +314,31 @@ export function berndtSettingFields(presets: readonly ReceiverPreset[]): readonl
     {
       key: "station",
       label: "Station position",
-      group: "Menu positions",
-      help: "The entry of the station directory the Station menu points at, counted from 0.",
+      group: OVERWRITTEN,
+      help: `The entry of the station directory (0 to 528, 529 entries) the Station menu points at. The radio resets it in its setup. ${OVERWRITTEN_HELP}`,
+      // The firmware accepts 529 too, one past the end; a file that has it must still sync.
       input: number(0, 529),
       basis: "read",
+      caution: OVERWRITTEN_CAUTION,
     },
     {
       key: "noise",
-      label: "noise",
-      group: "Not documented",
-      help: "The firmware takes 0 or 1. What it switches is not documented.",
-      input: { kind: "switch", on: "1", off: "0" },
+      label: "Decoder noise threshold",
+      group: "Decoder",
+      help: "The noise threshold of the decoder: on is the higher threshold, off the lower. Backlight 68 + Freeze toggles it.",
+      input: { kind: "switch", on: "Higher", off: "Lower" },
       basis: "read",
     },
     {
       key: "detect",
-      label: "detect",
-      group: "Not documented",
-      help: "The firmware takes 1000 or 880 and nothing else. What it sets is not documented.",
+      label: "Decoder tone",
+      group: "Decoder",
+      help: "The tone the decoder listens for, 1000 Hz or 880 Hz. Backlight 64 + Freeze toggles it.",
       input: {
         kind: "choice",
         choices: [
-          { value: 1000, label: "1000" },
-          { value: 880, label: "880" },
+          { value: 1000, label: "1000 Hz" },
+          { value: 880, label: "880 Hz" },
         ],
       },
       basis: "read",
@@ -343,6 +365,22 @@ export function berndtSettingFields(presets: readonly ReceiverPreset[]): readonl
     })),
   ];
 }
+
+// The radio's own export writes the switches seek, play and noise inverted
+// (flag 0 is written as 1); setting.txt reads them as they are.
+const INVERTED_IN_EXPORT = new Set(["seek", "play", "noise"]);
+
+/** The lines of an export settings.txt as setting.txt would read them: the three inverted switches flipped. */
+export function decodeExport(lines: readonly SettingLine[]): SettingLine[] {
+  return lines.map((l) =>
+    INVERTED_IN_EXPORT.has(l.key) && (l.value === "0" || l.value === "1")
+      ? { key: l.key, value: l.value === "0" ? "1" : "0" }
+      : l,
+  );
+}
+
+// Lines the firmware runs as commands even while a file is being sent.
+const COMMANDS = new Set(["erase", "del", "dir", "user", "ram"]);
 
 /** `key value` lines under the header. `undefined` when the header is missing: the radio ignores such a file. */
 export function parseSettings(text: string): SettingLine[] | undefined {
@@ -376,6 +414,11 @@ export function settingProblem(
   fields: readonly SettingField[],
   line: SettingLine,
 ): string | undefined {
+  // Compared as the serialised line, since that is what the radio receives.
+  const sent = `${line.key} ${line.value}`.trim();
+  if (/[\r\n]/.test(sent)) return "A setting is one line.";
+  if (COMMANDS.has(sent) || sent.startsWith("show"))
+    return "The radio would run this line as a command while the file is sent, not store it.";
   if (!/^[A-Za-z]+$/.test(line.key)) return "A key is one word of letters.";
   const field = fields.find((f) => f.key === line.key);
   // A key this table does not know is carried along as it is.

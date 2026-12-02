@@ -7,6 +7,13 @@ import { presetFor } from "../../../domain/presets.ts";
 import { asciiFold, shortLabel } from "./labels.ts";
 
 const MAX_SLOT = 64;
+/** The radio marks a free memory slot with this frequency. */
+const FREE_SLOT = 9999;
+/** The firmware copies 18 characters of a label without a terminator; 17 is safe. */
+const MAX_LABEL = 17;
+const USER_MIN_KHZ = 147;
+const USER_MAX_KHZ = 30000;
+const USER_MAX_ENTRIES = 1000;
 const pad5 = (n: number) => String(Math.round(n)).padStart(5, "0");
 const pad2 = (n: number) => String(n).padStart(2, "0");
 
@@ -77,12 +84,20 @@ export const userTxt: Exporter = {
       warnings.push(
         `${skipped} FM or activity item(s) skipped: user.txt holds AM/SW broadcasts only (use mem.txt for those).`,
       );
-    const lines = [...byKhz.entries()]
-      .sort((a, b) => a[0] - b[0])
-      .map(([k, labels]) => {
-        if (labels.length === 0) warnings.push(`${k} kHz has no usable label.`);
-        return `${k},${labels.length === 1 ? shortLabel(labels[0]) : shortLabel(labels.join("/"), 18)}`;
-      });
+    const all = [...byKhz.entries()].sort((a, b) => a[0] - b[0]);
+    const inRange = all.filter(([k]) => k >= USER_MIN_KHZ && k <= USER_MAX_KHZ);
+    if (inRange.length < all.length)
+      warnings.push(
+        `${all.length - inRange.length} station(s) left out: user.txt takes ${USER_MIN_KHZ} to ${USER_MAX_KHZ} kHz.`,
+      );
+    if (inRange.length > USER_MAX_ENTRIES)
+      warnings.push(
+        `${inRange.length - USER_MAX_ENTRIES} station(s) left out: user.txt holds at most ${USER_MAX_ENTRIES}.`,
+      );
+    const lines = inRange.slice(0, USER_MAX_ENTRIES).map(([k, labels]) => {
+      if (labels.length === 0) warnings.push(`${k} kHz has no usable label.`);
+      return `${k},${labels.length === 1 ? shortLabel(labels[0]) : shortLabel(labels.join("/"), MAX_LABEL)}`;
+    });
     if (lines.length)
       warnings.push(
         "user.txt replaces the whole station directory on the radio: back up stations.txt first.",
@@ -104,6 +119,7 @@ export function memTxt(rule: MemBandRule): Exporter {
       const seen = new Set<string>();
       const sorted = [...items]
         .sort((a, b) => a.khz - b.khz)
+        .filter((it) => memFields(it.kind, it.khz, it.mode, rule).freq !== FREE_SLOT)
         .filter((it) => {
           const f = memFields(it.kind, it.khz, it.mode, rule);
           const k = `${f.band}:${f.freq}:${f.mode}`;
@@ -111,6 +127,13 @@ export function memTxt(rule: MemBandRule): Exporter {
           seen.add(k);
           return true;
         });
+      const dropped = items.filter(
+        (it) => memFields(it.kind, it.khz, it.mode, rule).freq === FREE_SLOT,
+      ).length;
+      if (dropped)
+        warnings.push(
+          `${dropped} item(s) left out: the radio marks a free slot with the frequency ${FREE_SLOT}, so an entry at ${FREE_SLOT} kHz or 99.99 MHz would count as empty.`,
+        );
       const room = MAX_SLOT - first + 1;
       if (sorted.length > room)
         warnings.push(

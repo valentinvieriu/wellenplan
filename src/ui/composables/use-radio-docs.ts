@@ -1,9 +1,11 @@
 // The three lists the Radio page edits (memories, station directory, settings)
 // with the two things that touch the radio: reading a list, and syncing the
-// draft back. Every sync is read back from the radio and compared.
+// draft back. Every sync is read back from the radio and compared with what
+// was sent, and the draft stays as it is when the two differ. File reads get
+// the drive's listing, so that a reply the radio cut short is not taken.
 
 import { reactive, ref } from "vue";
-import type { MemoryEntry, SettingLine, StationEntry } from "../../ports/index.ts";
+import type { LinkDrive, MemoryEntry, SettingLine, StationEntry } from "../../ports/index.ts";
 import type { Store } from "../../app/storage.ts";
 import { changeText, sortMemories, sortStations } from "../../app/radio-edit.ts";
 import { useRadioList, useRadioNames } from "./use-radio-list.ts";
@@ -73,34 +75,39 @@ export function useRadioDocs(radio: RadioSession, store: Store) {
 
   // ------------------------------------------------------------- reading
 
-  async function pullMemories(run: Run) {
+  async function pullMemories(run: Run, drive?: LinkDrive) {
     if (!link?.memories) return;
     memories.took(await run(link.memories.read()));
-    if (link.memories.startFile) startMemories.value = await run(link.memories.startFile.read());
+    if (link.memories.startFile) {
+      startMemories.value = await run(link.memories.startFile.read(drive));
+    }
     saveSeen();
   }
-  async function pullStations(run: Run) {
+  async function pullStations(run: Run, drive?: LinkDrive) {
     if (!link?.stations) return;
-    const mine = await run(link.stations.read());
+    const mine = await run(link.stations.read(drive));
     builtIn.value = !mine?.length;
     stations.took(mine ?? []);
     saveSeen();
   }
-  async function pullSettings(run: Run) {
+  async function pullSettings(run: Run, drive?: LinkDrive) {
     if (!link?.settings) return;
-    settings.took((await run(link.settings.read())) ?? []);
-    if (link.settings.current) exported.value = await run(link.settings.current.read());
+    settings.took((await run(link.settings.read(drive))) ?? []);
+    if (link.settings.current) exported.value = await run(link.settings.current.read(drive));
     saveSeen();
   }
 
-  const readMemories = () => radio.ask("Reading the memories", pullMemories);
-  const readStations = () => radio.ask("Reading the station list", pullStations);
-  const readSettings = () => radio.ask("Reading the settings", pullSettings);
+  /** Lists the drive first, then reads. */
+  const reading = (label: string, pull: (run: Run, drive?: LinkDrive) => Promise<void>) =>
+    radio.ask(label, async (run) => pull(run, await radio.listDrive(run)));
+  const readMemories = () => reading("Reading the memories", pullMemories);
+  const readStations = () => reading("Reading the station list", pullStations);
+  const readSettings = () => reading("Reading the settings", pullSettings);
   const readAll = () =>
-    radio.ask("Reading settings, memories and stations", async (run) => {
-      await pullSettings(run);
-      await pullMemories(run);
-      await pullStations(run);
+    reading("Reading settings, memories and stations", async (run, drive) => {
+      await pullSettings(run, drive);
+      await pullMemories(run, drive);
+      await pullStations(run, drive);
     });
 
   // ------------------------------------------------------------- syncing
@@ -110,40 +117,48 @@ export function useRadioDocs(radio: RadioSession, store: Store) {
     if (!left) radio.tell(`${done} Read back from the radio: it holds what you see here.`);
     else
       radio.fail(
-        `The radio took the transfer, but after reading it back ${changeText(left).toLowerCase()} remain. They are marked in the list.`,
+        `The radio took the transfer, but after reading it back ${changeText(left).toLowerCase()} ${left === 1 ? "remains" : "remain"}. Your draft is unchanged and the differences are marked; what the radio held before can be restored.`,
       );
   }
 
   const syncMemories = () =>
     radio.ask("Writing the memories", async (run) => {
       const bank = link!.memories!;
-      const write = bank.write(memories.draft, memories.base ?? []);
-      await radio.send(run, write, { file: false });
-      memories.took(await run(bank.read()));
-      const left = memories.changes.size;
+      const sent = [...memories.draft];
+      const write = bank.write(sent, memories.base ?? []);
+      await radio.send(run, write, { file: false, sending: () => memories.sending() });
+      const left = memories.sentAndRead(sent, await run(bank.read()));
       // In sync: take the radio's own fields (band code, offset) for the new entries too.
-      if (!left) memories.discard();
+      if (!memories.changes.size) memories.discard();
       verdict(left, "Memories written.");
     });
 
   const syncStations = () =>
     radio.ask("Writing the station list", async (run) => {
       const list = link!.stations!;
-      await radio.send(run, list.write(stations.draft), { file: true });
-      const back = await run(list.read());
+      const draft = stations.draft;
+      const write = list.write(draft);
+      await radio.send(run, write, { file: true, sending: () => stations.sending() });
+      // The labels as the radio stores them, so that the read-back can be compared.
+      const sent = draft.map((s) => ({ khz: Math.round(s.khz), label: list.label(s.label) }));
+      const back = await run(list.read(await radio.listDrive(run)));
       builtIn.value = !back?.length;
-      stations.took(back ?? []);
+      const left = stations.sentAndRead(sent, back ?? []);
+      // Only now, and only if the listener did not go on editing meanwhile.
+      if (!left && stations.draft === draft) stations.edit(sent);
       saveSeen();
-      verdict(stations.changes.size, "Station list written.");
+      verdict(left, "Station list written.");
     });
 
   const syncSettings = () =>
     radio.ask("Writing the settings", async (run) => {
       const own = link!.settings!;
-      await radio.send(run, own.write(settings.draft), { file: true });
-      settings.took((await run(own.read())) ?? []);
+      const sent = [...settings.draft];
+      const write = own.write(sent);
+      await radio.send(run, write, { file: true, sending: () => settings.sending() });
+      const back = await run(own.read(await radio.listDrive(run)));
       verdict(
-        settings.changes.size,
+        settings.sentAndRead(sent, back ?? []),
         "Settings written. The radio applies them when it is switched off and on.",
       );
     });
@@ -165,9 +180,14 @@ export function useRadioDocs(radio: RadioSession, store: Store) {
     radio.ask("Removing the start file", async (run) => {
       const file = link!.memories!.startFile!;
       await run(file.remove());
-      startMemories.value = await run(file.read());
+      const left = await run(file.read(await radio.listDrive(run)));
+      startMemories.value = left;
       saveSeen();
-      radio.tell(`${file.name} removed. The memories themselves are unchanged.`);
+      if (left === undefined) {
+        radio.tell(`${file.name} removed. The memories themselves are unchanged.`);
+      } else {
+        radio.fail(`The radio still has ${file.name}. Delete it in drive mode.`);
+      }
     });
 
   return reactive({

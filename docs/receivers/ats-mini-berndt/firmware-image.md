@@ -55,7 +55,7 @@ Differences between the two builds that a user can notice:
 | `/eibi.idx`, `/eibi.chk` names | not present         | present                |
 | Setting keys `noise`, `detect` | not present         | present                |
 | Setting key `play`             | not present         | present                |
-| Built-in station directory     | 445 entries         | 489 entries            |
+| Built-in station directory     | 445 entries         | 529 entries            |
 | Built-in SSB frequency list    | 30 entries          | 35 entries             |
 
 All other band numbers are identical, see [Bands and presets](./bands.md#presets).
@@ -220,7 +220,7 @@ A run of 40 records pairs a frequency with a channel number. It spans 26965 to 2
 
 ### Station directory {#directory}
 
-The built-in station directory is stored as `{kHz, name}` records, **inferred** from the shape. The count is 445 records in the February build and 489 in the November build (including 28074 kHz FT8 in both, and 28200 kHz IBP in November). Frequencies run from 147 kHz to 28200 kHz in November (28074 kHz in February). The first record is 147 kHz, Pinneberg, the longwave weather station. The entries differ between the two builds, so one is not simply a longer copy of the other. The directory is not reproduced here. To see the one on your radio, export `stations.txt` ([Files and formats](./files.md#overview)); the radio's Station menu most plausibly lists this table (inferred).
+The built-in station directory is stored as `{kHz, name}` records, **inferred** from the shape. The count is 529 records in the November build (read: the routines that list the directory count to it; an earlier count by shape alone gave 489) and 445 by shape in the February build, which may be too low for the same reason (including 28074 kHz FT8 in both, and 28200 kHz IBP in November). Frequencies run from 147 kHz to 28200 kHz in November (28074 kHz in February). The first record is 147 kHz, Pinneberg, the longwave weather station. The entries differ between the two builds, so one is not simply a longer copy of the other. The directory is not reproduced here. To see the one on your radio, export `stations.txt` ([Files and formats](./files.md#overview)); the radio's Station menu most plausibly lists this table (inferred).
 
 ## Sources {#sources}
 

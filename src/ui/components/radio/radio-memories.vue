@@ -433,11 +433,13 @@ function download() {
       :connected="radio.connected"
       :locked="radio.locked"
       :blocked="blocked"
+      :previous="!!list.previous"
       :filename="pending.filename"
       @read="docs.readMemories()"
       @sync="docs.syncMemories()"
       @discard="docs.memories.discard()"
       @download="download"
+      @restore="list.restorePrevious"
     />
     <p v-if="read && list.dirty && !blocked && pending.warnings.length" class="hint plan">
       {{ pending.warnings.join(" ") }}

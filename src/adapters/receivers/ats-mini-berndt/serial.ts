@@ -25,7 +25,13 @@ import type { ImportedStation, Mode } from "../../../domain/types.ts";
 import { etmTxt } from "./etm-import.ts";
 import { memFields, type MemBandRule } from "./export.ts";
 import { shortLabel } from "./labels.ts";
-import { berndtSettingFields, parseSettings, settingProblem, settingsText } from "./settings.ts";
+import {
+  berndtSettingFields,
+  decodeExport,
+  parseSettings,
+  settingProblem,
+  settingsText,
+} from "./settings.ts";
 
 /**
  * The firmware takes the next command 5 s after it has finished the last one
@@ -39,6 +45,10 @@ const QUIET_MS = 6500;
  * (measured), so a file goes out one line every 0.35 s.
  */
 const COPY_LINE_MS = 350;
+/** Opening the file takes the radio longer than a line; if it cannot, it says so within this time. */
+const COPY_OPEN_MS = 1500;
+/** The firmware closes a file or an import 5 s after the last line. */
+const BLOCK_GAP_MS = 4000;
 /** The memory import takes about 0.4 s per record (measured), so one every 0.45 s. */
 const MEMORY_LINE_MS = 450;
 /** `V63` and above are ignored by the firmware. */
@@ -55,7 +65,8 @@ const MEMORY_MODES: readonly Mode[] = ["FM", "LSB", "USB", "AM"];
 
 const STATIONS_HEADER = "9998";
 const MAX_STATIONS = 1000;
-const MAX_LABEL = 18;
+/** The firmware copies 18 characters without ending the text (read in its code), so one less. */
+const MAX_LABEL = 17;
 const STATIONS_FROM_KHZ = 147;
 const STATIONS_TO_KHZ = 30_000;
 
@@ -76,9 +87,57 @@ const act = (send: string): LinkCommand<void> => ({
   parse: () => undefined,
 });
 
-/** `type <file>`: the content, or `undefined` when the file is missing. */
-const typeFile = <T>(name: string, read: (content: string | undefined) => T): LinkCommand<T> =>
-  query(`type ${name}`, { kind: "marker", text: DONE }, ({ text }) => read(parseFile(text)));
+const plain = (bytes: Uint8Array): string => {
+  let out = "";
+  for (let i = 0; i < bytes.length; i += 8192) {
+    out += String.fromCharCode(...bytes.subarray(i, i + 8192));
+  }
+  return out;
+};
+
+/**
+ * The file inside a raw `type` reply: an empty line, exactly `size` bytes, then
+ * `Done.` on a line of its own. Lines before the empty one are the radio's own
+ * output. Counted from the front: counting back from `Done.` could take a line
+ * break of that output for the opening of a file that lacks its last bytes.
+ * Any byte sent to the radio meanwhile, and a turn of its knob, stop the reply
+ * early, and `Done.` still follows; the size tells.
+ */
+function wholeFile(name: string, reply: LinkReply, size: number): string {
+  const raw = plain(reply.bytes);
+  let line = 0;
+  while (line >= 0 && !raw.startsWith("\r\n", line)) {
+    const next = raw.indexOf("\n", line);
+    line = next < 0 ? -1 : next + 1;
+  }
+  const start = line + 2;
+  const end = start + size;
+  if (line < 0 || !raw.startsWith(`\n${DONE}`, end)) {
+    throw new Error(
+      `The radio did not send all of ${name}. Leave its knob alone while the page reads, then read again.`,
+    );
+  }
+  return raw.slice(start, end).replace(/\r/g, "");
+}
+
+/**
+ * `type <file>`: the content, or `undefined` when the file is missing. With the
+ * drive's listing the size is checked.
+ */
+const typeFile = <T>(
+  name: string,
+  read: (content: string | undefined) => T,
+  drive?: LinkDrive,
+): LinkCommand<T> =>
+  query(`type ${name}`, { kind: "marker", text: DONE }, (reply) => {
+    if (!drive) return read(parseFile(reply.text));
+    const file = drive.files.find((f) => f.name === name);
+    if (file) return read(wholeFile(name, reply, file.bytes));
+    if (parseFile(reply.text) !== undefined) {
+      throw new Error(`${name} is not in the drive's listing. Read again.`);
+    }
+    return read(undefined);
+  });
 
 /** Ten fields that start with two numbers. In FM the radio also sends RadioText lines on its own. */
 const isStatusLine = (line: string) =>
@@ -91,6 +150,8 @@ const listed =
   (stations: (text: string) => ImportedStation[]) =>
   ({ text }: LinkReply): LinkStations => ({ text, stations: stations(text) });
 const scanList = listed((text) => etmTxt.parse(text));
+/** A scan's list starts with the time it was sent. */
+const isScanHeader = (line: string) => line.startsWith("ETM at ");
 
 /** "Sending takes about 12 s." for a block of `lines` sent `lineMs` apart, plus the radio's 5 s. */
 const duration = (lines: number, lineMs: number) =>
@@ -156,26 +217,47 @@ export function parseMemories(text: string): MemoryEntry[] {
 
 const megabytes = (value: string) => Math.round(Number(value) * 1024 * 1024);
 
+/** A folder in a `dir` reply: tabs for its depth, the name, a slash. */
+const FOLDER = /^(\t*)([^\t]+)\/$/;
+const FREE_SPACE = /^Free\s+Space:\s*(\d+(?:\.\d+)?)\s*MB/;
+
 /**
- * The reply to `dir`: one line per file with `Size: <bytes>`, then the total
- * and free space in MB. The exact shape of a file line was not seen, so any
- * line with a name before `Size:` counts.
+ * True when a `dir` reply is complete. The radio prints the space lines after
+ * every folder it lists, so there is one `Free  Space` for the root and one for
+ * each folder, except a folder it failed to open (those more than one level
+ * down). Seen on a V4 unit, build of 19 November 2026.
+ */
+export function driveComplete(text: string): boolean {
+  // The last piece is not a complete line yet.
+  const lines = text.split(/\r\n|\r|\n/).slice(0, -1);
+  const count = (pattern: RegExp) => lines.filter((line) => pattern.test(line)).length;
+  return count(FREE_SPACE) >= 1 + count(FOLDER) - count(/^Failed to open directory/);
+}
+
+/**
+ * The reply to `dir`: `name<tabs>Size: <bytes>` per file, a line `name/` before
+ * the files of a folder (one tab deeper), and the total and free space in MB.
  */
 export function parseDrive(text: string): LinkDrive {
   const files: { name: string; bytes: number }[] = [];
+  const folders: string[] = [];
   let totalBytes: number | undefined;
   let freeBytes: number | undefined;
   for (const line of text.split(/\r\n|\r|\n/)) {
-    const space = /^\s*(Total|Free)\s+Space:\s*(\d+(?:\.\d+)?)\s*MB/i.exec(line);
-    if (space) {
-      if (space[1].toLowerCase() === "total") totalBytes = megabytes(space[2]);
-      else freeBytes = megabytes(space[2]);
+    const total = /^Total\s+Space:\s*(\d+(?:\.\d+)?)\s*MB/.exec(line);
+    const free = FREE_SPACE.exec(line);
+    if (total) totalBytes = megabytes(total[1]);
+    if (free) freeBytes = megabytes(free[1]);
+    const folder = FOLDER.exec(line);
+    if (folder) {
+      folders.length = Math.min(folders.length, folder[1].length);
+      folders.push(folder[2]);
       continue;
     }
-    const file = /^\s*(?:(?:FILE|NAME)\s*:\s*)?(.*?)[\s-]*Size:\s*(\d+)/i.exec(line);
+    const file = /^(\t*)([^\t]+)\t+Size:\s*(\d+)/.exec(line);
     if (!file) continue;
-    const name = file[1].replace(/^\/+/, "").trim();
-    if (name) files.push({ name, bytes: Number(file[2]) });
+    const path = [...folders.slice(0, file[1].length), file[2].trim()].join("/");
+    files.push({ name: path, bytes: Number(file[3]) });
   }
   return {
     files,
@@ -195,6 +277,7 @@ function memoryProblem({ khz, mode }: Pick<MemoryEntry, "khz" | "mode">): string
   if (!Number.isFinite(khz)) return "The frequency is not a number.";
   if (mode === "FM") {
     if (khz < 64_000 || khz > 108_000) return "FM runs from 64 to 108 MHz.";
+    if (Math.round(khz) % 10 !== 0) return "The radio stores FM in steps of 0.01 MHz.";
     if (Math.round(khz / 10) === FREE) {
       return "The radio marks a free slot with 9999, so it cannot store 99.99 MHz.";
     }
@@ -210,17 +293,20 @@ function memoryProblem({ khz, mode }: Pick<MemoryEntry, "khz" | "mode">): string
 const stationEntries = (text: string): StationEntry[] =>
   parseStations(text).map((s) => ({ khz: s.khz, label: s.label ?? "" }));
 
-const readSettings = (name: string) =>
-  typeFile(name, (content) => (content === undefined ? undefined : parseSettings(content)));
+const readSettings = (name: string, drive?: LinkDrive) =>
+  typeFile(name, (content) => (content === undefined ? undefined : parseSettings(content)), drive);
 
+/** `copy` could not open the file. The radio then drops out of the transfer at once and sends no count. */
+const COPY_FAILED = /Failed to save incoming data/;
 /** The lines `copy` closes with, after it has re-read user.txt. */
 const COPY_CLOSING = /user stations ready\.|no user stations|No 9998 found/;
 const COPY_COUNT = /(\d+) entries found\./;
 
 /**
  * Writes a file to the radio's drive: `copy <name>`, then the lines. The radio
- * echoes each line, closes the file 5 s after the last one and reports the
- * count, then re-reads user.txt and says what it found.
+ * deletes the old file first. It echoes each line, closes the file 5 s after
+ * the last one and reports how many lines it received (not what it stored),
+ * then re-reads user.txt and says what it found.
  */
 function copyFile(
   name: string,
@@ -231,9 +317,12 @@ function copyFile(
   return {
     send: `copy ${name}\n${lines.map((line) => `${line}\n`).join("")}`,
     lineMs: COPY_LINE_MS,
+    firstLineMs: COPY_OPEN_MS,
+    maxGapMs: BLOCK_GAP_MS,
     end: {
       kind: "seen",
       done(text) {
+        if (COPY_FAILED.test(text)) return true;
         const at = text.search(COPY_COUNT);
         if (at < 0) {
           countedAt = undefined;
@@ -247,11 +336,14 @@ function copyFile(
     },
     timeoutMs: 15_000,
     parse({ text }) {
+      if (COPY_FAILED.test(text)) {
+        throw new Error(`The radio could not open ${name} for writing. The old file is gone.`);
+      }
       const count = COPY_COUNT.exec(text);
       if (!count) throw new Error(`The radio did not confirm ${name}.`);
       if (Number(count[1]) !== lines.length) {
         throw new Error(
-          `The radio stored ${count[1]} of ${lines.length} lines. Is its drive full?`,
+          `The radio received ${count[1]} of ${lines.length} lines, so ${name} on it is incomplete. Sync again.`,
         );
       }
       check?.(text);
@@ -290,7 +382,11 @@ export function berndtLink(rule: MemBandRule): ReceiverLink {
   const memories: LinkMemories = {
     slots: MEMORY_SLOTS,
 
-    read: () => query("4", { kind: "idle", ms: 800 }, ({ text }) => parseMemories(text)),
+    // The radio starts with the header even when every slot is free.
+    read: () =>
+      query("4", { kind: "idle", ms: 800, starts: (line) => line === "9999" }, ({ text }) =>
+        parseMemories(text),
+      ),
 
     problem: memoryProblem,
 
@@ -335,6 +431,7 @@ export function berndtLink(rule: MemBandRule): ReceiverLink {
                 // answers "Receiving Memories..." at once and "Done." about 5 s after the last record.
                 send: `${text}\n`,
                 lineMs: MEMORY_LINE_MS,
+                maxGapMs: BLOCK_GAP_MS,
                 end: { kind: "marker", text: DONE },
                 timeoutMs: 15_000,
                 parse({ text: reply }) {
@@ -351,9 +448,11 @@ export function berndtLink(rule: MemBandRule): ReceiverLink {
 
     startFile: {
       name: "mem.txt",
-      read: () =>
-        typeFile("mem.txt", (content) =>
-          content === undefined ? undefined : parseMemories(content),
+      read: (drive) =>
+        typeFile(
+          "mem.txt",
+          (content) => (content === undefined ? undefined : parseMemories(content)),
+          drive,
         ),
       remove: () =>
         query("remove mem.txt", { kind: "marker", text: DONE }, ({ text }) => {
@@ -373,16 +472,25 @@ export function berndtLink(rule: MemBandRule): ReceiverLink {
       "This list replaces the radio's built-in directory of station names on the AM dial. An empty list brings the built-in one back; FM is not part of it.",
     label,
 
-    read: () =>
-      typeFile("user.txt", (content) => {
-        if (content === undefined) return undefined;
-        const lines = content.split("\n");
-        const header = lines.findIndex((line) => line.trim() !== "");
-        if (header < 0 || lines[header].trim() !== STATIONS_HEADER) return undefined;
-        return stationEntries(lines.slice(header + 1).join("\n"));
-      }),
+    read: (drive) =>
+      typeFile(
+        "user.txt",
+        (content) => {
+          if (content === undefined) return undefined;
+          const lines = content.split("\n");
+          const header = lines.findIndex((line) => line.trim() !== "");
+          if (header < 0 || lines[header].trim() !== STATIONS_HEADER) return undefined;
+          return stationEntries(lines.slice(header + 1).join("\n"));
+        },
+        drive,
+      ),
 
-    readActive: () => query("5", { kind: "idle", ms: 800 }, ({ text }) => stationEntries(text)),
+    readActive: () =>
+      query(
+        "5",
+        { kind: "idle", ms: 800, starts: (line) => line === STATIONS_HEADER },
+        ({ text }) => stationEntries(text),
+      ),
 
     write(list): LinkWrite {
       const problems: string[] = [];
@@ -418,6 +526,13 @@ export function berndtLink(rule: MemBandRule): ReceiverLink {
           : "An empty list brings back the radio's built-in directory.",
         duration(lines.length + 2, COPY_LINE_MS),
       ];
+      const cut = list.filter((e) => label(e.label) !== e.label);
+      if (cut.length) {
+        const some = cut.slice(0, 5).map((e) => `${Math.round(e.khz)} kHz "${label(e.label)}"`);
+        warnings.push(
+          `${cut.length} name(s) will be stored in another form (at most ${MAX_LABEL} plain characters): ${some.join(", ")}${cut.length > 5 ? " …" : ""}.`,
+        );
+      }
       const check = (reply: string) => {
         if (/No 9998 found/.test(reply)) {
           throw new Error("The radio did not find the 9998 header in user.txt.");
@@ -446,10 +561,19 @@ export function berndtLink(rule: MemBandRule): ReceiverLink {
       "setting.txt lists only the settings you want forced. The radio reads it at every start, so a change takes effect when the radio is switched off and on, and a setting listed here wins over what you set on the radio.",
     fields,
     problem: (line) => settingProblem(fields, line),
-    read: () => readSettings("setting.txt"),
+    read: (drive) => readSettings("setting.txt", drive),
     current: {
       note: "The radio writes its current settings to settings.txt when you set Backlight 54, then hold the knob until Freeze appears (SoftMute not 0).",
-      read: () => readSettings("settings.txt"),
+      read: (drive) => {
+        const command = readSettings("settings.txt", drive);
+        return {
+          ...command,
+          parse: (reply) => {
+            const lines = command.parse(reply);
+            return lines && decodeExport(lines);
+          },
+        };
+      },
     },
     write(lines): LinkWrite {
       const problems: string[] = [];
@@ -486,6 +610,8 @@ export function berndtLink(rule: MemBandRule): ReceiverLink {
     status: () =>
       query("?", { kind: "line", match: isStatusLine }, ({ text }) => parseStatus(text)),
 
+    // `F` sets the frequency and `B` the band; nothing here changes between AM, USB and LSB.
+    tuneModes: ["FM", "AM"],
     tune({ khz, mode }, now) {
       if (mode === "FM") {
         if (khz < 64_000 || khz > 108_000) throw new RangeError("FM runs from 64 to 108 MHz.");
@@ -515,26 +641,36 @@ export function berndtLink(rule: MemBandRule): ReceiverLink {
     stations,
     settings,
 
-    // `dir` is answered at any moment; the free space comes last.
+    // `dir` is answered at any moment.
     drive: () =>
-      query(
-        "dir",
-        { kind: "seen", done: (text) => /Free\s+Space:\s*\d+(?:\.\d+)?\s*MB/i.test(text) },
-        ({ text }) => parseDrive(text),
-        8000,
-      ),
+      query("dir", { kind: "seen", done: driveComplete }, ({ text }) => parseDrive(text), 8000),
 
     // The hits arrive one by one while the radio scans (FM: from about 9 s, for about 22 s).
-    scan: () => query("e", { kind: "idle", ms: 4000 }, scanList, 60_000),
+    scan: () =>
+      query(
+        "e",
+        { kind: "idle", ms: 4000, starts: isScanHeader, optional: true },
+        scanList,
+        60_000,
+      ),
     // A character that is no command makes the radio send the list again; nothing if there is
-    // none. Keep it at `!`: other characters are commands, and `2` restarts the radio.
-    lastScan: () => query("!", { kind: "idle", ms: 800 }, scanList, 3500),
+    // none. Keep it at `!`: other characters are commands, and `2` most likely restarts the radio
+    // (inferred from its code, never sent).
+    lastScan: () =>
+      query("!", { kind: "idle", ms: 800, starts: isScanHeader, optional: true }, scanList, 3500),
 
-    readFile(name) {
+    notes: {
+      volume: "Setting the volume also switches AutoMute off and unmutes the radio.",
+      clock:
+        "The radio takes the time as local time without a UTC offset, so the EiBi lookup may be off by yours until it gets the time by RDS.",
+      scan: "If the radio's serial output is switched off (by the command 3, or a file named noserial on its drive), it sends no scan results.",
+    },
+
+    readFile(name, drive) {
       if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,31}$/.test(name)) {
         throw new RangeError("Not a file name the radio's drive uses.");
       }
-      return typeFile(name, (content) => content);
+      return typeFile(name, (content) => content, drive);
     },
   };
 }

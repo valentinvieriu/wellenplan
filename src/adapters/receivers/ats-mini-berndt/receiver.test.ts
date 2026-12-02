@@ -32,7 +32,7 @@ const items = [
 describe("exporters", () => {
   it("user.txt: broadcasts only, merged per kHz, ASCII, ascending", () => {
     const out = ex("user-txt").build(items);
-    expect(out.text).toBe(["9998", "1323,Sehr langer Stat", "6175,Radio Osterreich W"].join("\n"));
+    expect(out.text).toBe(["9998", "1323,Sehr langer Stat", "6175,Radio Osterreich"].join("\n"));
     expect(out.warnings.join(" ")).toMatch(/3 FM or activity/);
   });
   it("mem.txt: byte-identical layout from slot 50", () => {

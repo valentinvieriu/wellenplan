@@ -311,7 +311,8 @@ Measured in December 2026 on one V4 with the build of 19 November 2026, over USB
 - **`1` sends a complete bitmap** of 320 x 170 pixels with 24 bits per pixel, 163,254 bytes, in about 3.5 s.
 - **`9999` with memory records works as one block**, with LF or CRLF line endings and without a delay between characters. The radio answers `Receiving Memories...` and, about 5 s plus 0.4 s per record later, `Done.`. A record with the frequency `09999` frees its slot.
 - **`B19` and `B0`** switch to the all-band preset and back to FM; `F` then takes the frequency in that band's unit. `B0` did not bring back the station the radio was on before `B19`: it had been tuned by hand to 94.50 MHz and came back on 64.00 MHz, where an earlier serial session had left the band. Tune again after a band change. `T` and `D` set the clock; `V10` sets the volume.
-- **`dir` lists the drive.** It is not in the devlog. The reply names every file with its size, folders included, and ends with `Total Space` and `Free Space` in MB (1.328 MB in total on this unit). By the code it is answered at any moment, like `ram`.
+- **`dir` lists the drive.** It is not in the devlog. The reply names every file with its size, folders included, and gives `Total Space` and `Free Space` in MB (1.328 MB in total on this unit). By the code it is answered at any moment, like `ram`. The two space lines come after every folder it lists, not only at the end (observed, four times on one unit). Folder names end with `/`, the lines of a nested folder start with a tab, and a file line is the name, tabs and `Size: n`. A folder two levels down answers `Failed to open directory` (observed).
+- **`type` stops at any incoming byte (observed).** `type eibi.txt` was cut after 51,255 of 631,991 bytes by one more command (`!`), and `Done.` still followed. A turn of the knob stops it too (read, not tried). A cut-off `type` therefore looks complete: compare the length with the size from `dir`. A whole `type` of that 632 kB file took about 30 s (observed), a full reply was the size plus 10 bytes (one file).
 - **`type`, `rename`, `remove` and `copy` work.** `copy` takes the file name on its first line and the content on the lines below, sent as one block with line feeds. The radio echoes each line with its number and, 5 s after the last character, answers `2 entries found.` (for two lines) and reads `user.txt` again; `type` then showed the file as sent. On a drive with no free space the same command created the file and left it empty, without an error ([a full drive](./files.md#drive-full)). The `9998` station import was not tested.
 
 ### Read from the firmware's code {#firmware}
@@ -332,6 +333,8 @@ The devlog gives the commands but no value ranges, no timing rule and no descrip
 
 `2` was not tried on a radio. A restart costs the clock and the ETM list; if the reading is wrong, it costs more. `t`, `e` and `o` are shortcuts to the menu entries 19 (TUNE), 22 (ETM) and 4 (Bfo), which fits the devlog's names for them (read).
 
+**More from the code (read, 2 December 2026).** `M` cycles the mode AM, LSB, USB, AM and `m` goes the other way; neither does anything in FM. `V`, `V<nn>` and `v` switch AutoMute off, so they can unmute a radio that was muted by it. With serial output off (`3`, or a file `noserial`) the results of an ETM scan are not sent. `T` sets no UTC offset, so the EiBi times can be off after the clock was set over serial (inferred). `type` stops at any incoming byte or a turn of the knob and still ends with `Done.`
+
 **Value ranges (read).** A value outside its range is dropped without a message.
 
 | Command  | Accepted                                                                    |
@@ -346,7 +349,7 @@ The devlog gives the commands but no value ranges, no timing rule and no descrip
 
 **The `?` line.** Field 1 is the text `400` in the firmware itself, not a number that changes with the build (read). Field 3 is the variable the firmware uses as the BFO offset in SSB (read); what its value means in FM is not known. Field 6 is the position of the `A` / `a` command, 0 to 35, where 0 shows as "AGC ON" on the radio (read).
 
-**`copy` (read).** Each line that follows the file name is stripped of spaces at both ends, echoed with its number and written to the file. When 5 s have passed without a character, the file is closed, the count is printed and `user.txt` is read again. The code has no step that could leave the file empty when the drive has room, and with room the file was written.
+**`copy` (read).** The old file is deleted before the new one is opened, so an interrupted copy loses the old file. Each line that follows the file name is stripped of spaces at both ends, echoed with its number and written to the file. When 5 s have passed without a character, the file is closed, the count is printed and `user.txt` is read again. The count is the number of lines received, not of lines written, so a full drive does not show in it (a failed save prints `Failed to save incoming data`). The code has no step that could leave the file empty when the drive has room, and with room the file was written. A line that is only `erase`, `del`, `dir`, `user` or `ram`, or starts with `show`, is run as a command even inside a copy ([files](./files.md#setting-mistakes)). `9998` writes `user.txt` with its header, like `copy user.txt` (read).
 
 **Files read at start (read).** The same build was read for the routines that load `setting.txt` and `user.txt` when the radio starts and for the one that writes `memo.txt`. The accepted keys and values of `setting.txt` are in [Files and formats](./files.md#setting-values), the rules for `user.txt` (header, range, length, count) in [Files and formats](./files.md#user-txt), and the rule that a memory at 9999 kHz is left out of `memo.txt` in [Files and formats](./files.md#mem-change). The tables are not repeated here.
 
@@ -358,9 +361,19 @@ Besides reading the status, a scan, files and the drive (`dir`), taking a screen
 
 - **Settings:** writes `setting.txt` with `copy`; it takes effect at the next start. Keys: [Files and formats](./files.md#setting-values).
 - **Memories:** reads with `4`, sends only the differing slots as a `9999` block (a freed slot has frequency `09999`), reads back. Names stay in the browser. If `mem.txt` is on the drive, the page warns and offers `remove mem.txt`. See [Files and formats](./files.md#mem-txt).
-- **Stations:** reads `user.txt` with `type`, writes it with `copy`, and checks the count the radio reports. Format: [Files and formats](./files.md#user-txt).
+- **Stations:** reads `user.txt` with `type`, writes it with `copy`, and checks the number of stations the radio says it loaded. Format: [Files and formats](./files.md#user-txt).
 
-`copy` is sent line by line, 0.35 s after each line (0.45 s for a memory record), after a `dir` that checks the free space. Verified on the unit: `type`, `dir`, `4`, `5`, the `9999` import, freeing a slot, `remove`, and `copy` of a short file as one block. **Not verified:** `copy` or `9999` line by line with pauses, `copy user.txt`, an empty `user.txt`, long lists. See [Your radio](/guide/your-radio#radio-page).
+`copy` is sent line by line, 0.35 s after each line (0.45 s for a memory record), after a `dir` that checks the free space. What the page does to avoid a wrong result:
+
+- It accepts the reply to `4` and `5` only if it starts with the header (`9999`, `9998`), and skips what comes before it (an RSSI line, RadioText). A reply that never starts is an error, not an empty list.
+- It checks the size of each file it reads against `dir`, because `type` can be cut short and still end with `Done.`.
+- After a sync it reads the list back and compares it with what it sent. If a sync was cut off or did not match, the next read keeps your draft as it is and marks every difference.
+- It stops sending when the radio reports that it could not open the file, or when a line was held up for more than 4 s (the radio closes a transfer after 5 s).
+- It keeps a copy in the browser of the list from before the last sync, which you can restore.
+- When the radio refuses a record, it does not close the port.
+- The tune control offers FM and AM only. The mode stays as it is on the radio.
+
+Verified on the unit: `type`, `dir`, `4`, `5`, the `9999` import, freeing a slot, `remove`, and `copy` of a short file as one block. The device observations behind the checks (the cut-off `type`, the `dir` footers) are under [observed](#observed). **Still untested on a radio:** the page's own writing, that is `copy` and `9999` sent line by line with pauses, and `copy user.txt`; also an empty `user.txt` and long lists. See [Your radio](/guide/your-radio#radio-page).
 
 ## Sources {#sources}
 

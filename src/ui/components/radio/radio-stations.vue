@@ -201,12 +201,21 @@ const countText = computed(
       :connected="radio.connected"
       :locked="radio.locked"
       :blocked="written.problems[0]"
+      :previous="!!list.previous"
       :filename="written.filename"
       @read="docs.readStations()"
       @sync="docs.syncStations()"
       @discard="list.discard()"
       @download="download"
+      @restore="list.restorePrevious"
     />
+
+    <p
+      v-if="read && list.dirty && !written.problems.length && written.warnings.length"
+      class="hint"
+    >
+      {{ written.warnings.join(" ") }}
+    </p>
 
     <p class="intro">
       {{ directory.about }} The radio keeps this list in frequency order, so the list sorts itself

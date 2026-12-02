@@ -141,8 +141,10 @@ export function useRadio(receiver: ReceiverProfile, store: Store, enabled: boole
     return status.value;
   };
   const refresh = () => ask("Reading the status", async (run) => void (await readStatus(run)));
-  const readDrive = () =>
-    ask("Reading the drive", async (run) => void (drive.value = await run(link!.drive!())));
+  /** Lists the drive, for the file reads that check sizes against it. */
+  const listDrive = async (run: Run): Promise<LinkDrive | undefined> =>
+    link?.drive ? (drive.value = await run(link.drive())) : undefined;
+  const readDrive = () => ask("Reading the drive", async (run) => void (await listDrive(run)));
 
   /** Opens the port at the chosen speed and reads the status once. `choose` shows the browser's port list again. */
   async function connect(choose = false) {
@@ -180,12 +182,13 @@ export function useRadio(receiver: ReceiverProfile, store: Store, enabled: boole
    * Sends what an adapter prepared. For a file it first asks the radio how
    * much room its drive has, if the radio can say, and stops when the file
    * would not fit: a full drive stores an empty file without an error.
+   * `sending` is called when the checks are through, before the first command.
    */
-  async function send(run: Run, write: LinkWrite, options: { file: boolean }) {
+  async function send(run: Run, write: LinkWrite, options: { file: boolean; sending: () => void }) {
     if (write.problems.length) throw new Error(write.problems[0]);
-    if (options.file && link?.drive) {
-      drive.value = await run(link.drive());
-      const free = drive.value.freeBytes;
+    const listed = options.file ? await listDrive(run) : undefined;
+    if (listed) {
+      const free = listed.freeBytes;
       const need = write.text.length + 1024;
       if (free !== undefined && free < need) {
         throw new Error(
@@ -193,6 +196,7 @@ export function useRadio(receiver: ReceiverProfile, store: Store, enabled: boole
         );
       }
     }
+    options.sending();
     for (const command of write.commands) await run(command);
   }
 
@@ -223,6 +227,7 @@ export function useRadio(receiver: ReceiverProfile, store: Store, enabled: boole
     fail,
     tell,
     readDrive,
+    listDrive,
     send,
     readStatus,
     refresh,

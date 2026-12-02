@@ -32,6 +32,8 @@ const tick = setInterval(() => (now.value = Date.now()), 15_000);
 const modes = computed(() => [
   ...new Set(receiver.value.capabilities.ranges.flatMap((r) => r.modes)),
 ]);
+// The modes the tune command can put the radio in.
+const tuneModes = computed(() => link.value.tuneModes ?? modes.value);
 const textFiles = computed(() =>
   (receiver.value.backup?.files ?? []).filter((f) => f.endsWith(".txt")),
 );
@@ -103,7 +105,15 @@ watch(
   () => props.radio.status,
   (status) => {
     if (!status) return;
-    if (!modeTouched.value && modes.value.includes(status.mode)) tuneMode.value = status.mode;
+    if (!modeTouched.value) {
+      const offered = tuneModes.value;
+      const mode = offered.includes(status.mode)
+        ? status.mode
+        : status.mode !== "FM" && offered.includes("AM")
+          ? "AM"
+          : undefined;
+      if (mode) tuneMode.value = mode;
+    }
     if (status.volume !== undefined) volumeValue.value = String(status.volume);
   },
   { immediate: true },
@@ -123,7 +133,19 @@ function tune() {
         ? props.radio.status
         : await props.radio.readStatus(run);
     await each(run, link.value.tune!(target, now));
-    await props.radio.readStatus(run);
+    const after = await props.radio.readStatus(run);
+    if (!after) return;
+    // Both in kHz: 95.50 MHz and 9550 kHz are the same number in the radio's own units.
+    const wanted = target.mode === "FM" ? Math.round(target.khz / 10) * 10 : Math.round(target.khz);
+    if (Math.round(after.khz) !== wanted) {
+      props.radio.fail(
+        `The radio is on ${fmtKhz(after)}, not ${fmtKhz(target)}. It did not take the command; try again.`,
+      );
+    } else if (after.mode !== target.mode) {
+      props.radio.tell(
+        `The radio is in ${after.mode} mode. The mode is changed on the radio, not from here.`,
+      );
+    }
   });
 }
 
@@ -159,16 +181,24 @@ const shotExt = computed(() =>
   shotType.value === "image/bmp" ? "bmp" : shotType.value.split("/")[1] || "bin",
 );
 
-const startScan = () =>
-  props.radio.ask(
-    "Scanning (this can take a minute)",
-    async (run) => void (scan.value = await run(link.value.scan!())),
+const noScan = () =>
+  props.radio.tell(
+    ["The radio found no stations.", link.value.notes?.scan].filter(Boolean).join(" "),
   );
+const startScan = () =>
+  props.radio.ask("Scanning (this can take a minute)", async (run) => {
+    scan.value = await run(link.value.scan!());
+    if (!scan.value.stations.length) noScan();
+  });
 const lastScan = () =>
   props.radio.ask("Fetching the last scan", async (run) => {
     scan.value = await run(link.value.lastScan!());
     if (!scan.value.stations.length)
-      props.radio.tell("The radio holds no scan result. Start a scan first.");
+      props.radio.tell(
+        ["The radio holds no scan result. Start a scan first.", link.value.notes?.scan]
+          .filter(Boolean)
+          .join(" "),
+      );
   });
 function importScan() {
   if (!scan.value?.stations.length) return;
@@ -181,15 +211,9 @@ function importScan() {
 function viewFile(name: string) {
   fileText.value = undefined;
   fileName.value = name;
-  let command: LinkCommand<string | undefined>;
-  try {
-    command = link.value.readFile!(name);
-  } catch (e) {
-    props.radio.fail(e instanceof Error ? e.message : String(e));
-    return;
-  }
   void props.radio.ask(`Reading ${name}`, async (run) => {
-    const text = await run(command);
+    const drive = await props.radio.listDrive(run);
+    const text = await run(link.value.readFile!(name, drive));
     if (text === undefined) props.radio.tell(`The radio has no file named ${name}.`);
     else fileText.value = text;
   });
@@ -198,7 +222,9 @@ const closeFile = () => {
   fileName.value = "";
   fileText.value = undefined;
 };
-const isText = (name: string) => name.toLowerCase().endsWith(".txt");
+// Files in a folder and hidden files are not offered.
+const isText = (name: string) =>
+  name.toLowerCase().endsWith(".txt") && !name.includes("/") && !name.startsWith(".");
 // What the file list shows: the drive's own list, or the names the radio usually has.
 const fileRows = computed(() =>
   props.radio.drive
@@ -257,7 +283,7 @@ const fileRows = computed(() =>
                 :placeholder="tuneMode === 'FM' ? 'MHz, e.g. 98.50' : 'kHz, e.g. 6070'"
               />
               <select v-model="tuneMode" aria-label="Mode" @change="modeTouched = true">
-                <option v-for="m in modes" :key="m" :value="m">{{ m }}</option>
+                <option v-for="m in tuneModes" :key="m" :value="m">{{ m }}</option>
               </select>
               <button :disabled="radio.locked">Tune</button>
             </form>
@@ -274,12 +300,14 @@ const fileRows = computed(() =>
                 step="1"
               />
               <button :disabled="radio.locked">Set</button>
+              <span v-if="link.notes?.volume" class="dim note">{{ link.notes.volume }}</span>
             </form>
           </template>
           <template v-if="link.setClock">
             <span class="label">Clock</span>
             <div class="inline">
               <button :disabled="radio.locked" @click="setClock">Set from this computer</button>
+              <span v-if="link.notes?.clock" class="dim note">{{ link.notes.clock }}</span>
             </div>
           </template>
         </div>
@@ -564,6 +592,10 @@ const fileRows = computed(() =>
 }
 .inline input:not(.narrow) {
   flex: 0 1 170px;
+}
+.inline .note {
+  flex-basis: 100%;
+  font-size: 12.5px;
 }
 .inline .narrow {
   width: 80px;

@@ -17,8 +17,10 @@ const props = defineProps<{
   blocked?: string;
   /** The file name the draft downloads as, if it can be a file. */
   filename?: string;
+  /** The radio held another list before the last sync, and the page kept it. */
+  previous?: boolean;
 }>();
-const emit = defineEmits<{ read: []; sync: []; discard: []; download: [] }>();
+const emit = defineEmits<{ read: []; sync: []; discard: []; download: []; restore: [] }>();
 
 const when = computed(() => (props.readAt ? readTime(props.readAt) : ""));
 </script>
@@ -44,6 +46,13 @@ const when = computed(() => (props.readAt ? readTime(props.readAt) : ""));
         Download {{ filename }}
       </button>
       <button :disabled="!changes" @click="emit('discard')">Discard changes</button>
+      <button
+        v-if="previous"
+        title="Puts it into the draft; nothing is sent until you sync."
+        @click="emit('restore')"
+      >
+        Restore the list from before the last sync
+      </button>
       <button
         class="primary"
         :disabled="locked || !readAt || !changes || !!blocked"

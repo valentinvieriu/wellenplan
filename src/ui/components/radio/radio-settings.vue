@@ -202,11 +202,13 @@ const download = () => downloadText(write.value.filename, write.value.text);
       :connected="radio.connected"
       :locked="radio.locked"
       :blocked="blocked"
+      :previous="!!list.previous"
       :filename="write.filename"
       @read="docs.readSettings"
       @sync="docs.syncSettings"
       @discard="list.discard"
       @download="download"
+      @restore="list.restorePrevious"
     />
 
     <p class="intro">{{ settings.about }}</p>

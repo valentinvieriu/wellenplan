@@ -47,7 +47,7 @@ Notes on the table:
 - Index 19 is the all-band preset. Its name differs by build: `SW` in the November 2026 image and `ALL` in the February 2026 image. The limits are the same. This page and every other page call it ALL, as the author's devlog does. This is also how to tell the builds apart on a radio: the last BAND entry reads `SW` or `ALL` ([check it on your radio](./check-on-your-radio.md#check-build)).
 - FM is stored in 10 kHz units in the image (6400, 10800, 8880); the table shows kHz.
 - Type is the band-type field of the firmware record: 0 on FM, 1 on MW1 to 80M, 2 on everything else. Its exact meaning in these builds is not verified.
-- One more record follows index 19 (9600 to 9700 kHz, default 9670). Its name pointer lands in the tail of the string `Channel292` (November build) or `Channel 292` (February build), and 9670 kHz is listed in the built-in station directory as Channel 292. That the record is a band entry for that channel is inferred. It is not a known BAND menu entry.
+- One more record follows index 19 (9600 to 9700 kHz, default 9670). Its name pointer lands in the tail of the string `Channel292` (November build) or `Channel 292` (February build), and 9670 kHz is listed in the built-in station directory as Channel 292. That the record is a band entry for that channel is inferred. Its name is `292` (read, 2 December 2026), and the `B` / `b` command, the `band` key of `setting.txt` (20) and the band list cycle through 21 records, not 20 (read). Whether it shows in the BAND menu on a radio was not checked. This page documents the 20 presets of the menu table and leaves this record out of it.
 
 ## What the presets leave out {#coverage}
 
