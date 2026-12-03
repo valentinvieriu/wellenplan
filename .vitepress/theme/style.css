@@ -8,6 +8,11 @@
   --vp-c-brand-3: #14b8a6;
   --vp-c-brand-soft: rgba(20, 184, 166, 0.14);
 
+  /* Primary button: white on #0f766e is 5.5:1 (hover 7.6, active 9.5). */
+  --vp-button-brand-bg: #0f766e;
+  --vp-button-brand-hover-bg: #115e59;
+  --vp-button-brand-active-bg: #134e4a;
+
   /* Audibility scale, used by the calendar and the detail drawer. */
   --ex-likely: #16a34a;
   --ex-possible: #ca8a04;
@@ -32,6 +37,14 @@
   --vp-c-brand-1: #2dd4bf;
   --vp-c-brand-2: #14b8a6;
   --vp-c-brand-3: #0d9488;
+
+  /* Primary button in dark: near-black on teal, 9.2:1 (hover 11.6, active 6.9). */
+  --vp-button-brand-text: #1b1b1f;
+  --vp-button-brand-hover-text: #1b1b1f;
+  --vp-button-brand-active-text: #1b1b1f;
+  --vp-button-brand-bg: #2dd4bf;
+  --vp-button-brand-hover-bg: #5eead4;
+  --vp-button-brand-active-bg: #14b8a6;
   --ex-likely: #4ade80;
   --ex-possible: #facc15;
   --ex-unlikely: #64748b;
@@ -53,4 +66,35 @@
   .tool-page .VPPage {
     padding: 8px;
   }
+}
+
+/* The menu: knowledge first (Learn, the receiver's handbook), then the tools,
+   after a thin divider (desktop) or a small "Tools" label (phone menu). */
+.VPNavBarMenu .VPNavBarMenuLink[href$="/planner/"] {
+  position: relative;
+  margin-left: 16px;
+}
+.VPNavBarMenu .VPNavBarMenuLink[href$="/planner/"]::before {
+  content: "";
+  position: absolute;
+  left: -8px;
+  top: 50%;
+  height: 20px;
+  transform: translateY(-50%);
+  border-left: 1px solid var(--vp-c-divider);
+}
+.VPNavScreenMenu .VPNavScreenMenuLink[href$="/planner/"] {
+  position: relative;
+  margin-top: 28px;
+}
+.VPNavScreenMenu .VPNavScreenMenuLink[href$="/planner/"]::before {
+  content: "Tools";
+  position: absolute;
+  top: -22px;
+  left: 0;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--vp-c-text-3);
 }

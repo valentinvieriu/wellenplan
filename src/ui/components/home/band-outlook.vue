@@ -218,7 +218,7 @@ const summary = computed(() =>
 .clock {
   font: 500 12px/1.4 var(--mono);
   font-variant-numeric: tabular-nums;
-  color: var(--vp-c-text-3);
+  color: var(--vp-c-text-2);
 }
 
 .chart {
@@ -235,7 +235,7 @@ const summary = computed(() =>
   padding: 0 var(--pad) 6px;
   font: 500 11px/1.3 var(--mono);
   text-align: center;
-  color: var(--vp-c-text-3);
+  color: var(--vp-c-text-2);
 }
 .times {
   grid-area: times;
@@ -243,7 +243,7 @@ const summary = computed(() =>
   margin-top: var(--pad);
   font: 500 11px/1 var(--mono);
   font-variant-numeric: tabular-nums;
-  color: var(--vp-c-text-3);
+  color: var(--vp-c-text-2);
 }
 .times span {
   position: absolute;
@@ -317,7 +317,7 @@ figcaption {
   gap: 14px;
   margin-left: auto;
   font-size: 12.5px;
-  color: var(--vp-c-text-3);
+  color: var(--vp-c-text-2);
 }
 .legend span {
   display: inline-flex;
@@ -339,7 +339,7 @@ figcaption {
   margin-top: 6px;
   font-size: 12.5px;
   line-height: 1.5;
-  color: var(--vp-c-text-3);
+  color: var(--vp-c-text-2);
 }
 
 @keyframes grow {

@@ -1,5 +1,7 @@
 # TinySA link
 
+This page covers the serial link between the radio and a tinySA spectrum analyser: what it needs, how to connect it and how to set it up.
+
 ## In short {#short}
 
 **What this is.** A **spectrum analyser** is an instrument that **sweeps** across a range of frequencies (one pass from a start to a stop frequency) and plots how strong the signal is at each one. The [tinySA](https://www.tinysa.org/wiki/) is a cheap handheld one with a waterfall: a picture of the last sweeps, so you see stations appear and fade over time. With this firmware feature the radio and the tinySA talk over a serial cable: the tinySA shows the band around the radio's frequency, and you can put a **marker** (a movable pointer that reads out one frequency) on a peak on the tinySA and the radio tunes there.
@@ -37,7 +39,7 @@ _Who sends what. The radio does the listening; the tinySA draws the spectrum and
 | UART, serial, TX, RX  | A simple two-wire data link: each device's TX output goes to the other's RX input. Here it replaces USB.                                            |
 | SMA, SMA LOW          | The antenna sockets. On the tinySA, LOW is the input for the lower frequency range.                                                                 |
 | SoftMute, Backlight   | Radio settings that the firmware also uses as function selectors, see [Controls](./controls.md#backlight) and [Two numbers](./concepts.md#numbers). |
-| AM, FM                | Reception modes. See [radio basics](/guide/radio-basics#modes). The link works in the AM range only.                                                |
+| AM, FM                | Reception modes. See [radio basics](/learn/radio-basics#modes). The link works in the AM range only.                                                |
 
 ## Background {#background}
 
@@ -164,7 +166,7 @@ _The radio during the test: 5955 kHz, SW band, AM, volume 44. Image: H. J. Bernd
 
 Related: [I2S spectrum and microphone](./image-decoders.md), [Remote control](./remote-control.md), [49 m band notes](./band-notes.md).
 
-The link needs no wiring to be useful for antenna work: what a tinySA on its own can tell you about an antenna or a listening place is in the guide, [Measuring with a tinySA](/guide/antennas/tinysa).
+The link needs no wiring to be useful for antenna work: what a tinySA on its own can tell you about an antenna or a listening place is in Learn, [Measuring with a tinySA](/learn/antennas/tinysa).
 
 ## Sources {#sources}
 

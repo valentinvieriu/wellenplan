@@ -423,6 +423,7 @@ const errorCount = computed(() => conditions.value.errors.length);
       >
         ?
       </button>
+      <a class="cbtn act-wide" :href="withBase('/planner/using-the-planner')">Help</a>
       <button
         v-if="receiver.importers.length"
         type="button"
@@ -477,6 +478,7 @@ const errorCount = computed(() => conditions.value.errors.length);
           >
             How to read this
           </button>
+          <a class="mi" :href="withBase('/planner/using-the-planner')">Help</a>
         </template>
       </PopButton>
     </div>
@@ -507,7 +509,7 @@ const errorCount = computed(() => conditions.value.errors.length);
         </p>
         <p>
           These are estimates from a simple propagation model, not guarantees.
-          <a :href="withBase('/guide/how-we-calculate')">How we calculate</a>.
+          <a :href="withBase('/planner/how-we-calculate')">How we calculate</a>.
         </p>
       </div>
     </section>
@@ -902,6 +904,13 @@ const errorCount = computed(() => conditions.value.errors.length);
   width: 100%;
   min-height: 36px;
   text-align: left;
+}
+a.mi {
+  display: flex;
+  align-items: center;
+  padding: 4px 11px;
+  font-size: 12.5px;
+  color: var(--vp-c-text-1);
 }
 input {
   min-width: 0;

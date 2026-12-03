@@ -1,13 +1,16 @@
 <script setup lang="ts">
-// Three screenshots of the Planner, taken from the guide page "Using the
+// Three screenshots of the Planner, taken from the manual page "Using the
 // Planner", behind a switch that looks like the Planner's own view switch.
-import { ref } from "vue";
+import { nextTick, onMounted, ref, watch } from "vue";
 import { withBase } from "vitepress";
-import shotFrequency from "../../../../docs/guide/img/using-the-planner-frequency.png";
-import shotNow from "../../../../docs/guide/img/using-the-planner-now.png";
-import shotDrawer from "../../../../docs/guide/img/using-the-planner-drawer.png";
+import shotFrequency from "../../../../docs/planner/img/using-the-planner-frequency.png";
+import shotFrequencyDark from "../../../../docs/planner/img/using-the-planner-frequency-dark.png";
+import shotNow from "../../../../docs/planner/img/using-the-planner-now.png";
+import shotNowDark from "../../../../docs/planner/img/using-the-planner-now-dark.png";
+import shotDrawer from "../../../../docs/planner/img/using-the-planner-drawer.png";
+import shotDrawerDark from "../../../../docs/planner/img/using-the-planner-drawer-dark.png";
 
-const GUIDE = "/guide/using-the-planner";
+const MANUAL = "/planner/using-the-planner";
 const stops = [
   {
     id: "frequency",
@@ -20,9 +23,11 @@ const stops = [
       "Grey shading is night at your place.",
     ],
     src: shotFrequency,
+    srcDark: shotFrequencyDark,
     alt: "The Planner in the view By frequency at 20:00 with the band MW1. The column 531 kHz shows R.Algiers Int. in green, the columns 576 and 693 kHz show it in amber, 639 and 720 kHz carry BBC blocks. A red line marks 20:00. Grey areas are night.",
-    caption: "View “By frequency”, 1 December 2026, 20:00, Munich, band MW1. Screenshot.",
-    link: `${GUIDE}#views`,
+    caption: "View “By frequency”, 3 December 2026, 20:00, Munich, band MW1. Screenshot.",
+    link: `${MANUAL}#views`,
+    linkText: "The frequency view in the manual",
   },
   {
     id: "now",
@@ -35,9 +40,11 @@ const stops = [
       "“Close call” means the two strongest are within 10 points. The language you hear settles it.",
     ],
     src: shotNow,
+    srcDark: shotNowDark,
     alt: "The Planner in the view On air now at 20:00 with the band SW2: 56 frequencies on air, 11 shared. Rows from 5505 kHz to 5680 kHz, each with a meter, station, language, target, end time and a strip of coloured bars. Three rows carry the tag close call.",
-    caption: "View “On air now”, 1 December 2026, 20:00, Munich, band SW2. Screenshot.",
-    link: `${GUIDE}#views`,
+    caption: "View “On air now”, 3 December 2026, 20:00, Munich, band SW2. Screenshot.",
+    link: `${MANUAL}#views`,
+    linkText: "The “On air now” view in the manual",
   },
   {
     id: "drawer",
@@ -50,14 +57,29 @@ const stops = [
       "Mode, step and bandwidth for your radio, and a button to add it to My list.",
     ],
     src: shotDrawer,
-    alt: "The Planner with 6160 kHz tuned and the detail drawer open for Radio Romania Int. on 5955 kHz. The dock ranks Radio Romania Int. 80, China Radio Int. 63 and WBCQ The Planet 46. The drawer shows audibility Likely, four reasons with their points and the broadcast facts.",
-    caption: "Tune dock and detail drawer, 1 December 2026, 20:00, Munich. Screenshot.",
-    link: `${GUIDE}#drawer`,
+    srcDark: shotDrawerDark,
+    alt: "The Planner with 6160 kHz tuned and the detail drawer open for Radio Romania Int. on 6160 kHz. The dock ranks Radio Romania Int. 80, China Radio Int. 63 and WBCQ The Planet 46. The drawer shows audibility Likely, four reasons with their points and the broadcast facts.",
+    caption: "Tune dock and detail drawer, 3 December 2026, 20:00, Munich. Screenshot.",
+    link: `${MANUAL}#drawer`,
+    linkText: "The detail drawer in the manual",
   },
 ];
 
 const active = ref(0);
 const tabs = ref<HTMLElement[]>([]);
+const shots = ref<HTMLElement[]>([]);
+
+/** On a phone the screenshot scrolls sideways; start where the step's subject is. */
+const START: Record<string, "start" | "end"> = { frequency: "start", now: "start", drawer: "end" };
+async function place() {
+  await nextTick();
+  stops.forEach((s, i) => {
+    const el = shots.value[i];
+    if (el && active.value === i) el.scrollLeft = START[s.id] === "end" ? el.scrollWidth : 0;
+  });
+}
+watch(active, place);
+onMounted(place);
 
 function onKey(e: KeyboardEvent) {
   const move = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
@@ -100,22 +122,40 @@ function onKey(e: KeyboardEvent) {
           <div>
             <h3>{{ s.title }}</h3>
             <p>{{ s.text }}</p>
-            <a class="more" :href="withBase(s.link)">Read this part of the guide</a>
+            <a class="more" :href="withBase(s.link)">{{ s.linkText }}</a>
           </div>
           <ul>
             <li v-for="p in s.points" :key="p">{{ p }}</li>
           </ul>
         </div>
         <figure>
-          <div class="shot">
-            <img
-              :src="s.src"
-              :alt="s.alt"
-              width="1280"
-              height="860"
-              :loading="i === 0 ? 'eager' : 'lazy'"
-              decoding="async"
-            />
+          <div
+            ref="shots"
+            class="shot"
+            tabindex="0"
+            role="group"
+            :aria-label="`Screenshot: ${s.tab}`"
+          >
+            <div class="shot-in">
+              <img
+                class="light"
+                :src="s.src"
+                :alt="s.alt"
+                width="1280"
+                height="860"
+                :loading="i === 0 ? 'eager' : 'lazy'"
+                decoding="async"
+              />
+              <img
+                class="dark"
+                :src="s.srcDark"
+                alt=""
+                width="1280"
+                height="860"
+                loading="lazy"
+                decoding="async"
+              />
+            </div>
           </div>
           <figcaption>{{ s.caption }}</figcaption>
         </figure>
@@ -158,6 +198,17 @@ function onKey(e: KeyboardEvent) {
 .switch button:focus-visible {
   outline: 2px solid var(--vp-c-brand-1);
   outline-offset: 2px;
+}
+
+@media (max-width: 480px) {
+  .switch {
+    display: flex;
+  }
+  .switch button {
+    flex: 1 1 auto;
+    padding: 0 8px;
+    font-size: 13px;
+  }
 }
 
 .panel {
@@ -220,12 +271,17 @@ figure {
   margin: 0;
 }
 .shot {
-  overflow: hidden;
-  /* The screenshots start with the site's navigation bar: 64 of 860 px. */
-  aspect-ratio: 1280 / 796;
+  /* On a phone the screenshot keeps a readable width and scrolls sideways. */
+  overflow-x: auto;
   border: 1px solid var(--vp-c-divider);
   border-radius: 10px;
   background: var(--vp-c-bg);
+}
+.shot-in {
+  overflow: hidden;
+  min-width: 760px;
+  /* The screenshots start with the site's navigation bar: 64 of 860 px. */
+  aspect-ratio: 1280 / 796;
 }
 .shot img {
   display: block;
@@ -233,10 +289,25 @@ figure {
   height: auto;
   margin-top: -5%;
 }
+/* Both variants are in the page; the theme class on <html> picks one before paint. */
+.shot img.dark {
+  display: none;
+}
+
 figcaption {
   margin-top: 10px;
   font-size: 12.5px;
   line-height: 1.5;
   color: var(--vp-c-text-3);
+}
+</style>
+
+<style>
+/* Both variants are in the page; the theme class on <html> picks one before paint. */
+html.dark .tour .shot img.light {
+  display: none;
+}
+html.dark .tour .shot img.dark {
+  display: block;
 }
 </style>

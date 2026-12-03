@@ -380,6 +380,8 @@ export function berndtLink(rule: MemBandRule): ReceiverLink {
   };
 
   const memories: LinkMemories = {
+    title: "Memories",
+    docs: "/receivers/ats-mini-berndt/files#mem-txt",
     slots: MEMORY_SLOTS,
 
     // The radio starts with the header even when every slot is free.
@@ -464,6 +466,8 @@ export function berndtLink(rule: MemBandRule): ReceiverLink {
 
   const label = (text: string) => shortLabel(text, MAX_LABEL);
   const stations: LinkStationList = {
+    title: "Station directory",
+    docs: "/receivers/ats-mini-berndt/files#user-txt",
     max: MAX_STATIONS,
     maxLabel: MAX_LABEL,
     fromKhz: STATIONS_FROM_KHZ,
@@ -557,6 +561,8 @@ export function berndtLink(rule: MemBandRule): ReceiverLink {
   const fields = berndtSettingFields(rule.presets);
 
   const settings: LinkSettings = {
+    title: "Settings",
+    docs: "/receivers/ats-mini-berndt/files#setting-txt",
     about:
       "setting.txt lists only the settings you want forced. The radio reads it at every start, so a change takes effect when the radio is switched off and on, and a setting listed here wins over what you set on the radio.",
     fields,
@@ -658,6 +664,9 @@ export function berndtLink(rule: MemBandRule): ReceiverLink {
     // (inferred from its code, never sent).
     lastScan: () =>
       query("!", { kind: "idle", ms: 800, starts: isScanHeader, optional: true }, scanList, 3500),
+
+    files: { title: "Files", docs: "/receivers/ats-mini-berndt/files#drive" },
+    commands: { title: "Remote control", docs: "/receivers/ats-mini-berndt/remote-control" },
 
     notes: {
       volume: "Setting the volume also switches AutoMute off and unmutes the radio.",

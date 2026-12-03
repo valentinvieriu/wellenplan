@@ -351,13 +351,13 @@ The devlog gives the commands but no value ranges, no timing rule and no descrip
 
 **`copy` (read).** The old file is deleted before the new one is opened, so an interrupted copy loses the old file. Each line that follows the file name is stripped of spaces at both ends, echoed with its number and written to the file. When 5 s have passed without a character, the file is closed, the count is printed and `user.txt` is read again. The count is the number of lines received, not of lines written, so a full drive does not show in it (a failed save prints `Failed to save incoming data`). The code has no step that could leave the file empty when the drive has room, and with room the file was written. A line that is only `erase`, `del`, `dir`, `user` or `ram`, or starts with `show`, is run as a command even inside a copy ([files](./files.md#setting-mistakes)). `9998` writes `user.txt` with its header, like `copy user.txt` (read).
 
-**Files read at start (read).** The same build was read for the routines that load `setting.txt` and `user.txt` when the radio starts and for the one that writes `memo.txt`. The accepted keys and values of `setting.txt` are in [Files and formats](./files.md#setting-values), the rules for `user.txt` (header, range, length, count) in [Files and formats](./files.md#user-txt), and the rule that a memory at 9999 kHz is left out of `memo.txt` in [Files and formats](./files.md#mem-change). The tables are not repeated here.
+**Files read at start (read).** The same build was read for the routines that load `setting.txt` and `user.txt` when the radio starts and for the one that writes `memo.txt`. The accepted keys and values of `setting.txt` are in [Files and formats](./files.md#setting-values), the rules for `user.txt` (header, range, length, count) in [Files and formats](./files.md#user-txt), and the rule that a memory at 9999 kHz is left out of `memo.txt` in [Memories and stations](./memories-and-stations.md#mem-change). The tables are not repeated here.
 
-### Wellenplan's Radio page {#radio-page}
+### Wellenplan's Radio Control {#radio-page}
 
-On a local copy of this site (`vp run dev`) the [Radio page](/tools/radio) uses these commands straight from the browser, over the same USB cable. It needs Chrome, Edge or Opera, and it keeps the pause between commands by itself. You choose the baud rate before you connect (9600 Bd to start with), and the page holds the port until you press "Disconnect".
+On a local copy of this site (`vp run dev`) [Radio Control](/radio-control/) (manual: [Using Radio Control](/radio-control/using)) uses these commands straight from the browser, over the same USB cable. It needs Chrome, Edge or Opera, and it keeps the pause between commands by itself. You choose the baud rate before you connect (9600 Bd to start with), and the page holds the port until you press "Disconnect".
 
-Besides reading the status, a scan, files and the drive (`dir`), taking a screenshot, tuning and setting the clock, the page is an editor for three lists. It keeps a draft in the browser, shows what differs from the radio, syncs, then reads the list back and compares.
+Besides reading the status, a scan, files and the drive (`dir`), taking a screenshot, tuning and setting the clock, Radio Control is an editor for three lists. It keeps a draft in the browser, shows what differs from the radio, syncs, then reads the list back and compares.
 
 - **Settings:** writes `setting.txt` with `copy`; it takes effect at the next start. Keys: [Files and formats](./files.md#setting-values).
 - **Memories:** reads with `4`, sends only the differing slots as a `9999` block (a freed slot has frequency `09999`), reads back. Names stay in the browser. If `mem.txt` is on the drive, the page warns and offers `remove mem.txt`. See [Files and formats](./files.md#mem-txt).
@@ -373,7 +373,7 @@ Besides reading the status, a scan, files and the drive (`dir`), taking a screen
 - When the radio refuses a record, it does not close the port.
 - The tune control offers FM and AM only. The mode stays as it is on the radio.
 
-Verified on the unit: `type`, `dir`, `4`, `5`, the `9999` import, freeing a slot, `remove`, and `copy` of a short file as one block. The device observations behind the checks (the cut-off `type`, the `dir` footers) are under [observed](#observed). **Still untested on a radio:** the page's own writing, that is `copy` and `9999` sent line by line with pauses, and `copy user.txt`; also an empty `user.txt` and long lists. See [Your radio](/guide/your-radio#radio-page).
+Verified on the unit: `type`, `dir`, `4`, `5`, the `9999` import, freeing a slot, `remove`, and `copy` of a short file as one block. The device observations behind the checks (the cut-off `type`, the `dir` footers) are under [observed](#observed). **Still untested on a radio:** the page's own writing, that is `copy` and `9999` sent line by line with pauses, and `copy user.txt`; also an empty `user.txt` and long lists. See [Your radio](/radio-control/using).
 
 ## Sources {#sources}
 

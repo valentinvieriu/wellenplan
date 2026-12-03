@@ -23,9 +23,9 @@ Terms used on this page, in half a sentence each:
 - **ETM** (Easy Tuning Mode): a fast scan of the current band that notes the stations strong and clear enough to hear. Speed matters more than accuracy.
 - **RDS** (Radio Data System): the small data signal an FM station sends along with the sound: its name, a clock, scrolling text.
 - **PI code**: the station identification inside RDS, four hexadecimal digits such as `D312`. `0000` here means "not decoded".
-- **Sporadic-E**: short-lived reflections of VHF radio waves from the ionosphere that make FM stations from hundreds of kilometres away audible. See [Radio basics](/guide/radio-basics#propagation).
-- **FT8**: a digital amateur radio mode. Its signals start at fixed times within the minute ([radio basics](/guide/radio-basics#modes)).
-- **BFO** (beat frequency oscillator): the fine tuning offset in Hz used for SSB, see [radio basics](/guide/radio-basics#modes).
+- **Sporadic-E**: short-lived reflections of VHF radio waves from the ionosphere that make FM stations from hundreds of kilometres away audible. See [Radio basics](/learn/day-night-and-the-sun#propagation).
+- **FT8**: a digital amateur radio mode. Its signals start at fixed times within the minute ([radio basics](/learn/radio-basics#modes)).
+- **BFO** (beat frequency oscillator): the fine tuning offset in Hz used for SSB, see [radio basics](/learn/radio-basics#modes).
 - **IBP** (International Beacon Project): 18 amateur beacons that transmit on a fixed timetable.
 - **Waterfall**: a picture of signal strength across a stretch of frequency, drawn as colour and redrawn by scanning continuously.
 
@@ -78,7 +78,7 @@ _Marks left on the FM scale by an ETM run. Reading the picture: the dial runs le
 
 ### ETM-SSB {#etm-ssb}
 
-A real scan in USB or LSB normally does not work because of the hardware. In this setting the firmware loads fixed frequencies where such signals are found (SSB is the mode of amateur and utility voice and data; see [radio basics](/guide/radio-basics#modes)): RTTY, WeFax, Volmet, time signals, SSTV, FT8 and the "buzzer". The first entry is DWD Pinneberg on 146.220 kHz (longwave, reachable in band MW1), followed by further DWD frequencies, other SSB stations and several FT8 frequencies ([devlog #ssb](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#ssb)). For an actual search for SSB signals use the [preview scanner](#etm-scanner) instead.
+A real scan in USB or LSB normally does not work because of the hardware. In this setting the firmware loads fixed frequencies where such signals are found (SSB is the mode of amateur and utility voice and data; see [radio basics](/learn/radio-basics#modes)): RTTY, WeFax, Volmet, time signals, SSTV, FT8 and the "buzzer". The first entry is DWD Pinneberg on 146.220 kHz (longwave, reachable in band MW1), followed by further DWD frequencies, other SSB stations and several FT8 frequencies ([devlog #ssb](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#ssb)). For an actual search for SSB signals use the [preview scanner](#etm-scanner) instead.
 
 ### Preview scanner (ETM-Scanner) {#etm-scanner}
 

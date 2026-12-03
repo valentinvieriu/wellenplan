@@ -1,6 +1,6 @@
 # Files and formats
 
-This page covers every file the firmware reads from or writes to its internal flash drive, the formats of the import files, how to edit them safely, and the on-radio shortcuts that write or display them. How to reach the drive and how to back it up is in [Quick start](./quick-start.md#usb-drive). The author's own description is in the [devlog drive section](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#drive).
+This page covers every file the firmware reads from or writes to its internal flash drive, the formats of the import files, how to edit them safely, and the on-radio shortcuts that write or display them. How to reach the drive and how to back it up is in [Quick start](./quick-start.md#usb-drive). How to change the memories and the station directory step by step is on [Memories and stations](./memories-and-stations.md); this page is the reference. The author's own description is in the [devlog drive section](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#drive).
 
 ## In short {#short}
 
@@ -9,7 +9,7 @@ This page covers every file the firmware reads from or writes to its internal fl
 - An import file is read at **every normal start** and stays in force until you remove it from the drive.
 - An export is written by choosing a **Backlight number** (51 to 54) and holding the knob until **Freeze** appears, with SoftMute not 0.
 - Everything else on the drive is either a lookup file the radio only reads (`eibi.txt`, `README.txt`, `playlist.txt`) or an empty flag file that switches a display or serial mode.
-- A memory can change or vanish for a few reasons (a later Store, storing 9999, a `mem.txt` left on the drive, an erase when flashing): see [what can change or remove a memory](#mem-change).
+- A memory can change or vanish for a few reasons (a later Store, storing 9999, a `mem.txt` left on the drive, an erase when flashing): see [what can change or remove a memory](./memories-and-stations.md#mem-change).
 - Before you change anything, back up what is on the drive ([Quick start](./quick-start.md#backup)).
 
 ## Which file belongs to which list {#which-file}
@@ -76,7 +76,7 @@ ls -la /Volumes/<name>
 df -k /Volumes/<name>
 ```
 
-To make room on a Mac, back up first ([Backups](/guide/your-radio#backups)), then with the drive connected:
+To make room on a Mac, back up first ([Backups](/project/maintenance#backups)), then with the drive connected:
 
 1. Empty the Trash in the Finder.
 2. Remove the companion files: `dot_clean -m /Volumes/<name>`.
@@ -86,7 +86,7 @@ To keep it that way, delete files on the drive in Terminal (`rm /Volumes/<name>/
 
 If files are still wrong afterwards, format the drive as described above.
 
-**Do formatting and flashing touch the memories?** The devlog says only that formatting deletes the files on the drive and keeps the firmware ("alle darauf gespeicherten Dateien löscht (Firmware bleibt erhalten)", [#format](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#format)). Store saves a memory "im ausgewählten Speicherplatz und EEPROM-Bereich" ([#store](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#store)), an area the devlog does not describe as part of the drive, so formatting probably leaves memories alone (inferred; not documented). For flashing, the devlog says that odd behaviour is usually caused by the memory layout of a previous firmware and that the whole memory should then be erased first ("Vor der Übertragung sollte dann mit dem ESPTool der gesamte Speicher gelöscht (Erase) werden", [#download](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#download)). Whether flashing **without** erase keeps the memories is not documented; whether erasing removes them is inferred from "gesamte Speicher". The safe course is the same in all three cases: export `memo.txt` first ([what can change or remove a memory](#mem-change)).
+**Do formatting and flashing touch the memories?** The devlog says only that formatting deletes the files on the drive and keeps the firmware ("alle darauf gespeicherten Dateien löscht (Firmware bleibt erhalten)", [#format](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#format)). Store saves a memory "im ausgewählten Speicherplatz und EEPROM-Bereich" ([#store](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#store)), an area the devlog does not describe as part of the drive, so formatting probably leaves memories alone (inferred; not documented). For flashing, the devlog says that odd behaviour is usually caused by the memory layout of a previous firmware and that the whole memory should then be erased first ("Vor der Übertragung sollte dann mit dem ESPTool der gesamte Speicher gelöscht (Erase) werden", [#download](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#download)). Whether flashing **without** erase keeps the memories is not documented; whether erasing removes them is inferred from "gesamte Speicher". The safe course is the same in all three cases: export `memo.txt` first ([what can change or remove a memory](./memories-and-stations.md#mem-change)).
 
 ## File overview {#overview}
 
@@ -150,6 +150,12 @@ Recommended for newly created configuration files: ASCII where possible (or UTF-
 
 **What it is for.** `user.txt` gives the radio your own list of AM station labels: the yellow markers on the scale and the name shown when you tune to a listed frequency ([concepts](./concepts.md#stations)). **Do you need it?** No. Without it the radio uses the built-in directory. **Smallest working example:** the author's two lines below, which make the directory hold one entry.
 
+::: tip Radio Control
+On a local copy of this site, [Radio Control](/radio-control/using) reads the station directory from the radio, lets you change it and syncs it back, so you do not have to edit `user.txt` by hand.
+:::
+
+**Examples, editing and typical mistakes** are on [Memories and stations](./memories-and-stations.md#user-edit).
+
 ### Documented format {#user-format}
 
 ```text
@@ -164,28 +170,6 @@ This is Berndt's own example. It makes the AM directory contain just one entry a
 _The two-line example on the radio: the label appears below the frequency, above the scale. Image: H. J. Berndt._
 
 Each subsequent line is an integer frequency in **kHz**, a comma and a display label. All frequency entries must be in **ascending order**. Keep names concise for the small screen. Avoid duplicates and use one label per frequency when possible; if several broadcasters share a frequency, a short combined label is a practical convention, not a separate metadata field.
-
-### Example: short listening directory {#user-example}
-
-```text
-9998
-540,Kossuth
-3955,Ch292
-3975,SWRadioGold
-3995,HCJB
-5920,HCJB
-6070,Ch292
-6100,CHINA CRI
-6125,TURKEY
-6160,SWRadioGold
-7255,CHINA CRI
-7415,CHINA CRI
-9500,ROMANIA RRI
-9585,CHINA CRI
-11895,CHINA CRI
-```
-
-This is an illustrative frequency-label directory, not a complete, live or reception-verified schedule. A frequency may carry different stations at different times; consult current EiBi and the actual audio for identification.
 
 ### What the list does and does not do {#station-list}
 
@@ -203,9 +187,7 @@ _ETM hit 14 (`TUNE E14`) on 15520 kHz in AM with the label ExtEspana, strong sig
 - The factory directory includes utility signals, amateur frequencies, historic stations, placeholder labels and offsets for decoding; it is not a list of live reception results.
 - The directory is independent of the EiBi lookup: yellow markers come from this list, EiBi text from `eibi.txt`.
 
-### Editing and verifying {#user-edit}
-
-Export `stations.txt` (Backlight 52 + Freeze), save a backup, edit a copy and rename it `user.txt`; at the next restart the radio uses that list. If a large import fails, try the exact two-line Ankara example, then a small sorted list without leading spaces before the frequency. Leading spaces do appear in some exports, so they are not proven to be the cause of a failure; the simplified format avoids unnecessary uncertainty. On a serial connection the `user` command reports the number of active user entries and `5` exports the AM directory (see [Remote control](./remote-control.md#serial-files)). Verify via Station, not Recall or ETM. See [Station](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#station) and [drive](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#drive).
+### How the firmware reads it {#user-firmware}
 
 Read from the firmware (November 2026 build, from the code that reads the file at start; nothing was run on a radio, and another build may differ):
 
@@ -218,21 +200,17 @@ Read from the firmware (November 2026 build, from the code that reads the file a
 
 Wellenplan's `user.txt` export (from My list) follows these rules: only AM and shortwave broadcasts, one line per kHz, ascending, ASCII only (accents folded, commas replaced by a space), labels cut to 16 characters, and several broadcasters on one frequency joined with `/` (cut to 18). It warns that the file replaces the whole directory. The 16-character limit is that exporter's choice: the firmware keeps 18 characters (read, see above), and the devlog gives no length limit.
 
-### Typical mistakes {#user-mistakes}
-
-- **File ignored.** Check the exact name `user.txt` in the drive root, first line exactly `9998` (otherwise the radio prints `No 9998 found` on serial), integer frequencies from 147 to 30000 kHz in ascending order, plain text with no blank first line, and a normal restart (not drive mode). If a large file still fails, test the exact Ankara example above.
-- **Expecting an addition.** The file replaces the built-in list. Your list contains only what is in the file.
-- **FM labels.** The directory is AM only. `9550,Charivari` is read as 9550 kHz. Use [`mem.txt`](#mem-txt) and RDS for FM.
-- **Expecting a mode.** Picking a label through Station tunes AM, even if the label says USB or LSB. Use a memory for SSB.
-- **Frequency out of range, label too long.** A line below 147 or above 30000 kHz is skipped, and a label is cut to 18 characters (read, [above](#user-edit)). A file in which no line was taken leaves the built-in directory in use.
-- **Comma in a label.** The comma separates frequency and label, so a comma inside a label is likely to break the line (inferred from the format; the devlog does not say).
-- **Forgetting the file is there.** It stays in force at every start. Delete it and restart to get the built-in list back.
-
 ## mem.txt: receiver memories {#mem-txt}
 
 **What it is for.** `mem.txt` writes memories into chosen slots without using the menu: to restore a backup, or to prepare many at once on the PC ([concepts](./concepts.md#memories)). **Do you need it?** No. Store (menu 17) on the radio is the normal way. **Smallest working example:** the two lines below.
 
-A memory saves a **tuning state**. Unlike the station directory, it supports FM, AM, USB and LSB. The firmware documents 64 memory slots for serial import. Memories are stored with Store (menu 17) in the EEPROM area (non-volatile memory inside the radio, which keeps its content without power), survive power-off, and can be read out and read in over serial or through the drive. Storing the frequency 9999 kHz frees a slot, which then shows as unoccupied (the export leaves such a slot out, see [below](#mem-change)); use that on-device method deliberately, not as a normal listening preset. Import selectively overwrites the numbered slots, so back up before changing them.
+A memory saves a **tuning state**. Unlike the station directory, it supports FM, AM, USB and LSB. The firmware documents 64 memory slots for serial import. Memories are stored with Store (menu 17) in the EEPROM area (non-volatile memory inside the radio, which keeps its content without power), survive power-off, and can be read out and read in over serial or through the drive. Storing the frequency 9999 kHz frees a slot, which then shows as unoccupied (the export leaves such a slot out, see [below](./memories-and-stations.md#mem-change)); use that on-device method deliberately, not as a normal listening preset. Import selectively overwrites the numbered slots, so back up before changing them.
+
+::: tip Radio Control
+On a local copy of this site, [Radio Control](/radio-control/using) reads, edits and syncs the memories over USB, so you do not have to write `mem.txt` by hand.
+:::
+
+The how-to (adding memories, installing, recall, what can change or remove a memory, typical mistakes) is on [Memories and stations](./memories-and-stations.md#mem-install).
 
 ```text
 9999
@@ -318,66 +296,7 @@ What the sample shows:
 
 The author says text exported like this should not be edited if you plan to upload it again, for example after a firmware update. Edits through `mem.txt` on the drive are "at your own risk".
 
-### FM example: preserve existing memories {#mem-fm-example}
-
-Exported FM memories look like this:
-
-```text
-9999
-01,09450,0,0,59
-02,08900,0,0,78
-03,09680,0,0,57
-04,10170,0,0,81
-```
-
-To add two further FM tuning points without replacing slots 01-04, use **unused** slots (check your latest `memo.txt` first):
-
-```text
-9999
-05,09550,0,0,0
-06,09630,0,0,0
-```
-
-These are example memories for 95.5 and 96.3 MHz (`09550` and `09630` are in units of 10 kHz). BFO 0 is a proposed value for new FM memories, not a value exported from those particular stations. Verify on the receiver. The `mem.txt` format contains no station name field; FM identification remains RDS-dependent.
-
-The International Beacon Project example in the [scanning page](./scanning.md) uses the same record format: five slots (51 to 55) with band 19, mode 2 (USB) and an individual BFO per slot.
-
-### Installation and recall {#mem-install}
-
-1. Use Store to save a known station if needed; choose a free memory slot and click. How to see which slots are free: export `memo.txt` and read it; whether Recall shows empty slots is not documented ([check it on your radio](./check-on-your-radio.md#check-recall)).
-2. Export `memo.txt` with Backlight 51 + Freeze, SoftMute nonzero.
-3. Prepare `mem.txt` with the `9999` header and only the memory lines to be changed.
-4. Back up the old file and copy the new one to the drive. Eject and reboot normally.
-5. Inspect via Recall or `TUNE MEM`. Export again to verify that the desired slots changed and others stayed intact.
-6. Once the import is correct, remove the import file if you do not want it reapplied on every boot. The permanent memories themselves remain stored.
-
-::: warning Import files win at every boot
-A `mem.txt` on the drive at start-up overwrites the memories stored the classic way. The same applies to `setting.txt` and the stored settings ([devlog #logfile](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#logfile)). Preserve existing personal memories unless you intend to replace them.
-:::
-
-Wellenplan's `mem.txt` export (from My list) writes AM, SSB and FM entries sorted by frequency, with BFO `0` in every line, starting at slot 50 unless you choose another first slot (1 to 64). Entries that do not fit before slot 64 are left out with a warning. Check which slots are free before you copy it: the [IBP example](./scanning.md#ibp) uses slots 51 to 55, which the default start slot would overwrite.
-
-### What can change or remove a memory {#mem-change}
-
-- **Store** writes the current tuning into the slot you chose. Whether it warns before it overwrites an occupied slot is not documented ([check it on your radio](./check-on-your-radio.md#check-store)). To confirm a Store worked, open Recall (menu 18) and turn to the slot.
-- **Storing 9999 kHz** frees the slot; it then shows as unoccupied ([devlog #store](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#store)). The export code agrees (read, November 2026 build): a record is the frequency, the band, the mode and the BFO value, and `memo.txt` and the serial command `4` leave out every slot whose frequency is 9999, whatever its band and mode. So 9999 kHz, and in FM units 99.99 MHz, cannot be kept as a memory.
-- **A `mem.txt` on the drive** overwrites the slots it lists at every normal start, so a Store into one of those slots is undone at the next start.
-- **An erase when flashing** probably removes them (inferred, see [above](#drive-format)).
-- **Formatting the drive** and **flashing without erase**: not documented, see [above](#drive-format).
-
-**The rule:** export `memo.txt` (Backlight 51 + Freeze, SoftMute not 0) before any flash or format, and copy it to your computer ([Quick start](./quick-start.md#export)). To put the memories back afterwards, rename a copy to `mem.txt`.
-
-### Typical mistakes {#mem-mistakes}
-
-- **Import not applied.** Check the first line `9999`, five fields per line, the import name `mem.txt` (not the export name `memo.txt`), a slot between 01 and 64, and a normal restart. Compare with a fresh `memo.txt` export.
-- **Memories keep reverting.** The file is read at every start and overwrites the listed slots each time. Remove `mem.txt` once the import is correct. Removing it does not bring old memories back; import a backed-up `memo.txt` (renamed to `mem.txt`) for that.
-- **Overwriting a slot you wanted.** Only the listed slots change, but they change without asking. Export `memo.txt` first and pick unused slots.
-- **FM frequency off by a factor of ten.** `09550` on an FM line is 95.50 MHz, on an AM line 9550 kHz. The band code decides: `0` is FM.
-- **Guessing the band code.** Use the [table above](#band-codes), or the safe value 19 (ALL), which accepts 145 to 30000 kHz.
-- **Editing an exported text for a later re-upload.** The author says exported text should not be edited if you plan to upload it again, for example after a firmware update.
-- **Expecting a name.** There is no name field. FM names come from RDS.
-
-Sources: [Store](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#store), [Recall](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#recall), [serial memory examples](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#serial), [drive](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#drive).
+The how-to (adding memories, installing, recall, what can change or remove a memory, typical mistakes) is on [Memories and stations](./memories-and-stations.md#mem-install).
 
 ## setting.txt: settings {#setting-txt}
 
@@ -389,6 +308,10 @@ battery 1
 ```
 
 The devlog marks the settings feature as experimental. `settings.txt` is a trial export of some current settings, written with Backlight 54 + Freeze. A file `setting.txt` (no "s") on the drive at start-up is a **selective override file**: it overrides the classically stored values and is not a complete system configuration that must be supplied. Use the singular `setting.txt` on import; the export is the plural `settings.txt`. The first line is `9997`. Each following line contains a parameter name, a space and its value.
+
+::: tip Radio Control
+On a local copy of this site, [Radio Control](/radio-control/using) reads the settings from the radio and syncs changes back, so you do not have to edit `setting.txt` by hand.
+:::
 
 ### Minimal setup {#setting-minimal}
 
@@ -564,7 +487,7 @@ Source: [devlog #playlist](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecode
 
 ## eibi.txt and README.txt {#eibi}
 
-**What it is for.** EiBi is a public schedule of shortwave and mediumwave broadcasts, compiled by Eike Bierwirth: for each frequency it lists when a station broadcasts, in which language and towards which region (see [Sources](/guide/sources) and [reading a schedule](/guide/radio-basics#reading-a-schedule)). The times in it are **UTC** (Coordinated Universal Time, one clock for the whole world, see [Time](/guide/radio-basics#time); Germany is one hour ahead in winter and two in summer), so a line means the same everywhere ([concepts](./concepts.md#eibi)). With `eibi.txt` on the drive the radio looks up the frequency you are tuned to and shows the matching line under the station name. **Do you need it?** No. Without it the firmware works as before. **Smallest working example:** copy the original, frequency-sorted `eibi.txt` into the drive root and restart; add `README.txt` for transmitter site and distance.
+**What it is for.** EiBi is a public schedule of shortwave and mediumwave broadcasts, compiled by Eike Bierwirth: for each frequency it lists when a station broadcasts, in which language and towards which region (see [Sources](/planner/sources) and [reading a schedule](/learn/reading-a-schedule#schedule-line)). The times in it are **UTC** (Coordinated Universal Time, one clock for the whole world, see [Time](/learn/radio-basics#time); Germany is one hour ahead in winter and two in summer), so a line means the same everywhere ([concepts](./concepts.md#eibi)). With `eibi.txt` on the drive the radio looks up the frequency you are tuned to and shows the matching line under the station name. **Do you need it?** No. Without it the firmware works as before. **Smallest working example:** copy the original, frequency-sorted `eibi.txt` into the drive root and restart; add `README.txt` for transmitter site and distance.
 
 The firmware supports the [EiBi frequency list](http://www.eibispace.de/) directly from the flash drive through `eibi.txt` (December 2025, updated July 2026; [devlog #eibi](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#eibi)). After a frequency change, a search through the list of about 10,000 entries starts automatically after a short time and shows matching station information below the classic station name. Without an `eibi.txt` on the drive the firmware works as before.
 
@@ -695,7 +618,7 @@ An ETM export headed `ETM at 01.01.1970 - 00:02 Local` indicates an unset clock 
 
 Tune a strong FM station that transmits RDS clock time. Wait at least until the next full minute, and try another station if time does not appear. Verify both local time and UTC on screen: the red local clock is at the top right and the UTC time sits beside the frequency ([where UTC is shown](./controls.md#time-shown)). RDS is preferable where it supplies the local offset. Not every station provides clock time.
 
-**UTC or local time: what to enter by hand.** A manual entry is not tagged. The devlog says the firmware "does not distinguish between world time and local time" ("Es wird nicht zwischen Welt- und Lokalzeit unterschieden") and shows the same value as local time and as UTC ("UTC=Local, da manuelle Eingabe"). The features then read that one value differently ([UTC](/guide/radio-basics#time) is the world time that schedules use):
+**UTC or local time: what to enter by hand.** A manual entry is not tagged. The devlog says the firmware "does not distinguish between world time and local time" ("Es wird nicht zwischen Welt- und Lokalzeit unterschieden") and shows the same value as local time and as UTC ("UTC=Local, da manuelle Eingabe"). The features then read that one value differently ([UTC](/learn/radio-basics#time) is the world time that schedules use):
 
 | Feature      | What the devlog says                                                                                                                                                                                                                                                                                           |
 | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

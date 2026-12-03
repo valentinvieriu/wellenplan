@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// The Radio page: talks to the receiver over USB serial, straight from the
+// The Radio Control page: talks to the receiver over USB serial, straight from the
 // browser (Web Serial). The listener picks the port speed, connects, and
 // disconnects again; in between the page holds the port. The tabs read the
 // radio's settings, memories and station list, let the listener change them
@@ -20,6 +20,7 @@ import RadioOverview from "./radio/radio-overview.vue";
 import RadioSettings from "./radio/radio-settings.vue";
 import RadioMemories from "./radio/radio-memories.vue";
 import RadioStations from "./radio/radio-stations.vue";
+import RadioFiles from "./radio/radio-files.vue";
 
 // The page writes to a radio, and the command set was measured on one unit.
 // It therefore runs on a local copy only; set this to true to publish it.
@@ -42,27 +43,38 @@ const stationInfo = useStationInfo({
 
 const tabs = computed(() =>
   [
-    { id: "overview", label: "Overview", changes: 0, on: true },
+    { id: "overview", label: "Overview", changes: 0, on: true, docs: undefined },
     {
       id: "settings",
-      label: "Settings",
+      label: link?.settings?.title ?? "Settings",
       changes: docs.settings.changes.size,
       on: !!link?.settings,
+      docs: link?.settings?.docs,
     },
     {
       id: "memories",
-      label: "Memories",
+      label: link?.memories?.title ?? "Memories",
       changes: docs.memories.changes.size,
       on: !!link?.memories,
+      docs: link?.memories?.docs,
     },
     {
       id: "stations",
-      label: "Stations",
+      label: link?.stations?.title ?? "Stations",
       changes: docs.stations.changes.size,
       on: !!link?.stations,
+      docs: link?.stations?.docs,
+    },
+    {
+      id: "files",
+      label: link?.files?.title ?? "Files",
+      changes: 0,
+      on: !!(link?.drive || link?.readFile),
+      docs: link?.files?.docs,
     },
   ].filter((t) => t.on),
 );
+const current = computed(() => tabs.value.find((t) => t.id === tab.value));
 const tab = ref("overview");
 function open(id: string) {
   tab.value = tabs.value.some((t) => t.id === id) ? id : "overview";
@@ -97,14 +109,49 @@ const importScan = (stations: readonly ImportedStation[]) =>
 
 <template>
   <div class="radio">
-    <h1>Radio</h1>
+    <h1>Radio Control</h1>
     <p v-if="!link" class="hint">
       The configured receiver ({{ receiver.label }}) has no USB serial link in its profile.
     </p>
-    <p v-else-if="!local" class="hint">
-      This page talks to a {{ receiver.label }} over USB and can write to it, so it runs on a local
-      copy of the site only: start it with <code>vp run dev</code>.
-    </p>
+    <section v-else-if="!local" class="explain" aria-labelledby="radio-explain">
+      <h2 id="radio-explain">Control your {{ receiver.label }} from the browser</h2>
+      <p>
+        Radio Control talks to the radio over its USB cable, straight from the browser. With it you
+        can:
+      </p>
+      <ul>
+        <li>read what the radio is doing now: frequency, band, signal, battery and its screen;</li>
+        <li>
+          read the settings, the memories and the station directory, change them in a draft, see the
+          difference and sync them back, with a read-back to check that the radio took them;
+        </li>
+        <li>put your Planner favourites (My list) onto the radio;</li>
+        <li>run a scan and send what it found to the Planner;</li>
+        <li>look at the files on the radio's drive.</li>
+      </ul>
+      <h3>What you need</h3>
+      <ul>
+        <li>
+          A computer with Chrome, Edge or Opera. Other browsers cannot reach USB serial ports.
+        </li>
+        <li>The radio and a USB data cable.</li>
+        <li>
+          A local copy of this site, started with <code>vp run dev</code>. Open Radio Control there.
+        </li>
+      </ul>
+      <h3>Why only on a local copy</h3>
+      <p>
+        Radio Control writes to the radio, and its commands were verified on one unit only. It
+        therefore stays off the published site; nothing here can reach your radio.
+      </p>
+      <p class="links">
+        <a :href="withBase('/radio-control/using')">Using Radio Control</a>
+        <a :href="withBase('/planner/from-plan-to-radio')">From plan to radio</a>
+        <a v-if="receiver.docsPath" :href="withBase(receiver.docsPath)"
+          >The {{ receiver.label }} guide</a
+        >
+      </p>
+    </section>
     <p v-else-if="!radio.supported" class="warn">
       This browser cannot reach USB serial devices. Use Chrome, Edge or Opera on a computer.
     </p>
@@ -195,7 +242,7 @@ const importScan = (stations: readonly ImportedStation[]) =>
         </p>
       </section>
 
-      <div class="tabs" role="tablist" aria-label="Radio">
+      <div class="tabs" role="tablist" aria-label="Radio Control">
         <button
           v-for="t in tabs"
           :id="`radio-tab-${t.id}`"
@@ -217,6 +264,11 @@ const importScan = (stations: readonly ImportedStation[]) =>
         role="tabpanel"
         :aria-labelledby="`radio-tab-${tab}`"
       >
+        <p v-if="current?.docs" class="hint about">
+          <a :href="withBase(current.docs)"
+            >About {{ current.label.toLowerCase() }} on the {{ receiver.label }}</a
+          >
+        </p>
         <RadioOverview
           v-if="tab === 'overview'"
           :radio="radio"
@@ -242,10 +294,11 @@ const importScan = (stations: readonly ImportedStation[]) =>
           :info="stationInfo.info.value"
           :now="stationInfo.now.value"
         />
+        <RadioFiles v-else-if="tab === 'files'" :radio="radio" />
       </div>
-      <p v-if="receiver.docsPath" class="hint foot">
+      <p v-if="link.commands?.docs" class="hint foot">
         What the commands do:
-        <a :href="withBase(`${receiver.docsPath}remote-control`)">Remote control</a>.
+        <a :href="withBase(link.commands.docs)">{{ link.commands.title ?? "Commands" }}</a>.
       </p>
     </template>
   </div>
@@ -669,6 +722,36 @@ const importScan = (stations: readonly ImportedStation[]) =>
   font-weight: 600;
   line-height: 18px;
   text-align: center;
+}
+.radio .explain {
+  max-width: 78ch;
+  margin-top: 12px;
+  padding: 18px 22px;
+  line-height: 1.55;
+}
+.radio .explain h2 {
+  font-size: 19px;
+}
+.radio .explain h3 {
+  margin: 14px 0 4px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.radio .explain p,
+.radio .explain ul {
+  margin: 6px 0;
+}
+.radio .explain ul {
+  padding-left: 20px;
+}
+.radio .explain .links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin-top: 14px;
+}
+.radio .about {
+  margin: 0 0 8px;
 }
 .radio .foot {
   margin-top: 12px;

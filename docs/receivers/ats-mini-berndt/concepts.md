@@ -53,7 +53,7 @@ On FM, station names come from RDS, not from any of these lists. Exports need a 
 
 ### Memories {#memories}
 
-- **Entry:** a tuning state: frequency, band, mode (FM, AM, USB or LSB) and BFO, the fine-tuning offset that SSB needs (see [Radio basics](/guide/radio-basics#modes)) ([format](./files.md#mem-txt)). It has no name field.
+- **Entry:** a tuning state: frequency, band, mode (FM, AM, USB or LSB) and BFO, the fine-tuning offset that SSB needs (see [Radio basics](/learn/radio-basics#modes)) ([format](./files.md#mem-txt)). It has no name field.
 - **Lives:** permanently, in the EEPROM area (memory inside the radio that keeps its content without power), and survives power-off. Storing the frequency 9999 frees a slot ([devlog #store](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#store)). A `mem.txt` on the drive overwrites the slots it lists at every start.
 - **Reach:** Store writes the current frequency to the slot you turn to and click. Recall (18) and [TUNE MEM](#tune) walk the slots and tune each at once. To find a free slot, export `memo.txt` and read it ([how](./quick-start.md#export)); whether Recall shows empty slots is not documented ([check it on your radio](./check-on-your-radio.md#check-recall)).
 - **For:** stations you want back tomorrow, in any mode. The author keeps his strongest local RDS station on slot 64 as a clock source.
@@ -139,7 +139,7 @@ The Station menu (21) is a one-off jump: it tunes one directory entry in band AL
 _Three different things that all describe a range of frequencies. Illustration._
 
 - A **BAND preset** (menu 10, 20 of them) is a tuning range of this radio: SW2 is 5500 to 6500 kHz. [Bands and presets](./bands.md#presets) lists all of them.
-- A **metre band** such as 49 m (5900 to 6200 kHz) is an international convention, not a setting of the radio. See [Radio basics](/guide/radio-basics#bands). The 49 m band lies inside SW2. The 41 m band lies inside SW3 and partly inside 40M. The 15 m broadcast band and most of the 11 m band (up to 26000 kHz) lie in no narrow preset, so they can only be reached through ALL ([which band is in which preset](./bands.md#broadcast)).
+- A **metre band** such as 49 m (5900 to 6200 kHz) is an international convention, not a setting of the radio. See [Radio basics](/learn/radio-basics#bands). The 49 m band lies inside SW2. The 41 m band lies inside SW3 and partly inside 40M. The 15 m broadcast band and most of the 11 m band (up to 26000 kHz) lie in no narrow preset, so they can only be reached through ALL ([which band is in which preset](./bands.md#broadcast)).
 - The **scale** on screen is a window of about 400 kHz around the tuned frequency in AM ([devlog #etl](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#etl)).
 
 **ALL is the easy default.** It covers 145 to 30000 kHz, so any frequency can be tuned and typed on the NumPad without switching bands, and the Station menu puts you there anyway. A memory stored in ALL accepts any frequency ([band codes](./files.md#band-codes)). **A narrow preset buys a smaller scan.** In any preset except ALL, ETM scans the whole preset. In ALL it scans broadcast bands only when you start in a broadcast band (the green line), which takes about 40 s at Step 5; other ranges and steps give other times ([devlog #etmam](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#etmam)). So a scan in SW2 covers 5500 to 6500 kHz including whatever else lies there, and a scan in ALL started in a broadcast band skips the non-broadcast parts.

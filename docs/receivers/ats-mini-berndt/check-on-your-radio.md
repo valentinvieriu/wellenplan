@@ -10,6 +10,10 @@ Fourteen checks, in the order that suits the state of the radio: off, just switc
 
 _The order of the session. Illustration._
 
+::: tip Radio Control
+On a local copy of this site, [Radio Control](/radio-control/using) can read several of these for you over USB: the firmware build and the status line (check 3), the memories (checks 9 and 13), the settings and a file listing of the drive, and a screenshot (check 14). It saves the copying in the back-up step too.
+:::
+
 ## Before you start {#before}
 
 1. **Back up.** Export `memo.txt` (and `settings.txt`) as in [Quick start: export](./quick-start.md#export): SoftMute at a nonzero value, Backlight 51 (then 54), hold the knob until Freeze appears. Copy the files and the rest of the drive to the computer as in [Quick start: back up first](./quick-start.md#backup). Look at the drive listing: if a `mem.txt` is there, it overwrites the slots it lists at every start (see [Files](./files.md#mem-txt)), so memory tests would be undone by a restart.

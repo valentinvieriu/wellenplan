@@ -4,7 +4,7 @@ Two side pages by the firmware author, about what a shortwave listener can hear 
 
 ## In short {#short}
 
-The 49 m band is a shortwave broadcast band (5900 to 6200 kHz; see [Radio basics](/guide/radio-basics#bands)) that lies inside the ATS Mini's BAND preset SW2 ([Bands and presets](./bands.md#broadcast)). In the morning a European listener can hear a dozen stations there. This page copies the author's observations of one 49 m morning and his notes on a 10 euro pocket radio, the XHDATA D-220, which he uses to compare. Nothing here is needed to operate the ATS Mini. Read it for ideas on what to listen for, or if you own a D-220. Most readers come for:
+The 49 m band is a shortwave broadcast band (5900 to 6200 kHz; see [Radio basics](/learn/radio-basics#bands)) that lies inside the ATS Mini's BAND preset SW2 ([Bands and presets](./bands.md#broadcast)). In the morning a European listener can hear a dozen stations there. This page copies the author's observations of one 49 m morning and his notes on a 10 euro pocket radio, the XHDATA D-220, which he uses to compare. Nothing here is needed to operate the ATS Mini. Read it for ideas on what to listen for, or if you own a D-220. Most readers come for:
 
 - [which station is on which kHz at what time](#morning), as one author's list at one location, not a schedule,
 - [the DWD sea-weather voice broadcasts](#scan-2024) on 5905 and 6180 kHz,
@@ -157,4 +157,4 @@ Despite digital technology the pocket radio runs for a very long time on two AA 
 
 - [49 m Europe band](http://www.hjberndt.de/dvb/europaband.html) (2026), which also repeats the D-220 sections on tuning behaviour, the bike radio, the AD9850 and the battery, and [XHDATA D-220 with AD9850](http://www.hjberndt.de/dvb/xdata220.html) (2024), which alone has the frequency ranges, the scale arithmetic and the 2024 scan. The Europe page links to `xdata220.html#_49m`, but the D-220 page has no anchor of that name when checked on 1 December 2026, and the stretched-scale modification is on the Europe page.
 - The firmware author's devlog for the band monitor: [#monitor](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#monitor) and [#etmmon](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#etmmon).
-- Other pages: [Bands and presets](./bands.md#broadcast), [Scanning](./scanning.md#band-monitor), [Radio basics](/guide/radio-basics#bands).
+- Other pages: [Bands and presets](./bands.md#broadcast), [Scanning](./scanning.md#band-monitor), [Radio basics](/learn/radio-basics#bands).

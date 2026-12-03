@@ -1,5 +1,7 @@
 # Image decoders: SSTV, WeFax and I2S
 
+This page covers the picture decoders of the firmware (SSTV and WeFax), the I2S spectrum and waterfall, and the INMP441 microphone, with what each needs in hardware.
+
 ## In short {#short}
 
 **What this is.** **SSTV** (slow-scan television) is how radio amateurs send still colour pictures: the picture is turned into a long series of audio tones, line by line, and the receiver turns the tones back into lines. **WeatherFax** (WeFax) does the same for grey weather charts, which the German weather service **DWD** sends on shortwave. The firmware can decode both on the radio itself and draw them on its 320x170 display, with no PC, phone or tablet. A third feature, the audio spectrum and waterfall, draws which pitches are in the sound.
@@ -36,7 +38,7 @@ _The microphone replaces the wire of the text decoders: sound goes out of a spea
 | I2S                 | A three-wire digital audio link between chips: clock (SCK), word select (WS) and data (SD).                                       |
 | INMP441             | A tiny digital microphone module: microphone and analogue-to-digital converter in one, delivering I2S.                            |
 | Spectrum, waterfall | A spectrum shows how strong each pitch is. A waterfall is a spectrum over time: pitch across, time down, brightness for strength. |
-| USB, LSB, AM, FM    | Reception modes. See [radio basics](/guide/radio-basics#modes).                                                                   |
+| USB, LSB, AM, FM    | Reception modes. See [radio basics](/learn/radio-basics#modes).                                                                   |
 | FT4, FT8            | Weak-signal digital modes of radio amateurs, in short bursts at fixed times. The firmware displays them but does not decode them. |
 | Sigidwiki           | A public reference of pictures and sound samples of radio signals, for identifying an unknown one.                                |
 | DWD, ETM            | The German weather service (Pinneberg site). ETM is the radio's preset and scan list; see [Controls](./controls.md).              |

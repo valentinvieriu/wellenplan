@@ -254,12 +254,12 @@ const summary = computed(
             ground.
           </template>
           Not measured.
-          <a :href="withBase('/guide/how-we-calculate#antenna-size')">How this is calculated</a>
+          <a :href="withBase('/planner/how-we-calculate#antenna-size')">How this is calculated</a>
         </span>
       </figcaption>
     </figure>
     <p v-else class="hint">
-      <a :href="withBase('/guide/how-we-calculate#antenna-size')">How this is calculated</a>
+      <a :href="withBase('/planner/how-we-calculate#antenna-size')">How this is calculated</a>
     </p>
   </div>
 </template>

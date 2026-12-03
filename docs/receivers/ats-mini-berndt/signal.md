@@ -11,7 +11,7 @@ The display shows, for example, `SIGNAL:52/34`. The second number says how far t
 3. Pull the antenna out fully and hold the radio in your hand.
 4. Tune exactly on the station and pick a fitting [bandwidth](#settings) (menu 05, a value in kHz: about 4 on AM for a clean station; a rule of thumb).
 5. Change one thing at a time and watch the yellow line of the [signal plotter](#plotter) for a minute. The plotter is a graph of the last minute of both numbers; switch it on with Backlight 90 and the decoder off.
-6. If the best place still gives less than about 10, the limit is the path through the ionosphere, not your setup: pick another time or frequency in the [Planner](/tools/planner). Between 10 and 20 the steps above are still worth trying. For a reading such as `49/12`: SNR 10 to 19 is listenable and the steps are worth trying; SNR 20 or more needs nothing.
+6. If the best place still gives less than about 10, the limit is the path through the ionosphere, not your setup: pick another time or frequency in the [Planner](/planner/). Between 10 and 20 the steps above are still worth trying. For a reading such as `49/12`: SNR 10 to 19 is listenable and the steps are worth trying; SNR 20 or more needs nothing.
 
 The rest of the page explains why these work and how to check each one on your own radio.
 
@@ -38,7 +38,7 @@ _RSSI is measured from the bottom to the top of whatever is there. SNR is only t
 
 ### Decibels in one minute {#decibels}
 
-Both numbers are in decibels (dB). Decibels count in multiplications, not additions: 3 dB is twice the power and the smallest change worth acting on, 6 dB is one step ("S-unit") on a classic signal meter, 10 dB is ten times the power and 20 dB a hundred times. The table is in the guide: [Decibels in one minute](/guide/antennas/measuring#decibels).
+Both numbers are in decibels (dB). Decibels count in multiplications, not additions: 3 dB is twice the power and the smallest change worth acting on, 6 dB is one step ("S-unit") on a classic signal meter, 10 dB is ten times the power and 20 dB a hundred times. The table is in Learn: [Decibels in one minute](/learn/antennas/measuring#decibels).
 
 So an SNR of 20 is not "twice as good" as 10: the station stands ten times further above the noise. And a change of 1 or 2 is too small to hear.
 
@@ -103,14 +103,7 @@ The devlog does not describe the staircase. The table is taken from the open-sou
 
 ## The goal {#goal}
 
-**Choose the place, antenna position and settings that give the highest SNR. Do not chase RSSI.**
-
-- More RSSI is good only when SNR rises with it.
-- If two positions give the same SNR, they are equally good, even if one shows more RSSI.
-- A position whose SNR holds steadily at 15 beats one that peaks at 25 and keeps dropping to 3.
-- **A bad SNR cannot be repaired afterwards.** Once noise is mixed into the signal, an amplifier or a longer wire makes both louder together. What counts is keeping the noise out in the first place ([Neufeld's antenna story](https://peterneufeld.wordpress.com/2025/12/22/a-little-antenna-story-or-how-your-miniradio-listens-to-the-world/) explains this with a nightingale and a hearing aid).
-- Indoors, noise from your own devices usually limits you more than the station's strength. Removing a noise source often gains more than a longer antenna.
-- If the best position still gives SNR below about 10, the limit is propagation, not your room. Try another time or another frequency of the same broadcaster: the [Planner](/tools/planner) shows which are likely now.
+**Choose the place, antenna position and settings that give the highest SNR. Do not chase RSSI.** Why, and what that means for noise and antennas on any radio: [Signal and noise](/learn/signal-and-noise#goal).
 
 ## Reading the signal plotter {#plotter}
 
@@ -167,24 +160,9 @@ A long wire is clipped to the telescopic antenna halfway through. The display go
 
 What to look for: the **green line rises but the yellow line falls.** RSSI went up by 9, so it looks like an improvement, but the wire picked up more noise than station, or overloaded the radio. Undo it, or try the fix below.
 
-## Comparing two setups {#compare}
+## A worked example {#example}
 
-1. Tune to a steady station. A strong broadcaster that is not fading much is easiest.
-2. Let the plotter run a full minute and note the `SIGNAL` numbers a few times. Note where the yellow line sits most of the minute, ignoring short spikes.
-3. Change **one** thing. Wait another minute and note again.
-4. Treat a change of 3 dB or more in SNR as real. 1 or 2 dB is normal flicker.
-
-The same method for any receiver, with a log to keep and the instruments that can help: [Measuring antennas](/guide/antennas/measuring#a-b).
-
-| Green (RSSI)       | Yellow (SNR) | Meaning                                 | Keep it? |
-| ------------------ | ------------ | --------------------------------------- | -------- |
-| Up                 | Up           | More station                            | Yes      |
-| Same or a bit down | Up           | Less noise: you removed a noise source  | Yes      |
-| Up                 | Same or down | More noise, or overload                 | No       |
-| Down               | Down         | Less station                            | No       |
-| Any                | Same         | No difference; pick the more convenient | Either   |
-
-### Worked example {#example}
+The method for comparing two setups, and how to read a change in the two numbers: [Signal and noise](/learn/signal-and-noise#compare). On this radio the green line of the plotter is RSSI and the yellow line is SNR; the values come from the `SIGNAL` line.
 
 An evening on a 49 m broadcaster, radio on the desk. Each row is one change, judged after a minute on the plotter:
 
@@ -201,43 +179,40 @@ Result: window, battery, telescopic antenna, `SIGNAL:46/22`. Comfortable listeni
 
 The numbers are an illustration. Your values depend on the station, the band, the time and your home.
 
-## Where the noise comes from {#noise-floor}
+## Noise on this radio {#noise}
 
-Noise reaches the radio from three places. Each needs a different answer, so it pays to find out which one you have. (Why the noise, and not the station's strength, usually sets the limit: [Antenna basics](/guide/antennas/#noise).)
+Where noise comes from, how to find a household source and how to test whether more antenna can help: [Signal and noise](/learn/signal-and-noise#noise-floor). On this radio, tune to an empty channel and the green line of the plotter shows your noise floor. RSSI readings below about 5 are not reliable ([ATS Mini manual](https://esp32-si4732.github.io/ats-mini/manual.html)), so on a very quiet channel trust your ears.
 
-| Noise           | Source                                                                                                             | How to recognise it                                                                              | What helps                                             |
-| --------------- | ------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------ |
-| Band noise      | The atmosphere, distant thunderstorms, the sum of all far-away electrical devices                                  | An even hiss that is there everywhere, also outdoors far from houses. Stronger on the low bands. | Nothing. It is the floor every listener has.           |
-| Household noise | Chargers and USB power supplies, LED lamps and dimmers, monitors, routers, TVs, solar inverters, DSL lines         | Buzz, hash or regular spikes. Drops when the device is switched off or you walk away.            | Distance, battery operation, switching the device off. |
-| The radio's own | Its processor, display, backlight and audio amplifier. They make "birdies": steady whistles on certain frequencies | Still there with the antenna pushed in or unscrewed.                                             | Another frequency. No antenna work will remove it.     |
+The radio's own noise, the "birdies", is documented by Peter Neufeld, who traced them to the clock, the display lines, the backlight and the amplifier, and found some left even on the newest V4b ([modifications](https://peterneufeld.wordpress.com/2025/06/13/si4732a-minirx-modifications/), [V4](https://peterneufeld.wordpress.com/2025/12/05/v4xxl-mini-radio-to-the-max/)).
 
-The birdies are documented by Peter Neufeld, who traced them to the clock, the display lines, the backlight and the amplifier, and found some left even on the newest V4b ([modifications](https://peterneufeld.wordpress.com/2025/06/13/si4732a-minirx-modifications/), [V4](https://peterneufeld.wordpress.com/2025/12/05/v4xxl-mini-radio-to-the-max/)).
+### The USB cable {#usb-cable}
 
-### Finding a household source {#noise-hunt}
+One observation from one session, not a rule. On 3 December 2026 in Munich the radio (V4 in the aluminium case, Berndt firmware, the supplied telescopic rod) was tuned to FM 94.5 MHz, Rock Antenne Bayern (transmitter München/Blutenburgstr., 0.1 kW, horizontal, per the FM list). It was connected over USB to a Mac, which is also how the screenshots were taken. At 07:58 the first cable was in. At 08:00 the owner swapped it for a second cable. Nothing else changed: same place, same station, same rod.
 
-Tune to an **empty** channel between stations. Now there is no station, so the green line shows only noise: your noise floor. Lower is better.
+|                                                                                                                              |                                                                                                                                           |
+| ---------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| ![ATS Mini screen on FM 94.5 with the first USB cable: SIGNAL 28/04 and MONO](/receivers/ats-mini-berndt/screen-fm-94-5.png) | ![ATS Mini screen on FM 94.5 with the second USB cable: SIGNAL 26/12 and 0% STEREO](/receivers/ats-mini-berndt/screen-fm-94-5-cable2.png) |
+| First cable, 07:58                                                                                                           | Second cable, 08:00                                                                                                                       |
 
-Switch suspect devices off one at a time and watch the green line. When it drops, you found one. Then go back to a station and confirm that SNR rose. You can also carry the radio around as a detector: the green line rises as you approach the culprit.
+| Cable  | Time  | Status line (`?`) RSSI / SNR | Screen SIGNAL | Stereo indicator |
+| ------ | ----- | ---------------------------- | ------------- | ---------------- |
+| First  | 07:58 | 28 / 4                       | 28/04         | MONO             |
+| Second | 08:00 | 30 / 15                      | 26/12         | 0% STEREO        |
 
-Slow swings on a station are not noise but fading (see [above](#fading)).
+The status line and the screen were read seconds apart, so they differ slightly. Both show the SNR rising by about 8 to 11 dB with the second cable while the RSSI hardly moved. With the first cable the radio stayed in mono; with the second it showed the stereo indicator. The RadioText of the second screenshot has one wrong letter ("Jolcme" for "Jolene"); the first one had it right. Which cable is which (make, length, ferrite) is not known.
 
-### Is more antenna worth it? {#antenna-test}
+Nine minutes later, at 08:09, the same station read 51 / 29 on the status line, `SIGNAL:52/29` on the screen and the full word STEREO, with the RadioText correct again ([screenshot](/receivers/ats-mini-berndt/screen-fm-94-5-stereo.png)). Something changed between 08:00 and 08:09 that was not recorded, so this third reading says nothing about the cables. It shows how far one setup can move within minutes: compare readings taken a minute apart, not readings from different sessions.
 
-A two-minute test tells you whether a longer wire can help at all. Stay on the empty channel, in the band you want to listen to:
+What to take from it:
 
-1. Push the telescopic antenna in completely. Note RSSI and listen to the hiss.
-2. Pull it out fully. Note RSSI again.
-
-| Result                                   | Meaning                                                                                                                             | Do this                                               |
-| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
-| Noise rises clearly with the antenna out | The radio already hears the noise of the outside world. More wire or an amplifier would raise station and noise by the same amount. | Improve the **place**, not the antenna.               |
-| Noise hardly changes                     | The radio's own noise is the limit. It is not getting enough from the antenna.                                                      | More antenna helps: ground it, raise it, lengthen it. |
-
-This is the rule used for active antennas: once the noise picked up from outside clearly exceeds the electronics' own noise, more height or length raises the meter reading but no longer the SNR ([DL4ZAO, Whip-Tipps](http://www.sonic.net/~n6gn/OSHW/BB/Whip-Tipps-EN.pdf)). RSSI readings below about 5 are not reliable ([ATS Mini manual](https://esp32-si4732.github.io/ats-mini/manual.html)), so on a very quiet channel trust your ears. The general form of this test, with a drawing: [Is the antenna big enough?](/guide/antennas/measuring#enough-antenna)
+- With the radio on USB, for [Radio Control](/radio-control/using) or charging, the cable can bring computer noise into the radio. Here it cost about 10 dB of SNR on FM, enough to drop the radio to mono.
+- If the SNR looks poor while the radio is on USB, try another cable, a ferrite on the cable, or a check on battery alone.
+- To compare two setups, change one thing and keep the rest: [Comparing two setups](/learn/signal-and-noise#compare).
+- Galvanic isolation of the USB link: [Isolating the USB connection](./remote-control.md#usb-isolation).
 
 ## The antenna {#antenna}
 
-This section is about the supplied telescopic antenna on this radio. The same ideas for any radio and any antenna are in the guide: [Antenna basics](/guide/antennas/). The supplied antenna band by band, what its length means and when a longer one is worth it: [Antennas](./antennas.md#telescopic). Other antennas on this radio, and what its socket expects, are on the same page.
+This section is about the supplied telescopic antenna on this radio. The same ideas for any radio and any antenna are in Learn: [Antenna basics](/learn/antennas/). The supplied antenna band by band, what its length means and when a longer one is worth it: [Antennas](./antennas.md#telescopic). Other antennas on this radio, and what its socket expects, are on the same page.
 
 ### How the antenna works on this radio {#how-whip-works}
 
@@ -251,9 +226,9 @@ Five things follow from that one sentence:
 
 1. **The ground is half of the antenna.** A radio lying alone on a wooden table has almost no connection to ground, so there is little voltage to measure. Neufeld measured it: without a ground reference the sensitivity drops markedly, and his plotter photo shows the SNR stepping up each time he touched a ground strap for ten seconds ([modifications](https://peterneufeld.wordpress.com/2025/06/13/si4732a-minirx-modifications/), section 2). Your body is a good ground. So is a loose wire ([V3XXL](https://peterneufeld.wordpress.com/2025/09/22/ats-mini-radio-v3xxl/)).
 2. **Whatever hangs on the ground side is part of the antenna too.** A cable to a charger or computer gives the radio a ground, but brings that device's noise with it, and noise on the ground side counts exactly like noise on the rod ([de Boer on "dirty" grounds](https://www.pa3fwm.nl/technotes/tn09d.html)). This is why the USB cable is the first thing to unplug.
-3. **Height and surroundings matter, the angle hardly.** A short rod takes on the field of the place it is in. When the radio's ground is tied to the earth, the signal grows with height above ground: doubling the height roughly doubles the voltage, 6 dB (DL4ZAO). A radio in the hand does not gain 6 dB by this rule; for it, going higher helps by clearing walls and noise sources ([height](/guide/antennas/telescopic#height)). The shape and direction of the rod "do not matter" (de Boer, for a probe on a grounded mast, where the mast's height dominates). For a small radio the probe model makes upright the safe choice: slanted costs little, and a rod laid flat gives up its height ([the probe](/guide/antennas/telescopic#probe); calculated, not measured). So go to the window, an upper floor, the balcony or outdoors, and do not expect much from small changes of angle.
+3. **Height and surroundings matter, the angle hardly.** A short rod takes on the field of the place it is in. When the radio's ground is tied to the earth, the signal grows with height above ground: doubling the height roughly doubles the voltage, 6 dB (DL4ZAO). A radio in the hand does not gain 6 dB by this rule; for it, going higher helps by clearing walls and noise sources ([height](/learn/antennas/telescopic#height)). The shape and direction of the rod "do not matter" (de Boer, for a probe on a grounded mast, where the mast's height dominates). For a small radio the probe model makes upright the safe choice: slanted costs little, and a rod laid flat gives up its height ([the probe](/learn/antennas/telescopic#probe); calculated, not measured). So go to the window, an upper floor, the balcony or outdoors, and do not expect much from small changes of angle.
 4. **Longer is not automatically better.** A longer wire collects more station and more noise in the same proportion. Neufeld finds that beyond about 1 m directly on the radio the SNR rarely improves, and gives 60 cm to 5 m as the useful range. Pull the supplied antenna out fully; that part is free.
-5. **FM is different.** At 100 MHz a quarter of the wave is 75 cm, so the rod is no longer small against the wave. Here the angle and small moves matter, see [FM](#fm-stereo). Its length is still not a tuning knob: pull it out fully ([the rod's length on FM](/guide/antennas/telescopic#fm-length)).
+5. **FM is different.** At 100 MHz a quarter of the wave is 75 cm, so the rod is no longer small against the wave. Here the angle and small moves matter, see [FM](#fm-stereo). Its length is still not a tuning knob: pull it out fully ([the rod's length on FM](/learn/antennas/telescopic#fm-length)).
 
 The supplied antenna differs between sellers: Neufeld describes 70 cm, the firmware author 76 cm, and the one in your box may be shorter. Measure yours before comparing your results with theirs.
 
@@ -301,7 +276,7 @@ Do these tests in AM. In USB and LSB the `SIGNAL` numbers mean little, and touch
 
 ### More than the telescopic antenna {#external}
 
-When the session above is done and the [antenna test](#antenna-test) says more antenna would help, the steps up are, smallest first: a fixed ground wire, 2 to 5 m of wire out of the window, a small loop antenna, an outdoor antenna on a coaxial cable. The table with what each gives, and what this radio's antenna socket needs for each, is on [Antennas](./antennas.md#external). Antenna types in general and designs to build are in the guide: [Antenna types](/guide/antennas/types) and [Build sheets](/guide/antennas/build-sheets).
+When the session above is done and the [antenna test](/learn/signal-and-noise#antenna-test) says more antenna would help, the steps up are, smallest first: a fixed ground wire, 2 to 5 m of wire out of the window, a small loop antenna, an outdoor antenna on a coaxial cable. The table with what each gives, and what this radio's antenna socket needs for each, is on [Antennas](./antennas.md#external). Antenna types in general and designs to build are in Learn: [Antenna types](/learn/antennas/types) and [Build sheets](/learn/antennas/build-sheets).
 
 **Careful with long wires.** V1 to V3S have no protection against static discharge at the antenna input, and Neufeld had to replace the receiver chip after antenna experiments. The V4 has protection diodes, which is no reason to be careless. Do not connect or touch long wires when a thunderstorm is near, keep away from power lines, and do not run wires outdoors in a way that could fall onto anything.
 
@@ -317,7 +292,7 @@ The place and the antenna decide how much signal and noise reach the radio. Thes
 
 | Setting             | What it does                                                                                                                                                                                                                                        | Use                                                                                                                                                                                                                                                                      |
 | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Time and frequency  | Not a menu item, but the biggest lever of all. The same broadcaster can be far stronger an hour later or on its other frequency.                                                                                                                    | The [Planner](/tools/planner) lists what is likely now; [How we calculate](/guide/how-we-calculate) says why.                                                                                                                                                            |
+| Time and frequency  | Not a menu item, but the biggest lever of all. The same broadcaster can be far stronger an hour later or on its other frequency.                                                                                                                    | The [Planner](/planner/) lists what is likely now; [How we calculate](/planner/how-we-calculate) says why.                                                                                                                                                               |
 | Bandwidth (menu 05) | The width of the filter around the station. A narrow filter lets in less noise and less of the neighbouring station, but cuts the treble. In AM the firmware offers 1.0 to 6.0 kHz ([table](./firmware-image.md#bandwidth-steps)).                  | About 4 for a clean station. 2.5 to 3 when it is noisy or a neighbour splatters. 6 for a strong station with music. If speech sounds muffled, check that the value is not very low.                                                                                      |
 | Fine tuning         | A station tuned slightly beside its carrier sounds worse.                                                                                                                                                                                           | After an ETM scan (the radio's automatic search for stations, which fills the [ETM list](./concepts.md#etm)), use the [AFC arrows](./controls.md#afc): tune until the centre dot lights. AFC is automatic frequency control: the arrows show which way you are off tune. |
 | Gain/AGC (menu 06)  | With AGC (automatic gain control) on, the chip sets its input gain by itself. A fixed, lower gain does not make a clean signal better; it only helps when the input is overloaded.                                                                  | Leave AGC on. Lower Gain by hand only when a strong station or a long wire causes distortion or stations in the wrong place. See [Gain/AGC](./controls.md#gain-agc).                                                                                                     |
@@ -360,8 +335,8 @@ Each of the three can pull the percentage down. Multipath is not shown on the di
 Use the percentage as your meter, together with the plotter (it works in FM too):
 
 1. Pull the antenna out fully.
-2. Try it **flat (horizontal) and side-on to the transmitter**. In Germany almost all FM transmitters send horizontally polarised signals ([list of German FM transmitters](https://de.wikipedia.org/wiki/Liste_der_UKW-H%C3%B6rfunksender_in_Deutschland)), and a flat rod is deaf off its two ends ([why flat is not enough](/guide/antennas/fm#broadside)). Then turn the radio in steps of about 45° and watch the percentage.
-3. Move the radio in small steps, 10 to 30 cm along the windowsill or the shelf. With reflections, reception changes over very short distances, and a small move can turn 70 % into 100 % ([the mechanism, with a graph](/guide/antennas/fm#multipath)).
+2. Try it **flat (horizontal) and side-on to the transmitter**. In Germany almost all FM transmitters send horizontally polarised signals ([list of German FM transmitters](https://de.wikipedia.org/wiki/Liste_der_UKW-H%C3%B6rfunksender_in_Deutschland)), and a flat rod is deaf off its two ends ([why flat is not enough](/learn/antennas/fm#broadside)). Then turn the radio in steps of about 45° and watch the percentage.
+3. Move the radio in small steps, 10 to 30 cm along the windowsill or the shelf. With reflections, reception changes over very short distances, and a small move can turn 70 % into 100 % ([the mechanism, with a graph](/learn/antennas/fm#multipath)).
 4. Try holding it and putting it down; your body changes the pattern as well.
 5. Go higher and nearer the window, away from noise sources, as on AM.
 6. With headphones on a V4, the headphone cable is an FM antenna too ([which radio you have](#hardware)). Stretch it out, keep it away from the laptop, and compare with the headphones unplugged.
@@ -378,4 +353,5 @@ If a station will not reach full stereo and it is mostly speech, [forced mono](.
 - [ATS Mini manual](https://esp32-si4732.github.io/ats-mini/manual.html) of the official firmware, a different project on the same hardware: limits of the RSSI and SNR readings, what SoftMute sets.
 - [SWLing Post: indoor shortwave antenna options](https://swling.com/blog/2018/02/indoor-shortwave-antenna-options-to-pair-with-a-new-sdr/): indoor antennas and household noise, loops as the usual remedy.
 - Wikipedia: [Liste der UKW-Hörfunksender in Deutschland](https://de.wikipedia.org/wiki/Liste_der_UKW-H%C3%B6rfunksender_in_Deutschland): polarisation of German FM transmitters.
-- The SNR ranges for AM, the drawings and the worked example are illustrations written for this page, not measurements. Nothing on this page was measured on the V4; the V4 statements are Neufeld's.
+- Own measurement, 3 December 2026: the three FM readings in [The USB cable](#usb-cable).
+- The SNR ranges for AM, the drawings and the worked example are illustrations written for this page, not measurements. Apart from the USB cable observation, nothing on this page was measured on the V4; the V4 statements are Neufeld's.

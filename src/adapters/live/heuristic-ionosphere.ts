@@ -10,7 +10,7 @@ export function heuristicIonosphere(): IonospherePort {
     id: "heuristic",
     meta: {
       name: "Heuristic day/night model",
-      url: "/guide/how-we-calculate",
+      url: "/planner/how-we-calculate",
       licence: "Part of this project",
     },
     async prepare({ conditions }) {

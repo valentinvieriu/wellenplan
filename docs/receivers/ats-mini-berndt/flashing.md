@@ -1,8 +1,10 @@
 # Flashing the firmware
 
+This page is about installing a firmware on the ATS Mini: which file to use, how to write it from a PC browser or an Android phone, how to save the original first, and how to go back.
+
 ## In short {#short}
 
-Flashing means writing a new firmware file (a `.bin`, a raw binary image) into the radio's flash memory (the chip memory that keeps the program when the power is off) over the USB cable. You need this page only to install or change the firmware itself. To change settings, memories or the station directory you edit files on the radio's USB drive instead, and no flashing is needed. Most readers come for:
+A new ATS Mini does not come with Berndt's firmware: it ships with another build (see [Back up the original firmware](#backup-original)), so installing this one is the first step for this handbook. Flashing means writing a new firmware file (a `.bin`, a raw binary image) into the radio's flash memory (the chip memory that keeps the program when the power is off) over the USB cable. You need this page only to install or change the firmware itself. To change settings, memories or the station directory you edit files on the radio's USB drive instead, and no flashing is needed. Most readers come for:
 
 - the [step list for a PC browser](#browser),
 - the [backup of the original firmware](#backup-original), which you make before anything else,

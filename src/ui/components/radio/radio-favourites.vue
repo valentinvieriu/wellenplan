@@ -46,12 +46,12 @@ function drag(event: DragEvent, item: ListItem) {
     <h2 id="radio-favourites">My list</h2>
     <p v-if="!favourites.length" class="hint">
       Nothing in it yet. Open a broadcast in the
-      <a :href="withBase('/tools/planner')">Planner</a> and press "Add to my list".
+      <a :href="withBase('/planner/')">Planner</a> and press "Add to my list".
     </p>
     <template v-else>
       <p class="hint">
-        Your favourites from the <a :href="withBase('/tools/planner')">Planner</a>. Press the
-        button, or drag one onto a row.
+        Your favourites from the <a :href="withBase('/planner/')">Planner</a>. Press the button, or
+        drag one onto a row.
       </p>
       <ul>
         <li

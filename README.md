@@ -10,7 +10,7 @@ The one tool is the **Planner**. It opens on the current time and the next 12 ho
 - a detail drawer with tuning hints and export of your picks in your radio's file format,
 - an optional AI assistant (bring your own model, or sign in with a ChatGPT plan on the local dev server) that checks weather and sky and tells you what to try first.
 
-The guide in `docs/guide/` explains the challenge, the sources, the model, how to fork and how to keep it current ([Maintenance](docs/guide/maintenance.md): dependencies, new firmware builds, FM rescans). `docs/receivers/` documents the ATS Mini.
+The site has four sections: **Learn** (`docs/learn/`: how radio reaches you, antennas), the **ATS Mini** handbook (`docs/receivers/`), and two tools with their manuals, the **Planner** (`docs/planner/`: how to use it, the model, the sources) and **Radio Control** (`docs/radio-control/`: set up the radio over USB, on a local copy). `docs/project/` explains how to fork it and how to keep it current ([Maintenance](docs/project/maintenance.md): dependencies, new firmware builds, FM rescans).
 
 ## Quick start
 
@@ -28,7 +28,7 @@ vp run backup -- /Volumes/<RADIO>   # back up the radio's files
 
 ## Make it yours
 
-A fork edits `wellenplan.config.ts` (region, receiver, live adapters, assistant), `wellenplan.ingest.ts` (schedule sources) and copies `regions/bavaria` to `regions/<yours>`. See [Fork & adapt](docs/guide/fork-and-adapt.md).
+A fork edits `wellenplan.config.ts` (region, receiver, live adapters, assistant), `wellenplan.ingest.ts` (schedule sources) and copies `regions/bavaria` to `regions/<yours>`. See [Fork & adapt](docs/project/fork-and-adapt.md).
 
 ## Structure
 
@@ -48,7 +48,7 @@ src/app/                    use cases: plan, conditions, My list, storage
 src/ui/                     Vue components and composables
 src/assistant/              AI assistant (loaded lazily)
 scripts/                    ingest.ts, radio-backup.ts
-docs/                       VitePress content (guide/, receivers/, tools/)
+docs/                       VitePress content (learn/, receivers/, planner/, radio-control/, project/)
   public/data/              generated <source-id>.json and manifest.json
 data/raw/                   raw schedule downloads (not committed)
 radio-backups/              your radio snapshots (not committed)

@@ -44,7 +44,7 @@ _The decoder only sees what arrives on IO11. Everything left of the audio link i
 | CW             | Continuous wave, the radio amateurs' name for Morse code: one tone keyed on and off.                                                                   |
 | WPM            | Words per minute, the Morse speed. The decoder works it out by itself.                                                                                 |
 | BFO            | Beat frequency oscillator: on this radio the fine pitch shift for SSB signals, set in Hz in the BFO menu.                                              |
-| USB, LSB       | Upper and lower sideband, the two ways to receive single-sideband signals. See [radio basics](/guide/radio-basics#modes), which also covers AM and FM. |
+| USB, LSB       | Upper and lower sideband, the two ways to receive single-sideband signals. See [radio basics](/learn/radio-basics#modes), which also covers AM and FM. |
 | Tone detector  | Software on the processor's second core that checks whether one chosen pitch (1000 Hz or 880 Hz) is present. It is of the Goertzel type.               |
 | LOCKED         | A decoder state in which screen updates are switched off so that redraws cannot disturb decoding.                                                      |
 | DWD            | Deutscher Wetterdienst, the German weather service. Its Pinneberg site sends RTTY, weather fax and NAVTEX.                                             |

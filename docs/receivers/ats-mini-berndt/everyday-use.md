@@ -53,7 +53,7 @@ The radio is now ready for everyday sessions. See [Scanning](./scanning.md) for 
 
 ## Everyday session with AM {#am}
 
-**Goal:** see which shortwave broadcasts are audible right now (AM; see [Radio basics](/guide/radio-basics#modes) for modes). Shortwave conditions change much more often than FM, so the next step is an ETM scan of all broadcast bands.
+**Goal:** see which shortwave broadcasts are audible right now (AM; see [Radio basics](/learn/radio-basics#modes) for modes). Shortwave conditions change much more often than FM, so the next step is an ETM scan of all broadcast bands.
 
 1. Choose menu **21 Station**. Click to land in the built-in station directory at **SWRadioGold on 6160 kHz**, in the 49 m broadcast band, in SW band **ALL**. The mode is then automatically **AM**. A green line shows at the bottom of the screen: it marks a broadcast range.
 2. Set **Step 5** (menu 02, **Step**). The devlog recommends it for this scan.
@@ -68,7 +68,7 @@ To leave the fast ETM and search by hand, press menu **19 TUNE** several times u
 
 ### If it does not work {#am-fix}
 
-- **ETM finds nothing on shortwave by day.** Wrong time of day: the higher bands are mostly empty after the morning and the lower ones open in the evening. Check the [Planner](/tools/planner) for what is likely at this hour, and see [Signal and noise](./signal.md) for how to read what the radio shows.
+- **ETM finds nothing on shortwave by day.** Wrong time of day: the higher bands are mostly empty after the morning and the lower ones open in the evening. Check the [Planner](/planner/) for what is likely at this hour, and see [Signal and noise](./signal.md) for how to read what the radio shows.
 - **The scan covers the wrong ranges.** In band ALL the start frequency decides. The devlog describes the case of a start inside a broadcast band, which scans broadcast bands only, and does not describe other starts in ALL. Press Station first, as in step 1, so the start is 6160 kHz.
 - **The knob changes the frequency instead of stepping through hits.** TUNE is not in ETM state. Press TUNE until `Enn` shows; the `Enn` state exists only after a scan has run ([TUNE states](./controls.md#tune)).
 - **Noise everywhere.** Move away from chargers and screens, see [Signal and noise](./signal.md#short).
@@ -99,7 +99,7 @@ A scan hit is temporary. This is how the sessions above lead to something perman
 
 1. **Find it.** ETM gives a list of hits (`Enn`). Turn through them.
 2. **Check with your ear and the numbers.** Does it sound clean? Look at the two numbers after SIGNAL: the second one (SNR) says how far the station stands above the noise ([the numbers](./signal.md#numbers)).
-3. **Look up who it is.** On AM, the radio shows the station name from its directory when it has one for that frequency, and an EiBi line when `eibi.txt` is on the drive ([EiBi on the radio](./concepts.md#eibi)). Otherwise use the [Planner](/tools/planner) for the time and frequency.
+3. **Look up who it is.** On AM, the radio shows the station name from its directory when it has one for that frequency, and an EiBi line when `eibi.txt` is on the drive ([EiBi on the radio](./concepts.md#eibi)). Otherwise use the [Planner](/planner/) for the time and frequency.
 4. **Store it.** Menu **17 Store**, turn to a free slot, click. Take care with a slot that is already used: what Store does to an occupied slot is not documented ([check it on your radio](./check-on-your-radio.md#check-store)), and there is no documented way to list free slots, so export `memo.txt` first if you have memories to protect. The hit is now a memory ([memories](./concepts.md#memories)). On FM the name comes from RDS, not from a list.
 5. **Optionally label it.** Labels live in the station directory, not in memories ([stations](./concepts.md#stations)). Export it (Backlight 52 + Freeze), edit `stations.txt` on your computer, add `kHz,Label` lines in ascending order and save it as `user.txt` on the drive. It then replaces the whole built-in directory at the next normal start. See [Quick start](./quick-start.md#export) and [user.txt](./files.md#user-txt).
 

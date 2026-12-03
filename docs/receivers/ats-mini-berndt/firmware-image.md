@@ -8,7 +8,7 @@ The band and label tables have their own page, [Bands and presets](./bands.md).
 
 A firmware image is the file that gets flashed into the radio. Besides program code it holds plain text (menu names, file names) and tables of numbers (band limits, step sizes, built-in lists such as the station directory). A script in this repository reads those texts and tables out of two builds without running anything, and this page reports what it found, with a tag saying how sure each reading is.
 
-**Most owners never need this page.** It exists to cross-check the other pages against the firmware and to help whoever maintains this site after a new build ([Maintenance](/guide/maintenance#firmware)). Read it if you doubt a statement elsewhere, or if you want to see exactly where a number such as a band limit comes from. Most readers who do come for:
+**Most owners never need this page.** It exists to cross-check the other pages against the firmware and to help whoever maintains this site after a new build ([Maintenance](/project/maintenance#firmware)). Read it if you doubt a statement elsewhere, or if you want to see exactly where a number such as a band limit comes from. Most readers who do come for:
 
 - [telling two builds apart](#builds) and what a user can notice between them,
 - [the menu names as stored](#menu), which differ slightly from the names in the devlog,

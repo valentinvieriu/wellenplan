@@ -19,8 +19,6 @@ const shot = ref("");
 const scan = ref<LinkStations>();
 const shotType = ref("");
 const shotAt = ref(0);
-const fileName = ref("");
-const fileText = ref<string>();
 const tuneValue = ref("");
 const tuneMode = ref<Mode>("FM");
 const modeTouched = ref(false);
@@ -34,9 +32,6 @@ const modes = computed(() => [
 ]);
 // The modes the tune command can put the radio in.
 const tuneModes = computed(() => link.value.tuneModes ?? modes.value);
-const textFiles = computed(() =>
-  (receiver.value.backup?.files ?? []).filter((f) => f.endsWith(".txt")),
-);
 const readout = computed(() => {
   const now = props.radio.status;
   if (!now) return undefined;
@@ -58,9 +53,24 @@ const band = computed(() => props.radio.status?.band?.trim() || props.radio.stat
 /** The three lists, one tile each. */
 const lists = computed(() =>
   [
-    { id: "settings", label: "Settings", list: props.docs.settings, on: !!link.value.settings },
-    { id: "memories", label: "Memories", list: props.docs.memories, on: !!link.value.memories },
-    { id: "stations", label: "Stations", list: props.docs.stations, on: !!link.value.stations },
+    {
+      id: "settings",
+      label: link.value.settings?.title ?? "Settings",
+      list: props.docs.settings,
+      on: !!link.value.settings,
+    },
+    {
+      id: "memories",
+      label: link.value.memories?.title ?? "Memories",
+      list: props.docs.memories,
+      on: !!link.value.memories,
+    },
+    {
+      id: "stations",
+      label: link.value.stations?.title ?? "Stations",
+      list: props.docs.stations,
+      on: !!link.value.stations,
+    },
   ].filter((row) => row.on),
 );
 const anyUnread = computed(() => lists.value.some((row) => !row.list.readAt));
@@ -74,20 +84,6 @@ const countText = (id: string, list: RadioDocs["settings"]) => {
       : "Built-in directory in use";
   return `${n} ${n === 1 ? "setting" : "settings"}`;
 };
-const used = computed(() => {
-  const d = props.radio.drive;
-  if (d?.freeBytes === undefined || d.totalBytes === undefined || d.totalBytes <= 0) return;
-  const bytes = Math.max(0, Math.min(d.totalBytes, d.totalBytes - d.freeBytes));
-  return { bytes, percent: (bytes / d.totalBytes) * 100, tight: d.freeBytes / d.totalBytes < 0.1 };
-});
-const size = (bytes: number) =>
-  bytes < 1024
-    ? `${bytes} bytes`
-    : bytes < 1024 * 1024
-      ? `${Math.round(bytes / 1024)} kB`
-      : `${(bytes / 1024 / 1024).toFixed(2)} MB`;
-const megabytes = (bytes: number) => `${(bytes / 1024 / 1024).toFixed(3)} MB`;
-
 const fmtKhz = (s: { khz: number; mode: Mode }) =>
   s.mode === "FM" ? `${(s.khz / 1000).toFixed(2)} MHz` : `${s.khz} kHz ${s.mode}`;
 const each = async (run: Run, commands: readonly LinkCommand<void>[]) => {
@@ -207,32 +203,6 @@ function importScan() {
     `Imported ${scan.value.stations.length} station(s) for ${props.placeLabel}. The Planner shows them.`,
   );
 }
-
-function viewFile(name: string) {
-  fileText.value = undefined;
-  fileName.value = name;
-  void props.radio.ask(`Reading ${name}`, async (run) => {
-    const drive = await props.radio.listDrive(run);
-    const text = await run(link.value.readFile!(name, drive));
-    if (text === undefined) props.radio.tell(`The radio has no file named ${name}.`);
-    else fileText.value = text;
-  });
-}
-const closeFile = () => {
-  fileName.value = "";
-  fileText.value = undefined;
-};
-// Files in a folder and hidden files are not offered.
-const isText = (name: string) =>
-  name.toLowerCase().endsWith(".txt") && !name.includes("/") && !name.startsWith(".");
-// What the file list shows: the drive's own list, or the names the radio usually has.
-const fileRows = computed(() =>
-  props.radio.drive
-    ? props.radio.drive.files.map((f) => ({ name: f.name, bytes: f.bytes as number | undefined }))
-    : link.value.readFile
-      ? textFiles.value.map((name) => ({ name, bytes: undefined as number | undefined }))
-      : [],
-);
 </script>
 
 <template>
@@ -254,10 +224,6 @@ const fileRows = computed(() =>
             <div v-if="radio.status.rssi !== undefined">
               <dt>Signal (RSSI / SNR)</dt>
               <dd>{{ radio.status.rssi }} / {{ radio.status.snr ?? "?" }}</dd>
-            </div>
-            <div v-if="radio.status.volume !== undefined">
-              <dt>Volume</dt>
-              <dd>{{ radio.status.volume }}</dd>
             </div>
             <div v-if="radio.status.batteryV !== undefined">
               <dt>Battery</dt>
@@ -289,7 +255,11 @@ const fileRows = computed(() =>
             </form>
           </template>
           <template v-if="link.setVolume">
-            <label for="ov-volume">Volume</label>
+            <label for="ov-volume"
+              >Volume<template v-if="radio.status?.volume !== undefined">
+                (now {{ radio.status.volume }})</template
+              ></label
+            >
             <form class="inline" @submit.prevent="setVolume">
               <input
                 id="ov-volume"
@@ -374,8 +344,8 @@ const fileRows = computed(() =>
       </ul>
     </section>
 
-    <div v-if="link.scan || link.lastScan || link.drive || link.readFile" class="tools">
-      <section v-if="link.scan || link.lastScan" aria-labelledby="ov-scan">
+    <div v-if="link.scan || link.lastScan" class="tools">
+      <section aria-labelledby="ov-scan">
         <div class="bar"><h2 id="ov-scan">Scan</h2></div>
         <p class="hint">
           The radio scans the band it is in and reports what it found. It leaves its current station
@@ -404,76 +374,6 @@ const fileRows = computed(() =>
             {{ scan.stations.length === 1 ? "station" : "stations" }} for {{ placeLabel }}
           </button>
         </template>
-      </section>
-
-      <section v-if="link.drive || link.readFile" aria-labelledby="ov-drive">
-        <div class="bar">
-          <h2 id="ov-drive">Drive and files</h2>
-          <button v-if="link.drive" :disabled="radio.locked" @click="radio.readDrive">
-            {{ radio.drive ? "Read again" : "Read the drive" }}
-          </button>
-        </div>
-        <template v-if="radio.drive && radio.drive.freeBytes !== undefined">
-          <p class="free">
-            <b>{{ megabytes(radio.drive.freeBytes) }}</b> free<template
-              v-if="radio.drive.totalBytes !== undefined"
-            >
-              of {{ megabytes(radio.drive.totalBytes) }}</template
-            >
-          </p>
-          <div
-            v-if="used"
-            class="meter"
-            role="meter"
-            aria-label="Drive space used"
-            aria-valuemin="0"
-            :aria-valuemax="radio.drive.totalBytes"
-            :aria-valuenow="used.bytes"
-          >
-            <div :class="{ tight: used.tight }" :style="{ width: `${used.percent}%` }"></div>
-          </div>
-        </template>
-        <p v-if="radio.drive && fileRows.length === 0" class="hint">No files on the drive.</p>
-        <p v-else-if="!radio.drive && fileRows.length" class="hint">
-          The drive was not read yet. Text files the radio usually has:
-        </p>
-        <p v-else-if="!radio.drive" class="hint">
-          The files on the radio's own storage and the room that is left. The page checks the room
-          before it writes a file.
-        </p>
-        <p v-if="!radio.drive && fileRows.length" class="names">
-          <button
-            v-for="f in fileRows"
-            :key="f.name"
-            class="small"
-            title="View this file"
-            :disabled="radio.locked"
-            @click="viewFile(f.name)"
-          >
-            {{ f.name }}
-          </button>
-        </p>
-        <ul v-else-if="fileRows.length" class="files">
-          <li v-for="f in fileRows" :key="f.name">
-            <span class="fname">{{ f.name }}</span>
-            <span v-if="f.bytes !== undefined" class="dim">{{ size(f.bytes) }}</span>
-            <button
-              v-if="link.readFile && isText(f.name)"
-              class="small"
-              :disabled="radio.locked"
-              @click="viewFile(f.name)"
-            >
-              View
-            </button>
-          </li>
-        </ul>
-        <div v-if="fileName && fileText !== undefined" class="viewed">
-          <div class="bar">
-            <b>{{ fileName }}</b>
-            <button class="small" @click="closeFile">Close</button>
-          </div>
-          <pre>{{ fileText || "(empty file)" }}</pre>
-        </div>
       </section>
     </div>
   </div>
@@ -713,28 +613,6 @@ const fileRows = computed(() =>
   font-size: 12.5px;
   font-weight: 600;
 }
-.free {
-  margin: 0 0 4px;
-}
-.free b {
-  font-size: 18px;
-  font-weight: 600;
-}
-.meter {
-  height: 6px;
-  margin: 0 0 8px;
-  border-radius: 999px;
-  background: var(--vp-c-bg-soft);
-  overflow: hidden;
-}
-.meter div {
-  height: 100%;
-  border-radius: 999px;
-  background: var(--vp-c-brand-1);
-}
-.meter div.tight {
-  background: var(--ex-possible);
-}
 .results {
   max-height: 220px;
   overflow: auto;
@@ -761,36 +639,5 @@ const fileRows = computed(() =>
 .results .lvl {
   color: var(--vp-c-text-2);
   font-variant-numeric: tabular-nums;
-}
-.names {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 0 0 4px;
-}
-.files {
-  margin: 6px 0;
-  padding: 0;
-  list-style: none;
-}
-.files li {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 10px;
-  padding: 3px 0;
-}
-.files .fname {
-  margin-right: auto;
-}
-button.small {
-  padding: 2px 9px;
-  font-size: 12px;
-}
-.viewed {
-  margin-top: 8px;
-}
-.viewed .bar {
-  margin-bottom: 0;
 }
 </style>

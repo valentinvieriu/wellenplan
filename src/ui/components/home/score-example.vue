@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// The worked example of docs/guide/how-we-calculate.md, computed by the model
+// The worked example of docs/planner/how-we-calculate.md, computed by the model
 // itself: one broadcast, scored at night and at noon. The inputs are fixed, so
 // the server and the browser render the same numbers.
 import { predictPath } from "../../../domain/propagation.ts";

@@ -21,14 +21,17 @@ src/app/               use cases (plan, conditions, My list, storage)
 src/ui/                Vue components, composables
 src/assistant/         AI assistant (lazy)
 scripts/               ingest.ts, radio-backup.ts, firmware-info.ts, lib/ (parsers and their tests)
-docs/                  content: index.md, guide/, receivers/, tools/planner.md, tools/radio.md (tools/evening.md forwards old links)
+docs/                  content: index.md, learn/ (radio knowledge, antennas), receivers/<id>/ (one radio's handbook),
+                       planner/ (tool + manual), radio-control/ (tool + manual), project/ (fork, profiles, maintenance);
+                       tools/evening.md forwards old links
 ```
 
 ## Rules
 
 - `src/domain/` and `src/ports/` never import adapters.
 - The UI never checks which receiver or weather adapter is configured; it renders what the receiver profile (exporters, importers, tuning hints, band presets) offers. The planner's band chips and sections come from `planner.groupBy` in `wellenplan.config.ts` (`"receiver"`: the profile's `presets`, falling back to the region's bands; `"bands"`: the region's broadcast bands).
-- The Radio page (`docs/tools/radio.md`, `src/ui/components/radio-page.vue`, `src/ui/components/radio/`, `src/ui/composables/use-radio*.ts`, `src/app/radio-edit.ts`, `src/app/station-info.ts`) talks to the receiver over USB from the browser (Web Serial, `src/app/web-serial.ts`, `src/app/radio-link.ts`): no backend, no serial package. The listener chooses the baud rate and the page holds the port from Connect to Disconnect. It edits three lists (settings, memories, stations) with the same flow: read, change a draft, see the difference, sync, read back and compare. Drafts live in the browser (storage), never on a server; every sync is read back. It offers only the parts and operations in the receiver profile's `link`, and an adapter lists only commands that were verified on a device (say plainly what was not). The settings table in the adapter carries a `basis` per field and must match `docs/receivers/ats-mini-berndt/files.md#setting-values`. It runs on local copies only (`import.meta.env.DEV`).
+- The site has four sections: Learn (true for any radio), the receiver's handbook (one radio), and the two tools, Planner and Radio Control, each with its manual. The menu and sidebars are built in `.vitepress/config.ts` from `.vitepress/sidebars.ts`; the receiver's menu label (`shortLabel`) and handbook path (`docsPath`) come from the profile, its sidebar from `receivers[id]`.
+- Radio Control (`docs/radio-control/index.md`, `src/ui/components/radio-page.vue`, `src/ui/components/radio/`, `src/ui/composables/use-radio*.ts`, `src/app/radio-edit.ts`, `src/app/station-info.ts`) talks to the receiver over USB from the browser (Web Serial, `src/app/web-serial.ts`, `src/app/radio-link.ts`): no backend, no serial package. The listener chooses the baud rate and the page holds the port from Connect to Disconnect. It edits three lists (settings, memories, stations) with the same flow: read, change a draft, see the difference, sync, read back and compare. Drafts live in the browser (storage), never on a server; every sync is read back. It offers only the parts and operations in the receiver profile's `link`, and an adapter lists only commands that were verified on a device (say plainly what was not). The settings table in the adapter carries a `basis` per field and must match `docs/receivers/ats-mini-berndt/files.md#setting-values`. The live tool runs on local copies only (`import.meta.env.DEV`); on the published site the page explains itself.
 - Adapters that run in the browser must not import `node:*`. Build-time code (ingest, scripts) gets `fetch` and the file cache from the runner.
 - Code shared between Node and the browser uses explicit `.ts` import extensions and erasable syntax only (Node runs it with type stripping).
 - `src/ports/index.ts` is the contract. Change it there first, then update the adapters and code that use it.
@@ -39,7 +42,7 @@ docs/                  content: index.md, guide/, receivers/, tools/planner.md, 
 
 ## The model
 
-The model lives in `src/domain/propagation.ts`. **`docs/guide/how-we-calculate.md` must stay in sync with it**: when you change a constant or rule, update the page in the same change. The same holds for the antenna sizes in `src/domain/antenna.ts` and the page's "The antenna's size" section.
+The model lives in `src/domain/propagation.ts`. **`docs/planner/how-we-calculate.md` must stay in sync with it**: when you change a constant or rule, update the page in the same change. The same holds for the antenna sizes in `src/domain/antenna.ts` and the page's "The antenna's size" section.
 
 ## AI assistant rules
 
@@ -76,8 +79,8 @@ Keep it minimal: a few unit tests next to the code (`*.test.ts`, under `src/`, `
 1. `vp check` passes.
 2. `vp test` passes.
 3. `vp run build` passes.
-4. Docs match the code, especially the model page and `docs/guide/fork-and-adapt.md`.
+4. Docs match the code, especially the model page and `docs/project/fork-and-adapt.md`.
 
 ## Maintenance
 
-`docs/guide/maintenance.md` is the playbook for recurring updates: dependencies, a new firmware build, an FM rescan, the radio's `eibi.txt`. Follow it for those jobs, and update it in the same change when a procedure changes.
+`docs/project/maintenance.md` is the playbook for recurring updates: dependencies, a new firmware build, an FM rescan, the radio's `eibi.txt`. Follow it for those jobs, and update it in the same change when a procedure changes.

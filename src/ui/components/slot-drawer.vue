@@ -468,7 +468,7 @@ const siteName = (key: string | undefined) => (key ? props.schedule.sites[key]?.
           </li>
         </ul>
         <p class="hint">
-          <a :href="withBase('/guide/sources')">About the FM data and its licences</a>
+          <a :href="withBase('/planner/sources')">About the FM data and its licences</a>
         </p>
       </section>
 

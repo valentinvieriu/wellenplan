@@ -135,6 +135,8 @@ export interface Importer {
 export interface ReceiverProfile {
   readonly id: string;
   readonly label: string;
+  /** A short name for the site menu (e.g. "ATS Mini"); falls back to `label`. */
+  readonly shortLabel?: string;
   readonly capabilities: {
     readonly ranges: readonly { fromKhz: number; toKhz: number; modes: readonly Mode[] }[];
     readonly memorySlots?: number;
@@ -164,6 +166,44 @@ export interface ReceiverProfile {
    * the operations that are present here.
    */
   readonly link?: ReceiverLink;
+  /** A real screenshot of the radio's display, tuned to one station, with its parts explained. */
+  readonly showcase?: ReceiverShowcase;
+}
+
+/** One marked part of a showcase screenshot. */
+export interface ShowcaseCallout {
+  /** Position on the image, as fractions of its width and height (0 to 1). */
+  readonly x: number;
+  readonly y: number;
+  /** A short name for the legend, e.g. "Station name (RDS)". */
+  readonly label: string;
+  /** One line: what this part of the screen says. */
+  readonly text: string;
+  /** Marks the parts the home page sets against the Planner's data. */
+  readonly role?: "frequency" | "name" | "signal";
+}
+
+/**
+ * A real screenshot of the radio's display while it was tuned to one station,
+ * so the home page can set what the Planner says beside what the radio shows.
+ * Only plain data: the image is a path under docs/public, never imported, so
+ * Node scripts can load the profile.
+ */
+export interface ReceiverShowcase {
+  /** Site path of the image, e.g. "/receivers/ats-mini-berndt/screen-fm-94-5-cable2.png". */
+  readonly image: string;
+  /** Native pixel size; the page scales by whole numbers. */
+  readonly width: number;
+  readonly height: number;
+  readonly alt: string;
+  /** When and where it was taken. */
+  readonly caption: string;
+  /** What the radio was tuned to. */
+  readonly tuned: { readonly khz: number; readonly mode: Mode };
+  /** A line under the comparison, e.g. what a different setup did to the reading. */
+  readonly note?: string;
+  /** Numbered markers over the image, in reading order. */
+  readonly callouts: readonly ShowcaseCallout[];
 }
 
 // ------------------------------------------------------------- radio link
@@ -268,8 +308,16 @@ export interface MemoryEntry {
   readonly raw?: Readonly<Record<string, number>>;
 }
 
+/** How the page names a part of the link and where the receiver's guide explains it. */
+export interface LinkPart {
+  /** The tab's name; the page falls back to a generic one. (Not `label`: a station list has a `label()` method.) */
+  readonly title?: string;
+  /** A site path with an anchor in the receiver's guide (e.g. "/receivers/x/files#mem-txt"). */
+  readonly docs?: string;
+}
+
 /** The radio's memories as a bank of numbered slots. */
-export interface LinkMemories {
+export interface LinkMemories extends LinkPart {
   readonly slots: number;
   read(): LinkCommand<readonly MemoryEntry[]>;
   /** Why the radio cannot store this entry, if it cannot. */
@@ -295,7 +343,7 @@ export interface StationEntry {
 }
 
 /** The listener's own station directory on the radio (names on the dial). */
-export interface LinkStationList {
+export interface LinkStationList extends LinkPart {
   readonly max: number;
   readonly maxLabel: number;
   readonly fromKhz: number;
@@ -349,7 +397,7 @@ export interface SettingLine {
 }
 
 /** The radio's settings as a short list of lines the listener chooses. */
-export interface LinkSettings {
+export interface LinkSettings extends LinkPart {
   /** What the list is and when the radio applies it, for the page. */
   readonly about: string;
   readonly fields: readonly SettingField[];
@@ -413,6 +461,10 @@ export interface ReceiverLink {
   lastScan?(): LinkCommand<LinkStations>;
   /** A file from the radio's storage; `undefined` when it does not exist. Throws on a name it does not accept. */
   readFile?(name: string, drive?: LinkDrive): LinkCommand<string | undefined>;
+  /** The drive and its files (the Files tab): name and guide page. */
+  readonly files?: LinkPart;
+  /** The guide page about the serial commands, linked from the page's foot. */
+  readonly commands?: LinkPart;
   /** Side effects the listener should know, shown next to the control. `scan`: when a scan finds nothing. */
   readonly notes?: { readonly volume?: string; readonly clock?: string; readonly scan?: string };
 }

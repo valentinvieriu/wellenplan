@@ -1,5 +1,7 @@
 # Quick start and backup
 
+This page covers the first things to do with the radio: how to reach its USB drive, how to back up everything on it before you change anything, and how to export your memories, stations and settings.
+
 ## In short {#short}
 
 - The radio has two start modes: **drive mode** (hold the knob at power-on) shows the files to a computer, the **normal start** runs the radio and applies import files ([start modes](#first), [how to reach the drive](#usb-drive)).
@@ -7,6 +9,10 @@
 - An export is written only in **normal use**, never in drive mode: SoftMute not 0, a Backlight number 51 to 54, hold the knob until Freeze appears ([export](#export)). Then restart in drive mode and copy the file out.
 - If an expected export is missing, the usual cause is **SoftMute 0** (the file is shown on the screen instead of written) or that you exported while in drive mode ([export](#export), [troubleshooting](./troubleshooting.md#start)).
 - What each file contains: [Files and formats](./files.md#which-file). The four lists behind the files: [concepts](./concepts.md#lists).
+
+::: tip Radio Control
+On a local copy of this site, [Radio Control](/radio-control/using) can read the radio's files, settings, memories and station directory over USB, so you can take a backup without the drive mode. The steps below still work without a computer program.
+:::
 
 ## What you need to know first {#first}
 

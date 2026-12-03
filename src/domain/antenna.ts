@@ -1,6 +1,6 @@
 // Antenna sizes: where a rod or a dipole is tuned to a frequency, below which
 // size it is only a capacitive probe, and the calculated level against size
-// for the two kinds of antenna socket. Pure. docs/guide/how-we-calculate.md#antenna-size describes these
+// for the two kinds of antenna socket. Pure. docs/planner/how-we-calculate.md#antenna-size describes these
 // rules and must stay in sync.
 
 /**
