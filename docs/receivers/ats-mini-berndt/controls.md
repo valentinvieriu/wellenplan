@@ -13,12 +13,31 @@ What an owner uses daily:
 5. **Backlight** (menu 12) is brightness, and also selects a function. For the signal plotter set **90**. See [Backlight functions](#backlight).
 6. **Two numbers have a second job.** Backlight picks the action that a Freeze hold runs, and SoftMute (menu 07) decides whether file actions show or write. Check both before a Freeze, and set them back afterwards ([SoftMute](#softmute), [running a file action](#freeze-steps)).
 7. **Gain/AGC, SoftMute and Bandwidth** change signal and noise, not only convenience: see [Signal and noise](./signal.md#settings).
+8. **Reading the screen**: what each part of the display means, with a real FM screenshot ([Reading the screen](#reading-the-screen)).
 
 ![ATS Mini in Info mode on FM 104.2 MHz: large clock 11:21, station name ANTENNE with RadioText below it, signal plot and TUNE E50 at the left, a red STEREO box, the date 15.06.25 in red at the top right and a scale from 103 to 106 MHz with a red pointer](./img/miniV3.png)
 
 _Info mode on FM 104.2 MHz at 11:21, with stereo indicator, RadioText and the signal plot. The status window reads TUNE E50. Image: H. J. Berndt._
 
 After a short splash screen the Info mode shows as much information as possible. Date and time come from RDS; on Sundays and public holidays the time at the top right is red. RadioText (umlauts included) changes while you listen. Some stations appear as yellow boxes on the scale, depending on their strength, and the signal history is drawn as a plot.
+
+## Reading the screen {#reading-the-screen}
+
+![ATS Mini screen on FM 94.5 MHz: TUNE FREQ and VOL 20 at the top left, a green signal plot below it, PI D319 and AF 94.5 at the top, FM and Rock under them, the clock 8:09 and a green battery at the top right, a large 94.5 in the centre, the name ROCKANBY with the line Bad Wolves - Jolene below it, a red STEREO box, SIGNAL:52/29 with bars and an arrow row on the right, and a scale from 93.0 to 96.0 with a red needle at 94.5](/receivers/ats-mini-berndt/screen-fm-94-5-stereo.png)
+
+_FM 94.5 MHz, Rock Antenne Bayern, 3 December 2026, 08:09, Munich. The owner's radio, screenshot taken over USB._
+
+The nine parts of this screen, left to right and top to bottom:
+
+1. **Status window, top left.** `TUNE FREQ` is what the knob does now: here it changes the frequency (see [TUNE states](#tune) and [Concepts](./concepts.md#tune)). `VOL 20` is the volume.
+2. **Green signal plot, under the status window.** A minute of signal history, strength in green and quality in yellow ([Reading the signal plotter](./signal.md#plotter)).
+3. **`PI D319` and `AF 94.5`, at the top.** RDS data the station sends: its programme identification code (PI) and an alternative frequency (AF). What the firmware shows under AF is not documented. The strip is not always the same: in the [08:00 screenshot](./signal.md#usb-cable) the same place shows `94.5` and the date `03.12.26`, and no PI.
+4. **`FM` and `Rock`, under it.** The band, and the programme type the station sends with RDS.
+5. **Clock and battery, top right.** The time (8:09) and the battery symbol. Date and time come from RDS, as described under the first picture on this page.
+6. **The large `94.5` in the centre.** The tuned frequency. In the screenshot at 08:00 the centre shows a large clock (`08:00`) instead; that is the other layout. Which setting switches between them is not documented here.
+7. **`ROCKANBY` and the line under it.** The station name that the station sends itself with RDS, up to eight characters. The line below, `Bad Wolves - Jolene`, is the RadioText.
+8. **Stereo box and `SIGNAL:52/29`, right.** The full word `STEREO` appears only above 95 % channel separation; otherwise a blend percentage is shown, such as `0% STEREO` at 08:00 ([Stereo blend](#stereo-blend)). `SIGNAL` is the strength in dBµV, then the signal-to-noise ratio in dB ([The two numbers](./signal.md#numbers)). Below are the bars and the row of AFC arrows ([Fine tuning and AFC](#afc)). The same station read 52/29 here at 08:09 and 26/12 at 08:00, with a different USB cable in between ([The USB cable](./signal.md#usb-cable)).
+9. **Scale, at the bottom.** A window from 93 to 96 MHz with the red needle at the tuned frequency.
 
 ## Menu reference {#menu}
 

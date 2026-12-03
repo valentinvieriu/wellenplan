@@ -1,9 +1,10 @@
 <script setup lang="ts">
 // "From the screen to your radio": a real screenshot of the receiver's display
-// with numbered parts, and what the Planner says about the same station beside
-// what the radio shows. Everything comes from the receiver profile's showcase
-// and the Planner's FM record for its frequency; nothing here knows which radio
-// it is.
+// with three numbered parts (the callouts that have a role: frequency, name,
+// signal), and what the Planner says about the same station beside what the
+// radio shows. The whole screen is explained in the receiver's handbook, linked
+// under the image. Everything comes from the receiver profile's showcase and the
+// Planner's FM record for its frequency; nothing here knows which radio it is.
 import { computed } from "vue";
 import { withBase } from "vitepress";
 import config from "../../../../wellenplan.config.ts";
@@ -17,6 +18,10 @@ const props = defineProps<{ station?: HomeShowcaseStation }>();
 const { receiver } = config;
 const show = receiver.showcase;
 const name = receiver.shortLabel ?? receiver.label;
+const placeName = config.region.defaultPlace.label.replace(/\s*\(.*\)\s*$/, "");
+
+/** The marked parts the page sets against the Planner's data, numbered 1 to 3. */
+const pins = computed(() => (show?.callouts ?? []).filter((c) => c.role));
 
 const tuned = computed(() => {
   if (!show) return undefined;
@@ -34,8 +39,8 @@ const tuned = computed(() => {
 });
 
 const roleText = (role: "frequency" | "name" | "signal") => {
-  const i = show?.callouts.findIndex((c) => c.role === role) ?? -1;
-  return i < 0 ? undefined : { n: i + 1, text: show!.callouts[i].text };
+  const i = pins.value.findIndex((c) => c.role === role);
+  return i < 0 ? undefined : { n: i + 1, text: pins.value[i].text };
 };
 
 const km = (v: number) => (v < 1 ? "under 1 km" : `${Math.round(v)} km`);
@@ -46,7 +51,7 @@ const transmitter = computed(() => {
     s.site,
     s.erpKw !== undefined ? `${s.erpKw} kW` : "",
     s.polarization ? POLARIZATION_LABEL[s.polarization].toLowerCase() : "",
-    `${km(s.km)} from you`,
+    `${km(s.km)} from the default place, ${placeName}`,
   ]
     .filter(Boolean)
     .join(" · ");
@@ -65,31 +70,47 @@ const handbook = receiver.docsPath;
     </div>
 
     <div class="cols">
-      <figure class="shot">
-        <div class="frame" :style="{ aspectRatio: `${show.width} / ${show.height}` }">
-          <img
-            :src="withBase(show.image)"
-            :width="show.width"
-            :height="show.height"
-            :alt="show.alt"
-            loading="lazy"
-          />
-          <span
-            v-for="(c, i) in show.callouts"
-            :key="i"
-            class="pin"
-            aria-hidden="true"
-            :style="{ left: `${c.x * 100}%`, top: `${c.y * 100}%` }"
-            >{{ i + 1 }}</span
-          >
+      <div class="left">
+        <figure class="shot">
+          <div class="frame" :style="{ aspectRatio: `${show.width} / ${show.height}` }">
+            <img
+              :src="withBase(show.image)"
+              :width="show.width"
+              :height="show.height"
+              :alt="show.alt"
+              loading="lazy"
+            />
+            <span
+              v-for="(c, i) in pins"
+              :key="c.label"
+              class="pin"
+              aria-hidden="true"
+              :style="{ left: `${c.x * 100}%`, top: `${c.y * 100}%` }"
+              >{{ i + 1 }}</span
+            >
+          </div>
+          <figcaption>{{ show.caption }}</figcaption>
+          <ol class="legend">
+            <li v-for="c in pins" :key="c.label"><strong>{{ c.label }}.</strong> {{ c.text }}</li>
+          </ol>
+          <p v-if="show.docs" class="links">
+            <a class="more" :href="withBase(show.docs)">Every part of the screen, explained</a>
+          </p>
+        </figure>
+        <div class="take">
+          <h3>Take your favourites with you</h3>
+          <p>
+            Your favourites from My list go into the radio's memories with Radio Control (local copy
+            only), or as the files the radio reads. For AM and shortwave you can also build the
+            station directory.
+          </p>
+          <p class="links">
+            <a class="more" :href="withBase('/radio-control/')">Radio Control</a>
+            <a class="more" :href="withBase('/planner/from-plan-to-radio')">From plan to radio</a>
+            <a v-if="handbook" class="more" :href="withBase(handbook)">The {{ name }} handbook</a>
+          </p>
         </div>
-        <figcaption>{{ show.caption }}</figcaption>
-        <ol class="legend">
-          <li v-for="c in show.callouts" :key="c.label">
-            <strong>{{ c.label }}.</strong> {{ c.text }}
-          </li>
-        </ol>
-      </figure>
+      </div>
 
       <div class="compare">
         <div class="row head-row" aria-hidden="true">
@@ -129,26 +150,13 @@ const handbook = receiver.docsPath;
             </dd>
           </div>
         </dl>
-        <p v-if="show.note" class="note">
-          {{ show.note }}
-          <a :href="withBase('/learn/signal-and-noise')">Signal and noise</a>
-          <template v-if="handbook">
-            <a :href="withBase(`${handbook}signal`)">{{ name }}: reading SIGNAL</a>
-          </template>
+        <p v-if="show.note" class="note">{{ show.note }}</p>
+        <p v-if="show.note" class="links">
+          <a class="more" :href="withBase('/learn/signal-and-noise')">Signal and noise</a>
+          <a v-if="handbook" class="more" :href="withBase(`${handbook}signal`)"
+            >{{ name }}: reading SIGNAL</a
+          >
         </p>
-
-        <div class="take">
-          <h3>Take your favourites with you</h3>
-          <p>
-            My list from the Planner goes onto the radio's memories and station directory with Radio
-            Control (local copy only), or as the files the radio reads.
-          </p>
-          <p class="links">
-            <a class="more" :href="withBase('/radio-control/')">Radio Control</a>
-            <a class="more" :href="withBase('/planner/from-plan-to-radio')">From plan to radio</a>
-            <a v-if="handbook" class="more" :href="withBase(handbook)">The {{ name }} handbook</a>
-          </p>
-        </div>
       </div>
     </div>
   </section>
@@ -204,14 +212,16 @@ h3 {
   gap: 40px;
   margin-top: 36px;
 }
-/* The screenshot is 320 px wide: at 2x it takes 640 px. */
+/* The screenshot is 320 px wide: at 2x it takes 640 px when there is room. */
 @media (min-width: 1100px) {
   .cols {
-    grid-template-columns: 640px minmax(0, 1fr);
+    /* The comparison keeps at least 380 px; the screenshot gives way below 2x. */
+    grid-template-columns: minmax(0, 640px) minmax(380px, 1fr);
     gap: 56px;
     align-items: start;
   }
 }
+.left,
 .shot {
   margin: 0;
   max-width: 640px;
@@ -245,6 +255,16 @@ h3 {
   color: #fff;
   pointer-events: none;
 }
+/* On a phone the screenshot is about 340 px wide: smaller discs keep clear of the text. */
+@media (max-width: 639px) {
+  .pin {
+    width: 17px;
+    height: 17px;
+    margin: -8.5px 0 0 -8.5px;
+    border-width: 1.5px;
+    font-size: 10px;
+  }
+}
 figcaption {
   margin-top: 10px;
   font-size: 13.5px;
@@ -270,6 +290,7 @@ figcaption {
   margin: 0;
 }
 .row {
+  overflow-wrap: anywhere;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 4px;
@@ -338,16 +359,10 @@ dd + dd {
   line-height: 1.6;
   color: var(--vp-c-text-2);
 }
-.note a,
 .more {
   font-weight: 600;
   color: var(--vp-c-brand-1);
 }
-.note a {
-  margin-left: 12px;
-  white-space: nowrap;
-}
-.note a:hover,
 .more:hover {
   text-decoration: underline;
   text-underline-offset: 3px;

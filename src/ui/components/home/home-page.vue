@@ -1,9 +1,10 @@
 <script setup lang="ts">
 // The home page: what Wellenplan is, told as one story in the order a newcomer
-// needs it. The question (hero), four ways in (Learn, the receiver handbook,
-// the Planner, Radio Control: one card each), why it is hard, how it is
-// answered, the tool, where to read on, then listen. Region, receiver and
-// sources come from the config; the pages listed come from the sidebars.
+// needs it. The question (hero, with the setup line), four ways in (Learn, the
+// receiver handbook, the Planner, Radio Control: one card each), why it is
+// hard, how it is answered, the tool, the receiver's screen, three curated
+// places to start reading, then listen. Region, receiver and sources come from
+// the config; the titles of the pages listed come from the sidebars.
 import { computed } from "vue";
 import { useData, withBase } from "vitepress";
 import { VPButton } from "vitepress/theme";
@@ -44,20 +45,11 @@ function sidebarGroups(prefix: string): SidebarItem[] {
 /** The pages of one section, in order. */
 const sidebarPages = (prefix: string) => flat(sidebarGroups(prefix));
 
-const ABOUT: Record<string, string> = {
-  "/learn/radio-basics": "Frequency, bands, modes and time zones in ten minutes.",
-  "/learn/reading-a-schedule":
-    "What a schedule line says, and what it leaves out: time, days, target area.",
-  "/learn/day-night-and-the-sun": "Why one frequency works at night and not at noon.",
-  "/learn/what-decides-what-you-hear":
-    "The path, the ionosphere, space weather, your antenna and your room.",
-  "/learn/signal-and-noise": "Why a strong signal is not enough: noise, and what the meter says.",
-};
-
 // ------------------------------------------------------------- four doors
 
 const handbookTitle = receiver.shortLabel ?? receiver.label;
 const handbookPath = receiver.docsPath;
+const hasHandbook = computed(() => !!handbookPath && sidebarPages(handbookPath).length > 0);
 interface Door {
   id: string;
   kicker: string;
@@ -112,15 +104,52 @@ const doorGroups = computed(() => [
 
 // ------------------------------------------------------------ read on
 
-// The first two groups of the Learn sidebar are the chapters, in reading
-// order. The groups after them (antennas, measuring) are shown as links.
-const learnGroups = computed(() => sidebarGroups("/learn/"));
-const chapters = computed(() =>
-  flat(learnGroups.value.slice(0, 2)).map((p) => ({ ...p, about: ABOUT[p.link ?? ""] ?? "" })),
-);
-const moreLearn = computed(() => flat(learnGroups.value.slice(2)));
-/** The first four pages of the receiver handbook after its overview. */
-const handbookPages = computed(() => (handbookPath ? sidebarPages(handbookPath).slice(1, 5) : []));
+/** A page's title from the Learn sidebar, by link, so a renamed page stays right. */
+const learnPages = computed(() => sidebarPages("/learn/"));
+const learnLinks = (links: string[]) =>
+  links.flatMap((link) => {
+    const p = learnPages.value.find((i) => i.link === link);
+    return p ? [{ link, text: p.text ?? link }] : [];
+  });
+
+interface StartColumn {
+  id: string;
+  heading: string;
+  pages: { link: string; text: string }[];
+  all: string;
+}
+/** Three starting points: two from Learn, and the receiver's handbook when it has one. */
+const starts = computed<StartColumn[]>(() => [
+  {
+    id: "fundamentals",
+    heading: "Radio fundamentals",
+    pages: learnLinks([
+      "/learn/radio-basics",
+      "/learn/day-night-and-the-sun",
+      "/learn/signal-and-noise",
+    ]),
+    all: "/learn/radio-basics",
+  },
+  {
+    id: "antennas",
+    heading: "Antennas",
+    pages: learnLinks(["/learn/antennas/", "/learn/antennas/fm", "/learn/antennas/measuring"]),
+    all: "/learn/antennas/",
+  },
+  ...(handbookPath && sidebarPages(handbookPath).length
+    ? [
+        {
+          id: "handbook",
+          heading: handbookTitle,
+          // The first three pages after the overview.
+          pages: sidebarPages(handbookPath)
+            .slice(1, 4)
+            .map((p) => ({ link: p.link ?? "", text: p.text ?? "" })),
+          all: handbookPath,
+        },
+      ]
+    : []),
+]);
 </script>
 
 <template>
@@ -132,12 +161,16 @@ const handbookPages = computed(() => (handbookPath ? sidebarPages(handbookPath).
         <h1>What can I hear <em>right now?</em></h1>
         <p class="lede">
           A schedule lists what is on the air. {{ config.site.name }} ranks it for your place and
-          the hour, by day and by night, and tells you why.
+          the hour, by day and by night, and tells you why. Learn how signals travel<template
+            v-if="hasHandbook"
+            >, and get more out of your {{ handbookTitle }}</template
+          >.
         </p>
         <div class="actions">
           <VPButton theme="brand" size="big" text="Open the Planner" :href="PLANNER" />
           <VPButton theme="alt" size="big" text="Start learning" href="/learn/radio-basics" />
         </div>
+        <p class="setup">Set up for {{ region.label }} and the {{ handbookTitle }}.</p>
       </div>
       <a class="figure" :href="withBase(PLANNER)" aria-label="Open the Planner">
         <BandOutlook />
@@ -227,18 +260,14 @@ const handbookPages = computed(() => (handbookPath ? sidebarPages(handbookPath).
       <div class="prose">
         <h2>So every broadcast gets a score, and the reasons with it</h2>
         <p>
-          For every half hour a broadcast is on air, a small model adds up rules of thumb. It
-          measures the path from the transmitter to you, works out where the sun is along it, and
-          checks the frequency against what the ionosphere can bend back.
-        </p>
-        <p>
-          The target area, the solar flux, the Kp index and thunderstorms near you move the score
-          too. 65 or more is <b class="likely">likely</b>, 40 to 64 is
+          For every half hour a broadcast is on air, a small model weighs the path to you, the sun
+          along it, the frequency, the target area, and today's solar flux, Kp index and nearby
+          thunderstorms. 65 or more is <b class="likely">likely</b>, 40 to 64 is
           <b class="possible">possible</b>, anything below is <b class="unlikely">unlikely</b>.
         </p>
         <p>
           It is a rule of thumb, not a ray-tracing program. It does not know your antenna or your
-          noise, and the Planner's manual says so.
+          noise.
         </p>
         <p class="links">
           <a class="more" :href="withBase('/planner/how-we-calculate')"
@@ -294,56 +323,23 @@ const handbookPages = computed(() => (handbookPath ? sidebarPages(handbookPath).
     <!-- From the screen to your radio: only when the receiver profile has a showcase -->
     <ScreenToRadio :station="homeData.showcaseStation" />
 
-    <!-- Read on -->
-    <section class="wrap part guide" aria-labelledby="learn-title">
+    <!-- Read on: three places to start -->
+    <section class="wrap part" aria-labelledby="learn-title">
       <div class="head">
         <h2 id="learn-title">Read on</h2>
-        <p class="sub">
-          Short chapters in plain English, each with an “In short” at the top. Read them in order,
-          or jump to the one you need.
-        </p>
+        <p class="sub">Short chapters in plain English, each with an “In short” at the top.</p>
       </div>
-      <div class="columns">
-        <ol class="chapters">
-          <li v-for="(c, i) in chapters" :key="c.link">
-            <a :href="withBase(c.link ?? '')">
-              <span class="no">{{ i + 1 }}</span>
-              <span class="what">
-                <strong>{{ c.text }}</strong>
-                <span>{{ c.about }}</span>
-              </span>
-            </a>
-          </li>
-        </ol>
-        <div class="aside">
-          <div v-if="moreLearn.length" class="box">
-            <h3>
-              <a :href="withBase('/learn/antennas/')">Antennas, measuring and building</a>
-            </h3>
-            <p>
-              {{ moreLearn.length }} pages on what the antenna does and how to measure and build
-              one.
-            </p>
-            <p class="pages">
-              <a v-for="p in moreLearn" :key="p.link" :href="withBase(p.link ?? '')">{{
-                p.text
-              }}</a>
-            </p>
-          </div>
-          <div v-if="handbookPath && handbookPages.length" class="box">
-            <h3>
-              <a :href="withBase(handbookPath)">The {{ handbookTitle }} handbook</a>
-            </h3>
-            <p>The {{ receiver.label }} from the first start to the files it reads and writes.</p>
-            <p class="pages">
-              <a v-for="p in handbookPages" :key="p.link" :href="withBase(p.link ?? '')">{{
-                p.text
-              }}</a>
-            </p>
-            <p class="links">
-              <a class="more" :href="withBase(handbookPath)">Open the handbook</a>
-            </p>
-          </div>
+      <div class="starts">
+        <div v-for="c in starts" :key="c.id" class="start">
+          <h3>{{ c.heading }}</h3>
+          <ul>
+            <li v-for="p in c.pages" :key="p.link">
+              <a :href="withBase(p.link)">{{ p.text }}</a>
+            </li>
+          </ul>
+          <p class="links">
+            <a class="more" :href="withBase(c.all)">All pages</a>
+          </p>
         </div>
       </div>
     </section>
@@ -356,8 +352,7 @@ const handbookPages = computed(() => (handbookPath ? sidebarPages(handbookPath).
           Take the result as a short list of things worth trying. Your radio is the final judge.
         </p>
         <VPButton theme="brand" size="big" text="Open the Planner" :href="PLANNER" />
-        <p class="setup">
-          Set up for {{ region.label }} and the {{ handbookTitle }}.
+        <p class="forks">
           <a :href="withBase('/project/fork-and-adapt')">Fork and adapt</a>
           <a :href="withBase('/project/receiver-profiles')">Receiver profiles</a>
         </p>
@@ -524,6 +519,12 @@ h3 {
 }
 .pitch .actions {
   margin-top: 32px;
+}
+.setup {
+  margin-top: 20px;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--vp-c-text-2);
 }
 /* The figure is a link to the Planner; it looks the same, with a cue on hover and focus. */
 .figure {
@@ -732,104 +733,34 @@ h3 {
   margin-top: 32px;
 }
 
-/* ---------------------------------------------------------- the guide */
-.columns {
+/* ---------------------------------------------------------- read on */
+.starts {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 40px;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 24px 40px;
   margin-top: 36px;
 }
-@media (min-width: 960px) {
-  .columns {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 56px;
-    align-items: start;
-  }
-}
-.chapters {
-  margin: 0;
-  padding: 0;
-  list-style: none;
+.start {
+  padding-top: 16px;
   border-top: 1px solid var(--vp-c-divider);
 }
-.chapters a {
-  display: grid;
-  grid-template-columns: 32px minmax(0, 1fr);
-  gap: 12px;
-  padding: 14px 8px 14px 0;
-  border-bottom: 1px solid var(--vp-c-divider);
-  transition: background-color 0.15s;
+.start ul {
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
 }
-.chapters a:hover {
-  background: var(--vp-c-bg-soft);
-}
-.chapters a:hover strong {
-  color: var(--vp-c-brand-1);
-}
-.no {
-  font: 600 13px/1.9 var(--mono);
-  text-align: right;
-  color: var(--vp-c-text-2);
-}
-.what {
-  display: flex;
-  flex-direction: column;
-}
-.what strong {
-  font-size: 16.5px;
-  font-weight: 650;
-  line-height: 1.4;
-  transition: color 0.15s;
-}
-.what span {
-  font-size: 14.5px;
-  line-height: 1.5;
-  color: var(--vp-c-text-2);
-}
-.aside {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-.box {
-  padding: 18px 20px 20px;
-  border: 1px solid var(--vp-c-divider);
-  border-radius: 10px;
-}
-.box h3 a:hover {
-  color: var(--vp-c-brand-1);
-}
-.box p {
-  margin-top: 6px;
-  font-size: 15px;
-  line-height: 1.6;
-  color: var(--vp-c-text-2);
-}
-.pages {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.box .pages {
-  margin-top: 14px;
-}
-.pages a {
-  padding: 3px 11px;
-  border: 1px solid var(--vp-c-divider);
-  border-radius: 999px;
-  font-size: 13px;
+.start li a {
+  display: block;
+  padding: 6px 0;
+  font-size: 16px;
   font-weight: 500;
   color: var(--vp-c-text-1);
-  transition:
-    border-color 0.15s,
-    color 0.15s;
 }
-.pages a:hover {
-  border-color: var(--vp-c-brand-1);
+.start li a:hover {
   color: var(--vp-c-brand-1);
 }
-.box .links {
-  margin-top: 14px;
+.start .links {
+  margin-top: 12px;
 }
 
 /* ------------------------------------------------------------- finale */
@@ -856,7 +787,7 @@ h3 {
   line-height: 1.55;
   color: var(--vp-c-text-2);
 }
-.finale .setup {
+.finale .forks {
   max-width: none;
   display: flex;
   flex-wrap: wrap;
@@ -866,11 +797,11 @@ h3 {
   line-height: 1.6;
   color: var(--vp-c-text-2);
 }
-.finale .setup a {
+.finale .forks a {
   font-weight: 600;
   color: var(--vp-c-brand-1);
 }
-.finale .setup a:hover {
+.finale .forks a:hover {
   text-decoration: underline;
   text-underline-offset: 3px;
 }

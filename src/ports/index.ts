@@ -202,7 +202,9 @@ export interface ReceiverShowcase {
   readonly tuned: { readonly khz: number; readonly mode: Mode };
   /** A line under the comparison, e.g. what a different setup did to the reading. */
   readonly note?: string;
-  /** Numbered markers over the image, in reading order. */
+  /** Where the receiver's handbook explains the whole screen, a site path with an anchor. */
+  readonly docs?: string;
+  /** Numbered markers over the image; the home page shows those with a `role`. */
   readonly callouts: readonly ShowcaseCallout[];
 }
 
