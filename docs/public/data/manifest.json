@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-07T17:00:13.166Z",
+  "generated": "2026-12-14T22:39:31.567Z",
   "sources": [
     {
       "id": "eibi",
@@ -27,9 +27,9 @@
         "attribution": "Wikipedia contributors, 'Liste der UKW-Hörfunksender in Deutschland', German Wikipedia (CC BY-SA 4.0)."
       },
       "version": 2,
-      "label": "de.wikipedia revision 272429480 (2026-12-01)",
-      "rawHash": "8d1b17d88dd0a79f4e93ebfacc7ed11b80da3fdec5d4cbf48f6d1346eebbb628",
-      "fetched": "2026-12-01T11:45:11.319Z",
+      "label": "de.wikipedia revision 272904121 (2026-12-14)",
+      "rawHash": "7a1a7608e37282b5d31a94bf3073a6000d6b059dadeef733e2c12bb3b9a578ca",
+      "fetched": "2026-12-14T22:39:31.567Z",
       "file": "wikipedia-fm-de.json",
       "count": 1580
     }
