@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-14T22:39:31.567Z",
+  "generated": "2026-12-21T12:58:57.761Z",
   "sources": [
     {
       "id": "eibi",
@@ -12,10 +12,10 @@
       },
       "version": 1,
       "label": "B26",
-      "rawHash": "1e33ba01e33d390b5183599c1133d0ac3189eec16fad92a185e194b49402c916",
-      "fetched": "2026-12-07T17:00:13.166Z",
+      "rawHash": "fdb9604862b0ef5ba102bf0fc74dc365b8684142b287ec5c893a11d17f69e3e1",
+      "fetched": "2026-12-21T12:58:57.761Z",
       "file": "eibi.json",
-      "count": 7989
+      "count": 8135
     },
     {
       "id": "wikipedia-fm-de",
