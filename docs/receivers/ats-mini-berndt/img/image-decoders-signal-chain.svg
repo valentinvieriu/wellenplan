@@ -1,33 +1,21 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 320" width="640" height="320" font-family="ui-monospace, Menlo, Consolas, monospace">
-<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#ccc"/></marker></defs>
-<rect width="640" height="320" rx="10" fill="#111"/>
-<text x="16" y="26" font-size="13" fill="#fff">How a picture gets onto the screen (SSTV, WeFax, spectrum)</text>
-<g fill="none" stroke="#999" stroke-width="2">
-<rect x="12" y="52" width="110" height="64" rx="6"/>
-<rect x="146" y="52" width="86" height="64" rx="6"/>
-<rect x="270" y="52" width="124" height="64" rx="6" stroke="#2a8fd6"/>
-<rect x="452" y="52" width="176" height="64" rx="6" stroke="#2a8fd6"/>
-</g>
-<g fill="#fff" font-size="12" text-anchor="middle">
-<text x="67" y="78">SI4732 chip</text><text x="67" y="94">and amplifier</text>
-<text x="189" y="78">Loud-</text><text x="189" y="94">speaker</text>
-<text x="332" y="72">INMP441</text><text x="332" y="88">microphone</text><text x="332" y="104">+ A/D converter</text>
-<text x="540" y="72">ESP32-S3</text><text x="540" y="88">decoder draws the</text><text x="540" y="104">picture on screen</text>
-</g>
-<line x1="122" y1="84" x2="144" y2="84" stroke="#ccc" stroke-width="2" marker-end="url(#a)"/>
-<g fill="none" stroke="#ff3" stroke-width="2"><path d="M240 70 Q252 84 240 98"/><path d="M252 62 Q270 84 252 106"/></g>
-<text x="222" y="136" font-size="11" fill="#ff3" text-anchor="middle">sound through the air</text>
-<line x1="396" y1="84" x2="450" y2="84" stroke="#ccc" stroke-width="2" marker-end="url(#a)"/>
-<text x="423" y="72" font-size="12" fill="#fff" text-anchor="middle">I2S</text>
-<text x="423" y="104" font-size="11" fill="#999" text-anchor="middle">3 wires</text>
-<text x="540" y="134" font-size="11" fill="#999" text-anchor="middle">GPIO12, 13, 14</text>
-<!-- second source -->
-<g fill="none" stroke="#999" stroke-width="2" stroke-dasharray="6 4"><rect x="146" y="176" width="150" height="56" rx="6"/></g>
-<g fill="#fff" font-size="12" text-anchor="middle"><text x="221" y="198">second radio,</text><text x="221" y="214">phone or tablet</text></g>
-<path d="M296 204 Q350 204 350 122" fill="none" stroke="#ff3" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#a)"/>
-<text x="364" y="190" font-size="11" fill="#ff3">alternative: the mic hears</text>
-<text x="364" y="204" font-size="11" fill="#ff3">its speaker; this radio muted</text>
-<text x="16" y="266" font-size="12" fill="#fff">Not part of this path: the GPIO11 wire, which feeds only RTTY and Morse.</text>
-<text x="16" y="286" font-size="11" fill="#999">The microphone is a hardware modification on every revision. Wiring on V1 from the devlog;</text>
-<text x="16" y="302" font-size="11" fill="#999">for V4 see Neufeld's post. Illustration, not a schematic.</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="254" viewBox="0 0 600 254" font-family="system-ui, sans-serif" font-size="17" text-anchor="middle" fill="#f3f6fa">
+  <title>Two ways to receive a weather picture</title>
+  <rect width="600" height="254" rx="12" fill="#10171e"/>
+  <g stroke-width="1.5" fill="#1b2b37">
+    <rect x="16" y="68" width="128" height="118" rx="8" stroke="#7992a4"/>
+    <rect x="212" y="16" width="372" height="98" rx="8" stroke="#86d5f9"/>
+    <rect x="212" y="140" width="372" height="98" rx="8" stroke="#ffdb6d"/>
+  </g>
+  <g stroke="#c1d5e2" fill="none" stroke-width="2.5">
+    <path d="M53 109 h12 l15 -13 v40 l-15 -13 H53 Z" fill="#c1d5e2"/>
+    <path d="M89 105 q11 11 0 22 M96 98 q18 18 0 36"/>
+    <path d="M146 126 L205 66 M193 66 H205 V78 M146 128 L205 188 M193 188 H205 V176"/>
+  </g>
+  <text x="80" y="164">Speaker</text>
+  <text x="398" y="45" font-weight="bold" fill="#86d5f9">Any ATS Mini</text>
+  <text x="398" y="72">Phone microphone → app</text>
+  <text x="398" y="96" fill="#c1d5e2">Chart on the phone</text>
+  <text x="398" y="169" font-weight="bold" fill="#ffdb6d">Modified ATS Mini</text>
+  <text x="398" y="196">INMP441 → I2S → processor</text>
+  <text x="398" y="220" fill="#c1d5e2">Chart on the radio</text>
 </svg>

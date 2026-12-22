@@ -1,105 +1,110 @@
-# Everyday sessions
+# Listening on FM, AM and SSB
 
-## In short {#short}
+## Choose a session {#short}
 
-1. [After installation](#fresh), run an FM scan. Save a strong local RDS station in slot 64 if it is free.
-2. [On FM](#fm), recall that station to set the clock. You can also [set it by hand](#fm-fix).
-3. [On AM](#am), use the built-in station directory to start a shortwave broadcast scan.
-4. [On SSB](#ssb), switch to USB and run ETM to load the preset frequencies for weather, time signals and FT8.
+- [Keep a local FM station](#fresh) so you can [set the clock](#fm) when you switch on.
+- [Tune a shortwave broadcast](#am) from a schedule, [scan for one](#scan) or [try mediumwave](#mw).
+- [Tune a voice](#voice) or [find weather signals](#ssb) on single sideband.
+- [Keep a record](#keep) before you switch off.
 
-[Save a scan hit](#keep) before turning the radio off. The frequencies here come from [Berndt’s listening sessions](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#alltag) and may differ at your location.
+The steps assume Berndt’s **Info** display. To choose **10 BAND**, for example, click the knob, turn to **BAND**, click, turn to the band and click again. The numbers refer to [menu positions](./controls.md#menu-numbered). **12 Backlight → 40** means set item 12 to a value of 40. Use that brightness for ordinary scans. Other numbers can [change what ETM does](./scanning.md#etm-lookup).
 
-![Four rows of boxes and arrows, one per session, with menu numbers: fresh install (22 ETM, turn to the strongest, 17 Store on slot 64, 17 Store on slots 1 to 10), FM (click twice for TUNE M01, turn left for TUNE M64, wait for the full minute, optional ETM), AM (21 Station, green line, 22 ETM at Step 5, turn through the hits) and SSB (TUNE and M64, 21 Station, 03 Mode USB, 22 ETM with DWD 146.220 first)](./img/everyday-first-evening.svg)
+## Keep a local FM station {#fresh}
 
-_Each session is a short chain of menu items. Menu numbers are those of the [menu table](./controls.md#menu). Illustration._
+Start with [a station you can hear clearly](./index.md#local-fm). A name received over RDS is useful. A station that sends the correct time is even better.
 
-The devlog also lists topics for sessions with unusual conditions: FM over-reach (tropospheric or sporadic-E conditions), shortwave reception of rare stations, SSB reception of rare stations, and decoders in use. Only the headings exist in the snapshot; there is no content for them yet.
+1. Decide which memory to use. If you have memories you care about, [export `memo.txt`](./quick-start.md#export) and find an unused slot **before** storing. Allow for a write without warning. Berndt uses 64 for his local station, but any free slot from 01 to 64 works.
+2. With the station playing, choose **17 Store**, turn to the slot and click. This works even if you found it by scanning and the screen says `TUNE E05`.
+3. Tune away. Choose **18 Recall**, turn to your slot and listen. Click to leave Recall so the clock, battery and signal readings update again.
 
-## Firmware freshly installed: no stored stations {#fresh}
+### Why did the station disappear? {#fresh-fix}
 
-**Goal:** keep the strong local FM stations in permanent memory, so that later sessions can get the time from RDS quickly (RDS is the data the station sends along with the audio, including the clock). After the upload the radio starts in **FM**, in **Tune** mode, **Freq**, so you can turn across the band at once.
+An `E` number belongs to the scan. Even if you listened for an hour, the entry goes away at power-off unless you used **Store**. If the **old** station comes back in your saved slot, check for [a `mem.txt` left on the drive](./memories-and-stations.md#mem-change).
 
-1. Open the menu (click) and choose **22 ETM**. Easy Tuning Mode scans the whole band fast for audible stations and keeps them temporarily in the ETM list ([what that is](./concepts.md#etm)). On FM this takes about 30 seconds. To catch only very strong stations, shorten the antenna. During the scan yellow markers appear on the scale.
-2. After the run the firmware is in ETM tune mode: the knob steps through the stations found (the display shows `TUNE Enn`, for example `TUNE E05`). The intensity of the yellow marker shows strong and weak stations.
-3. Turn to the strongest station. In the menu choose **17 Store**, turn to slot **64** and click. The slot is quickly reachable and serves as the RDS time source in later sessions. The click writes it permanently. Slot 64 or any other slot you pick may already hold a memory; what Store does to an occupied slot is not documented ([check it on your radio](./check-on-your-radio.md#check-store)), so export `memo.txt` first if you have memories to protect ([how](./concepts.md#try)).
-4. Repeat for other strong local stations on slots **1 to 10**.
+## Set the clock from FM {#fm}
 
-The radio is now ready for everyday sessions. See [Scanning](./scanning.md) for ETM and [Controls](./controls.md) for Store and the menu.
+1. Open **18 Recall**, select your FM station and click to exit. If you saved it in slot 64, there’s a shortcut. When **19 TUNE** shows `TUNE M01`, turn one step left to `M64`.
+2. Wait until the minute changes. Compare the time **and date** with a clock you trust. Once synchronised, the radio can keep time when you leave FM.
+3. If you’re using a schedule, check its time zone. At 20:00 in Munich it’s 19:00 UTC in winter and 18:00 UTC in summer. [Read a schedule](/learn/reading-a-schedule).
 
-### If it does not work {#fresh-fix}
+### A station name appears but the clock is wrong {#fm-fix}
 
-- **The scan finds few or no stations.** You may have shortened the antenna on purpose: the devlog does this to keep only very strong stations. Pull it out fully for a normal scan and see [Signal and noise](./signal.md#antenna).
-- **After Store the slot looks empty or unchanged.** The devlog says the click on the chosen slot does the permanent storing. To confirm it, open Recall (menu 18), turn to the slot and leave Recall with a click; the stored frequency should tune. Whether Recall shows empty slots is not documented ([check it on your radio](./check-on-your-radio.md#check-recall)). Storing frequency 9999 frees a slot again.
-- **Everything is gone after power-off.** The ETM list is temporary and disappears at power-off. Only slots written with Store last.
+Try another strong FM station. Some send a name without useful time data. With no suitable station, [set the time and date by hand](./controls.md#time-date) or use the time on your phone to check an external schedule. Check again after switching the radio on. Without synchronisation the radio can show the **first** scheduled entry for a frequency regardless of the hour.
 
-## Everyday session with FM {#fm}
+## Tune a shortwave broadcast by number {#am}
 
-**Goal:** set date and time from the strong RDS station on slot 64.
+The [Planner example](/planner/using-the-planner#reading) uses **6160 kHz** in the 49 m band on a winter evening in Germany. To try it now, pick a frequency listed for your place and hour under **On air now**. Substitute that number and the [matching preset](./bands.md#broadcast) in the steps below.
 
-1. After power-on, click to reach the menu. A second click selects the memory mode. The display shows `TUNE M01`, the first entry. (The devlog does not name the menu item the second click lands on; in the SSB session it is TUNE, menu 19, which is what the display text suggests.)
-2. Turn left to reach `TUNE M64`, the strong RDS station.
-3. Wait at least for the next full minute. Date and time should then appear. If it does not work at once, switch between the other strong stored FM stations until the right time and date appear.
-4. Optional: explore FM conditions with an ETM scan (menu **22 ETM**). If an unusual number of stations is stored, you have over-reach conditions and can start a session about them.
+1. Sit near a window with the whip extended and the USB cable unplugged. Select **10 BAND → SW2** for 6160, then **03 Mode → AM**.
+2. Set **02 Step → 5 kHz**, **05 Bandwidth** near **4 kHz**, **06 Gain/AGC** to automatic and **15 AutoMute → OFF**. Step controls how far the dial moves. Bandwidth controls how much of the neighbouring signals you let through.
+3. Select **19 TUNE** until the screen reads `TUNE FREQ`. Turn slowly to **6160**. Or highlight **19 TUNE** in the menu and **hold** it just over a third of a second. On the [NumPad](./controls.md#numpad), turn to each digit of `6160` and click, then choose Enter at bottom right. The scale may read **6.16 MHz**. It’s the same frequency.
+4. Listen through a fade. If a second voice cuts across the first, try **05 Bandwidth** near **3**, then **2 kHz**. Widen it again if speech sounds muffled. Watch the [AFC arrows](./controls.md#afc) for an off-centre carrier.
+5. Wait for a spoken station name or a language you can recognise. Compare it with the possible broadcasts at **this UTC time**.
 
-### If it does not work {#fm-fix}
+![A 5 kHz tuning step moves from 6160 to 6165. Two filter widths at 6160 show how narrowing the filter excludes part of a nearby signal.](./img/step-bandwidth.svg)
 
-- **No time yet.** Wait for the full minute. If the clock still does not set, try another strong stored FM station, as step 3 says.
-- **Slot 64 is empty.** Most likely the fresh-install session was not done on this radio (inferred). Repeat [that session](#fresh).
-- **There is no RDS station you can receive where you are.** Set the clock by hand on the NumPad (the on-screen number pad, opened by a long click on the TUNE menu item), see [Manual time and date](./controls.md#time-date). The clock decides the time-dependent EiBi lines and the IBP display, so a wrong clock (often by one or two hours) misleads, see [Correct the clock](./files.md#clock).
+_The dashed box is the part you hear. A narrower filter cuts out more of the neighbour on the right, but also some of the speech you want. These shapes illustrate the trade-off. They aren’t measured filter curves._
 
-## Everyday session with AM {#am}
+### Compare the name with what you hear {#identify}
 
-**Goal:** see which shortwave broadcasts are audible right now (AM; see [Radio basics](/learn/radio-basics#modes) for modes). Shortwave conditions change much more often than FM, so the next step is an ETM scan of all broadcast bands.
+![AM on 6160 kHz with the directory name SWRadioGold and a separate schedule line reading 0800–1600 Mo–Fr](./img/miniv3hardcopy2.png)
 
-1. Choose menu **21 Station**. Click to land in the built-in station directory at **SWRadioGold on 6160 kHz**, in the 49 m broadcast band, in SW band **ALL**. The mode is then automatically **AM**. A green line shows at the bottom of the screen: it marks a broadcast range.
-2. Set **Step 5** (menu 02, **Step**). The devlog recommends it for this scan.
-3. Start an ETM scan via menu **22**. Because the start frequency (6160 kHz) is in the "green area", it scans only the **broadcast bands**. Click **ETM**: the search begins in the 120 m band at 2300 kHz and ends after a short time in the 11 m broadcast band at 26100 kHz (about 40 seconds at Step 5).
-4. Turn the knob to step through the stations found. ETM only separates by band type within **ALL**.
+_Example from H. J. Berndt. The upper name belongs to a frequency in the directory. The lower line comes from an optional [EiBi schedule](./files.md#eibi)._
 
-Try the higher shortwave bands in daylight and the 49 m band around 6000 kHz in the evening. Check the [Planner](/planner/) for broadcasts at your location and time.
+Suppose it’s 19:00 UTC on a weekday and the label still says `SWRadioGold`. The 08:00–16:00 listing pictured here has ended. In the Planner’s example, Romanian, German and English broadcasts share the channel. What language do you actually hear? If all you can tell is “two voices fading in and out”, write that down and leave the name open.
 
-To leave the fast ETM and search by hand, press menu **19 TUNE** several times until **TUNE FREQ** appears (Fast Tune mode), then examine the range manually. The devlog does not give the order of the states, so keep pressing until `FREQ` shows ([check it on your radio](./check-on-your-radio.md#check-cycle)).
+### Scan several shortwave bands {#scan}
 
-**Mediumwave.** In the dark, or by day with a large mediumwave antenna (such as a Tecsun loop), scan or search manually. Menu **10 BAND** gives **MW2** (see [Bands and presets](./bands.md)), with 9 kHz spacing, valid in Europe and many other countries. An ETM scan (menu 22) examines the whole MW2 band and stores the finds temporarily.
+1. Select **10 BAND → ALL** (called **SW** on some builds), **03 Mode → AM** and **02 Step → 5 kHz**. Tune to **6160**. Alternatively, **21 Station** jumps straight to AM in ALL. Pick a broadcast entry such as 6160 if it’s in your directory.
+2. Look for the **green line** at the bottom of the scale. In ALL this tells you that the starting frequency is in a broadcast band. Set **12 Backlight → 40**, then choose **22 ETM**.
+3. The scan starts down at 2300 kHz and skips between broadcast bands. Berndt’s run took about 40 seconds. Turn through the `TUNE E…` results. To stay near one hit and search by hand, select **19 TUNE** until you see `TUNE FREQ`.
 
-### If it does not work {#am-fix}
+Try the higher bands by day and 49 m around dusk in Europe. [Check a scheduled signal](./signal.md#short) if the scan finds nothing.
 
-- **No shortwave hits.** Check [signal and noise](./signal.md#short) on a scheduled frequency, then try another band.
-- **The scan covers the wrong ranges.** In band ALL the start frequency decides. The devlog describes the case of a start inside a broadcast band, which scans broadcast bands only, and does not describe other starts in ALL. Press Station first, as in step 1, so the start is 6160 kHz.
-- **The knob changes the frequency instead of stepping through hits.** TUNE is not in ETM state. Press TUNE until `Enn` shows; the `Enn` state exists only after a scan has run ([TUNE states](./controls.md#tune)).
-- **Noise everywhere.** Move away from chargers and screens, see [Signal and noise](./signal.md#short).
+Want to stay near 6160 instead? Start **22 ETM** in **SW2**. It covers the whole preset, 5500–6500 kHz. [Watch the 49 m band over several hours](./scanning.md#band-monitor).
 
-## Everyday session with SSB {#ssb}
+### Try mediumwave after dark {#mw}
 
-**Goal:** reach the fixed SSB frequencies (time signals, weather data, FT8) in upper sideband, with the DWD longwave station first. SSB set-up differs between hardware units, and some units show strong deviations. The author's V3 hardware turned out to behave mostly constantly, so this description is for V3. Nothing has been confirmed on a V4. The following order proved fairly reliable after power-on:
+Choose **10 BAND → MW2**, **03 Mode → AM** and **02 Step → 9 kHz** in Europe. Turn in `TUNE FREQ` or run **22 ETM** with Backlight 40. Try the same frequency in daylight and after sunset. This radio relies on the whip for mediumwave, so a quiet position away from electronics or a [tuned loop](./antennas.md) can make a big difference.
 
-1. Switch on.
-2. Click to open the menu.
-3. Choose **TUNE** with a click.
-4. Turn left to **M64** (the stored FM local station for date and time). The display shows `TUNE M64`.
-5. Menu **21 Stations**: click to switch to the ALL range (SWRadioGold).
-6. Menu **03 Mode**: click **USB** (SSB is loaded).
-7. Menu **22 ETM**: click to activate the fixed frequencies. On USB and LSB, ETM does not scan; it loads fixed frequencies ([ETM-SSB](./scanning.md#etm)).
+### If the dial stays quiet {#am-fix}
 
-The first frequency is then **Pinneberg (DWD) on longwave 146.220 kHz** in USB, audible depending on conditions. On the author's unit all frequencies usually sit so that the 1 kHz tone decodes immediately. Turning right gives more DWD frequencies, which let you judge propagation by ear. More SSB stations follow, usually several audible. Last come several FT8 frequencies, spread over the band, of radio amateurs, normally active 24/7. For decoding DWD see [Decoders](./decoders.md).
+- **The number didn’t change.** The keypad rejects a frequency outside the selected preset. Choose ALL and enter the kHz number again.
+- **There’s a buzz across the band.** Walk away from screens, LED lamps and power supplies. Compare the [second SIGNAL number](./signal.md#numbers) before and after.
+- **You hear hiss but the scan found nothing.** Try a scheduled frequency by hand. A quick scan can pass over a fading signal. In Europe try 49 or 41 m in the evening, or 31 m and higher frequencies during daylight. [Why the hour matters](/learn/day-night-and-the-sun).
 
-### If it does not work {#ssb-fix}
+## Listen on single sideband (SSB) {#ssb}
 
-- **Nothing audible on 146.220 kHz.** The devlog says it is audible "depending on conditions". It also notes that a long antenna needs all nearby noise sources removed. Turn right to the next DWD frequency and compare.
-- **The tone does not decode.** Adjust BFO in menu 04 until the [detector responds](./decoders.md#tone-check).
-- **You are on FM or AM, not USB.** ETM on those modes scans instead of loading fixed frequencies. Check the mode with menu 03.
+### Make a voice sound natural {#voice}
 
-## From a scan to a station you keep {#keep}
+You can listen to voice without a decoder. **LSB** means lower sideband. **USB** in the Mode menu means upper sideband.
 
-A scan hit is temporary. This is how the sessions above lead to something permanent:
+![LSB passes the voice below the dial frequency. USB passes it above the dial frequency. The peak for a 1 kHz tone is marked on each side.](./img/sidebands.svg)
 
-1. **Find it.** ETM gives a list of hits (`Enn`). Turn through them.
-2. **Check with your ear and the numbers.** Does it sound clean? Look at the two numbers after SIGNAL: the second one (SNR) says how far the station stands above the noise ([the numbers](./signal.md#numbers)).
-3. **Look up who it is.** On AM, the radio shows the station name from its directory when it has one for that frequency, and an EiBi line when `eibi.txt` is on the drive ([EiBi on the radio](./concepts.md#eibi)). Otherwise use the [Planner](/planner/) for the time and frequency.
-4. **Store it.** Menu **17 Store**, turn to a free slot, click. Take care with a slot that is already used: what Store does to an occupied slot is not documented ([check it on your radio](./check-on-your-radio.md#check-store)), and there is no documented way to list free slots, so export `memo.txt` first if you have memories to protect. The hit is now a memory ([memories](./concepts.md#memories)). On FM the name comes from RDS, not from a list.
-5. **Optionally label it.** Labels live in the station directory, not in memories ([stations](./concepts.md#stations)). Export it (Backlight 52 + Freeze), edit `stations.txt` on your computer, add `kHz,Label` lines in ascending order and save it as `user.txt` on the drive. It then replaces the whole built-in directory at the next normal start. See [Quick start](./quick-start.md#export) and [user.txt](./files.md#user-txt).
+_Read one side at a time. With the dial on 7150 kHz, a 1 kHz tone arrives at **7149** on LSB or **7151** on USB. Stay on 7150 and choose the side the operator is using. Moving the dial even a little changes the pitch you hear._
+
+1. For a first search in Europe try **10 BAND → 40M**, **03 Mode → LSB**. In `TUNE FREQ`, use a **1 kHz** step and a bandwidth around **2.2–3 kHz**. Listen between 7100 and 7200 kHz. Pause often enough to catch the other half of a conversation.
+2. When you hear speech, stop sweeping. Select **02 Step → 0.1 kHz**. Turn slowly. If voices sound even less natural, go the other way. Finish at **0.01 kHz** (10 Hz) or use **04 Bfo** for the [fine adjustment](./controls.md#ssb-tuning).
+3. For a daytime comparison, try **20M** above 14150 kHz with **USB**. Use **17 Store** if you want to keep the sideband and fine adjustment.
+
+### Find a weather signal {#weather}
+
+For Berndt’s example, use **21 Station** to reach ALL, choose **03 Mode → USB**, set **12 Backlight → 40**, then select **22 ETM**. In USB and LSB this loads a **fixed list**. The first entry on his radio was DWD Pinneberg, **146.220 kHz USB**. Turn right to try the other weather frequencies. A pair of alternating tones is a better lead than a name on the screen.
+
+### If the list appears instantly or the tones won’t decode {#ssb-fix}
+
+An instant list is normal. For a live search on SSB use the [preview scanner](./scanning.md#etm-scanner). If you hear tones, [check the audio path](./decoders.md#hardware) before adjusting a decoder. Berndt’s tuning offsets worked on his V3. Your receiver may need a different correction.
+
+## Keep a record before switching off {#keep}
+
+| What to keep                | What to do while the radio is still on                                                                                                                                                             |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| One frequency and its mode  | [Store it in a free slot](#fresh). Use Recall to check it.                                                                                                                                         |
+| A whole scan                | [Export `etm.txt`](./quick-start.md#export) before power-off or another scan. Give the copy a date, time and antenna description. [Import it into the Planner](/planner/using-the-planner#import). |
+| The identity of a broadcast | Log the UTC time, frequency, language and what you heard. Add an [AM directory label](./memories-and-stations.md#user-howto) only if it will help next time.                                       |
+
+A useful note might read _19:04 UTC · 6160 kHz AM · 3 kHz filter · kitchen window, whip · Romanian speech, second voice underneath, no ID_. Compare it with the same channel tomorrow. The slot will bring back the tuning even if a different broadcaster is on the air.
 
 ## Sources {#sources}
 
-- Devlog of the firmware author, section [#alltag](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#alltag), the source of all four sessions. Menu numbers follow the [menu table](./controls.md#menu).
-- Other pages: [Concepts](./concepts.md), [Scanning](./scanning.md#etm), [Controls](./controls.md#tune), [Signal and noise](./signal.md#numbers), [Files](./files.md#clock).
+[Berndt’s listening sessions](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#alltag) describe his FM, AM and preset SSB routines. The dial exercises and sample log entry here are suggestions. See [Scanning](./scanning.md) for mode differences and [Bands and presets](./bands.md#method) for the two firmware builds.

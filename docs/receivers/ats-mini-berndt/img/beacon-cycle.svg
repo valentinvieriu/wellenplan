@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="472" height="255" viewBox="0 0 472 255" role="img" aria-labelledby="title desc">
+  <title id="title">Follow a beacon or keep the dial still</title>
+  <desc id="desc">One beacon starts on 14100 kHz, then moves up one band every ten seconds. Follow it through five frequencies, or stay on one frequency and listen to a succession of scheduled beacons.</desc>
+  <rect width="472" height="255" rx="12" fill="#101819"/>
+  <g font-family="system-ui, sans-serif" fill="#e2eceb" font-size="17">
+    <text x="19" y="31" font-size="19" font-weight="bold">One beacon moves up five bands</text>
+    <g text-anchor="end" font-family="monospace">
+      <text x="78" y="67">28200</text>
+      <text x="78" y="98">24930</text>
+      <text x="78" y="129">21150</text>
+      <text x="78" y="160">18110</text>
+      <text x="78" y="191">14100</text>
+    </g>
+    <g transform="translate(94 185)">
+      <path d="M0 0H350" stroke="#405354"/>
+      <rect x="1" y="-10" width="68" height="20" rx="3" fill="#79ead2"/>
+    </g>
+    <g transform="translate(164 154)">
+      <path d="M-70 0H280" stroke="#405354"/>
+      <rect x="1" y="-10" width="68" height="20" rx="3" fill="#79ead2"/>
+    </g>
+    <g transform="translate(234 123)">
+      <path d="M-140 0H210" stroke="#405354"/>
+      <rect x="1" y="-10" width="68" height="20" rx="3" fill="#79ead2"/>
+    </g>
+    <g transform="translate(304 92)">
+      <path d="M-210 0H140" stroke="#405354"/>
+      <rect x="1" y="-10" width="68" height="20" rx="3" fill="#79ead2"/>
+    </g>
+    <g transform="translate(374 61)">
+      <path d="M-280 0H70" stroke="#405354"/>
+      <rect x="1" y="-10" width="68" height="20" rx="3" fill="#79ead2"/>
+    </g>
+    <path d="M94 207H444 M94 202v10 M164 202v10 M234 202v10 M304 202v10 M374 202v10 M444 202v10" stroke="#bfd3d4" fill="none" stroke-width="2"/>
+    <text x="78" y="235" text-anchor="end">kHz</text>
+    <g text-anchor="middle" fill="#ffd573" font-family="monospace">
+      <text x="94" y="235">0</text>
+      <text x="164" y="235">10s</text>
+      <text x="234" y="235">20s</text>
+      <text x="304" y="235">30s</text>
+      <text x="374" y="235">40s</text>
+      <text x="444" y="235">50s</text>
+    </g>
+  </g>
+</svg>

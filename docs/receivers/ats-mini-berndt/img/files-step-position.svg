@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="510" height="196" viewBox="0 0 510 196" role="img" aria-labelledby="title desc">
+  <title id="title">The step number in a settings file</title>
+  <desc id="desc">The columns start at zero. Column one selects 5 kHz in AM and 100 kHz in FM. The file lines are stepAM 1 and stepFM 1.</desc>
+  <rect width="510" height="196" rx="12" fill="#101819"/>
+  <rect x="204" y="12" width="68" height="120" rx="7" stroke="#79ead2" stroke-width="1.5" fill="#79ead2" fill-opacity=".08"/>
+  <g font-family="system-ui, sans-serif" fill="#e2eceb" font-size="16">
+    <text x="20" y="39">Position</text>
+    <text x="20" y="79">AM (kHz)</text>
+    <text x="20" y="119">FM (kHz)</text>
+    <path d="M20 53H490 M20 93H490" stroke="#566869" fill="none"/>
+    <g font-family="ui-monospace, monospace" text-anchor="middle" font-size="18">
+      <g fill="#b9c9c8">
+        <text x="158" y="39">0</text><text x="158" y="79">1</text><text x="158" y="119">50</text>
+        <text x="318" y="39">2</text><text x="318" y="79">9</text><text x="318" y="119">200</text>
+        <text x="398" y="39">3</text><text x="398" y="79">10</text><text x="398" y="119">500</text>
+        <text x="473" y="39">…</text><text x="473" y="79">…</text><text x="473" y="119">…</text>
+      </g>
+      <g fill="#79ead2" font-weight="bold">
+        <text x="238" y="39">1</text><text x="238" y="79">5</text><text x="238" y="119">100</text>
+      </g>
+    </g>
+    <path d="M238 132V144H387V153M238 144V153" stroke="#79ead2" fill="none" stroke-width="1.5"/>
+    <text x="20" y="176" fill="#ffd573" font-family="ui-monospace, monospace">setting.txt</text>
+    <g fill="#79ead2" text-anchor="middle" font-family="ui-monospace, monospace" font-size="18">
+      <text x="238" y="176">stepAM 1</text>
+      <text x="387" y="176">stepFM 1</text>
+    </g>
+  </g>
+</svg>

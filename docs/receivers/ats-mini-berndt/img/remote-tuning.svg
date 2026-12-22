@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="510" height="256" viewBox="0 0 510 256" role="img" aria-labelledby="title desc">
+  <title id="title">Tune an FM station over USB</title>
+  <desc id="desc">The terminal sends B0 to select FM. After the band changes, leave the port quiet for about seven seconds. Next send F10280. The radio frequency changes to 102.80 MHz.</desc>
+  <rect width="510" height="256" rx="12" fill="#101819"/>
+  <g font-family="system-ui, sans-serif" fill="#e2eceb" font-size="17" text-anchor="middle">
+    <text x="88" y="34" font-weight="bold">Terminal</text>
+    <text x="395" y="34" font-weight="bold">Radio display</text>
+    <g fill="#79ead2" fill-opacity=".09" stroke="#79ead2" stroke-width="1.5">
+      <rect x="22" y="52" width="132" height="50" rx="7"/>
+      <rect x="22" y="178" width="132" height="50" rx="7"/>
+    </g>
+    <g fill="#ffd573" fill-opacity=".07" stroke="#ffd573" stroke-width="1.5">
+      <rect x="302" y="52" width="186" height="50" rx="7"/>
+      <rect x="302" y="178" width="186" height="50" rx="7"/>
+    </g>
+    <g font-family="ui-monospace, monospace" font-size="22" font-weight="bold">
+      <text x="88" y="85" fill="#79ead2">B0</text>
+      <text x="88" y="211" fill="#79ead2">F10280</text>
+      <text x="395" y="85" fill="#ffd573">FM</text>
+      <text x="395" y="211" fill="#ffd573">102.80 MHz</text>
+    </g>
+    <g fill="none" stroke="#79ead2" stroke-width="2">
+      <path d="M167 77H287l-8 -8m8 8l-8 8 M167 203H287l-8 -8m8 8l-8 8"/>
+    </g>
+    <path d="M22 140H82 M428 140H488" fill="none" stroke="#adc1c1" stroke-width="2" stroke-dasharray="4 5"/>
+    <text x="255" y="146">Wait about 7 s after the band changes</text>
+  </g>
+</svg>

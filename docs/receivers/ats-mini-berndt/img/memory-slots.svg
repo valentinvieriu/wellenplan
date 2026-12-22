@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="510" height="216" viewBox="0 0 510 216" role="img" aria-labelledby="title desc">
+  <title id="title">Check which memories a Planner export will write</title>
+  <desc id="desc">The default start is 50. Example slots 51 to 55 already contain beacons and slot 64 contains an FM station. Slots 56 through 63 are clear in this example.</desc>
+  <rect width="510" height="216" rx="12" fill="#101819"/>
+  <g font-family="system-ui, sans-serif" fill="#e2eceb" font-size="16">
+    <text x="22" y="30" font-size="18" font-weight="bold">15 entries starting at slot 50</text>
+    <path d="M37 54H471l-8 -7m8 7l-8 7" stroke="#e2eceb" stroke-width="2" fill="none"/>
+    <rect x="22" y="76" width="465" height="40" rx="4" fill="#1e5049"/>
+    <path fill="#81411e" d="M53 76h155v40H53zM456 76h31v40h-31z"/>
+    <path d="M53 76v40M84 76v40M115 76v40M146 76v40M177 76v40M208 76v40M239 76v40M270 76v40M301 76v40M332 76v40M363 76v40M394 76v40M425 76v40M456 76v40" stroke="#101819" stroke-width="2"/>
+    <g font-family="monospace" text-anchor="middle" fill="white" font-size="16">
+      <text x="37" y="102">50</text>
+      <text x="68" y="102">51</text>
+      <text x="99" y="102">52</text>
+      <text x="130" y="102">53</text>
+      <text x="161" y="102">54</text>
+      <text x="192" y="102">55</text>
+      <text x="223" y="102">56</text>
+      <text x="254" y="102">57</text>
+      <text x="285" y="102">58</text>
+      <text x="316" y="102">59</text>
+      <text x="347" y="102">60</text>
+      <text x="378" y="102">61</text>
+      <text x="409" y="102">62</text>
+      <text x="440" y="102">63</text>
+      <text x="471" y="102">64</text>
+    </g>
+    <path d="M54 122v8H207v-8M471 122v48h-31" fill="none" stroke="#ffc47e" stroke-width="2"/>
+    <path d="M211 122v8H453v-8" fill="none" stroke="#79ead2" stroke-width="2"/>
+    <text x="130" y="155" text-anchor="middle" fill="#ffc47e">5 beacons</text>
+    <text x="331" y="155" text-anchor="middle" fill="#79ead2">8 free slots</text>
+    <text x="433" y="176" text-anchor="end" fill="#ffc47e">Local FM</text>
+    <text x="22" y="200" font-size="14" fill="#bfcecf">Example only. Check your own memo.txt before copying.</text>
+  </g>
+</svg>

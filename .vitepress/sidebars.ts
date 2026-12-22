@@ -93,57 +93,56 @@ const ats = "/receivers/ats-mini-berndt/";
 export const receivers: Record<string, Sidebar> = {
   "ats-mini-berndt": [
     {
-      text: "Getting Started",
+      text: "Start Here",
       items: [
-        { text: "Overview", link: ats },
-        { text: "How It Is Organised", link: `${ats}concepts` },
-        { text: "Install the Firmware", link: `${ats}flashing` },
-        { text: "First Start and Backup", link: `${ats}quick-start` },
-        { text: "Everyday Use", link: `${ats}everyday-use` },
-      ],
-    },
-    {
-      text: "Listening",
-      items: [
-        { text: "Controls", link: `${ats}controls` },
-        { text: "Bands and Presets", link: `${ats}bands` },
-        { text: "Scanning", link: `${ats}scanning` },
-        { text: "Signal and Noise on the Display", link: `${ats}signal` },
-        { text: "Antennas on the ATS Mini", link: `${ats}antennas` },
-      ],
-    },
-    {
-      text: "Decoding",
-      items: [
-        { text: "Decoders", link: `${ats}decoders` },
-        { text: "Image Decoders", link: `${ats}image-decoders` },
-      ],
-    },
-    {
-      text: "Files and Computer",
-      items: [
-        { text: "Memories and Stations", link: `${ats}memories-and-stations` },
-        { text: "Files and Formats", link: `${ats}files` },
-        { text: "Remote Control (USB)", link: `${ats}remote-control` },
-        { text: "TinySA Link", link: `${ats}tinysa` },
-      ],
-    },
-    {
-      text: "Help",
-      items: [
+        { text: "Tune Your First Station", link: ats },
+        { text: "Knob, Screen and Lists", link: `${ats}concepts` },
+        { text: "Listening on FM, AM and SSB", link: `${ats}everyday-use` },
         { text: "Troubleshooting", link: `${ats}troubleshooting` },
-        { text: "Confirm It on Your Radio", link: `${ats}check-on-your-radio` },
       ],
     },
     {
-      text: "Background",
+      text: "Find and Hear More",
+      items: [
+        { text: "Scanning and Monitoring", link: `${ats}scanning` },
+        { text: "Improve Reception", link: `${ats}signal` },
+        { text: "Antennas for the ATS Mini", link: `${ats}antennas` },
+      ],
+    },
+    {
+      text: "Save and Organise",
+      items: [
+        { text: "USB Drive and Backups", link: `${ats}quick-start` },
+        { text: "Memories and Station Names", link: `${ats}memories-and-stations` },
+        { text: "Files and Settings", link: `${ats}files` },
+      ],
+    },
+    {
+      text: "Radio Reference",
+      items: [
+        { text: "Controls and Menu Numbers", link: `${ats}controls` },
+        { text: "Bands and Presets", link: `${ats}bands` },
+        { text: "Check Your Radio", link: `${ats}check-on-your-radio` },
+      ],
+    },
+    {
+      text: "Decoders and Accessories",
       collapsed: true,
       items: [
+        { text: "RTTY and Morse", link: `${ats}decoders` },
+        { text: "SSTV, WeFax and I2S", link: `${ats}image-decoders` },
+        { text: "USB and Bluetooth Control", link: `${ats}remote-control` },
+        { text: "Connect a tinySA", link: `${ats}tinysa` },
+      ],
+    },
+    {
+      text: "Firmware and Sources",
+      collapsed: true,
+      items: [
+        { text: "Install or Update", link: `${ats}flashing` },
+        { text: "Firmware Changes", link: `${ats}changelog` },
         { text: "Inside the Firmware Image", link: `${ats}firmware-image` },
-        { text: "Mini Radio Script", link: `${ats}mini-radio-script` },
-        { text: "Changelog", link: `${ats}changelog` },
-        { text: "Legacy (2025)", link: `${ats}legacy-2025` },
-        { text: "Sources", link: `${ats}sources` },
+        { text: "Sources and Evidence", link: `${ats}sources` },
       ],
     },
   ],

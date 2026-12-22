@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="510" height="414" viewBox="0 0 510 414" role="img" aria-labelledby="title desc" font-family="system-ui, sans-serif">
+  <title id="title">Five hours on the 49 m band, an example</title>
+  <desc id="desc">The monitor covers 5800 to 6200 kHz, with higher frequencies below. Across the screen, local time advances from 18 to 23 hours. At 6160 kHz a blue signal turns yellow at 19:00 and lasts until 21:00.</desc>
+  <defs>
+    <pattern id="quarters" width="20" height="30" x="30" y="56" patternUnits="userSpaceOnUse">
+      <path d="M0 0V30" stroke="#497b61" stroke-width="1.5"/>
+    </pattern>
+  </defs>
+  <rect width="510" height="414" rx="12" fill="#121719"/>
+  <g font-size="17" fill="#f3f8f6">
+    <text x="29" y="33" font-weight="600">Local time →</text>
+    <text x="441" y="33">kHz ↓</text>
+  </g>
+  <rect x="30" y="56" width="400" height="240" fill="#08361f"/>
+  <rect x="30" y="56" width="400" height="240" fill="url(#quarters)"/>
+  <path d="M30 56H430V296H30Z M30 116H430 M30 176H430 M30 236H430 M110 56V296 M190 56V296 M270 56V296 M350 56V296" fill="none" stroke="#90b49f" stroke-width="1.4"/>
+  <g font-family="ui-monospace, monospace" font-size="17" fill="#eef5ef">
+    <text x="441" y="62">5800</text>
+    <text x="441" y="122">5900</text>
+    <text x="441" y="182">6000</text>
+    <text x="441" y="242">6100</text>
+    <text x="441" y="278" fill="#ffdf58">6160</text>
+    <text x="441" y="302">6200</text>
+    <g text-anchor="middle">
+      <text x="30" y="323">18</text>
+      <text x="110" y="323" fill="#ffdf58">19</text>
+      <text x="190" y="323">20</text>
+      <text x="270" y="323" fill="#ffdf58">21</text>
+      <text x="350" y="323">22</text>
+      <text x="430" y="323">23</text>
+    </g>
+  </g>
+  <g fill="none" stroke-width="4">
+    <path d="M30 80H100 M112 80H279 M291 80H420 M85 128H122 M225 128H270 M115 218H147 M334 218H355 M365 218H413 M30 272H110" stroke="#65bbff"/>
+    <path d="M30 128H85 M122 128H225 M270 128H283 M30 218H115 M148 218H333 M370 245H430 M110 272H270" stroke="#ffdf58"/>
+    <path d="M110 280V301 M270 280V301" stroke="#ffdf58" stroke-width="1.5" stroke-dasharray="3 3"/>
+    <path d="M30 359H63" stroke="#ffdf58"/>
+    <path d="M30 388H63" stroke="#65bbff"/>
+  </g>
+  <g font-size="16" fill="#eef5ef">
+    <text x="76" y="364">Signal meets the receiver’s quality test</text>
+    <text x="76" y="393">Strength detected, quality too low</text>
+  </g>
+</svg>

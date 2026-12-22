@@ -1,3 +1,7 @@
+---
+search: false
+---
+
 # May 2025 firmware
 
 ## In short {#short}

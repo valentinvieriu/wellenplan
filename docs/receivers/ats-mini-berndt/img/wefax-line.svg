@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="286" viewBox="0 0 600 286" font-family="system-ui, sans-serif" font-size="17" text-anchor="middle" fill="#f3f6fa">
+  <title>How the pitch paints one line of a weather chart</title>
+  <rect width="600" height="286" rx="12" fill="#10171e"/>
+  <text x="22" y="34" text-anchor="start" font-weight="bold">Pitch during one line</text>
+  <text x="574" y="34" text-anchor="end" fill="#c1d5e2">½ second →</text>
+  <g fill="#c1d5e2" text-anchor="end">
+    <text x="112" y="76">2250 Hz</text>
+    <text x="112" y="132">1825 Hz</text>
+    <text x="112" y="188">1400 Hz</text>
+    <text x="112" y="248">Picture</text>
+  </g>
+  <g stroke="#53697c" fill="none" stroke-dasharray="4 4">
+    <path d="M134 70 H574 M134 126 H574 M134 182 H574"/>
+    <path d="M210 70 V220 M233 70 V220 M326 70 V220 M372 70 V220 M449 70 V220 M473 70 V220 M505 70 V220"/>
+  </g>
+  <path d="M134 70 H210 V182 H233 V70 H326 V126 H372 V70 H449 V182 H473 V126 H505 V70 H574" stroke="#ffdb6d" stroke-width="3.5" fill="none"/>
+  <rect x="134" y="220" width="440" height="42" fill="#fff"/>
+  <path d="M210 220 h23 v42 h-23 Z M449 220 h24 v42 h-24 Z" fill="#000"/>
+  <path d="M326 220 h46 v42 h-46 Z M473 220 h32 v42 h-32 Z" fill="#808080"/>
+</svg>

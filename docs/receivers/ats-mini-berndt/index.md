@@ -1,89 +1,81 @@
-# ATS Mini V4 with H. J. Berndt firmware
+# ATS Mini V4 with H. J. Berndt’s firmware
 
-This handbook covers H. J. Berndt’s firmware for the ATS Mini V4. Berndt [put development on hold in December 2026](./changelog.md#dec-2026).
+Start with a local FM station you recognise. You can check the controls, hear what a clear signal sounds like and often set the clock, all without a computer.
 
-## In short {#short}
+**Changing firmware?** [Back up first](./flashing.md#backup-original). Even a standard update can reset stored memories and settings.
 
-- **First time using the radio?** Learn [what the knob and display do](./concepts.md), then [tune your first station](./everyday-use.md).
-- **Changing firmware?** [Back up the radio](./flashing.md#backup-original) before installing. Even a standard update can reset stored memories and settings.
-- **Already listening?** Try the [starting settings](#starting-settings), [run a scan](./scanning.md) or [save a station](./memories-and-stations.md#mem-howto).
-- **Something missing?** [Check your build](./firmware-image.md#builds) and [hardware revision](./check-on-your-radio.md#check-revision).
+## Tune your first station {#short}
 
-## About this firmware {#about}
+Unplug the charging cable, extend the whip and switch on with the knob released. Start at low volume, especially with headphones.
 
-Berndt’s firmware runs on the SI4732 receiver and ESP32-S3 controller. It is separate from the [official ATS Mini firmware](https://atsmini.github.io/). The two use different settings and file formats.
+Click the knob once. In **Info** mode you’ll see a menu. If the band changes, double-click for the menu and choose **16 Classic/Info**. Look for **19 TUNE** and **22 ETM** (Easy Tuning Mode). If they’re missing, [check which firmware you have](#about).
 
-![Info mode on FM 104.2 MHz with the station name, clock, RadioText and signal plot](./img/miniV3.png)
+![In Info mode, click once to open the menu, turn to highlight 10 BAND and click to select it.](./img/concepts-knob.svg)
 
-_Info mode on FM. The radio gets the station name and time from RDS. Image: H. J. Berndt._
+### Listen on FM {#local-fm}
 
-### Test hardware and scope {#scope}
+1. In the menu, turn to **01 VOLUME** and click. Turn to a comfortable level and click to finish. Changing the volume also cancels mute.
+2. Click, turn to **10 BAND** and click again, as shown above. Select **FM**. Look at the top left of the screen. If it doesn’t say `TUNE FREQ`, select **19 TUNE** until it does.
+3. Turn slowly to a familiar frequency. If you don’t know one, set **12 Backlight** to **40** and choose **22 ETM** to scan. After about 30 seconds, turn through the stations the radio found. The top left now shows an `E` and a number.
+4. Stop on clear speech or music. Give the station a minute to send its name and time by RDS (Radio Data System). You can listen even if neither appears.
 
-::: warning Check the board before modifying it
-Berndt tested mainly on V1 and V3 boards. The V4, V4a and V4b differ in their [decoder audio connection](./decoders.md#hardware) and [headphone wiring](./signal.md#hardware). Only the V4b has both components of the documented decoder circuit. Check your own board before following any V1 or V3 wiring instructions.
-:::
+![FM at 94.5 MHz, with TUNE FREQ at top left, ROCKANBY below the frequency and SIGNAL:52/29 on the right](/receivers/ats-mini-berndt/screen-fm-94-5-stereo.png)
 
-## What the radio offers {#what-the-radio-offers}
+_One listener’s screen in Munich. The dial reads 94.5 MHz. The station sent `ROCKANBY` and the song title. [Read the other indicators](./controls.md#reading-the-screen)._
 
-- FM with RDS, AM on longwave, mediumwave and shortwave, plus USB and LSB.
-- 64 [memory slots and a separate AM station directory](./concepts.md#lists).
-- [ETM scans and band monitoring](./scanning.md), with [EiBi schedule lookup](./files.md#eibi) and transmitter distances.
-- [RTTY and Morse](./decoders.md), [SSTV and weather fax](./image-decoders.md), depending on the audio hardware and build.
-- [USB serial or experimental Bluetooth control](./remote-control.md) and an optional [tinySA link](./tinysa.md).
+### Make the sound clearer {#snr}
 
-## What Wellenplan uses from it {#what-wellenplan-uses-from-it}
+Read `52/29` as strength **52** and signal-to-noise ratio **29 dB**. The second number tells you how far the signal rises above the noise. Try moving the radio half a metre and listen again. If the first number rises but the second falls, you may just have picked up more noise. For hiss on FM try **12 Backlight → 46** for mono. Return to **40** to allow stereo again. For buzz, fading or weak speech, [try these reception checks](./signal.md#short).
 
-Use the [Planner](/planner/) to find broadcasts and [transfer files](./quick-start.md#usb-drive) over USB. On a local copy, [Radio Control](/radio-control/using) can also read, edit and verify settings, memories and station labels over a serial connection.
+## What to try next {#listening-workflow}
 
-| Wellenplan feature                    | Radio side                                                                                              |
-| ------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| Tuning hints for tonight's broadcasts | Frequency, band, mode and BFO as stored in [`mem.txt`](./files.md#mem-txt) records                      |
-| Export of presets and station labels  | [`user.txt`](./files.md#user-txt) (AM station directory) and [`mem.txt`](./files.md#mem-txt) (memories) |
-| Import of scan results                | [`etm.txt`](./scanning.md#etm-txt) produced by an ETM scan                                              |
+| I want to…                                | Start here                                                                                                |
+| ----------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| Find this station again tomorrow          | [Store and recall a favourite](./everyday-use.md#fresh). An `E` number disappears at power-off.           |
+| Enter a frequency from a schedule         | [Tune a shortwave broadcast by number](./everyday-use.md#am). Try the 49 m band in the evening in Europe. |
+| Explore without a schedule                | [Scan the broadcast bands](./everyday-use.md#scan) or [try mediumwave after dark](./everyday-use.md#mw).  |
+| Make sense of voices that sound distorted | [Tune amateur speech on a sideband](./everyday-use.md#voice).                                             |
+| Work out why the knob stopped tuning      | [Read the TUNE indicator](./concepts.md#tune) or [find a symptom](./troubleshooting.md).                  |
 
-## Listening workflow {#listening-workflow}
+## Settings to try by ear {#starting-settings}
 
-### Local FM {#local-fm}
+Start with **06 Gain/AGC** on automatic and **15 AutoMute** off. These are listening suggestions for the menus. The [settings file](./files.md#setting-values) uses numbers for menu positions.
 
-Run [FM ETM](./scanning.md#etm-fm) and tune to a strong signal. Let RDS set the clock and display the station name. Save favourites with **17 Store**.
+| What you’re listening to | 10 BAND              | 03 Mode | 02 Step              | 05 Bandwidth     |
+| ------------------------ | -------------------- | ------- | -------------------- | ---------------- |
+| Local FM                 | FM                   | FM      | 100 kHz              | Auto             |
+| Shortwave broadcast      | SW2 for 49 m, or ALL | AM      | 5 kHz                | Start near 4 kHz |
+| Mediumwave in Europe     | MW2                  | AM      | 9 kHz                | Start near 4 kHz |
+| Amateur voice on 40 m    | 40M                  | LSB     | 0.1 kHz to fine-tune | 2.2–3 kHz        |
+| Amateur voice on 20 m    | 20M                  | USB     | 0.1 kHz to fine-tune | 2.2–3 kHz        |
 
-### Shortwave after sunset
+**ALL** is the wide 145–30000 kHz range. The November 2026 build calls it **SW**, without a digit. **SW2**, for example, covers only 5500–6500 kHz. [Find your band](./bands.md#broadcast).
 
-1. Choose **SW2** for 49 m, **SW3** for 41 m or **SW4** for 31 m. Set AM, 5 kHz steps, AGC on, AutoMute off and Backlight 40.
-2. Select **22 ETM**. Browse the hits in `TUNE Enn` and listen for a spoken station name.
-3. [Export the scan](./quick-start.md#export) with Backlight 53 and Freeze, with SoftMute set to 1. Note the UTC time and [compare the results with the schedule](/planner/from-plan-to-radio).
-4. Store stations you want to hear again. For labels on the AM scale, use [`user.txt`](./files.md#user-txt).
+## Handbook map {#page-map}
 
-### Improve signal-to-noise {#snr}
+### Using the radio on its own {#what-the-radio-offers}
 
-On a display reading `SIGNAL:52/34`, the second number tells you how far the signal stands above the noise. Unplug the charger, extend the antenna and try a window. Use the [signal plotter](./signal.md#plotter) to compare a minute before and after each change.
+- [The knob and screen](./concepts.md) explains why one turn can move the dial, jump to another station or do nothing. [Controls](./controls.md#menu-numbered) lists all 22 menu items and the [Backlight shortcuts](./controls.md#backlight).
+- [Scanning and monitoring](./scanning.md) covers a quick search, listening as you scan, waterfalls, beacons and logs. [An evening on 49 m](./scanning.md#band-monitor) shows what changes over several hours.
+- [Antennas](./antennas.md) starts with the supplied whip. [Radio basics](/learn/radio-basics) explains frequencies, metre bands and modes.
+- [RTTY and Morse](./decoders.md) and [weather charts and pictures](./image-decoders.md) require different audio connections. Check the hardware first.
 
-## Starting settings {#starting-settings}
+### Using a computer {#what-wellenplan-uses-from-it}
 
-Use these as starting points in the radio menus.
+- [The Planner](/planner/) shows what’s scheduled at your location and time. [My list](/planner/using-the-planner#my-list) can make a file of memories or AM labels. You can also [import a scan](/planner/using-the-planner#import) to compare it with the schedule.
+- [Back up the radio](./quick-start.md) before [editing memories or names](./memories-and-stations.md). Look up [file formats](./files.md) and [install a schedule on the radio](./files.md#eibi) for use away from a computer.
+- On a **local copy** of Wellenplan, [Radio Control](/radio-control/using) can read, edit and check lists over USB. The public site has no live connection to the receiver. For terminal commands see [Remote control](./remote-control.md). A [tinySA link](./tinysa.md) needs separate hardware.
 
-| Use                      | Mode                                | Bandwidth                                      | Step                            | Gain / mute                             |
-| ------------------------ | ----------------------------------- | ---------------------------------------------- | ------------------------------- | --------------------------------------- |
-| Local FM                 | FM                                  | Default/automatic                              | 100 kHz                         | Auto gain, AutoMute OFF                 |
-| International broadcasts | AM                                  | About 4 kHz; narrower if adjacent interference | 5 kHz                           | AGC ON, AutoMute OFF                    |
-| MW broadcasts            | AM                                  | About 4 kHz                                    | 9 kHz in Europe                 | AGC ON                                  |
-| Amateur voice            | LSB below 10 MHz, USB usually above | About 2.2-3 kHz                                | 0.1 or 0.01 kHz for fine tuning | AGC ON, adjust by ear                   |
-| Decoder                  | USB/LSB as applicable               | Appropriate for audio tones                    | 10 Hz fine tuning               | Normal CPU mode; decoder-specific level |
+## Check your version {#about}
 
-Restore your usual [SoftMute and Backlight](./controls.md#backlight) values after exporting files. Both settings also control other functions.
+Berndt’s builds use the SI4732 receiver and ESP32-S3 in the ATS Mini. The [community ATS Mini firmware](https://atsmini.github.io/) and [Mini Radio Script](./mini-radio-script.md) are separate projects with different controls. Keep their files separate.
 
-## Page map {#page-map}
+If you’re deciding whether to switch, read [installation and recovery](./flashing.md) first. If Berndt’s menus are already there, you can start listening. [Build clues](./firmware-image.md#builds), the [change history](./changelog.md) and the [May 2025 version](./legacy-2025.md) help explain missing features.
 
-| Task                 | Pages                                                                                                                                                 |
-| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Get started          | [How it works](./concepts.md) · [Install](./flashing.md) · [Backup and restore](./quick-start.md) · [Everyday use](./everyday-use.md)                 |
-| Tune and scan        | [Controls](./controls.md) · [Bands](./bands.md) · [Scanning](./scanning.md) · [Signal and noise](./signal.md) · [Antennas](./antennas.md)             |
-| Decode signals       | [Text and Morse](./decoders.md) · [Images](./image-decoders.md)                                                                                       |
-| Manage the radio     | [Memories and stations](./memories-and-stations.md) · [Files and formats](./files.md) · [Remote control](./remote-control.md) · [tinySA](./tinysa.md) |
-| Solve problems       | [Troubleshooting](./troubleshooting.md) · [Checks on your radio](./check-on-your-radio.md)                                                            |
-| Check a build        | [Changelog](./changelog.md) · [Firmware image](./firmware-image.md) · [May 2025 build](./legacy-2025.md)                                              |
-| Program the receiver | [Mini Radio Script](./mini-radio-script.md) (separate firmware)                                                                                       |
+### V4, V4a and V4b {#scope}
+
+The version on a firmware download won’t tell you which circuit board you have. Berndt developed these features mainly on V1 and V3 radios. V4 revisions differ in the [headphone and antenna paths](./signal.md#hardware) and [decoder wiring](./decoders.md#hardware). [Check your unit](./check-on-your-radio.md#check-revision) before assuming a feature will work. Of the three V4 revisions, only V4b has both components of the documented decoder circuit. Never use V1 or V3 wiring instructions on a V4 board.
 
 ## Sources {#sources}
 
-The [sources and verification notes](./sources.md) distinguish [Berndt’s devlog](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html) from hardware reports, firmware checks and recommendations in this handbook.
+Berndt [paused development in December 2026](./changelog.md#dec-2026). This independent handbook follows [H. J. Berndt’s development log](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#Start) for the November 2026 build. [Sources and evidence](./sources.md) separates his instructions, firmware tables, third-party hardware reports and observations on one V4.

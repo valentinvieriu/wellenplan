@@ -1,110 +1,104 @@
-# Quick start and backup
+# USB drive and backups
 
-This page covers the first things to do with the radio: how to reach its USB drive, how to back up everything on it before you change anything, and how to export your memories, stations and settings.
+## What do you need to save? {#short}
 
-## In short {#short}
+**Copying the drive saves only the files already on it.** A station you just stored in a memory slot may be missing from the last export. Make a fresh export to capture what the radio holds now.
 
-- The radio has two start modes: **drive mode** (hold the knob at power-on) shows the files to a computer, the **normal start** runs the radio and applies import files ([start modes](#first), [how to reach the drive](#usb-drive)).
-- [Back up the files](#backup) before you change anything. Before a firmware update, [export the current values](#export) too. Even a standard install resets stored settings and memories. [Restore them from the exports](#restore) afterwards.
-- An export is written only in **normal use**, never in drive mode: SoftMute not 0, a Backlight number 51 to 54, hold the knob until Freeze appears ([export](#export)). Then restart in drive mode and copy the file out.
-- If an expected export is missing, the usual cause is **SoftMute 0** (the file is shown on the screen instead of written) or that you exported while in drive mode ([export](#export), [troubleshooting](./troubleshooting.md#start)).
-- What each file contains: [Files and formats](./files.md#which-file). The four lists behind the files: [concepts](./concepts.md#lists).
+- **A scan you just finished?** [Export it now](#export) with Backlight 53. Switching off to inspect the drive loses the live list. Exporting replaces an older `etm.txt`.
+- **Your setup before an edit or update?** [Copy the existing files](#usb-drive), [export the current lists](#export), then [copy and check the new files](#verify).
+- **Before flashing?** A [standard update](./flashing.md#what-changes) resets stored memories and settings on the builds checked here. Make fresh exports and [back up the whole chip](./flashing.md#backup-original) for a complete rollback. [How to restore individual lists](#restore).
 
-::: tip Radio Control
-On a local copy of this site, [Radio Control](/radio-control/using) can read the radio's files, settings, memories and station directory over USB, so you can take a backup without the drive mode. The steps below still work without a computer program.
+## Two ways to switch on {#first}
+
+![Hold the knob at switch-on to copy files. Release it for normal operation and exports. The radio reads mem.txt, user.txt and setting.txt and writes memo.txt, stations.txt and settings.txt.](./img/quick-start-modes-files.svg)
+
+_Compare the file names in the lower half. The extra “o” in `memo.txt` means it came **out** of the radio._
+
+Every normal start reapplies `mem.txt`, `user.txt` and `setting.txt` if present. If you have an older import waiting on the drive, [check what it will change](./files.md#replace) before restarting.
+
+## Open the drive {#usb-drive}
+
+1. Switch off. Press the knob in and hold it while switching on.
+2. Look for the drive symbol. Connect a **USB data cable** to the computer. A phone or tablet with USB OTG support can also read the drive.
+3. Look for a new removable drive of about **1.3–1.4 MB**. The [Web Flasher guide](https://ats-mini-berndt-web-flasher.netlify.app/documentation/#usb-drive) notes that the label is often **NO NAME**. Check which drive just appeared and open it. The folder you see first is the **root**. Keep the radio’s files there.
+
+![The Mini Radio Flash Drive symbol at startup](./img/miniv3flashsplash.png)
+
+_If you see the tuning scale instead, switch off and try holding the knob a little earlier. Image by H. J. Berndt._
+
+See the symbol but no drive? Reconnect the cable while still in drive mode, try a known data cable and close any program using the serial port. [More USB checks](./troubleshooting.md#symptoms-drive).
+
+## Keep the original files {#backup}
+
+Copy everything on the drive into a dated folder on your computer, for example `2026-12-03/before`. Include any files without extensions. Open a few copies to check that you can read them.
+
+![Windows Explorer showing files including memo.txt, etm.txt, settings.txt and noserial](./img/miniv3explore.png)
+
+_Your file list can be shorter. In this example `noserial` has no extension and controls a startup option. Image by H. J. Berndt._
+
+::: warning Check for imports before you restart
+An old `mem.txt` or `setting.txt` could overwrite recent changes before you get to export them. After copying the originals, move any unwanted imports off the drive. Leave `user.txt` in place if you want to export your custom AM directory.
 :::
 
-## What you need to know first {#first}
+Eject the drive through the operating system. Switch off and restart **without pressing the knob**. You should now see the tuning screen. Check the [clock](./everyday-use.md#fm) if you need accurate timestamps.
 
-The radio has two start modes. In **drive mode** (the knob, a rotary encoder, held down at power-on; see [concepts](./concepts.md#knob)) it acts as a USB stick, so a computer or phone can copy files in and out. In the **normal start** (knob not pressed) it runs as a radio, and at every such start it reads the import files it finds on the drive (`mem.txt`, `user.txt`, `setting.txt`, `eibi.txt`) and applies them. An import file therefore keeps acting on every boot until you remove it. The radio writes the export files (`memo.txt`, `stations.txt`, `etm.txt`, `settings.txt`) itself during normal use, when you set the Backlight number and hold the knob until Freeze appears ([devlog #drive](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#drive), [#tyfile](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#tyfile)). The import and export names are close (`mem.txt` and `memo.txt`, `setting.txt` and `settings.txt`, `user.txt` and `stations.txt`), so check which one you mean.
+## Export the current lists {#export}
 
-![A flow from power on to two start modes. Drive mode: knob held, the computer sees the files. Normal start: the radio reads import files. Below, three pairs of files side by side with their first-line numbers: mem.txt with memo.txt (9999), user.txt with stations.txt (9998), setting.txt with settings.txt (9997); then eibi.txt and README.txt as import only and etm.txt as export only](./img/quick-start-modes-files.svg)
+From the **listening screen**, note your existing **07 SoftMute** and **12 Backlight** values. If you’re preparing a fresh scan, run it with Backlight 40 first.
 
-_The left column is what you put on the drive, the right column is what the radio writes. Pairs share a first-line number. Illustration._
+1. Choose **07 SoftMute → 1**. With **0** you’ll only see the old file or an empty box.
+2. Choose **12 Backlight** and set the number in the table below.
+3. Back on the listening screen, hold the knob until **Freeze** appears (about 3.5 seconds). Release. Repeat steps 2 and 3 for each file you want.
+4. Restore the original Backlight and SoftMute values. Leaving an export number selected means a later Freeze could overwrite your file.
 
-## Access the internal USB flash drive {#usb-drive}
+| Backlight | What you save                        | File to look for |
+| --------- | ------------------------------------ | ---------------- |
+| 51        | Occupied memory slots                | `memo.txt`       |
+| 52        | Active AM station directory          | `stations.txt`   |
+| 53        | Completed ETM scan, before power-off | `etm.txt`        |
+| 54        | A selection of current settings      | `settings.txt`   |
 
-1. Switch the radio off.
-2. Hold the knob down while turning the radio on.
-3. Look for the drive symbol on the radio. Connect a USB data cable to the computer or use USB OTG with a compatible mobile device. Look for a new removable drive of about **1.3 to 1.4 MB**. The [Web Flasher guide](https://ats-mini-berndt-web-flasher.netlify.app/documentation/#usb-drive) reports the name **NO NAME** on many systems. The label can vary, so check which drive appeared. If none appears, reconnect the cable with the radio still in drive mode.
-   ![The radio start screen in drive mode: USB stick symbol with the text Mini Radio Flash Drive](./img/miniv3flashsplash.png)
+![Example for memo.txt. Set 07 SoftMute to 1 and 12 Backlight to 51. Hold until Freeze appears and restore both settings.](./img/controls-freeze-steps.svg)
 
-   _The screen in drive mode. Image: H. J. Berndt._
+_Only 51–54 are list exports. With SoftMute 1, Backlight 55 and Freeze switch the playlist on or off._
 
-4. Copy files to and from the top level of the drive. Use a plain-text editor for text files. If a replacement file will not fit on a Mac, [check the drive's hidden Trash and companion files](./files.md#drive-full).
-5. Safely eject the drive after writes. Switch the radio off and back on **without** holding the knob to run the firmware normally.
+## Check the backup {#verify}
 
-![A Windows Explorer window showing the radio drive with six items: capture.bmp, etm.txt, memo.txt, noserial, settings.txt and test.txt](./img/miniv3explore.png)
-
-_The drive on a Windows PC after some exports. Image: H. J. Berndt._
-
-Since December 2025 the radio can act as a USB stick. A phone or tablet reaches the drive through a USB-C to USB-C (OTG) cable. Without the knob pressed at power-on the radio starts as usual and applies any import files it finds. A file written by the radio carries a correct date only when the clock is synchronised (RDS or manual). If the drive misbehaves, see [Troubleshooting](./troubleshooting.md#firmware).
-
-::: warning Flash storage
-The drive is ESP32 flash storage, not a conventional USB stick with its own controller. The author rates it at roughly 100,000 write cycles (reads do not count). Always eject after writing, limit unnecessary writes and keep copies elsewhere. See the developer's [USB-Flash-Drive](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#drive) section.
-:::
-
-## Back up first {#backup}
-
-**The radio only updates its exports when you ask it to.** A `memo.txt` from last month can be missing every station you stored since then.
-
-1. In drive mode, copy the files to a dated folder on your computer. Keep this copy so you can recover older exports.
-2. Before restarting normally, check for an old `mem.txt` or `setting.txt`. Move any unwanted import off the drive now. Otherwise the radio will apply it again before you can export your latest changes.
-3. Eject and restart normally. [Export the current values](#export) with Backlight **51** for memories, **52** for the AM directory and **54** for settings. Return to drive mode and copy the fresh exports to a separate folder. Check the [first lines](#restore) and a few entries.
-
-Before flashing, also [back up the whole chip](./flashing.md#backup-original) if you want to be able to roll back the firmware and data together.
-
-If you have this repository, its backup script takes dated snapshots of the files listed in the receiver profile. It only copies files already on the drive. It cannot trigger exports or save the firmware.
-
-```sh
-vp run backup -- /Volumes/<R>
-```
-
-Replace `/Volumes/<R>` with the mounted radio drive. On a Mac, if Finder shows **NO NAME**, use `vp run backup -- "/Volumes/NO NAME"`. Without a path, `vp run backup` lists existing snapshots. An optional `--label note` adds a note to the snapshot. The script saves the files in the gitignored folder `radio-backups/ats-mini-berndt/<YYYY-MM-DD>/`. For serial access from a phone or computer, see [Remote control](./remote-control.md#serial-file-commands).
-
-## Export your current configuration {#export}
-
-The radio writes exports only in normal use, not in drive mode:
-
-1. Set **SoftMute to 1** (the default, or another nonzero value): click the knob, turn to **07 SoftMute**, click, turn to the value, click ([how the knob works](./concepts.md#knob)).
-2. Select Backlight **51, 52, 53 or 54** the same way: click, turn to **12 Backlight**, click, turn to the number, click.
-3. While the radio is running normally (not in drive mode), hold the knob until **Freeze** appears (about 3.5 seconds). This is "Backlight n + Freeze" ([Controls](./controls.md#freeze-steps)). The devlog describes Freeze as freezing the second screen and names no other confirmation, so a success message is not documented: check the file on the drive afterwards.
-4. Return Backlight and SoftMute to your desired listening settings afterwards.
-
-| Backlight | Exports                                     |
-| --------: | ------------------------------------------- |
-|        51 | Memories (`memo.txt`)                       |
-|        52 | Station directory (`stations.txt`)          |
-|        53 | A previously completed ETM scan (`etm.txt`) |
-|        54 | Settings (`settings.txt`)                   |
-
-::: warning SoftMute 0 displays instead of exporting
-With SoftMute 0, Backlight 51 to 55 + Freeze shows the existing file in the terminal (the text view on the radio's display, the one used for RTTY and Replay data) instead of writing it; if the file does not exist, an empty info box appears ([devlog #tyfile](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#tyfile), [#backlight](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#backlight)). This is the most common reason an expected export does not appear on the drive. The other common reason is that the radio was in drive mode, where exports are not made.
-:::
-
-Backlight 55 is not an export: with SoftMute nonzero it toggles the playlist, with SoftMute 0 it shows the playlist file ([Controls](./controls.md#backlight): "Activate/deactivate or show the playlist"). That is why the warning above says 51 to 55 while the table lists 51 to 54.
-
-The exported file is written to the radio's flash drive, the file system of the firmware (devlog: "Dateisystem der Firmware (Flash-Drive)"), which is the same drive that drive mode shows; the screenshot in [the drive section](#usb-drive) shows `etm.txt` and `memo.txt` on it after exports. Inferred: the file stays there through the restart into drive mode and a switch-off, as files do on a drive.
-
-If an export is still missing or empty after you check SoftMute and the start mode, [check the free space](./files.md#drive-full) before trying again.
+Return to [drive mode](#usb-drive). Copy the fresh exports into a second folder such as `2026-12-03/current`, then eject. Open each copy in a plain-text editor. Look for a slot you know in `memo.txt` or a frequency you just received in `etm.txt`. A date in 1970 can mean the clock was unset. [Missing file?](./troubleshooting.md#symptoms-files)
 
 ## Restore your lists after a firmware update {#restore}
 
-After a [standard install](./flashing.md#what-changes), check what is already on the drive. The radio applies any surviving import files on its first normal start. An old `mem.txt` can therefore bring back an older set of memories even when a newer `memo.txt` sits beside it.
+Check the drive before the first normal start. An older `mem.txt` can reload old slots even when a newer `memo.txt` sits beside it.
 
-1. In [drive mode](#usb-drive), put a **copy** of each export you want to restore in the drive root under its import name. If you already have your own `user.txt` or `setting.txt`, you can copy those directly. Keep the originals on your computer.
+1. Keep the originals on your computer. Prepare a working copy of each file you want to restore and check its first line.
 
-   | Saved export   | Import name   | First line | What to check after restarting                                                                  |
-   | -------------- | ------------- | ---------- | ----------------------------------------------------------------------------------------------- |
-   | `memo.txt`     | `mem.txt`     | `9999`     | Check the listed slots in **18 Recall**.                                                        |
-   | `stations.txt` | `user.txt`    | `9998`     | Check **21 Station**. Only use this for a custom AM directory.                                  |
-   | `settings.txt` | `setting.txt` | `9997`     | Check the settings you chose to [override](./files.md#setting-one). The export is experimental. |
+   | Saved file     | Import name   | First line | What to check after restarting                                                                         |
+   | -------------- | ------------- | ---------- | ------------------------------------------------------------------------------------------------------ |
+   | `memo.txt`     | `mem.txt`     | `9999`     | Check each [listed slot](./memories-and-stations.md#mem-install) with **18 Recall**.                   |
+   | `stations.txt` | `user.txt`    | `9998`     | Check **21 Station**. Only use this for a [custom AM directory](./memories-and-stations.md#user-edit). |
+   | `settings.txt` | `setting.txt` | `9997`     | Restore only [settings you’ve checked](./files.md#setting-one).                                        |
 
-2. Check the first line of each file, eject the drive and restart without holding the knob. Verify the result on the radio.
-3. Once the slots are correct, remove `mem.txt` in drive mode so a later restart will keep new changes made with **Store**. Leave `user.txt` in place for a custom directory and `setting.txt` for any overrides you want at every start. Eject and restart. See [what happens when you remove each file](./files.md#replace).
+2. Copy the imports into the root of the drive, eject it and restart with the knob released. Check the result on the radio.
+3. Once the slots are right, remove `mem.txt` in drive mode so **Store** changes survive a restart. Leave `user.txt` for your own labels and `setting.txt` for any intentional overrides. Eject and restart. [What happens if I remove a file?](./files.md#replace)
 
-The [Web Flasher's restore guide](https://ats-mini-berndt-web-flasher.netlify.app/documentation/#import-memories) covers the same file pairs. The ETM export `etm.txt` is a scan report with no matching import.
+::: warning Check each setting before restoring it
+In the November build the export reverses the flags `seek`, `play` and `noise`. [Check the values](./files.md#setting-values) and copy just the overrides you need into `setting.txt`. Keep the original export intact.
+:::
+
+The [Web Flasher restore guide](https://ats-mini-berndt-web-flasher.netlify.app/documentation/#import-memories) covers the same file pairs. Keep [`etm.txt`](./scanning.md#etm-txt) as a scan report. The radio has no matching import.
+
+### Alternatives on a computer {#computer}
+
+A local copy of [Radio Control](/radio-control/using) can read lists over USB serial while the radio is running. The public website can’t connect to a radio.
+
+If you have the repository, this command saves a dated snapshot of the files **matched by the receiver profile**. Replace the example path with your mounted drive.
+
+```sh
+vp run backup -- "/Volumes/NO NAME"
+```
+
+Snapshots go under `radio-backups/ats-mini-berndt/`. An unchanged set is skipped. Use `--label before-update` to label a snapshot or `vp run backup` to list snapshots. The script can miss other files, including screenshots with unexpected names. Use your file manager for a complete copy.
 
 ## Sources {#sources}
 
-Devlog sections: [#drive](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#drive), [#tyfile](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#tyfile), [#backlight](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#backlight), [#softmute](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#softmute), [#format](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#format). Pages here: [Files and formats](./files.md), [Controls](./controls.md#backlight), [Concepts](./concepts.md#knob), [Remote control](./remote-control.md#serial-file-commands), [Troubleshooting](./troubleshooting.md). The backup script is `scripts/radio-backup.ts` in this repository.
+Berndt’s [drive instructions](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#drive), [file display](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#tyfile), [Backlight table](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#backlight) and [settings](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#settings). The snapshot command runs `scripts/radio-backup.ts`.

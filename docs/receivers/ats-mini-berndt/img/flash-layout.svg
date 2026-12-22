@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="470" height="274" viewBox="0 0 470 274" role="img" aria-labelledby="title desc">
+  <title id="title">Why a 2 MiB backup misses the USB drive</title>
+  <desc id="desc">The scale shows the first four MiB of the chip. Stored memories and settings sit very near the start. The 2 MiB backup ends before the USB drive, which starts at 0x290000.</desc>
+  <rect width="470" height="274" rx="12" fill="#101819"/>
+  <g font-family="system-ui, sans-serif" fill="#e2eceb" font-size="17">
+    <text x="20" y="33" font-weight="bold" font-size="19">First 4 MiB of the flash chip</text>
+    <text x="43" y="74" fill="#ffd573">Memories and settings</text>
+    <path d="M47 83H31v34" stroke="#ffd573" fill="none" stroke-width="2"/>
+    <rect x="27" y="106" width="416" height="48" rx="4" fill="#344446"/>
+    <path d="M31 106v48" stroke="#ffd573" stroke-width="4"/>
+    <rect x="293.5" y="106" width="143" height="48" fill="#175c53"/>
+    <text x="365" y="136" fill="#b7f5ea" text-anchor="middle" font-weight="bold">USB drive</text>
+    <path d="M27 96v61 M131 96v9 M235 96v61 M339 96v9 M443 96v61" stroke="#9eb4b6" stroke-width="2"/>
+    <path d="M27 165v14H235v-14" fill="none" stroke="#9fcaff" stroke-width="2"/>
+    <path d="M293.5 154v57" stroke="#79ead2" stroke-width="2" stroke-dasharray="5 4"/>
+    <text x="131" y="207" text-anchor="middle" fill="#9fcaff">2 MiB backup</text>
+    <text x="365" y="205" font-family="monospace" text-anchor="middle" fill="#79ead2">0x290000</text>
+    <text x="20" y="249">For a full backup, read the whole chip.</text>
+  </g>
+</svg>

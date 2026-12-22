@@ -1,48 +1,24 @@
-# Mini Radio Script (ESP32 Basic firmware)
+---
+search: false
+---
 
-## In short {#short}
+# Mini Radio Script is separate firmware
 
-[Mini Radio Script](http://www.hjberndt.de/soft/espbasic/espRadioScript.html) runs BASIC programs on the ATS Mini. You edit them in a browser over Wi-Fi. A script can tune the receiver, read RDS or draw its own controls on the display. Berndt used it to prototype the decoder terminal and tuning indicator.
+## Do I need it? {#short}
 
-::: warning Installing RadioScript replaces the radio firmware
-[Back up the whole chip](./flashing.md#backup-original) and [export your lists](./quick-start.md#backup) before switching. The regular menus, decoders and USB drive are unavailable while RadioScript is installed. For remote tuning with the regular firmware, use [USB serial or BLE](./remote-control.md).
+You can listen, scan, [schedule playback](./files.md#playlist-txt), [control the radio over USB](./remote-control.md) and [monitor the 49 m band](./scanning.md#band-monitor) with Berndt’s normal firmware. **Mini Radio Script** is for writing a new program to run on the receiver itself.
+
+::: warning Installing it replaces the listening firmware
+You lose access to the familiar menu, USB drive, memory imports and decoders until you flash the listening firmware back. [Back up the whole chip](./flashing.md#backup-original) and [export your lists](./quick-start.md#backup) before switching. The two versions don’t run side by side.
 :::
+
+## How to recognise it {#what-it-is}
 
 ![Photo of the Mini Radio Script FM radio program on the radio's 320x170 display: big frequency 104.2, programme type POP, station name ANTENNE, date and clock, battery voltage, signal 51/32, volume 9, a 88 to 106 scale with a red position bar, the logo box on the left and a yellow radiotext line at the bottom.](./img/script/FM-Radio-Script.png)
 
-_The complete FM radio program `TFT_FM_RADIO` running on the radio's own display. The whole user interface is a script. Image: H. J. Berndt._
+_This looks like an FM tuning screen, but the whole display is drawn by Berndt’s `TFT_FM_RADIO` script. Image by H. J. Berndt._
 
-## Tune a station {#what-it-is}
-
-With RadioScript installed, enter this line in the [browser editor](#the-browser-programming-environment) to tune FM 104.2 MHz.
-
-```vb
-RX 104.2
-```
-
-For AM use kHz, for example `RX 6085`. The interpreter saves and runs the program on the radio. A program that uses only the radio display can keep running after you close the browser. When no program is running, the [radio commands](#radio-command-reference) are also available over serial.
-
-## Hardware and pins used by the sample scripts {#hardware-and-pins-used-by-the-sample-scripts}
-
-The sample scripts use these ESP32-S3 GPIO numbers. Check the wiring on your board before using them.
-
-| Function                | Pin     | Where it is used                                                                                                      |
-| ----------------------- | ------- | --------------------------------------------------------------------------------------------------------------------- |
-| Display backlight (PWM) | 38      | `pwmOut 38,value`                                                                                                     |
-| Encoder push button     | 21      | `pinIn(21)` is 0 when pressed                                                                                         |
-| Encoder A / B           | 1 / 2   | Polling (`Encoder1`, `Encoder2PollCounter`) or interrupts (`Encoder2TFTCounter`)                                      |
-| Radio power on          | 15      | `LowLevel1RadioAmpI2c` (`PIN_POWER_ON`)                                                                               |
-| SI4732 reset            | 16      | `LowLevel1RadioAmpI2c` (`RESET_PIN`)                                                                                  |
-| Audio amplifier enable  | 10      | `AMP_EN`; `BrowserRadio` and the SSB scripts pull it low before a frequency change between AM and FM, to avoid clicks |
-| I2C SDA / SCL           | 18 / 17 | `i2c.Setup(18,17)`                                                                                                    |
-| ADC: battery            | 4       | `io(adc,4)`; scripts convert it to volts (see below)                                                                  |
-| ADC: audio level        | 11      | `io(adc,11)`, shown on a meter                                                                                        |
-
-Details taken from the scripts:
-
-- PWM frequency for the backlight is set with `pwmfreq` (15625 and 32000 Hz appear; the full FM script uses 32132 Hz).
-- Battery voltage in `TFT_FM_RADIO`: `io(adc,4)/1023*3.3*2` (formatted `%04.2fV`); text turns yellow below 3.80 V and red below 3.45 V. In the browser scripts the same pin is shown on a meter with range 26 to 42 using `io(adc,4)/1023*66` (tenths of a volt). These are the author's conversions; treat them as indicative.
-- The encoder examples read rotation by polling or interrupts. A step counts only when A and B pass the idle state in sequence.
+The ESP32-S3 runs a Basic interpreter. You edit programs in a browser over Wi-Fi and save them in the radio’s flash. A script that uses the screen and knob can then run without the browser.
 
 ## Download and flash {#download-and-flash}
 
@@ -54,29 +30,21 @@ Details taken from the scripts:
 
 Save your scripts and uploads first. To return to the exact state you backed up, [restore your full backup](./flashing.md#going-back). To install the regular radio firmware afresh, [choose a build](./flashing.md#builds) and [restore your lists](./quick-start.md#restore).
 
-## First start and Wi-Fi {#first-start-and-wi-fi}
-
-At the first start the radio looks for a known Wi-Fi network for about 20 seconds. If none is known, the ESP32-S3 opens its **own unencrypted access point** named `ESPxx:xx:xx:xx` (the end of its MAC address), and the display says so and shows the IP.
+## If you have the scripting build {#first-start-and-wi-fi}
 
 ![The radio display at first start: "Creating WiFi access point: ESP...", "IP: 192.168.4.1", "Ready."](./img/script/APIP.png)
 
-_Display after the first start: access point created, IP 192.168.4.1. Image: H. J. Berndt._
+_An ESP Wi-Fi network and `192.168.4.1` on the screen indicate the programming environment. Image by H. J. Berndt._
 
-1. Connect the PC, tablet or phone to that Wi-Fi network.
-2. Enter **`192.168.4.1`** in the browser's address bar. The programming environment opens. No router and no internet are needed.
-3. To use your home network, enter its name and password in **Options**, save and restart. Reconnect your computer to that network and open the local address shown on the radio.
+With no known network the radio starts an open access point. Use it in a trusted, isolated setting. Connect locally and open the address shown on the radio. Keep this interface off the public internet.
 
-Some ESP32-S3 boards have only a Wi-Fi antenna socket. Check that the antenna is connected if the browser keeps losing contact.
+### Try a single frequency {#the-browser-programming-environment}
 
-![The radio display showing "Connecting to WiFi network: FRITZ!Box Fon WLAN 71700 ... IP: 192.168.178.76" and a countdown for the default.bas autostart.](./img/script/RouterIP.png)
+1. In **Edit**, save the current program under a different name so you can return to it.
+2. In a new program enter `RX 104.2` for FM, or `RX 6085` for AM. Substitute a local frequency. Start at a safe volume.
+3. **Save**, then **Run**. The interpreter runs the saved copy. **Stop** ends it when the browser can communicate with the radio.
 
-_With a router entered in Options: the display shows the Wi-Fi name and the local IP, then the autostart countdown. Image: H. J. Berndt._
-
-## Run a script in the browser {#the-browser-programming-environment}
-
-1. Choose **Edit** and open a new file, for example `test.bas`. Keep a copy of the old program before making changes.
-2. Enter a tuning command or paste one of the [sample scripts](#sample-scripts). Choose **Save**, then **Run**. Run uses the copy saved on the radio.
-3. Choose **Stop** before editing again. Keep `Delay` and `Timer` at 20 ms or longer so the browser can still stop the program.
+[Files and startup](#file-menu) · [Commands](#radio-command-reference) · [Example programs](#sample-scripts) · [Hardware](#hardware-and-pins-used-by-the-sample-scripts)
 
 ### Files and startup {#file-menu}
 
@@ -93,7 +61,7 @@ _With a router entered in Options: the display shows the Wi-Fi name and the loca
 
 ## Radio command reference {#radio-command-reference}
 
-These commands apply to the [SI4732 radio build](http://www.hjberndt.de/soft/espbasic/espScript32ReferenzH.htm#miniradio). It covers FM stereo with RDS from 64 to 108 MHz and AM/SSB from 150 to 30000 kHz.
+These commands belong to the interpreter. For the listening build use the [USB serial commands](./remote-control.md#commands).
 
 ### Commands {#commands}
 
@@ -295,9 +263,32 @@ Your browser sends the frequency to `shortwave.live` through `allorigins.win`. T
 - RAM is limited because many libraries are linked in; heavy use of variables and functions can cause crashes or restarts. A `watchdog` in the program restarts the radio after a crash.
 - A `Delay` or `Timer` below 20 ms blocks the browser, including the Stop button.
 
+## Hardware and pins used by the sample scripts {#hardware-and-pins-used-by-the-sample-scripts}
+
+The sample scripts use these ESP32-S3 GPIO numbers. Check the wiring on your board before using them.
+
+| Function                | Pin     | Where it is used                                                                                                      |
+| ----------------------- | ------- | --------------------------------------------------------------------------------------------------------------------- |
+| Display backlight (PWM) | 38      | `pwmOut 38,value`                                                                                                     |
+| Encoder push button     | 21      | `pinIn(21)` is 0 when pressed                                                                                         |
+| Encoder A / B           | 1 / 2   | Polling (`Encoder1`, `Encoder2PollCounter`) or interrupts (`Encoder2TFTCounter`)                                      |
+| Radio power on          | 15      | `LowLevel1RadioAmpI2c` (`PIN_POWER_ON`)                                                                               |
+| SI4732 reset            | 16      | `LowLevel1RadioAmpI2c` (`RESET_PIN`)                                                                                  |
+| Audio amplifier enable  | 10      | `AMP_EN`; `BrowserRadio` and the SSB scripts pull it low before a frequency change between AM and FM, to avoid clicks |
+| I2C SDA / SCL           | 18 / 17 | `i2c.Setup(18,17)`                                                                                                    |
+| ADC: battery            | 4       | `io(adc,4)`; scripts convert it to volts (see below)                                                                  |
+| ADC: audio level        | 11      | `io(adc,11)`, shown on a meter                                                                                        |
+
+Details taken from the scripts:
+
+- PWM frequency for the backlight is set with `pwmfreq` (15625 and 32000 Hz appear; the full FM script uses 32132 Hz).
+- Battery voltage in `TFT_FM_RADIO`: `io(adc,4)/1023*3.3*2` (formatted `%04.2fV`); text turns yellow below 3.80 V and red below 3.45 V. In the browser scripts the same pin is shown on a meter with range 26 to 42 using `io(adc,4)/1023*66` (tenths of a volt). These are the author's conversions; treat them as indicative.
+- The encoder examples read rotation by polling or interrupts. A step counts only when A and B pass the idle state in sequence.
+
+## Programming references {#links}
+
+Use Berndt’s [radio command tables](http://www.hjberndt.de/soft/espbasic/espScript32ReferenzH.htm#miniradio), [browser editor manual](http://www.hjberndt.de/soft/espbasic/Programmierumgebung.htm) and [sample catalogue](http://www.hjberndt.de/soft/espbasic/espRadioScript.html#source) for programming details.
+
 ## Sources {#sources}
 
-These examples come from Berndt’s [radio scripts](http://www.hjberndt.de/soft/espbasic/espRadioScript.html#source), [radio commands](http://www.hjberndt.de/soft/espbasic/espScript32ReferenzH.htm#miniradio) and [browser editor guide](http://www.hjberndt.de/soft/espbasic/Programmierumgebung.htm).
-
-- Chip property numbers and command `0x10`: Silicon Labs application note AN332 (property names and value lists for `0x4000`, `0x3102`, `0x1102`; command GET_REV). AN332 has no SSB section, so `0x0101` could not be checked.
-- Nothing on this page has been run on a radio.
+This guide follows [Mini Radio Scripting](http://www.hjberndt.de/soft/espbasic/espRadioScript.html) and the author’s examples. The scripts have not been tested here on a radio.

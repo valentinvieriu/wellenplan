@@ -29,7 +29,7 @@ The planner never checks which receiver is configured: it renders whatever the p
 
 ## Device details {#device-details}
 
-Everything specific to the ATS Mini lives in its own handbook: [overview](/receivers/ats-mini-berndt/), [quick start](/receivers/ats-mini-berndt/quick-start), [files](/receivers/ats-mini-berndt/files), [controls](/receivers/ats-mini-berndt/controls), [signal and noise](/receivers/ats-mini-berndt/signal), [antennas](/receivers/ats-mini-berndt/antennas), [scanning](/receivers/ats-mini-berndt/scanning), [decoders](/receivers/ats-mini-berndt/decoders), [image decoders](/receivers/ats-mini-berndt/image-decoders), [remote control](/receivers/ats-mini-berndt/remote-control) and [troubleshooting](/receivers/ats-mini-berndt/troubleshooting).
+Everything specific to the ATS Mini lives in its own handbook: [first station](/receivers/ats-mini-berndt/), [USB drive and backups](/receivers/ats-mini-berndt/quick-start), [files](/receivers/ats-mini-berndt/files), [controls](/receivers/ats-mini-berndt/controls), [signal and noise](/receivers/ats-mini-berndt/signal), [antennas](/receivers/ats-mini-berndt/antennas), [scanning](/receivers/ats-mini-berndt/scanning), [decoders](/receivers/ats-mini-berndt/decoders), [image decoders](/receivers/ats-mini-berndt/image-decoders), [remote control](/receivers/ats-mini-berndt/remote-control) and [troubleshooting](/receivers/ats-mini-berndt/troubleshooting).
 
 ## Sources {#sources}
 

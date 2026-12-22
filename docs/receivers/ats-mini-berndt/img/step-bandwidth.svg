@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="510" height="368" viewBox="0 0 510 368" role="img" aria-labelledby="title desc">
+  <title id="title">Step moves the dial. Bandwidth changes the filter.</title>
+  <desc id="desc">The first scale marks 6155, 6160 and 6165 kHz. Below it two drawings show the same station at 6160 and interference from the right. A narrower filter keeps less interference and also loses some of the wanted signal.</desc>
+  <rect width="510" height="368" rx="12" fill="#101819"/>
+  <defs>
+    <g id="stations">
+      <path d="M114 0 L136 -2 142 -9 169 -8 181 -23 196 -11 219 -31 242 -17 249 -29 255 -66 261 -29 268 -17 291 -31 314 -11 329 -23 341 -8 368 -9 374 -2 396 0" fill="#57d8b8" fill-opacity=".29" stroke="#79ead2" stroke-width="2"/>
+      <path d="M286 0 L311 -3 330 -11 344 -6 372 -29 382 -18 400 -54 410 -18 428 -29 458 -6 470 -11 487 0" fill="#f3be5b" fill-opacity=".3" stroke="#ffd573" stroke-width="2"/>
+      <path d="M98 0H488" stroke="#adc1c1"/>
+    </g>
+  </defs>
+  <g font-family="system-ui, sans-serif" fill="#e2eceb" font-size="16">
+    <text x="22" y="30" font-size="18" font-weight="bold">02 Step</text>
+    <text x="110" y="30">One slow step moves 5 kHz</text>
+    <path d="M48 67H462 M110 60v14 M255 60v14 M400 60v14" fill="none" stroke="#adc1c1" stroke-width="2"/>
+    <path d="M255 57v-9h145v9m-6 -6l6 6 6 -6" stroke="#79ead2" fill="none" stroke-width="2.5"/>
+    <g text-anchor="middle" font-family="monospace" font-size="16">
+      <text x="110" y="97">6155</text><text x="255" y="97" fill="#79ead2">6160</text><text x="400" y="97">6165 kHz</text>
+    </g>
+    <path d="M22 116H488" stroke="#375052"/>
+    <text x="22" y="144" font-size="18" font-weight="bold">05 Bandwidth</text>
+    <text x="169" y="144">Keep the dial on 6160 kHz</text>
+    <g font-size="14" font-weight="bold" text-anchor="middle">
+      <text x="255" y="171" fill="#79ead2">Wanted station</text>
+      <text x="400" y="171" fill="#ffd573">Neighbour</text>
+    </g>
+    <g fill="#cbdbff" fill-opacity=".09" stroke="#cbdbff" stroke-width="1.5" stroke-dasharray="5 3">
+      <rect x="144" y="180" width="222" height="72" />
+      <rect x="198" y="272" width="114" height="72" />
+    </g>
+    <use href="#stations" y="252"/>
+    <use href="#stations" y="344"/>
+    <text x="22" y="222">Wider</text>
+    <text x="22" y="314">Narrower</text>
+  </g>
+</svg>

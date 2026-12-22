@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="510" height="278" viewBox="0 0 510 278" role="img" aria-labelledby="title description">
+  <title id="title">Three ways to use the same tuning knob</title>
+  <desc id="description">In FREQ a slow turn changes frequency by one step. In ETM it goes to the next hit, and in MEM to another saved frequency. Examples use a 5 kHz step and adjacent occupied slots.</desc>
+  <rect width="510" height="278" rx="12" fill="#101819"/>
+  <g font-family="system-ui, sans-serif" fill="#e2eceb" font-size="16">
+    <text x="20" y="31" font-size="18" font-weight="bold">One slow turn to the right</text>
+    <g fill="#a5bdbd" font-size="14">
+      <text x="20" y="62">Top left</text>
+      <text x="188" y="62">Before</text>
+      <text x="348" y="62">After</text>
+    </g>
+    <path d="M20 73H490 M20 136H490 M20 199H490" stroke="#375052"/>
+    <g fill="#79ead2" font-family="monospace" font-size="19" font-weight="bold">
+      <text x="20" y="101">TUNE FREQ</text>
+      <text x="20" y="164">TUNE E05</text>
+      <text x="20" y="227">TUNE M05</text>
+    </g>
+    <g fill="#bfcecf" font-size="14">
+      <text x="20" y="122">5 kHz step</text>
+      <text x="20" y="185">Scan results</text>
+      <text x="20" y="248">Saved memories</text>
+    </g>
+    <g font-size="17">
+      <text x="188" y="111">6160 kHz</text><text x="348" y="111">6165 kHz</text>
+      <text x="188" y="174">Hit 05</text><text x="348" y="174">Hit 06</text>
+      <text x="188" y="237">Slot 05</text><text x="348" y="237">Slot 06</text>
+    </g>
+    <path d="M281 105h38l-7 -7m7 7l-7 7 M281 168h38l-7 -7m7 7l-7 7 M281 231h38l-7 -7m7 7l-7 7" stroke="#ffd573" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

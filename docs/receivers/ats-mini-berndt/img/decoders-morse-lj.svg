@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="180" viewBox="0 0 600 180" font-family="system-ui, sans-serif" font-size="17" text-anchor="middle" fill="#f3f6fa">
+  <title>The Morse identifier LJ, from left to right</title>
+  <rect width="600" height="180" rx="12" fill="#10171e"/>
+  <!-- Each unit is 21 px. L is 9 units, followed by a 3-unit gap and J (13 units). -->
+  <g font-size="24" font-weight="bold">
+    <text x="132" y="40" fill="#86d5f9">L</text>
+    <text x="426" y="40" fill="#ffdb6d">J</text>
+  </g>
+  <g stroke-width="2" fill="none">
+    <path d="M37 67 V56 H226 V67" stroke="#86d5f9"/>
+    <path d="M289 67 V56 H562 V67" stroke="#ffdb6d"/>
+  </g>
+  <g fill="#86d5f9">
+    <circle cx="47.5" cy="90" r="10.5"/>
+    <rect x="79" y="79.5" width="63" height="21" rx="5"/>
+    <circle cx="173.5" cy="90" r="10.5"/>
+    <circle cx="215.5" cy="90" r="10.5"/>
+  </g>
+  <g fill="#ffdb6d">
+    <circle cx="299.5" cy="90" r="10.5"/>
+    <rect x="331" y="79.5" width="63" height="21" rx="5"/>
+    <rect x="415" y="79.5" width="63" height="21" rx="5"/>
+    <rect x="499" y="79.5" width="63" height="21" rx="5"/>
+  </g>
+  <path d="M47 109 V130 M110 109 V130 M226 111 V119 H289 V111 M257 119 V130" stroke="#a8bdce" stroke-width="1.5" fill="none"/>
+  <text x="47" y="154">Dot</text>
+  <text x="110" y="154">Dash</text>
+  <text x="257" y="154">Letter gap</text>
+  <text x="562" y="154" text-anchor="end" fill="#c1d5e2">Time →</text>
+</svg>

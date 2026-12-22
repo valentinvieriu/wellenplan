@@ -1,133 +1,110 @@
-# TinySA link
+# Tuning AM with a tinySA
 
-## In short {#short}
+## Do I need the link? {#short}
 
-The [tinySA](https://www.tinysa.org/wiki/) shows the spectrum around the ATS Mini’s tuned frequency. You can also move a marker on the analyser to tune the radio. This experimental feature works on AM.
+**You can use a tinySA alongside any ATS Mini.** Look for a peak on the analyser and tune the radio to that frequency by hand. This is a useful way to find stations on a crowded shortwave band or [compare antennas](/learn/antennas/tinysa).
 
-You need a [build with tinySA support](./flashing.md#builds), a tinySA Basic, a shared antenna and a three-wire serial connection. The devices can work together without a computer.
+Berndt’s experimental link automates the frequency changes. Turn the radio knob to move the analyser’s view, or touch a peak on the tinySA to hear it on the radio.
 
-::: warning Check the pads on your board
-Berndt tested this on a V3. The location and accessibility of the UART0 pads on a V4 are unconfirmed. Identify TX, RX and ground on both devices and verify the 3.3 V signal levels before [wiring](#wiring).
+::: warning Before connecting a V4
+Berndt used a **V3** and a **tinySA Basic**. The serial pads and their accessibility on a V4 remain unverified. If you cannot identify the pads and confirm 3.3 V logic on both boards, keep the devices separate and tune by hand.
 :::
 
-Once connected, follow the [start-up sequence](#start-up), then test the link with [Backlight 56 and Freeze](#control-keys).
+## Find a station in the 49 m band {#why}
 
-![Block diagram: one antenna feeds the SMA socket of the Mini-Radio and the SMA LOW socket of the tinySA. The radio's TX goes to the tinySA RX carrying Pause/Resume and the centre frequency. The tinySA TX goes to the radio RX carrying the frequency of marker 1. A common ground joins the two.](./img/tinysa-link.svg)
+On the tinySA set **FREQUENCY → START** to **5800 kHz** and **STOP** to **6200 kHz**. Turn on **DISPLAY → WATERFALL → single**. Try this in the morning or evening. On the ATS Mini select **AM** and start near 6000 kHz.
 
-_Who sends what. The radio does the listening; the tinySA draws the spectrum and supplies a marker position. Illustration, after the author's block diagram below._
+### Read the trace and the waterfall {#terms}
 
-### Terms used on this page {#terms}
+![tinySA showing the 49 m band from 5.900 to 6.300 MHz with four numbered peaks and the sweep paused](./img/miniv4tinySA.jpg)
 
-| Term                  | Meaning                                                                                                                                             |
-| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Spectrum analyser     | An instrument that shows signal strength against frequency over a range, here from 0 Hz to just under 1 GHz.                                        |
-| Sweep                 | One pass of the analyser from the start to the stop frequency. Pause stops the sweeps and keeps the last picture.                                   |
-| Span, centre (CENTER) | The width of the range shown and the frequency in its middle. A 400 kHz span matches the radio's scale.                                             |
-| Marker                | A pointer on the trace that reads out the frequency and level at one point. Marker 1 steers the radio.                                              |
-| Waterfall             | The sweeps drawn one under the other over time, brightness or colour for strength.                                                                  |
-| UART, serial, TX, RX  | A simple two-wire data link: each device's TX output goes to the other's RX input. Here it replaces USB.                                            |
-| SMA, SMA LOW          | The antenna sockets. On the tinySA, LOW is the input for the lower frequency range.                                                                 |
-| SoftMute, Backlight   | Radio settings that the firmware also uses as function selectors, see [Controls](./controls.md#backlight) and [Two numbers](./concepts.md#numbers). |
-| AM, FM                | Reception modes. See [radio basics](/learn/radio-basics#modes). The link works in the AM range only.                                                |
+_This example covers the same width, shifted 100 kHz higher. Marker 1 is near 5959.5 kHz. Try 5960 kHz in AM and listen. Image by H. J. Berndt._
 
-## What the link does {#functions}
+- **Trace.** Read frequency from left to right. Higher peaks mean stronger signals. A **marker** is a movable pointer that gives a peak’s frequency and level.
+- **Sweep.** Each pass across the band produces another trace. The **waterfall** stacks the passes over time. Look for a lasting stripe under a peak. A brief spike may be gone before you tune it.
+- **SPAN** is the width of the view. From 5800 to 6200 kHz the span is 400 kHz. **CENTER** is the midpoint, 6000 kHz. Move the centre to 6100 kHz at the same span and you get the view in the picture.
 
-![A tinySA screen showing a spectrum trace with four markers and a blue waterfall below it, 5.900 to 6.300 MHz, paused, with the tinySA menu on the right](./img/miniv4tinySA.jpg)
+### What changes with the link {#background}
 
-_The tinySA waterfall shows signals in the 49 m band. The numbered markers indicate selected frequencies. Image: H. J. Berndt._
+The link works in the **AM range**. The tinySA shows the band and the ATS Mini supplies the sound. Berndt’s November 2026 [firmware package](./flashing.md) is named `targetTinySA.zip`. The radio works on its own with that build too.
 
-- **Pause and resume** to check the connection from the radio to the analyser or freeze a sweep.
-- **Follow the radio** to centre the analyser on the current AM frequency. A 400 kHz span matches the radio’s scale.
-- **Follow marker 1** to tune the radio by touching the trace or moving the tinySA jog control. With tracking enabled, the radio follows the strongest peak. If it switches too often, try `TRACE / CALC / MAX DECAY`.
+## Choose which device controls tuning {#functions}
 
-## Wiring {#wiring}
+![A common antenna feeds the radio and the tinySA. The radio sends pause and centre commands. The tinySA sends the frequency of marker 1 back.](./img/tinysa-link.svg)
 
-Both devices work at 3.3 V logic level and have compatible serial ports on their boards. The link uses UART (serial), **not USB**. Three wires are needed: TX, RX and ground.
+_Read each arrow from its TX output to the other device’s RX input. These wires carry commands. The antenna feeds each receiver separately._
 
-![Block diagram: the Mini-Radio TX goes to the tinySA RX and the tinySA TX to the Mini-Radio RX, with a common ground; one antenna AN-1 feeds the radio SMA socket and the tinySA SMA LOW socket](./img/miniv4SAtinyBlock.jpg)
+### Radio controls {#control-keys}
 
-_Block diagram. TX of one device goes to RX of the other, with a ground wire. The same antenna (a Sony AN-1) feeds the radio's SMA socket and the tinySA's SMA LOW input. Image: H. J. Berndt._
+With the [serial link connected](#wiring) and [tested](#start-up), try the two directions separately.
 
-| Signal | Mini-Radio                                                                                                     | tinySA Basic                     |
-| ------ | -------------------------------------------------------------------------------------------------------------- | -------------------------------- |
-| TX     | Output, connects to the tinySA RX                                                                              | Output, connects to the ESP32 RX |
-| RX     | Input, connects to the tinySA TX                                                                               | Input, connects to the ESP32 TX  |
-| GND    | Reference. May also be provided through other grounds (USB or the SMA shield), but a common ground must exist. | Reference                        |
+| To do this                     | On the ATS Mini                                                       | On the tinySA                                                          |
+| ------------------------------ | --------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| Keep the station in the middle | Set **07 SoftMute → 3** and tune the radio.                           | Set **SPAN** to 400 kHz manually. **CENTER** now follows the radio.    |
+| Listen to a peak               | Set **07 SoftMute → 4**.                                              | Move **marker 1** by touch or with the jog control. The radio retunes. |
+| Hold the trace still           | Set **12 Backlight → 56**, then [Freeze](./controls.md#freeze-steps). | The display pauses. Repeat to resume sweeps.                           |
+| Stop following marker 1        | Turn the radio knob. SoftMute changes to **5**.                       | Moving the marker now leaves the radio alone.                          |
 
-### Mini-Radio side {#radio-side}
+For a steady station, place marker 1 by hand. To follow the strongest signal, enable **MARKER → MODIFY MARKERS → MARKER 1 → TRACKING**. If the receiver jumps between stations as they fade, try **TRACE → CALC → MAX DECAY** to let recent peaks fade more slowly.
 
-- The radio uses **UART0** of the ESP32-S3 on the pads marked in the author's board picture. That port prints status messages at boot and is not needed afterwards. The firmware uses it independently of the USB serial port.
-- A minimal test is possible with only the TX line plus the SMA antenna cable (for the pause test). The ground then runs through the shields.
-- The author's page and the devlog state neither GPIO numbers nor the baud rate in text. The picture marks the pads only with TX, RX and GND arrows. Do not guess them; look at the picture on the [original page](http://www.hjberndt.de/dvb/TinaSA_MiniRadio.html#uart) and check the board before soldering.
+When finished, restore the previous [SoftMute and Backlight settings](./controls.md#backlight). With an existing [remote connection](./remote-control.md), `SM4` selects marker following as well.
 
-![A 3D render of the ATS Mini board with a green arrow labelled TX, a yellow arrow labelled RX and a GND symbol near the top edge of the ESP32 module](./img/miniv4SAesp.jpg)
+## Connect a verified pair of boards {#wiring}
 
-_Where the serial pads of the radio board are, as marked by the author (TX, RX, GND). Image: H. J. Berndt._
+This requires access to the boards inside both cases. Switch both devices off, unplug USB and isolate the batteries before working on the pads. Use a common ground and cross the two data lines. Leave the power pin **VDD disconnected**. Each unit uses its own supply.
+
+| ATS Mini UART0 | tinySA Basic P3 | What crosses the wire              |
+| -------------- | --------------- | ---------------------------------- |
+| TX             | RX              | Pause, resume and centre frequency |
+| RX             | TX              | Marker 1 frequency                 |
+| GND            | GND             | Common reference                   |
+
+Use a receiving antenna. Berndt used a T adapter to feed the radio’s **SMA** and the tinySA’s **SMA LOW** input. Keep any transmitter disconnected from this arrangement.
+
+![Receiver on 6160 kHz above the tinySA. A coaxial jumper loops from the top of the radio to the T adapter on the right of the analyser.](./img/miniv4SAfoto.jpg)
+
+_Trace the black cable from the ATS Mini to the T adapter on the right. It carries the antenna signal. The separate thin wires on the left carry the serial connection. Photo by H. J. Berndt._
+
+### ATS Mini side {#radio-side}
+
+The radio uses **UART0**, a serial port separate from its USB connection. Berndt’s [board notes](http://www.hjberndt.de/dvb/TinaSA_MiniRadio.html#uart) label TX, RX and ground but give neither GPIO numbers nor a baud rate. Do not infer the V4 pinout from these arrows.
+
+![Berndt’s board drawing with a green TX arrow, a yellow RX arrow and a ground symbol near the ESP32 module](./img/miniv4SAesp.jpg)
+
+_The arrows identify the signals on Berndt’s test layout. Image by H. J. Berndt._
 
 ### tinySA Basic side {#tinysa-side}
 
-The tinySA is built professionally, and its communication lines sit at the board edge, so access is easy. The author connected it with Dupont sockets (without the plastic shell), one contact per line, through a minimal cut-out in the case.
+![P3 header on the tinySA Basic labelled VDD, TX, RX and GND](./img/miniv4SAtiny.jpg)
 
-![The tinySA board edge with a four-pin header labelled P3 UART: VDD, TX, RX, GND, with coloured arrows at TX and RX and a ground symbol](./img/miniv4SAtiny.jpg)
+_Check the P3 labels on the board. In this orientation the unused VDD pin is at the top. Image by H. J. Berndt._
 
-_The UART header P3 on the tinySA board: VDD, TX, RX, GND from top to bottom. Image: H. J. Berndt._
+## Start up and test both directions {#start-up}
 
-- tinySA TX goes to the ESP32 RX, tinySA RX goes to the ESP32 TX, and ground goes to ground. VDD is not mentioned as a connection.
-- In his test set-up the author mostly ran the tinySA display upside down (`DISPLAY / ROTATE DISPLAY`). The SMA sockets are then on the right and the controls at the bottom, and the UART pins are at the bottom left.
+1. After checking for shorts, power up the **ATS Mini first**. Wait for it to finish booting before starting the tinySA. This keeps the radio’s startup messages out of the analyser.
+2. On the tinySA select **CONFIG → MORE → CONNECTION → SERIAL**. This switches control away from the tinySA’s computer USB port.
+3. Tune the radio to AM. Set **12 Backlight → 56**. Return to the listening screen and hold the knob for about **3.5 seconds** for Freeze. Look for **Pause** on the tinySA. Repeat to resume.
+4. Set **07 SoftMute → 4** and move marker 1 between two AM peaks. Check that the frequency changes on the radio. Turn the radio knob to stop following.
 
-![A small ATS Mini in a red-striped case on top of a tinySA, joined by a green and yellow ground wire; an antenna cable runs to both devices via a T adapter](./img/miniv4SAfoto.jpg)
+### If only one direction works {#limits}
 
-_The test set-up: radio on top of the tinySA, a single ground wire, one antenna feeding both. Image: H. J. Berndt._
+A successful pause test proves the path **from the radio** works. If marker 1 cannot steer the radio, first check AM mode, SoftMute 4 and the marker number. Then power down before checking the return wire from tinySA TX to radio RX.
 
-## Start-up and setting up the tinySA {#start-up}
+If neither direction works, check the firmware build, SERIAL selection and common ground. FM following is unsupported. To use the tinySA with a computer again, restore its **CONNECTION** setting to USB.
 
-1. Build the connection and check there is no short circuit at the ESP.
-2. Start the radio firmware (November 2026 version or later).
-3. **Then** switch on the tinySA, so it skips the ESP32 boot messages on UART0.
-4. On the tinySA, switch the serial connection: `CONFIG / MORE / CONNECTION / SERIAL`. From then on the tinySA is no longer controlled via USB serial.
+### Berndt’s 49 m settings {#settings}
 
-## Control keys on the radio {#control-keys}
-
-All functions run with the radio in the AM range.
-
-| Function               | Radio setting                      | Behaviour                                                                                                                           |
-| ---------------------- | ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| Pause / Resume         | Backlight 56 + Freeze              | Toggles between Pause and Sweep, with a short message on the radio.                                                                 |
-| tinySA follows radio   | SoftMute 3 (any Backlight)         | The radio sends its current AM frequency to the tinySA as CENTER frequency. Set SPAN on the tinySA by hand, for example to 400 kHz. |
-| Radio follows marker 1 | SoftMute 4                         | The radio follows the AM frequency of marker 1. See the [tinySA manual](https://www.tinysa.org/wiki/) for the marker options.       |
-| Stop following         | Turn the knob (SoftMute becomes 5) | Interrupts the tracking.                                                                                                            |
-
-SoftMute is used here as a mode selector (see [Backlight and SoftMute](./controls.md#backlight)). Restore your normal SoftMute value afterwards.
-
-Over [USB serial or BLE](./remote-control.md), send `SM4` to follow marker 1.
-
-## Example settings for the 49 m band {#settings}
-
-These settings cover the same range as the [ATS Mini band monitor example](./scanning.md#band-monitor).
-
-| Menu                                 | Value                                    |
-| ------------------------------------ | ---------------------------------------- |
-| `FREQUENCY / START`                  | 5800 kHz                                 |
-| `FREQUENCY / STOP`                   | 6200 kHz (so SPAN 400 kHz, CENTER 6 MHz) |
-| `LEVEL / REF LEVEL / MANUAL`         | -20                                      |
-| `DISPLAY / WATERFALL`                | single                                   |
-| `DISPLAY / SWEEP ACCURACY`           | FAST (otherwise interference appears)    |
-| `MARKER / MODIFY MARKERS / MARKER 1` | TRACKING                                 |
-| `CONFIG / MORE / MINIMUM GRIDLINES`  | 4                                        |
-| `CONFIG / MORE / CONNECTION`         | SERIAL (required for the link)           |
-
-![The radio screen on 5955 kHz, AM Softrock, with the info panel and signal bar](./img/miniv4SAtinySR.jpg)
-
-_The radio during the test: 5955 kHz, SW band, AM, volume 44. Image: H. J. Berndt._
-
-## Limits and cautions {#limits}
-
-Serial mode disables PC control of the tinySA over USB. Frequency following and marker tuning are unavailable in FM. For standalone antenna measurements see [Measuring with a tinySA](/learn/antennas/tinysa).
+| tinySA menu                        | Value               |
+| ---------------------------------- | ------------------- |
+| FREQUENCY → START / STOP           | 5800 / 6200 kHz     |
+| LEVEL → REF LEVEL → MANUAL         | −20                 |
+| DISPLAY → WATERFALL                | single              |
+| DISPLAY → SWEEP ACCURACY           | FAST                |
+| MARKER → MODIFY MARKERS → MARKER 1 | TRACKING            |
+| CONFIG → MORE → MINIMUM GRIDLINES  | 4                   |
+| CONFIG → MORE → CONNECTION         | SERIAL for the link |
 
 ## Sources {#sources}
 
-- [TinySA meets Mini-Radio](http://www.hjberndt.de/dvb/TinaSA_MiniRadio.html), the author's page (hardware modification III): functions, wiring, control keys, the tinySA settings. Checked against the page on 1 December 2026.
-- Devlog: [#latest](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#latest), the short section on the link.
-- The [tinySA wiki](https://www.tinysa.org/wiki/), for the marker options and menus.
-- The official ATS Mini hardware notes, for the GPIO43 and GPIO44 remark (our inference, see above).
-- Other pages: [Remote control](./remote-control.md) for the `SMnn` command, [Controls](./controls.md#backlight) for Backlight and SoftMute.
+- H. J. Berndt’s [TinySA meets Mini-Radio](http://www.hjberndt.de/dvb/TinaSA_MiniRadio.html) and [firmware notes](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#latest).
+- [tinySA manual](https://www.tinysa.org/wiki/) for sweeps, markers and input limits.

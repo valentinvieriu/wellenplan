@@ -48,7 +48,7 @@ The same method with a log to keep and the instruments that can help: [Measuring
 | Down               | Down         | Less station                            | No       |
 | Any                | Same         | No difference; pick the more convenient | Either   |
 
-A real example of changing one thing: on one morning the owner of an ATS Mini listened to the same FM station with two different USB cables, one after the other. The SNR went from 4 to 15 on the status line and the radio went from mono to stereo. One station and one pair of readings, so an observation and not a rule: [The USB cable](/receivers/ats-mini-berndt/signal#usb-cable).
+On one ATS Mini, the [USB status reading](/receivers/ats-mini-berndt/signal#usb-cable) for the same FM station went from 4 to 15 dB SNR after a cable swap. The radio detected the stereo pilot, but the display still said `0% STEREO`. Compare both the reading and the sound.
 
 ## Where the noise comes from {#noise-floor}
 

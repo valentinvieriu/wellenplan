@@ -1,120 +1,113 @@
 # Troubleshooting and recovery
 
-## In short {#short}
+## Find the symptom {#short}
 
-- Most file problems come from three things: a wrong file name or header, a missing normal restart, or SoftMute 0 ([start here](#start)).
-- Find your symptom in the [symptom table](#symptoms); each row says what to check first and where the cause is explained.
-- To undo an import file, remove it and restart normally ([routine recovery](#routine)). Do not reflash for a configuration problem.
-- If no drive appears, check drive mode and the cable first, then try the [drive rescue](#drive-rescue).
-- [Export and copy your memories](./quick-start.md#backup) before formatting or flashing. Even a standard firmware update resets the slots.
+[Knob or silence](#symptoms-knob) · [Weak signals or decoding](#symptoms-decoders) · [Scanning](#symptoms-scanning) · [Clock or station name](#symptoms-clock) · [USB drive](#symptoms-drive) · [Files and settings](#symptoms-files) · [Undo an import](#routine) · [Firmware recovery](#firmware)
 
-## Start here {#start}
+## Get back to listening {#start}
 
-Three checks cure most file problems:
+If you need to keep a scan, [export it before switching off](./quick-start.md#export). For an ordinary listening test, use a familiar local FM station, the whip extended and the USB cable unplugged. Try these controls one at a time.
 
-1. **Names and headers.** An import file is `mem.txt` (first line `9999`), `user.txt` (`9998`) or `setting.txt` (`9997`), in the drive root. The export names are different: `memo.txt`, `stations.txt`, `settings.txt` ([which file belongs to which list](./files.md#which-file)).
-2. **Restart normally.** Import files are read when the radio starts without the knob pressed, not while it is in drive mode.
-3. **SoftMute and Freeze.** An export needs SoftMute not 0, the right Backlight number and a hold until Freeze appears ([Quick start](./quick-start.md#export)).
+1. Change **01 VOLUME** slightly at a low level. This cancels mute. Check **15 AutoMute → OFF**.
+2. Select **12 Backlight → 40** to leave specialised scan settings. Switch **20 Decoder** off.
+3. Choose **10 BAND → FM** and select **19 TUNE** until `TUNE FREQ` appears. Turn slowly or [enter the frequency](./controls.md#numpad).
 
-## Symptom table {#symptoms}
+If FM works, you have a useful comparison when you return to a quieter band.
 
-The table is grouped by area. Each row says what to check first, then where the cause is explained.
+## What went wrong? {#symptoms}
 
-### Files and imports {#symptoms-files}
+### The knob, sound or screen changed {#symptoms-knob}
 
-| Symptom                                               | What to check                                                                                                                                                                                                                                                                                                                                                                                                                                          | Cause explained in                                                                        |
-| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------- |
-| `user.txt` is ignored                                 | First check that the file is named exactly `user.txt`, sits in the drive root and starts with the line `9998`. Then check that every other line is an integer frequency in kHz, a comma and a label, in ascending order, as plain text with no blank first line, and restart the radio normally. If a long list still fails, test the exact two-line Ankara example, then a small sorted list, and verify through the Station menu, not Recall or ETM. | [user.txt](./files.md#user-txt), [mistakes](./memories-and-stations.md#user-mistakes)     |
-| FM labels are not imported with `user.txt`            | The station directory is an AM list, and FM station names come from RDS, so nothing from `user.txt` can label an FM station. Store FM tuning points in memories (Store, or `mem.txt`) and leave RDS to name them. Do not put entries such as `9550,Charivari` into `user.txt`: the radio reads 9550 as kHz.                                                                                                                                            | [What the list does](./files.md#station-list), [mem.txt](./files.md#mem-txt)              |
-| An FM frequency looks like 9550                       | On an FM line of `mem.txt` the number counts in units of 10 kHz, so `09550` is 95.50 MHz. On an AM line the same digits mean 9550 kHz. Look at the band code (`0` is FM) and the mode before you read the frequency.                                                                                                                                                                                                                                   | [Record fields](./files.md#record-fields)                                                 |
-| `mem.txt` is not applied                              | First check that the first line is `9999`, that every record has five comma-separated fields, that the slot is between 01 and 64, and that the file is called `mem.txt` and not `memo.txt` (the export name). Then restart normally. Compare your lines with a fresh `memo.txt` export, which shows the format your build writes.                                                                                                                      | [mem.txt](./files.md#mem-txt), [mistakes](./memories-and-stations.md#mem-mistakes)        |
-| Memories keep reverting                               | A `mem.txt` on the drive overwrites the listed slots at every start, so whatever you stored in those slots is lost at the next boot. Remove `mem.txt` once the import is correct. To get old memories back, import a backed-up `memo.txt` under the name `mem.txt`.                                                                                                                                                                                    | [Replace, overwrite or override](./files.md#replace), [routine recovery](#routine)        |
-| Settings do not persist                               | First check that the file is `setting.txt` (no "s") with `9997` as first line, because `settings.txt` is only the export. Then look at which keys it lists: each of them is applied at every start and wins over what you set on the radio. Delete the lines you no longer want, or the file.                                                                                                                                                          | [setting.txt](./files.md#setting-txt), [mistakes](./files.md#setting-mistakes)            |
-| No exported file appears on the drive                 | First check that SoftMute is not 0, that the Backlight number is the one for the file (51 memories, 52 stations, 53 ETM, 54 settings) and that you held the knob until Freeze appeared (about 3.5 s). Then enter drive mode to see the file. For `etm.txt` (Backlight 53) only: an ETM scan must have run since power-on. Eject the drive after copying.                                                                                               | [Backlight](./controls.md#backlight), [Quick start](./quick-start.md#export)              |
-| An export shows text on the screen and writes nothing | SoftMute is 0. With SoftMute 0 the same gesture shows the file in the terminal view instead of writing it. Set SoftMute to a value other than 0 (1 is the devlog's default), repeat the gesture, and set SoftMute back to your listening value afterwards.                                                                                                                                                                                             | [Writing and viewing files](./files.md#terminal-view), [SoftMute](./controls.md#softmute) |
+| Symptom                                             | Try this                                                                                                                             |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| One click changes band                              | Double-click for the Classic menu. Select **16 Classic/Info** to return to Info.                                                     |
+| Turning does nothing                                | For `TUNE LOCK`, use [19 TUNE](./controls.md#tunelock). For decoder `LOCKED`, [exit the decoder](./decoders.md#decoder2).            |
+| It skips frequencies                                | `E` and `M` step through lists. In `FREQ` turn slowly. Hold about 2.5 seconds to toggle [Fast Tune](./controls.md#fast-tune-detail). |
+| The keypad closes without tuning                    | Select a [preset covering the frequency](./bands.md#presets) first. Use MHz on FM and whole kHz for AM.                              |
+| Display almost dark after a minute                  | Turn the knob. An odd Backlight value dims automatically. Try 40. If the sleep timer expired, switch off and on.                     |
+| Time and signal have frozen                         | Click to leave **18 Recall** or check whether a [decoder is locked](./decoders.md#terminal).                                         |
+| The station changes or audio cuts out at a set time | Check [`playlist.txt`](./files.md#playlist-mistakes), **13 Timer** and [15 AutoMute](./controls.md#automute).                        |
 
-### Scanning {#symptoms-scanning}
+### Reception is weak or the decoder shows nonsense {#symptoms-decoders}
 
-| Symptom                                  | What to check                                                                                                                                                                                                                                                                        | Cause explained in                                                           |
-| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------- |
-| The ETM scan misses stations             | ETM trades accuracy for speed (about 30 s for FM, about 40 s for AM broadcast bands), so weak stations can fall through. Check the antenna and the step size, tune the missing frequency by hand, and try the preview scanner (Backlight 34 or 35 + ETM), which listens at each hit. | [ETM scans](./scanning.md#etm), [Preview scanner](./scanning.md#etm-scanner) |
-| ETM in SSB returns the same stations     | In USB or LSB the standard ETM does not scan. It loads a fixed list of reference frequencies (RTTY, WeFax, Volmet, time signals, SSTV, FT8). For a live search in SSB use the preview scanner.                                                                                       | [ETM scans](./scanning.md#etm), [Preview scanner](./scanning.md#etm-scanner) |
-| The station I scanned yesterday is gone  | The ETM list is temporary. It is lost at power-off or reset and is replaced by the next scan. To keep a hit, tune it and use Store (it becomes a memory), or export `etm.txt` before switching off.                                                                                  | [ETM list](./concepts.md#etm), [etm.txt](./files.md#etm-txt)                 |
-| TUNE ETM is missing from the TUNE states | The ETM state exists only after an ETM scan has run; after power-on the list is empty. Run a scan (menu 22), then open TUNE again.                                                                                                                                                   | [TUNE states](./controls.md#tune)                                            |
+- **Buzz or hiss.** Compare on battery, away from screens, chargers and LED lamps. Move to a window. Watch the [second SIGNAL number](./signal.md#numbers) and listen for clearer speech. For FM try [mono](./controls.md#forced-mono).
+- **Voices sound high or low.** Check [mode and fine tuning](./everyday-use.md#voice). Ordinary shortwave broadcasts usually use AM. Amateur speech often needs LSB or USB.
+- **Tones but no readable letters.** Start normally without `slow 1`. Disconnect USB data. Check the [1 kHz audio path](./decoders.md#tone-check) before changing volume or tuning. A plain V4 may lack the connection.
+- **No pictures.** [SSTV and WeFax](./image-decoders.md) require an I2S audio input and a compatible build. The BLE build leaves these out.
 
-### Clock and schedule {#symptoms-clock}
+### The scan is missing or looks wrong {#symptoms-scanning}
 
-| Symptom                                                            | What to check                                                                                                                                                                                                                                                                                                                      | Cause explained in                                                                                   |
-| ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| The EiBi line shows the wrong station                              | First check that `eibi.txt` is the complete frequency-sorted file. Then check that the clock is set, because without it the first entry for the frequency is shown. The firmware does not filter by target region, so another broadcaster on a shared frequency can match; confirm with the audio, or edit the file at that place. | [EiBi behaviour](./files.md#eibi-behaviour), [mistakes](./files.md#eibi-mistakes)                    |
-| The station label names a different broadcaster than the EiBi line | The two come from different lists. The label and the yellow marker come from the station directory (the built-in personal log, or your `user.txt`); the line below comes from `eibi.txt`. They are independent. Trust neither without the audio, and correct the list that is wrong.                                               | [What the list does](./files.md#station-list), [Station directory](./concepts.md#stations)           |
-| No transmitter distance is shown                                   | Check that both `eibi.txt` and `README.txt` are on the drive with exactly this spelling, that `setting.txt` contains a `home` line with your coordinates, and that the EiBi line carries a site code. The distance is a great-circle figure, not reception coverage.                                                               | [Transmitter site and distance](./files.md#eibi-distance), [Your own location](./files.md#eibi-home) |
-| The date shows 1970 or files carry no real date                    | The clock was never synchronised. Tune a strong FM station that sends RDS clock time and wait for the next full minute, or enter the time by hand in the NumPad. A manual time counts as UTC and local time at once, so check the offset before you trust schedules or the playlist.                                               | [Correct the clock](./files.md#clock)                                                                |
+| Symptom                                          | Try this                                                                                                                                                 |
+| ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Waterfall or continuous search instead of a list | Return Backlight to 40 and choose **22 ETM**. [Check which scan runs](./scanning.md#etm-lookup).                                                         |
+| A known station is missing                       | Tune by hand. A brief scan can skip weak signals. For shortwave broadcasts use AM, Step 5 kHz and [start inside the green band](./everyday-use.md#scan). |
+| The same list appears instantly                  | Standard ETM in USB/LSB loads presets. Use [Backlight 34 or 35 and ETM](./scanning.md#etm-scanner) for a live search.                                    |
+| No `E` numbers after restarting                  | ETM results disappear on reset or power-off. Run a fresh scan. Use [Store](./everyday-use.md#fresh) to keep individual stations.                         |
 
-### Decoders and reception {#symptoms-decoders}
+### Clock, schedule or station name is wrong {#symptoms-clock}
 
-| Symptom                     | What to check                                                                                                                                                                                                                                                                                                                                                                                                           | Cause explained in                                                                                                       |
-| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| The decoder gives gibberish | First check that the firmware variant and CPU mode allow decoders: the devlog says they work only after a normal power-on, not with `slow 1` or SLOW mode, and the firmware variant matters ([Decoders](./decoders.md#hardware)). Then check the audio path and the 1 kHz detector tone, the BFO and volume, the noise level, and whether a connected USB data cable is slowing the firmware (use a charge-only cable). | [Decoders](./decoders.md), [Slow/Fast mode](./controls.md#slow-fast), [USB isolation](./remote-control.md#usb-isolation) |
-| Reception is weak or noisy  | Judge by the second SIGNAL number (SNR), not by the first. Run on battery without the USB cable, go to a window away from chargers and screens, extend the antenna fully and hold the radio, then change one thing at a time and watch the plotter.                                                                                                                                                                     | [Signal and noise, in short](./signal.md#short)                                                                          |
+- **1970 on the display or in a file.** The date is unset. Wait through a minute change on a strong [FM station with RDS time](./everyday-use.md#fm), or [enter both time and date](./controls.md#time-date).
+- **Wrong EiBi match.** Check the UTC time, season and [frequency-sorted schedule file](./files.md#eibi-download). An unset clock can yield the first entry. The radio ignores target regions.
+- **Two different names.** The [directory and schedule](./everyday-use.md#identify) are independent. Compare the language and station announcement with the possible broadcasts.
+- **No distance.** Check [`README.txt`, site code and home coordinates](./files.md#eibi-distance).
 
-### Knob {#symptoms-knob}
+### No USB drive or no serial connection {#symptoms-drive}
 
-| Symptom                 | What to check                                                                                                                                                                                                                                                                                                               | Cause explained in                                                          |
-| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| The knob does nothing   | First suspect TuneLock: a hold of about 1.5 s locks tuning. The menu still works, so open TUNE (menu 19) and choose another state to unlock. Check also that TUNE is not on MEM or ETM, where turning steps through slots instead of changing the frequency.                                                                | [TuneLock](./controls.md#tunelock), [TUNE states](./controls.md#tune)       |
-| The knob jumps or stops | Hold the knob about 2.5 s to toggle Fast Tune and go back to the old tuning. If it still misbehaves, stepping through memories or ETM hits and the serial or BLE remote-control commands are alternatives to continuous tuning, and the hardware may be faulty (the devlog mentions failures of the knob's rotary encoder). | [Fast Tune](./controls.md#fast-tune), [Remote control](./remote-control.md) |
+| What you see                                           | Next check                                                                                                                                 |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Normal tuning display                                  | Good for [USB serial](./remote-control.md#serial). For files, switch off and hold the knob while powering on.                              |
+| [Drive symbol](./quick-start.md#usb-drive) but no disk | Reconnect a known data cable while in drive mode. Check another port. Confirm the firmware [supports drive mode](./changelog.md#dec-2025). |
+| The disk appears but files are empty                   | Copy readable files off first. Check [free space](./files.md#drive-full) before another write.                                             |
+| A formatting prompt                                    | Cancel it while you identify the drive and check your backups. [Recovery options](#drive-rescue) can destroy files.                        |
 
-### Drive {#symptoms-drive}
+### A file was ignored or an export is missing {#symptoms-files}
 
-| Symptom                                                     | What to check                                                                                                                                                                                                                                                       | Cause explained in                                                                         |
-| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| No USB drive appears                                        | Switch off, hold the knob and switch on while holding it; the screen must show the drive symbol. Use a data-capable cable, not a charge-only one. If no drive appears, unplug the cable and plug it in again while the radio is on. Eject safely after every write. | [Quick start](./quick-start.md#usb-drive), [The flash drive](./files.md#drive)             |
-| File errors or a corrupted drive                            | Save every readable file first and check free space. If the problem persists, formatting the radio drive deletes its files and keeps the firmware. Stored memories should survive formatting.                                                                       | [A full drive](./files.md#drive-full), [Drive rescue](#drive-rescue)                       |
-| Files are still there after an update but memories are gone | A standard install resets stored settings and slots. Check your saved `memo.txt` before making a new export that could overwrite it. Import a copy as `mem.txt`, verify with Recall and remove the import once the slots are correct.                               | [Restore your lists](./quick-start.md#restore), [What changes](./flashing.md#what-changes) |
+For imports, use the exact name in the **root** of the drive. Check for a hidden second `.txt`. Save as plain text with the header on line one, eject, then restart **without** holding the knob.
 
-## Routine recovery {#routine}
+| Problem                              | Check                                                                                                                                                         |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| AM names missing                     | [`user.txt`](./memories-and-stations.md#user-mistakes) starts with `9998`. Use ascending kHz and check **21 Station**. FM names come from RDS.                |
+| Wrong memory or frequency            | [`mem.txt`](./memories-and-stations.md#mem-mistakes) starts with `9999`. Look for five fields per line and slots 01–64. In FM `09550` means 95.50 MHz.        |
+| Settings ignored or keep reverting   | [`setting.txt`](./files.md#setting-mistakes) starts with `9997`. The file with the extra “s” is the export.                                                   |
+| Text appears instead of a new export | SoftMute 0 shows an existing file. For [exports 51–54](./quick-start.md#export) choose **07 SoftMute → 1**, set Backlight and hold to Freeze while listening. |
+| Missing `etm.txt`                    | Scan first, export with **53 + Freeze** in the same session, then switch to drive mode.                                                                       |
 
-For ordinary use, remove the problematic import file and restart the radio normally.
+## Undo an import {#routine}
 
-- To restore overwritten memories, import the backed-up `memo.txt` as `mem.txt` with the original records. Removing `mem.txt` does **not** undo changes already written to memory.
-- The station directory is different: removing USB `user.txt` restores the firmware's original AM list on startup. A list that was sent over serial (`9998`) instead stays until it is overwritten or removed with `erase` or `del`; the devlog describes the removal of `user.txt` only for the drive import.
-- A `setting.txt` override ends when you remove the file or its lines. Whether a value it changed is stored permanently is not documented.
+Copy the suspect file to your computer, remove it from the drive, eject and restart normally. Then check what remains.
 
-## Firmware updates and drive rescue {#firmware}
+- **`mem.txt`** stops overwriting slots. To get old tunings back, [restore them from `memo.txt`](./memories-and-stations.md#mem-change).
+- **`user.txt`** gives way to the built-in directory. If you also used a serial transfer, [check the active list](./remote-control.md#serial-files).
+- **`setting.txt`** stops forcing its keys. Check the actual values and [set individual ones again](./files.md#setting-one) if needed.
 
-::: warning Not needed for routine file editing
-Do not reflash the firmware to solve a configuration problem.
+## Problems after a firmware change {#firmware}
+
+**Files are still there but your memories are gone.** A [standard update](./flashing.md#what-changes) clears the slots on the builds checked here. Protect your saved `memo.txt` before making another export. [Restore a copy as `mem.txt`](./quick-start.md#restore), check with Recall and remove the import once the slots are correct.
+
+**Old stations or settings came back.** Check for [surviving imports](#routine). To identify the build, check the last [BAND entry](./firmware-image.md#builds). It reads `SW` in November 2026 and `ALL` in February.
+
+If programming failed, check the image, offset and cable using the [installation instructions](./flashing.md#browser). If the radio starts, try [ordinary recovery](#routine) before considering any erase.
+
+### Last resort for a damaged drive {#drive-rescue}
+
+::: danger Two different operations can destroy data
+Formatting the radio’s **USB drive** deletes its files and leaves the firmware in place. Stored memories should survive formatting because they [live in a separate area](./firmware-image.md#flash-layout). **Erase Flash** in a programming tool removes the firmware, memories, settings and files. [Back up everything readable](./quick-start.md) and check which device is selected.
 :::
 
-The full procedure (browser, Android, DTR/RTS, backing up the original firmware) is in [Flashing the firmware](./flashing.md). Points that matter for recovery:
+**If the drive mounts but remains corrupt**, Berndt describes formatting the radio drive from the computer. Check the empty drive and try one small file before restoring your setup. Before any flash repair, [save the whole chip](./flashing.md#backup-original). A 2 MiB backup misses the USB drive on the builds checked here.
 
-- [Back up the whole flash](./flashing.md#backup-original) before experimenting. The author's 2 MB example misses the USB drive on the builds we checked.
-- Flash at offset `0x0`. If old settings or stations return, check for surviving import files first. If a previous firmware layout still causes problems, Berndt suggests erasing the whole flash before trying again. This also erases every file on the drive. [Save copies first](./quick-start.md#backup).
-- If a flash fails, the [1c3d guide](https://1c3d.com/howtos/hjberndt-firmware-ats-mini-v4-indepth-guide) recommends trying the same flash again.
-- To identify the build, check the last entry in the [BAND menu](./bands.md#presets). It reads `SW` in November 2026 and `ALL` in February 2026. You can also [read the build date from the firmware image](./firmware-image.md#builds).
-- Newer units sometimes show display problems, which is why the author recommends keeping the factory image.
+**If the drive never appears**, rule out [startup mode and cable problems](#symptoms-drive) first. The following is Berndt’s [special repair sequence](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#format). Only consider it with a verified compatible repair image, a way back to your normal firmware and a backup. It hasn’t been confirmed here on V4.
 
-### The drive misbehaves or does not appear {#drive-rescue}
+::: details Berndt’s targetDRIVE.bin procedure
+1. Erase the flash and program `targetDRIVE.bin` at `0x0`.
+2. Switch off and on normally. Leave the radio running for more than 10 seconds.
+3. Restart holding the knob. Look for `USB DRIVE no files`.
+4. Switch off and restart normally.
+5. Restart holding the knob again. Look for `USB DRIVE test.txt file present`.
 
-The drive is ESP32 flash, rated at roughly 100,000 writes (reads do not count). Always eject after a write.
-
-1. **Format from the PC.** Formatting removes all files but keeps the firmware and usually cures odd behaviour ([devlog #format](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#format)). Copy off readable files first, and format the right drive. See [Files and formats](./files.md) for what the files contain.
-2. **If the drive is not created at all**, first check the simple causes: was drive mode entered (knob held while switching on, drive symbol on the screen) and is the cable a data cable, not charge-only ([No USB drive appears](#symptoms-drive))? Only then use the author's recovery with the [WebSerial ESPTool](https://adafruit.github.io/Adafruit_WebSerial_ESPTool/) (or Espressif's [ESP Tool](./flashing.md#esptool-js): **Erase Flash**, then Flash Address `0x0`):
-   1. Erase all.
-   2. Flash `targetDRIVE.bin` at `0x0`.
-   3. Switch off and on. The radio starts normally. Let it run for more than 10 seconds.
-   4. Switch off. Hold the knob and switch on. The screen reads "USB DRIVE no files".
-   5. Switch off and on again; the radio starts normally.
-   6. Switch off. Hold the knob and switch on. The screen reads "USB DRIVE test.txt file present".
-   7. Ready. Flash your normal firmware again.
-
-Step 7 "flash your normal firmware again" is our reading: the devlog says only "ready", and `targetDRIVE.bin` appears to be a drive-fix build. Check the devlog before relying on it.
-
-Hardware-specific display issues and USB drive initialisation problems are described in the [original developer page](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#download). Follow that source for recovery, not a generic factory-reset guide for another ATS Mini firmware.
-
-See also [Quick start](./quick-start.md#backup) for the backup routine.
+The author’s procedure ends there. If a message differs, stop and check the source. See [returning to your previous firmware](./flashing.md#going-back) before changing the image again.
+:::
 
 ## Sources {#sources}
 
-Devlog sections: [#drive](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#drive), [#format](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#format), [#download](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#download), [#hinweis](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#hinweis), [#store](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#store), [#softmute](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#softmute), [#backlight](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#backlight), [#longpress](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#longpress), [#tyfile](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#tyfile). Pages here: [Files and formats](./files.md), [Quick start](./quick-start.md), [Flashing](./flashing.md), [Controls](./controls.md), [Scanning](./scanning.md), [Concepts](./concepts.md), [Inside the firmware image](./firmware-image.md#builds), [Bands](./bands.md#presets). The 1c3d guide and the esp32-si4732/ats-mini discussions are cited in [Firmware updates and drive rescue](#firmware).
+Berndt’s [file display](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#tyfile), [drive recovery](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#format) and [firmware notes](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#download). [Hardware and build evidence](./sources.md#confidence).

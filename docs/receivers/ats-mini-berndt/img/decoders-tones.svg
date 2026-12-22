@@ -1,40 +1,27 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 380" width="640" height="380" font-family="ui-monospace, Menlo, Consolas, monospace">
-<rect width="640" height="380" rx="10" fill="#111"/>
-<text x="16" y="26" font-size="13" fill="#fff">Audio from the loudspeaker: where the two RTTY tones must sit</text>
-<text x="16" y="44" font-size="11" fill="#999">Example: DWD, 450 Hz shift. Horizontal axis: audio pitch, 0 to 2000 Hz.</text>
-<!-- axis mapping: x = 40 + hz*0.28 -->
-<g font-size="12" fill="#fff">
-<text x="16" y="80">USB</text>
-<text x="16" y="224">LSB</text>
-</g>
-<!-- USB panel -->
-<line x1="40" y1="170" x2="600" y2="170" stroke="#666" stroke-width="2"/>
-<g stroke="#999" stroke-width="1"><line x1="40" y1="170" x2="40" y2="176"/><line x1="320" y1="170" x2="320" y2="176"/><line x1="600" y1="170" x2="600" y2="176"/></g>
-<g font-size="11" fill="#999" text-anchor="middle"><text x="40" y="190">0</text><text x="320" y="190">1000 Hz</text><text x="600" y="190">2000 Hz</text></g>
-<!-- 1000 Hz detector line USB -->
-<line x1="320" y1="62" x2="320" y2="170" stroke="#4f4" stroke-width="2" stroke-dasharray="5 4"/>
-<text x="326" y="66" font-size="11" fill="#4f4">detector: 1000 Hz</text>
-<line x1="286" y1="170" x2="286" y2="116" stroke="#2a8fd6" stroke-width="2" stroke-dasharray="3 3"/>
-<text x="280" y="150" font-size="11" fill="#2a8fd6" text-anchor="end">or 880 Hz</text>
-<!-- tones USB: lower 1000 (x=320), upper 1450 (x=446) -->
-<rect x="316" y="100" width="8" height="70" fill="#ff3"/>
-<rect x="442" y="100" width="8" height="70" fill="#2a8fd6"/>
-<text x="332" y="116" font-size="11" fill="#ff3">lower tone</text>
-<text x="446" y="92" font-size="11" fill="#2a8fd6" text-anchor="middle">higher tone</text>
-<g stroke="#ccc" stroke-width="1"><line x1="320" y1="140" x2="446" y2="140"/><line x1="320" y1="134" x2="320" y2="146"/><line x1="446" y1="134" x2="446" y2="146"/></g>
-<text x="383" y="134" font-size="11" fill="#ccc" text-anchor="middle">450 Hz</text>
-<!-- LSB panel -->
-<line x1="40" y1="314" x2="600" y2="314" stroke="#666" stroke-width="2"/>
-<g stroke="#999" stroke-width="1"><line x1="40" y1="314" x2="40" y2="320"/><line x1="320" y1="314" x2="320" y2="320"/><line x1="600" y1="314" x2="600" y2="320"/></g>
-<g font-size="11" fill="#999" text-anchor="middle"><text x="40" y="334">0</text><text x="320" y="334">1000 Hz</text><text x="600" y="334">2000 Hz</text></g>
-<line x1="320" y1="206" x2="320" y2="314" stroke="#4f4" stroke-width="2" stroke-dasharray="5 4"/>
-<text x="326" y="218" font-size="11" fill="#4f4">detector: 1000 Hz</text>
-<!-- LSB: higher tone sits at 1000 (x=320), lower tone at 550 (x=194) -->
-<rect x="316" y="244" width="8" height="70" fill="#ff3"/>
-<rect x="190" y="244" width="8" height="70" fill="#2a8fd6"/>
-<text x="194" y="236" font-size="11" fill="#2a8fd6" text-anchor="middle">other tone</text>
-<text x="332" y="262" font-size="11" fill="#ff3">tone on 1000 Hz</text>
-<g stroke="#ccc" stroke-width="1"><line x1="194" y1="284" x2="320" y2="284"/><line x1="194" y1="278" x2="194" y2="290"/><line x1="320" y1="278" x2="320" y2="290"/></g>
-<text x="257" y="278" font-size="11" fill="#ccc" text-anchor="middle">450 Hz</text>
-<text x="16" y="362" font-size="11" fill="#999">Yellow: the same transmitted tone in both sidebands (inferred). Illustration.</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="328" viewBox="0 0 600 328" font-family="system-ui, sans-serif" font-size="17" text-anchor="middle" fill="#f3f6fa">
+  <title>Where the two shortwave teletype tones should fall</title>
+  <rect width="600" height="328" rx="12" fill="#10171e"/>
+  <text x="24" y="33" text-anchor="start" font-weight="bold">Pitch at the speaker</text>
+  <text x="576" y="33" text-anchor="end" fill="#ffdb6d">Detector at 1000 Hz</text>
+  <!-- From x=75 to x=565, 300 to 1700 Hz at 0.35 px per Hz. -->
+  <path d="M75 143 H565 M75 274 H565" stroke="#7291a6" stroke-width="2"/>
+  <path d="M320 49 V145 M320 183 V275" stroke="#ffdb6d" stroke-width="2" stroke-dasharray="5 6" opacity=".8"/>
+  <g font-size="19" font-weight="bold">
+    <text x="69" y="95">USB</text>
+    <text x="69" y="225">LSB</text>
+  </g>
+  <g stroke-width="9">
+    <path d="M320 69 V143 M320 200 V274" stroke="#ffdb6d"/>
+    <path d="M477.5 69 V143 M162.5 200 V274" stroke="#86d5f9"/>
+  </g>
+  <g fill="none" stroke="#c1d5e2" stroke-width="2">
+    <path d="M336 117 H461 M344 110 L336 117 L344 124 M453 110 L461 117 L453 124"/>
+    <path d="M179 248 H304 M187 241 L179 248 L187 255 M296 241 L304 248 L296 255"/>
+  </g>
+  <text x="399" y="104">450 Hz</text>
+  <text x="241" y="235">450 Hz</text>
+  <text x="320" y="169" fill="#ffdb6d">1000 Hz</text>
+  <text x="477.5" y="169" fill="#86d5f9">1450 Hz</text>
+  <text x="320" y="300" fill="#ffdb6d">1000 Hz</text>
+  <text x="162.5" y="300" fill="#86d5f9">550 Hz</text>
 </svg>

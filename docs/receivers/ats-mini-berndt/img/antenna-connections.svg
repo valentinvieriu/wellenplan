@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="510" height="402" viewBox="0 0 510 402" role="img" aria-labelledby="title desc" font-family="system-ui, sans-serif">
+  <title id="title">Two ways to add a wire to the ATS Mini</title>
+  <desc id="desc">The blue loose cable plugs into the radio’s USB port and ends in mid-air. The yellow reel antenna connects to a clip on the metal whip above its base. Try them one at a time.</desc>
+  <defs>
+    <g id="receiver">
+      <path d="M56 92V21" stroke="#d8e6e9" stroke-width="4" stroke-linecap="round"/>
+      <path d="M56 92V55" stroke="#cad9d8" stroke-width="8"/>
+      <path d="M46 109V93H66V109" fill="#b3a68e"/>
+      <rect x="28" y="106" width="137" height="70" rx="8" fill="#31393b" stroke="#a3b1b1" stroke-width="2"/>
+      <rect x="42" y="115" width="90" height="52" rx="4" fill="#090d0d"/>
+      <text x="87" y="143" text-anchor="middle" font-family="ui-monospace, monospace" font-size="21" fill="#ffdf58">6160</text>
+      <path d="M49 156H125" stroke="#84d594" stroke-width="2"/>
+      <circle cx="148" cy="142" r="10" stroke="#87999c" stroke-width="2" fill="#101819"/>
+    </g>
+  </defs>
+  <rect width="510" height="402" rx="12" fill="#121719"/>
+  <path d="M22 200H488" stroke="#435355"/>
+  <use href="#receiver"/>
+  <g fill="#f3f8f6" font-size="17">
+    <text x="93" y="35" font-weight="600" fill="#84caff">1   Counterpoise</text>
+    <text x="93" y="63">USB cable on the radio alone</text>
+    <text x="300" y="164">Leave this end free</text>
+  </g>
+  <g fill="none" stroke="#84caff" stroke-width="4">
+    <path d="M184 141C241 141 236 103 279 103H394"/>
+    <path d="M428 122V143" stroke-width="1.5"/>
+  </g>
+  <g fill="#84caff">
+    <rect x="164" y="133" width="22" height="16" rx="4"/>
+    <rect x="394" y="91" width="37" height="24" rx="4"/>
+  </g>
+  <path d="M431 94H455V112H431Z" fill="#d8e6e9"/>
+  <path d="M439 97V101 M439 105V109" stroke="#121719" stroke-width="5"/>
+  <use href="#receiver" y="201"/>
+  <g fill="#f3f8f6" font-size="17">
+    <text x="93" y="236" font-weight="600" fill="#ffdf58">2   Reel antenna</text>
+    <text x="93" y="263">Clip onto the whip above the socket</text>
+    <text x="210" y="346">Clip adapter</text>
+    <text x="386" y="380">Reel</text>
+  </g>
+  <path d="M100 291C139 291 141 304 190 304H368" stroke="#ffdf58" fill="none" stroke-width="4"/>
+  <g stroke="#ffdf58" fill="#121719" stroke-width="2.5">
+    <path d="M51 280L103 272V296L51 290Z"/>
+    <path d="M55 286H103" stroke-width="2"/>
+    <rect x="190" y="294" width="39" height="20" rx="4"/>
+    <rect x="235" y="294" width="33" height="20" rx="4"/>
+    <circle cx="403" cy="304" r="35"/>
+    <circle cx="403" cy="304" r="27"/>
+    <circle cx="403" cy="304" r="19"/>
+    <circle cx="403" cy="304" r="11"/>
+  </g>
+</svg>

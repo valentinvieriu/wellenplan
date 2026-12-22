@@ -1,39 +1,23 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 340" width="600" height="340" font-family="ui-monospace, Menlo, Consolas, monospace">
-<rect width="600" height="340" rx="10" fill="#111"/>
-<text x="300" y="28" fill="#fff" font-size="14" text-anchor="middle">TUNE: the states and the two special paths</text>
-<rect x="215" y="46" width="170" height="44" rx="6" fill="none" stroke="#2a8fd6" stroke-width="2"/>
-<text x="300" y="66" fill="#2a8fd6" font-size="12" text-anchor="middle" font-weight="bold">menu TUNE (19)</text>
-<text x="300" y="82" fill="#fff" font-size="11" text-anchor="middle">each click: next state</text>
-<path d="M300 90 L300 112" stroke="#ccc" stroke-width="2"/>
-<path d="M76 112 L524 112" stroke="#ccc" stroke-width="2"/>
-<g stroke="#ccc" stroke-width="2"><path d="M76 112 L76 128"/><path d="M188 112 L188 128"/><path d="M300 112 L300 128"/><path d="M412 112 L412 128"/><path d="M524 112 L524 128"/></g>
-<text x="310" y="108" fill="#999" font-size="11">order of the clicks is not documented</text>
-<g font-size="12" text-anchor="middle" font-weight="bold">
-<rect x="26" y="130" width="100" height="34" rx="6" fill="none" stroke="#4f4" stroke-width="2"/><text x="76" y="152" fill="#4f4">FREQ</text>
-<rect x="138" y="130" width="100" height="34" rx="6" fill="none" stroke="#4f4" stroke-width="2"/><text x="188" y="152" fill="#4f4">MEM  Mnn</text>
-<rect x="250" y="130" width="100" height="34" rx="6" fill="none" stroke="#4f4" stroke-width="2"/><text x="300" y="152" fill="#4f4">ETM  Enn</text>
-<rect x="362" y="130" width="100" height="34" rx="6" fill="none" stroke="#4f4" stroke-width="2"/><text x="412" y="152" fill="#4f4">SEEK</text>
-<rect x="474" y="130" width="100" height="34" rx="6" fill="none" stroke="#ff3" stroke-width="2"/><text x="524" y="152" fill="#ff3">LOCK</text>
-</g>
-<g font-size="11" fill="#ccc" text-anchor="middle">
-<text x="76" y="182">turn = frequency</text>
-<text x="188" y="182">turn = memory</text>
-<text x="300" y="182">turn = scan hit</text>
-<text x="412" y="182">turn = seek</text>
-<text x="524" y="182">turn = nothing</text>
-<text x="300" y="198" fill="#999">after a scan</text>
-<text x="412" y="198" fill="#999">if enabled</text>
-</g>
-<rect x="26" y="226" width="260" height="96" rx="6" fill="none" stroke="#2a8fd6" stroke-width="2"/>
-<g font-size="11" fill="#fff"><text x="38" y="246" fill="#2a8fd6" font-size="12" font-weight="bold">Direct entry</text>
-<text x="38" y="266">hold the TUNE item &gt; 350 ms: NumPad</text>
-<text x="38" y="282">Enter: frequency set if it lies in</text>
-<text x="38" y="298">the current band; else unchanged.</text>
-</g>
-<rect x="314" y="226" width="260" height="96" rx="6" fill="none" stroke="#ff3" stroke-width="2"/>
-<g font-size="11" fill="#fff"><text x="326" y="246" fill="#ff3" font-size="12" font-weight="bold">Lock from any state</text>
-<text x="326" y="266">hold the knob 1.5 s: LOCK</text>
-<text x="326" y="282">the menu still works; menu TUNE</text>
-<text x="326" y="298">and choosing a state unlocks</text></g>
-<path d="M524 226 L524 204 M518 210 L524 202 L530 210" stroke="#ff3" stroke-width="2" fill="none"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="450" height="264" viewBox="0 0 450 264" role="img" aria-labelledby="title desc">
+  <title id="title">Two actions on 19 TUNE</title>
+  <desc id="desc">Highlight 19 TUNE. A click changes how turning works. Holding the highlighted menu item opens the NumPad for a frequency in the selected band.</desc>
+  <rect width="450" height="264" rx="12" fill="#101819"/>
+  <g font-family="system-ui, sans-serif" fill="#e2eceb" font-size="17">
+    <g text-anchor="middle">
+      <rect x="134" y="18" width="182" height="41" rx="6" stroke="#bfd3d4" fill="none"/>
+      <text x="225" y="46" font-family="monospace" font-size="21">19 TUNE</text>
+      <path d="M225 59v16H112v19l-6 -6m6 6l6 -6M225 75h113v19l-6 -6m6 6l6 -6" stroke="#bed0d0" stroke-width="2" fill="none"/>
+      <path d="M225 102V241" stroke="#375052"/>
+      <g font-size="20" font-weight="bold">
+        <text x="112" y="122" fill="#79ead2">Click</text>
+        <text x="338" y="122" fill="#ffd573">Hold &gt; 0.35 s</text>
+      </g>
+      <text x="112" y="151">Change what a</text><text x="112" y="174">turn will do</text>
+      <text x="338" y="151">Type a frequency</text><text x="338" y="174">on the NumPad</text>
+      <g font-family="monospace" font-size="20">
+        <text x="112" y="221" fill="#79ead2">TUNE FREQ</text>
+        <text x="338" y="221" fill="#ffd573">6 1 6 0 ↵</text>
+      </g>
+    </g>
+  </g>
 </svg>
