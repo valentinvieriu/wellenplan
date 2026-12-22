@@ -9,7 +9,7 @@ import { openMeteo } from "./src/adapters/live/open-meteo-dwd.ts";
 import { noaaSwpc } from "./src/adapters/live/noaa-swpc.ts";
 import { defaultProviders } from "./src/adapters/llm/index.ts";
 import { heuristicIonosphere } from "./src/adapters/live/heuristic-ionosphere.ts";
-import { dipole, rod } from "./src/domain/antenna.ts";
+import { dipole, rod, wire } from "./src/domain/antenna.ts";
 
 export default defineConfig({
   site: {
@@ -26,10 +26,11 @@ export default defineConfig({
     ionosphere: heuristicIonosphere(),
   },
   assistant: { providers: defaultProviders() },
-  // Your antennas, largest size in cm; the first is the default. The supplied one is an estimate: measure yours.
+  // One entry per kind of antenna, with a default largest size in cm; the listener enters
+  // their own size in the planner. The first is the default. The rod's 50 cm is an estimate: measure yours.
   antennas: [
-    rod({ id: "supplied", label: "Supplied telescopic antenna", maxCm: 50 }),
-    rod({ id: "rod-100", label: "100 cm telescopic antenna", maxCm: 100 }),
+    rod({ id: "rod", label: "Telescopic rod", maxCm: 50 }),
+    wire({ id: "wire", label: "Wire on the socket or rod", maxCm: 700 }),
     dipole({ id: "dipole", label: "Dipole on a cable", maxCm: 200 }),
   ],
   // Chips and sections follow the radio's band menu ("bands": the broadcast meter bands).

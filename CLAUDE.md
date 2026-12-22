@@ -20,7 +20,7 @@ src/adapters/          ingest/ live/ receivers/ llm/
 src/app/               use cases (plan, conditions, My list, storage)
 src/ui/                Vue components, composables
 src/assistant/         AI assistant (lazy)
-scripts/               ingest.ts, radio-backup.ts, firmware-info.ts, lib/ (parsers and their tests)
+scripts/               ingest.ts, radio-backup.ts, firmware-info.ts, antenna-check.ts, lib/ (parsers, the antenna simulation and their tests)
 docs/                  content: index.md, learn/ (radio knowledge, antennas), receivers/<id>/ (one radio's handbook),
                        planner/ (tool + manual), radio-control/ (tool + manual), project/ (fork, profiles, maintenance);
                        tools/evening.md forwards old links
@@ -42,7 +42,7 @@ docs/                  content: index.md, learn/ (radio knowledge, antennas), re
 
 ## The model
 
-The model lives in `src/domain/propagation.ts`. **`docs/planner/how-we-calculate.md` must stay in sync with it**: when you change a constant or rule, update the page in the same change. The same holds for the antenna sizes in `src/domain/antenna.ts` and the page's "The antenna's size" section.
+The model lives in `src/domain/propagation.ts`. **`docs/planner/how-we-calculate.md` must stay in sync with it**: when you change a constant or rule, update the page in the same change. The same holds for the antenna sizes in `src/domain/antenna.ts` and the page's "The antenna's size" section; `vp run antenna` prints the simulated numbers that section quotes.
 
 ## AI assistant rules
 
@@ -71,6 +71,7 @@ Keep it minimal: a few unit tests next to the code (`*.test.ts`, under `src/`, `
 | `vp run preview`                         | Preview the build                                                                                           |
 | `vp run backup -- /Volumes/<R>`          | Back up the radio's files to `radio-backups/`                                                               |
 | `vp run firmware -- <image.bin or .zip>` | Read tables and strings from a receiver firmware image (research; output to stdout or `data/raw/firmware/`) |
+| `vp run antenna`                         | Check the antenna rules in `src/domain/antenna.ts` against a thin-wire simulation (research; stdout)        |
 | `vp check`                               | Lint, format check, types                                                                                   |
 | `vp test`                                | Run unit tests                                                                                              |
 

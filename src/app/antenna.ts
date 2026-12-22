@@ -1,7 +1,12 @@
 // The listener's antennas: the configured list with the listener's own sizes,
 // and the sentences the planner shows for one antenna on one frequency.
 
-import type { Antenna, AntennaAdvice, AntennaInput } from "../domain/antenna.ts";
+import {
+  WAVE_CM_KHZ,
+  type Antenna,
+  type AntennaAdvice,
+  type AntennaInput,
+} from "../domain/antenna.ts";
 
 /** What the listener changed, as stored in the browser. */
 export interface AntennaSettings {
@@ -53,20 +58,29 @@ export function adviceText(a: Antenna, advice: AntennaAdvice, khz: number): Ante
   const full = `${capital(d.fullWord)} (${fmtSize(a.maxCm)}).`;
   const at = fmtFrequency(khz);
   const tuned = fmtSize(advice.tunedCm);
+  const own = fmtSize(a.maxCm);
+  const waves = (a.maxCm * khz) / WAVE_CM_KHZ;
+  const inWaves = `${own} is ${waves.toFixed(waves < 1 ? 2 : 1)} wavelengths`;
+  const fifth = fmtSize(advice.longerBelowCm);
   if (advice.regime === "probe")
     return {
       set: full,
-      why: `At ${at} this antenna would be tuned at ${tuned}, and below ${fmtSize(advice.probeBelowCm)} it is only a capacitive probe. There is no sweet spot within reach: more length is more signal.`,
+      why: `At ${at} ${d.tunedWord} would be ${tuned}, and below ${fmtSize(advice.probeBelowCm)} this antenna is only a capacitive probe. It has no best size here: more length is more signal.`,
     };
-  if (advice.regime === "untuned")
+  if (advice.regime === "longer")
     return {
       set: full,
-      why: `A high-impedance socket does not tune the antenna by its length, so more length is more voltage. ${capital(d.tunedWord)} at ${at} is ${tuned}: the size a matched socket would want.`,
+      why: `At ${at} ${inWaves}, under a fifth of the wave (${fifth}). Up to there a longer antenna gives more signal on a high-impedance socket in nearly every simulated set-up.`,
+    };
+  if (advice.regime === "open")
+    return {
+      set: `${full.slice(0, -1)} to start, then try it shorter.`,
+      why: `At ${at} ${inWaves}. Up to a fifth of the wave (${fifth}) a longer antenna gives more signal on a high-impedance socket in nearly every simulated set-up. Past that the best length depends on how the radio is held or grounded and on its input circuit, so no calculation here can name it${waves > 0.6 ? "; this long, the antenna also hears in several directions with gaps between them" : ""}. If you can shorten it, compare a few lengths down to ${fifth} on a weak station and keep the one with the better SNR.`,
     };
   if (advice.regime === "short")
     return {
       set: full,
-      why: `The tuned size at ${at} is ${tuned} (${d.tunedWord}), more than this antenna has. It is past the probe limit of ${fmtSize(advice.probeBelowCm)}, so its length counts.`,
+      why: `The best size at ${at} is ${tuned} (${d.tunedWord}), more than this antenna has. It is past the probe limit of ${fmtSize(advice.probeBelowCm)}, so every centimetre counts.`,
     };
   const spare = a.maxCm - advice.setCm;
   // A dipole is set side by side: the total is the rounded side, doubled.

@@ -1,38 +1,28 @@
 # Remote control: USB serial and BLE
 
-The firmware deliberately avoids Wi-Fi and the internet. Besides flashing, the USB serial port (the plain-text data link a computer sees when it is plugged into the radio) exchanges data between the radio and a PC, tablet or phone, and since October 2026 it also accepts text commands. A separate experimental BLE build (Bluetooth Low Energy, the short-range wireless link phones use for small devices) does the same wirelessly. Ordinary firmware does not necessarily have BLE. Do not flash a new build merely to get remote control without checking compatibility and backing up first (see [Flashing](./flashing.md)).
-
 ## In short {#short}
 
-You send the radio single characters from a computer, tablet or phone, and it acts as if you had used the knob and menu. The same link carries data back: lists, a screenshot, and some text the radio sends on its own. You need this page if the [knob](./concepts.md#knob) (a rotary encoder) is worn, if you want one-button macros, or if you want to copy lists and screenshots off the radio. If the knob works and you only want to move files, the USB drive in [Quick start](./quick-start.md#usb-drive) is simpler. Most readers come for:
-
-- the [command table](#commands): `R` turns the knob, `x` presses it, `F10280` tunes 102.80 MHz in FM,
-- [macros](#macros) and [Android apps](#android) that send several commands at the press of one button,
-- [exports and a screenshot](#serial-files) over the cable.
+Use a USB data cable or the [experimental BLE build](#ble) to tune the ATS Mini without the knob. Use the same connection to [read lists and screenshots](#serial-files), [send commands](#commands) or [run macros](#macros).
 
 ![A computer, tablet or phone on the left and the radio on the right, joined by a USB cable (solid line) and by Bluetooth LE (dashed line). Green: characters sent to the radio. Yellow: text coming back.](./img/remote-control-link.svg)
 
 _One link, two directions. The BLE lane exists only in the separate BLE build. Illustration._
 
-The shortest safe path, using only what this page documents:
+**Test the connection**
 
 1. Connect the radio to the computer with a USB cable that carries data (a charge-only cable does not).
 2. Open a terminal program ([CoolTerm](https://freeware.the-meiers.org/) on a desktop, Serial USB Terminal on Android with an OTG cable). Set 9600 baud, hardware handshaking off and the line ending off ([Serial connection](#serial)).
-3. Send `?`. The devlog says the radio outputs its version, frequency and similar. This tells you the link works and which build you have.
-4. Send `B0`, wait a few seconds, then send `F10280`. The radio switches to FM and tunes 102.80 MHz (the author's Deutschlandfunk example).
+3. Send `?`. A [status line](#observed) confirms the link. To identify the build, [check the BAND menu](./firmware-image.md#builds).
+4. Send `B0` to select FM, then `F10280` to tune 102.80 MHz. Allow 6–7 seconds after each reply on the [V4 build tested here](#observed).
 5. Try `R` and `r` (turn the knob right and left) and `x` (press it).
 
-The devlog dates the text commands to October 2026. Whether an older build ignores them is not documented, so step 3 is also the check.
-
-## Why remote control exists {#why}
-
-Cheap rotary encoders failed repeatedly in several radios. In October 2026 the author extended the serial interface with text commands, so the essential controls work without touching the knob ([devlog #remote](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#remote)). Incoming serial data is currently echoed at the top right of the screen, for checking.
+Berndt added [remote commands](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#remote) in October 2026. Incoming commands appear at the top right of the screen.
 
 ## Serial connection {#serial}
 
 You need a terminal program, a program that sends typed characters to a serial port and shows what comes back ([devlog #serial](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#serial), with entries from September 2025, March 2026 and October 2026).
 
-- **Desktop:** [CoolTerm](https://freeware.the-meiers.org/) by Roger Meier runs on several platforms and needs no character delay. The author found it very useful.
+- **Desktop:** [CoolTerm](https://freeware.the-meiers.org/) by Roger Meier runs on several platforms and needs no character delay.
 - **Mobile:** the Android app [Serial USB Terminal](https://play.google.com/store/apps/details?id=de.kai_morich.serial_usb_terminal) with an OTG cable (USB On-The-Go: an adapter or cable that lets the phone act as the USB host).
 - **Speed:** the original section specifies **9600 baud** (9600 bits per second, roughly 1000 characters per second), so that slow devices work too. A later file-copy test used **19200 baud**. These are documented contexts, not a universal setting for all builds.
 - **Handshaking:** avoid RTS/DTR hardware handshaking (two extra control wires of the serial link that a terminal can switch). Opening the port with it enabled resets the ESP32-S3 (the radio's controller chip), which also discards a volatile ETM list or a screenshot in progress. The same lines are used on purpose to [reset the chip for flashing](./flashing.md#no-buttons).
@@ -295,7 +285,9 @@ Using it:
 - BLE serial suits only small amounts of data, unlike USB serial. BLE is radio and is easily disturbed with small antennas.
 - A file named `ble` makes BLE start automatically about 30 seconds after power-on, if the knob was not turned in between.
 - With very little RAM, BLE could no longer be activated after a freshly flashed firmware, even after several attempts. It worked again, automatically and manually, once the files `noserial` and `ble` were on the drive (tested on an AMNVOLT V3 with a defective encoder).
-- The more stable BLE test version is about 525 kB zipped, without I2S. It installs from `0x0` (the start address, called the offset, in the flasher; see [Flashing](./flashing.md#browser)) like earlier `targetxxx.bin` files (the firmware file) and was developed and tested on and for hardware V1 and V3 only. The author warns that ignoring his notes leads to frustration or wrong conclusions.
+- Berndt developed and tested the BLE build on V1 and V3. It installs at `0x0` like the main build. The [Web Flasher](./flashing.md#berndt-flasher) tries to add [both flag files](./files.md#flag-files) for its catalogued Bluetooth build.
+
+**V4 report, 15 December 2026.** The [Web Flasher maintainer](https://ats-mini-berndt-web-flasher.netlify.app/documentation/#ble-on-v4) reported Bluetooth working on one V4 with the two flags in place. The other features were not tested individually. Treat the build as experimental.
 
 ## Observed on a V4 unit {#observed}
 

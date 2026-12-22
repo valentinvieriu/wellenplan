@@ -1,10 +1,8 @@
 # Scanning, logging and monitoring
 
-This page is the reference for everything the firmware does to find signals and keep a record of them: the ETM scans, the `etm.txt` list, the signal plotter, the band monitor, the waterfalls, Sporadic-E logging, the IBP beacon display and the log (ring buffer). Decoders for RTTY, Morse and images are on [Decoders](./decoders.md) and [Image decoders](./image-decoders.md). Backlight numbers below are the numeric functions described in [Controls](./controls.md#backlight). For the ideas behind ETM, the ETM list and TUNE ETM, see [Concepts](./concepts.md#etm). The TUNE states `Mnn` and `Enn` are explained in [Concepts](./concepts.md#tune).
-
 ## In short {#short}
 
-Nearly everything here is started the same way: set a **Backlight number** (menu 12), then pick the **ETM** menu item (22). The number decides which function runs. Pick the function by what you want to know:
+For most scans, choose a [**12 Backlight** value](./controls.md#backlight) first, then select **22 ETM**. For a normal station scan, use Backlight 40.
 
 | I want to...                             | Function                                          | Start                                                                          | How long                                                                      | Where the result goes                                                  |
 | ---------------------------------------- | ------------------------------------------------- | ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
@@ -31,7 +29,7 @@ Terms used on this page, in half a sentence each:
 
 ## ETM scans {#etm}
 
-Easy Tuning Mode (ETM) is adapted from Tecsun radios. It scans the current band very quickly for stations with enough field strength and signal-to-noise ratio ([signal and noise](./signal.md#numbers)). Speed matters more than accuracy. It is handy when travelling in FM, and for a quick overview at different times of day or with different antennas. Found stations are kept temporarily in the ETM list, in ascending order of frequency. The list is separate from `user.txt` (the station directory) and from the permanent memories. Your own stored stations stay unchanged after power-off. They change only through Store plus click. See [Concepts](./concepts.md#lists) for how the ETM list differs from memories and stations.
+[Easy Tuning Mode (ETM)](./concepts.md#etm) checks [signal strength and quality](./signal.md#numbers) and lists hits in frequency order. Turn the knob in [TUNE `Enn`](./concepts.md#tune) to browse the results. The list clears at power-off. Use [Store](./memories-and-stations.md#mem-howto) to keep a station.
 
 Start ETM from menu item 22, ETM ([devlog #etm](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#etm)).
 
@@ -142,7 +140,7 @@ ETM at 01.01.1970 - 00:02 Local
 01 D395 +WDR 5   +  8800  47
 ```
 
-The first line in the author's files is an edited header (date, time and a free label, for example `05.07.2025 - 7:00 Bathroom` in his [capture.txt](http://www.hjberndt.de/dvb/capture.txt) log, which has 92 lines from 8740 to 10790). The `+` signs are literal separators, not part of the name. Wellenplan's importer accepts both layouts. The complete 85-station example is the author's [ETMsporadic.txt](http://www.hjberndt.de/dvb/ETMsporadic.txt) (we do not rehost it).
+Wellenplan reads both layouts. The `+` signs delimit the station name. The first line can include a date, time and label, as in Berndt’s [sample log](http://www.hjberndt.de/dvb/ETMsporadic.txt).
 
 | Column     | Interpretation                                                                                                    |
 | ---------- | ----------------------------------------------------------------------------------------------------------------- |
@@ -160,33 +158,16 @@ To keep a station permanently, tune the temporary result and use Store. `etm.txt
 
 ## Sporadic-E logging {#sporadic}
 
-ETM-FM and ETM-AM can build reception lists. The author's example excerpt has some RDS channels and a university radio station in Dusseldorf on 97.1 MHz without RDS (it shows `0000`):
-
-```text
-13 D392 +WDR 2   + 9570  46
-14 D393 +WDR 3   + 9590  39
-15 D220 +Dlf Kult+ 9650  68
-16 0000 +        + 9710  31
-17 D6A4 +SWR4 K  + 9740  46
-18 D359 +NEANDER + 9760  35
-```
-
-One ETM run is not enough for a useful list, because the short search time does not allow RDS data to be read. In sporadic-E, the DXer (a listener to distant transmitters; ordinary listeners say "overreach") tries to catch and list as many stations as possible by skilfully rotating the antenna. A rod antenna of about 76 cm can already give surprising results, depending on place and time. See also [Sporadic-E on Wikipedia (German)](https://de.wikipedia.org/wiki/Sporadic-E).
+During a sporadic-E opening, distant FM stations can fade before the radio decodes their names. Use [ETM-FM](#etm-fm) to find active frequencies, then check each signal by ear and wait for RDS.
 
 1. Run ETM first. It leaves a trail of yellow station marks on the scale, bright in proportion to reception quality.
 2. Then identify manually in ETM tuning mode. Station names appear in the text area as long as no RadioText arrives.
 3. Wait until the station name is complete, then switch quickly to the next station, so you do not lose a name that was hard to get.
 4. A station drawn with a vertical stroke at its mark has at least an RDS identifier. For the others only strength and frequency can be logged.
 
-Real example: on the longest day of the year (21.06.2025, header `21.06.2025 - 23:00 CEST`), while the extension was still warm, the author produced a list of 85 FM stations in the Dusseldorf area, 51 of them with a nonzero RDS identifier (counted in the author's list; the devlog gives only the total).
+[Export the scan](#etm-txt) before powering off. ETM results disappear on reset. If you use a [serial terminal](./remote-control.md#serial), disable RTS/DTR handshaking to avoid a reset when opening the port.
 
-Caveats:
-
-- The ETM list is volatile. The data is lost when the radio is switched off or reset.
-- Export with any terminal program, but turn hardware handshake (RTS/DTR) off, otherwise opening the port resets the ESP32-S3 (see [Remote control](./remote-control.md)).
-- Since December 2025 you can also save and read the list through the USB drive mode ([Quick start](./quick-start.md#usb-drive)).
-
-Source: [devlog #sporadic](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#sporadic).
+See [Berndt’s notes on sporadic E](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#sporadic).
 
 ## Signal plotter {#plotter-monitor}
 
@@ -198,21 +179,23 @@ How to read the curves, with examples, and how to use them to find the best ante
 
 ## Band monitor (five hours) {#band-monitor}
 
-![Band monitor screen: grid with yellow and blue traces for 5800 to 6200 kHz, labelled MINI RADIO BAND MONITOR](./img/miniv3Monitor.jpg)
+Use the band monitor to see when signals appear and fade across a 400 kHz window. It works in AM and SSB. The display builds from left to right for up to five hours.
 
-_Mini Radio Band Monitor on the 49 m band, 5800 to 6200 kHz. Image: H. J. Berndt._
+**Try it on the 49 m broadcast band**
 
-ETM-Monitor (January 2026, experimental) starts in AM or SSB with Backlight 38 or 39 through the ETM menu item. A graph of band occupancy builds slowly over up to five hours across a 400 kHz range. The author first wrote it in the [Mini Radio Script](./mini-radio-script.md) for the 49 m band ([Europaband page](http://www.hjberndt.de/dvb/europaband.html)); it is now part of the firmware ([devlog #monitor](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#monitor), [#etmmon](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#etmmon)).
+1. For local times on the graph, first let a strong FM station set the clock via RDS.
+2. Select [SW2](./bands.md#broadcast), switch to AM and tune to **6000 kHz**. This centres the display on 5800–6200 kHz and covers the 5900–6200 kHz broadcast band.
+3. Set **12 Backlight** to **38** or **39**, then select **22 ETM**. Leave the radio in place while it scans.
 
-- **X axis:** time over five hours, in 15-minute sections.
-- **Y axis:** the frequency range of the current scale, with the current frequency in the middle. This watches 400 kHz. In the picture above the frequency labels 5800 to 6200 kHz stand at the right-hand edge; the other numbers along the grid are not explained in the devlog.
-- The scanner runs continuously and moves one step right per minute, so 300 pixels cover 300 minutes.
-- Times are local time if the clock is synchronised via RDS.
-- Yellow means the reception quality meets the criteria. Blue means only some signal strength was registered.
-- The bottom line shows the current scan frequency at left, after a full run the battery voltage, and at the far right the current minute. In between are detected frequencies of sufficient quality, which usually indicate a station the Si4732 can demodulate.
-- The screen can be photographed freely, for example to document geo-tag and date.
+![Band monitor showing yellow and blue traces from 5800 to 6200 kHz over five hours](./img/miniv3Monitor.jpg)
 
-To read the picture: the trace builds from left to right, one step per minute, so a long horizontal yellow line is a frequency that met the quality criteria for a long time (inferred from the screenshot), and blue marks are weaker. These are monitoring aids, not calibrated spectrum measurements.
+_The 49 m band from 12:00 to 17:00 on 8 January 2026. Image: H. J. Berndt._
+
+Read the frequency on the right and the time along the horizontal axis. Each column represents one minute, with grid lines every 15 minutes. A long yellow line means the signal repeatedly met the scanner's reception criteria. Blue marks show detectable signals below that threshold.
+
+The bottom row lists the current scan frequency, frequencies that met the criteria and the current minute. At the end of the run it also shows the battery voltage. Photograph the display to keep a record. To identify a signal, check the frequency and time in the [Planner](/planner/) and listen for a station announcement.
+
+See Berndt's [monitor notes](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#monitor) and [ETM settings](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#etmmon).
 
 ## Waterfalls {#waterfalls}
 

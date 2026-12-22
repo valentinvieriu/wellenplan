@@ -11,13 +11,14 @@ A firmware image is the file that gets flashed into the radio. Besides program c
 **Most owners never need this page.** It exists to cross-check the other pages against the firmware and to help whoever maintains this site after a new build ([Maintenance](/project/maintenance#firmware)). Read it if you doubt a statement elsewhere, or if you want to see exactly where a number such as a band limit comes from. Most readers who do come for:
 
 - [telling two builds apart](#builds) and what a user can notice between them,
+- [which parts of the flash an update overwrites](#flash-layout),
 - [the menu names as stored](#menu), which differ slightly from the names in the devlog,
 - [the setting keys](#files) of `setting.txt` and `settings.txt`,
 - [the built-in lists](#lists): SSB frequencies, NCDXF beacons, CB channels and the [station directory](./concepts.md#stations).
 
 ## What this page is {#about}
 
-The images (the `.bin` files that get flashed, see [Flashing](./flashing.md)) come from the zips linked in the devlog [download section](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#download) (for example `targetTinySA.zip` and `targetSEEK.zip`). The numbers below come from two builds, downloaded on 28 November 2026: the November 2026 build (`targetRemoteNoBLE.bin`) and the February 2026 build (`targetSEEK.bin`). Sizes and hashes are on [Bands and presets](./bands.md#method).
+The images (the `.bin` files that get flashed, see [Flashing](./flashing.md)) come from the zips linked in the devlog [download section](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#download) (for example `targetTinySA.zip` and `targetSEEK.zip`). The tables compare two builds downloaded on 28 November 2026, the November 2026 build (`targetRemoteNoBLE.bin`) and the February 2026 build (`targetSEEK.bin`). Sizes and hashes are on [Bands and presets](./bands.md#method). The separate [flash layout check](#flash-layout) also covers the November BLE build.
 
 The repository contains a research script that does the reading. Download an image yourself (the script never touches the network), then run:
 
@@ -59,6 +60,19 @@ Differences between the two builds that a user can notice:
 | Built-in SSB frequency list    | 30 entries          | 35 entries             |
 
 All other band numbers are identical, see [Bands and presets](./bands.md#presets).
+
+## What an update overwrites {#flash-layout}
+
+**Read from the images, 22 December 2026.** To check the [Web Flasher's description of the layout](https://ats-mini-berndt-web-flasher.netlify.app/documentation/#image-layout), we read the partition table at `0x8000` and compared each region with the bytes in the file. The two builds above and [Berndt's BLE build](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#downloadble) (`targetBLEtest.bin`, 19 November 2026, 1,014,800 bytes) agree. Both November binaries match the SHA-256 values in the [flasher catalogue](https://ats-mini-berndt-web-flasher.netlify.app/documentation/#releases).
+
+| Region                                          | Address range on the chip | What the three images contain at that address     |
+| ----------------------------------------------- | ------------------------- | ------------------------------------------------- |
+| Non-volatile storage (`nvs`, 20 KiB)            | `0x9000`–`0xDFFF`         | All 20,480 bytes are `0xFF`, the erased value.    |
+| USB drive (`ffat`, 1,408 KiB before formatting) | `0x290000`–`0x3EFFFF`     | No bytes. All three files end before this region. |
+
+**Effect on an update.** [Espressif's flasher erases the sectors it writes](https://docs.espressif.com/projects/esptool/en/latest/esp32s3/esptool/basic-commands.html#erasing-flash-before-write). Writing any of these complete images at `0x0` therefore clears NVS even with **Erase all** off. A 2 MiB backup starting at zero ends at `0x1FFFFF`, short of the USB drive.
+
+Berndt calls the memory slots [EEPROM](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#store). The [EEPROM library in his ESP32 core version](https://github.com/espressif/arduino-esp32/blob/2.0.11/libraries/EEPROM/src/EEPROM.cpp) stores those values in NVS. This agrees with the [Web Flasher's warning about settings and memories](https://ats-mini-berndt-web-flasher.netlify.app/documentation/#what-is-erased). We checked the files without flashing a radio. See [what to back up](./flashing.md#what-changes).
 
 ## Menu strings {#menu}
 

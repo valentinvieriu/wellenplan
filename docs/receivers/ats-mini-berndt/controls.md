@@ -194,11 +194,7 @@ TUNE SEEK is off by default, because it adds one more TUNE mode, which can cause
 
 ### Fast Tune {#fast-tune-detail}
 
-Fast Tune exists because the scale display redraws too slowly to follow quick knob turns.
-
-The first units of this receiver already tuned unsteadily, partly because of the cheap rotary encoder and partly because of the software. The author first added memories and ETM as ways around it. A comfortable manual search with the knob was still not possible, because the attractive scale display redraws slowly.
-
-Fast Tune decouples the knob from that slow scale. When you turn the knob quickly, the frequency jumps multiply and you get direct feedback: the frequency readout follows at once, shown in yellow. The full scale is redrawn only when you turn slowly or stop. When you turn slowly, as you had to before, nothing changes. Manual station searching is no longer a test of patience ([devlog #fasttune](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#fasttune)).
+Turn the knob quickly to cover a large frequency range. The yellow frequency readout updates immediately in larger steps. Slow down for fine tuning and the full scale redraws. See [Fast Tune in the devlog](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#fasttune).
 
 Fast Tune is the default in current builds. To return to the old tuning, hold the knob for about 2.5 s (TuneFast, see [Knob long press](#long-press)) to toggle between the two.
 
@@ -264,18 +260,18 @@ For the TinySA values see [TinySA link](./tinysa.md). The serial remote-control 
 
 ## AutoMute {#automute}
 
-AutoMute keeps the sound off until a condition is met (a programme type, a time of day, or a signal level), for example to block pop programmes or to wait for a carrier. AutoMute (menu 15) mutes the output when certain conditions occur ([devlog #automute](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#automute)). As soon as any option other than OFF is selected, the word VOL turns grey and the first letter of the option is appended to the volume value. When mute is active, VOL is shown in red. Changing the volume cancels any mute.
+[AutoMute](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#automute) (menu 15) controls when you hear audio. With an option active, VOL turns grey and the first letter of the option appears next to the volume. Red VOL means the audio is muted. Changing the volume cancels the mute.
 
-| Option   | Behaviour                                                                                                                                                                                                                                                                                                                                       |
-| -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `OFF`    | Audio stays on. Changing the volume also invokes this state.                                                                                                                                                                                                                                                                                    |
-| `ON`     | Mutes, as in the classic menu.                                                                                                                                                                                                                                                                                                                  |
-| `POP/TP` | Mutes stations whose RDS programme type is Pop. News (type News) and traffic announcements (TA) are released. The author uses it on a pop station such as WDR2 to suppress unwanted presenters while keeping world and regional news audible, a "pop-music blocker" for sparing your nerves.                                                    |
-| `POP`    | Mutes stations with programme type Pop.                                                                                                                                                                                                                                                                                                         |
-| `NEWS`   | Opens audio for stations with programme type News.                                                                                                                                                                                                                                                                                              |
-| `TIME`   | Lets private local stations be used with the blocker. They do not switch to News via RDS, so audio opens by clock at the full hour or half hour (Sundays and public holidays are taken into account). The end of the traffic announcement mutes again. If no announcement comes, or the presenter fell asleep, silence returns after 5 minutes. |
-| `SNR`    | Opens audio when SNR exceeds a threshold (the second SIGNAL value, the yellow curve). Suited to quietly watching for stations that will soon get stronger. The threshold is the [SoftMute](#softmute) setting.                                                                                                                                  |
-| `RSSI`   | Opens audio when RSSI exceeds a threshold (the first SIGNAL value, the green curve). The threshold is the [SoftMute](#softmute) setting. The author finds it useful in the CB band.                                                                                                                                                             |
+| Option   | Behaviour                                                                                                                                                                                                          |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `OFF`    | Audio stays on. Changing the volume also invokes this state.                                                                                                                                                       |
+| `ON`     | Mutes, as in the classic menu.                                                                                                                                                                                     |
+| `POP/TP` | Mutes programmes marked Pop in RDS and lets news and traffic announcements through.                                                                                                                                |
+| `POP`    | Mutes stations with programme type Pop.                                                                                                                                                                            |
+| `NEWS`   | Opens audio for stations with programme type News.                                                                                                                                                                 |
+| `TIME`   | Opens audio on the hour or half hour for stations that do not send the RDS News code. The schedule accounts for Sundays and public holidays. Audio mutes again after a traffic announcement or after five minutes. |
+| `SNR`    | Opens audio when SNR exceeds a threshold (the second SIGNAL value, the yellow curve). Suited to quietly watching for stations that will soon get stronger. The threshold is the [SoftMute](#softmute) setting.     |
+| `RSSI`   | Opens audio when RSSI exceeds a threshold (the first SIGNAL value, the green curve). The threshold is the [SoftMute](#softmute) setting. The author finds it useful in the CB band.                                |
 
 These are experimental or RDS-dependent behaviours, not universal squelch settings. For uncomplicated listening select OFF. Together with the continuous ETM-AM run (Backlight 30), AutoMute can act as a squelch while the radio waits for a carrier, for example in the CB range of band ALL.
 
@@ -370,14 +366,14 @@ _Greyscale with inverse. Image: H. J. Berndt._
 
 Since February 2026 (experimental), the ESP32-S3 can run at a lower clock while radio control continues, at lower current draw ([devlog #slowfast](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#slowfast)). There are three states: the normal state after power-on (as before), SLOW (reduced speed, comparable to a lower CPU clock) and FAST (the SLOW setting reset). Backlight 44 + Freeze toggles between SLOW and FAST.
 
-The author's measurement used AM at 6000 kHz, volume 46, Backlight 50, no antenna (noise only), and a battery charged and then discharged to 3.9 V first. His devlog lists the radio setup as "AMNVOLT Rot" without explaining the term.
+Berndt measured the voltage drop on one unit tuned to 6000 kHz AM with volume 46, Backlight 50 and no antenna.
 
 | Mode   | Time from 3.90 V to 3.85 V |
 | ------ | -------------------------- |
 | Normal | 13:10 min                  |
 | SLOW   | 21:25 min                  |
 
-That is about 62 % more runtime. Mute (amplifier off) and lower brightness can improve it further. This is one measurement on one unit.
+The same small voltage drop took 62% longer in SLOW. A full battery discharge may give a different result.
 
 While SLOW is active, the `settings.txt` export contains `slow 1`. A `setting.txt` with `slow 1` starts the radio in SLOW and saves power from the beginning, with no decoding. The decoders only work in the classic state, that is after normal power-on without `slow 1`.
 

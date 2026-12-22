@@ -193,5 +193,5 @@ If you only listen to broadcasters in AM, you do not need the adapter: the effec
 - A.H. Systems: [Active monopole antennas, operation manual](https://www.ahsystems.com/manuals/Active_Monopole_Antennas_Operation_Manual.pdf): the capacitance and effective-height formulas behind the length table (after ANSI C63.5 and CISPR 16-1-6).
 - XHDATA: [AN-80 product page](https://www.xhdata.com.cn/products/xhdata-an-80-sw-antenna): the bands claimed, the clip adapter. All sources for the reel wire: [the Learn page](/learn/antennas/reel-wire#sources).
 - Airspy: [YouLoop](https://airspy.com/youloop/): the warning about other radios.
-- The firmware author on his own antennas: a Tecsun loop for mediumwave ([Everyday use](./everyday-use.md)) and a Sony AN-1 on the roof edge ([TinySA link](./tinysa.md#settings), [Files and formats](./files.md#station-list)).
-- The table under [More than the telescopic antenna](#external) was moved here from [Signal and noise](./signal.md#external). The general antenna pages and their sources: [Antenna basics](/learn/antennas/#sources).
+- Berndt used a Tecsun loop for [mediumwave](./everyday-use.md) and a Sony AN-1 for [band scans](http://www.hjberndt.de/dvb/TinaSA_MiniRadio.html).
+- [Antenna basics and sources](/learn/antennas/#sources).

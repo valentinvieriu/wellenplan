@@ -1,13 +1,14 @@
 // Antenna sizes: where a rod or a dipole is tuned to a frequency, below which
-// size it is only a capacitive probe, and the calculated level against size
-// for the two kinds of antenna socket. Pure. docs/planner/how-we-calculate.md#antenna-size describes these
-// rules and must stay in sync.
+// size it is only a capacitive probe, up to which size a longer rod or wire is
+// better on a high-impedance socket, and the calculated level against size
+// where the antenna has a tuned size. Pure. docs/planner/how-we-calculate.md#antenna-size
+// describes these rules and must stay in sync.
 
 /**
  * What the receiver's antenna socket is. "matched" (50 or 75 ohms): an antenna
- * works best at its tuned size. "high-impedance": the socket measures voltage
- * and does not tune an antenna by its length, so for an antenna directly on it
- * more length is more voltage.
+ * works best at its tuned size. "high-impedance": the socket takes the
+ * antenna's voltage through its own capacitance and input circuit, and where
+ * the best length lies depends on that circuit and on the radio's ground side.
  */
 export type AntennaInput = "high-impedance" | "matched";
 
@@ -32,12 +33,12 @@ export interface AntennaDesign {
   /** Whether the socket's kind leaves this design a best size: the tuned one. */
   hasSweetSpot(input: AntennaInput): boolean;
   /**
-   * Calculated level against the tuned size, dB, not below FLOOR_DB. With a
-   * sweet spot: 0 at the tuned size, lower on both sides. Without: the voltage
-   * at the socket, rising with the size.
+   * Calculated level against the tuned size into a matched load, dB, not below
+   * FLOOR_DB: 0 at the tuned size, lower on both sides. Drawn only where the
+   * design has a sweet spot.
    */
-  levelDb(cm: number, khz: number, input: AntennaInput): number;
-  /** The curves' approximations hold up to this size, cm. */
+  levelDb(cm: number, khz: number): number;
+  /** The level's approximations hold up to this size, cm. */
   curveMaxCm(khz: number): number;
 }
 
@@ -52,16 +53,19 @@ export interface Antenna {
 
 /**
  * "probe": even at its largest it is a capacitive probe on this frequency.
- * "untuned": past the probe limit, on a socket that leaves it no sweet spot.
+ * "longer": no sweet spot, and shorter than LONGER_BETTER_CM_KHZ: more is better.
+ * "open": no sweet spot, and longer than that: the best length is not known.
  * "short": the tuned size is the sweet spot, but out of reach.
  * "tuned": the tuned size is the sweet spot and within reach.
  */
-export type AntennaRegime = "probe" | "untuned" | "short" | "tuned";
+export type AntennaRegime = "probe" | "longer" | "open" | "short" | "tuned";
 
 export interface AntennaAdvice {
   readonly regime: AntennaRegime;
   readonly tunedCm: number;
   readonly probeBelowCm: number;
+  /** Up to this size a longer antenna on a high-impedance socket is better, cm. */
+  readonly longerBelowCm: number;
   /** The size to set, cm: the tuned size in the "tuned" regime, else the largest. */
   readonly setCm: number;
 }
@@ -70,6 +74,13 @@ export interface AntennaAdvice {
 export const QUARTER_WAVE_CM_KHZ = 7_150_000;
 /** An arm shorter than a tenth of the wavelength is a capacitive probe (30 m at 1 MHz). */
 export const PROBE_CM_KHZ = 3_000_000;
+/**
+ * Up to a fifth of the wavelength (60 m at 1 MHz) a longer rod or wire straight
+ * on a high-impedance socket gives more signal in nearly every simulated set-up;
+ * past it the best length depends on the ground side and the input circuit.
+ * `vp run antenna` (scripts/antenna-check.ts) checks it and names the exceptions.
+ */
+export const LONGER_BETTER_CM_KHZ = 6_000_000;
 /** Within this share of the tuned size the antenna counts as tuned. */
 export const TUNED_TOLERANCE = 0.03;
 /** The curves are not followed below this level. */
@@ -77,7 +88,7 @@ export const FLOOR_DB = -40;
 /** The curves hold up to this multiple of the tuned size. */
 const CURVE_MAX = 1.6;
 /** Free-space wavelength in cm is this divided by the frequency in kHz. */
-const WAVE_CM_KHZ = 30_000_000;
+export const WAVE_CM_KHZ = 30_000_000;
 
 /** Feed-point resistance of a thin dipole, ohms, by its electrical half-length in radians. */
 const resistance = (g: number): number =>
@@ -97,28 +108,19 @@ function matchedDb(ratio: number, slender: number): number {
 }
 
 /**
- * Open-circuit voltage of one arm against an arm of the tuned length, dB: the
- * effective height (wavelength / 2 pi) x tan(pi x length / wavelength).
- * `waves`: length over wavelength.
- */
-function voltageDb(waves: number, tunedWaves: number): number {
-  const height = (w: number) => Math.tan(Math.PI * Math.min(w, CURVE_MAX * tunedWaves));
-  return Math.max(FLOOR_DB, 20 * Math.log10(height(waves) / height(tunedWaves)));
-}
-
-/**
  * A design made of straight arms that are tuned at a quarter wave each: one
- * arm against ground (a rod), two arms in a line (a dipole).
- * @param d.slender an arm's tuned length over its radius; thinner arms tune more sharply.
+ * arm against ground (a rod, a wire), two arms in a line (a dipole).
+ * @param d.radiusCm an arm's radius; thinner arms tune more sharply.
  */
 export function resonantDesign(
   d: Pick<AntennaDesign, "id" | "label" | "sizeLabel" | "fullWord" | "tunedWord" | "direct"> & {
     arms: 1 | 2;
-    slender: number;
+    radiusCm: number;
   },
 ): AntennaDesign {
   const tunedCm = (khz: number) => (d.arms * QUARTER_WAVE_CM_KHZ) / khz;
-  // A design on a cable is terminated at the radio: matched, whatever the socket.
+  // A dipole on a cable keeps its sweet spot whatever the socket: tuned, it
+  // matches the cable at the antenna's end.
   const hasSweetSpot = (input: AntennaInput) => !d.direct || input === "matched";
   return {
     id: d.id,
@@ -131,10 +133,7 @@ export function resonantDesign(
     tunedCm,
     probeBelowCm: (khz) => (d.arms * PROBE_CM_KHZ) / khz,
     hasSweetSpot,
-    levelDb: (cm, khz, input) =>
-      hasSweetSpot(input)
-        ? matchedDb(cm / tunedCm(khz), d.slender)
-        : voltageDb((cm / d.arms) * (khz / WAVE_CM_KHZ), QUARTER_WAVE_CM_KHZ / WAVE_CM_KHZ),
+    levelDb: (cm, khz) => matchedDb(cm / tunedCm(khz), QUARTER_WAVE_CM_KHZ / khz / d.radiusCm),
     curveMaxCm: (khz) => CURVE_MAX * tunedCm(khz),
   };
 }
@@ -148,7 +147,19 @@ export const ROD: AntennaDesign = resonantDesign({
   tunedWord: "a quarter wave",
   direct: true,
   arms: 1,
-  slender: 300,
+  radiusCm: 0.25,
+});
+
+/** A thin wire straight on the radio's socket or clipped to its rod: one arm, about 1 mm thick. */
+export const WIRE: AntennaDesign = resonantDesign({
+  id: "wire",
+  label: "Wire",
+  sizeLabel: "Length",
+  fullWord: "at full length",
+  tunedWord: "a quarter wave",
+  direct: true,
+  arms: 1,
+  radiusCm: 0.05,
 });
 
 /** A half-wave dipole of two rods or wires in a line, on a cable. */
@@ -160,22 +171,26 @@ export const DIPOLE: AntennaDesign = resonantDesign({
   tunedWord: "a half wave",
   direct: false,
   arms: 2,
-  slender: 300,
+  radiusCm: 0.25,
 });
 
 type Owned = Omit<Antenna, "design">;
 export const rod = (a: Owned): Antenna => ({ ...a, design: ROD });
+export const wire = (a: Owned): Antenna => ({ ...a, design: WIRE });
 export const dipole = (a: Owned): Antenna => ({ ...a, design: DIPOLE });
 
 /** What to set an antenna to for a frequency, on a socket of the given kind. */
 export function adviseAntenna(a: Antenna, khz: number, input: AntennaInput): AntennaAdvice {
   const tunedCm = a.design.tunedCm(khz);
   const probeBelowCm = a.design.probeBelowCm(khz);
+  const longerBelowCm = LONGER_BETTER_CM_KHZ / khz;
   const regime: AntennaRegime =
     a.maxCm < probeBelowCm
       ? "probe"
       : !a.design.hasSweetSpot(input)
-        ? "untuned"
+        ? a.maxCm <= longerBelowCm
+          ? "longer"
+          : "open"
         : a.maxCm < tunedCm * (1 - TUNED_TOLERANCE)
           ? "short"
           : "tuned";
@@ -183,6 +198,7 @@ export function adviseAntenna(a: Antenna, khz: number, input: AntennaInput): Ant
     regime,
     tunedCm,
     probeBelowCm,
+    longerBelowCm,
     setCm: regime === "tuned" ? Math.min(a.maxCm, tunedCm) : a.maxCm,
   };
 }

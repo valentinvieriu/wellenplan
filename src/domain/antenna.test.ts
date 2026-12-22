@@ -1,5 +1,5 @@
 import { expect, test } from "vite-plus/test";
-import { adviseAntenna, dipole, DIPOLE, FLOOR_DB, rod, ROD } from "./antenna.ts";
+import { adviseAntenna, dipole, DIPOLE, FLOOR_DB, rod, ROD, wire, WIRE } from "./antenna.ts";
 
 test("tuned size: a quarter wave for a rod, a half wave for a dipole", () => {
   expect(ROD.tunedCm(98000)).toBeCloseTo(73, 0);
@@ -13,41 +13,50 @@ test("probe limit: a tenth of the wavelength per arm", () => {
   expect(ROD.probeBelowCm(6000)).toBe(500);
 });
 
-const matched = (cm: number) => ROD.levelDb(cm, 98000, "matched");
-const probe = (cm: number) => ROD.levelDb(cm, 98000, "high-impedance");
+const level = (cm: number) => ROD.levelDb(cm, 98000);
 
-test("matched socket: 0 dB at the tuned size, lower on both sides, with a floor", () => {
+test("level: 0 dB at the tuned size, lower on both sides, with a floor", () => {
   const tuned = ROD.tunedCm(98000);
-  expect(matched(tuned)).toBeCloseTo(0, 3);
-  expect(matched(tuned * 0.9)).toBeLessThan(-1);
-  expect(matched(tuned * 0.9)).toBeGreaterThan(-3);
-  expect(matched(tuned * 1.4)).toBeLessThan(-3);
-  expect(matched(50)).toBeLessThan(matched(60));
-  expect(matched(1)).toBe(FLOOR_DB);
-  // A dipole of twice the size behaves like the rod.
-  expect(DIPOLE.levelDb(100, 98000, "matched")).toBeCloseTo(matched(50), 6);
+  expect(level(tuned)).toBeCloseTo(0, 3);
+  expect(level(tuned * 0.9)).toBeLessThan(-1);
+  expect(level(tuned * 0.9)).toBeGreaterThan(-3);
+  expect(level(tuned * 1.4)).toBeLessThan(-3);
+  expect(level(50)).toBeLessThan(level(60));
+  expect(level(1)).toBe(FLOOR_DB);
+  // A dipole of twice the size behaves like the rod; a thin wire tunes more sharply.
+  expect(DIPOLE.levelDb(100, 98000)).toBeCloseTo(level(50), 6);
+  expect(WIRE.levelDb(60, 98000)).toBeLessThan(level(60));
 });
 
-test("high-impedance socket: a rod's voltage rises with its length, a dipole keeps its sweet spot", () => {
-  expect(probe(ROD.tunedCm(98000))).toBeCloseTo(0, 6);
-  // 50 cm against 76 cm: about 5 dB.
-  expect(probe(76) - probe(50)).toBeCloseTo(4.9, 1);
-  expect(probe(100)).toBeGreaterThan(4);
+test("sweet spot: on a matched socket, or for a dipole on a cable", () => {
   expect(ROD.hasSweetSpot("high-impedance")).toBe(false);
+  expect(WIRE.hasSweetSpot("high-impedance")).toBe(false);
+  expect(ROD.hasSweetSpot("matched")).toBe(true);
   expect(DIPOLE.hasSweetSpot("high-impedance")).toBe(true);
-  expect(DIPOLE.levelDb(100, 98000, "high-impedance")).toBeLessThan(-5);
 });
 
-test("advice: probe, untuned, short, tuned", () => {
+test("advice on a high-impedance socket: longer is better up to a fifth of the wave", () => {
+  const short = rod({ id: "a", label: "A", maxCm: 50 });
+  const long = rod({ id: "b", label: "B", maxCm: 100 });
+  expect(adviseAntenna(short, 6160, "high-impedance").regime).toBe("probe");
+  expect(adviseAntenna(short, 94500, "high-impedance")).toMatchObject({
+    regime: "longer",
+    setCm: 50,
+  });
+  const open = adviseAntenna(long, 94500, "high-impedance");
+  expect(open).toMatchObject({ regime: "open", setCm: 100 });
+  expect(open.longerBelowCm).toBeCloseTo(63.5, 1);
+  const w = wire({ id: "w", label: "W", maxCm: 700 });
+  expect(adviseAntenna(w, 3300, "high-impedance").regime).toBe("probe");
+  expect(adviseAntenna(w, 6160, "high-impedance").regime).toBe("longer");
+  expect(adviseAntenna(w, 9500, "high-impedance").regime).toBe("open");
+});
+
+test("advice with a sweet spot: short, tuned", () => {
   const short = rod({ id: "a", label: "A", maxCm: 50 });
   const long = rod({ id: "b", label: "B", maxCm: 100 });
   expect(adviseAntenna(short, 6160, "matched")).toMatchObject({ regime: "probe", setCm: 50 });
-  expect(adviseAntenna(long, 6160, "high-impedance").regime).toBe("probe");
   expect(adviseAntenna(short, 98000, "matched")).toMatchObject({ regime: "short", setCm: 50 });
-  expect(adviseAntenna(long, 98000, "high-impedance")).toMatchObject({
-    regime: "untuned",
-    setCm: 100,
-  });
   const a = adviseAntenna(long, 98000, "matched");
   expect(a.regime).toBe("tuned");
   expect(a.setCm).toBeCloseTo(73, 0);

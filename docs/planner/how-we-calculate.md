@@ -267,10 +267,12 @@ This calculation is separate from the score and changes no score. The detail vie
 
 Each antenna design has two sizes for a frequency:
 
-| Design             | Tuned size                          | Probe limit: below it, only a capacitive probe |
-| ------------------ | ----------------------------------- | ---------------------------------------------- |
-| Telescopic rod     | `71.5 / MHz` metres, a quarter wave | `30 / MHz` metres, a tenth of the wavelength   |
-| Dipole, tip to tip | `143 / MHz` metres, a half wave     | `60 / MHz` metres, a tenth on each side        |
+| Design               | Tuned size                          | Probe limit: below it, only a capacitive probe |
+| -------------------- | ----------------------------------- | ---------------------------------------------- |
+| Telescopic rod, wire | `71.5 / MHz` metres, a quarter wave | `30 / MHz` metres, a tenth of the wavelength   |
+| Dipole, tip to tip   | `143 / MHz` metres, a half wave     | `60 / MHz` metres, a tenth on each side        |
+
+A wire on the radio's socket, or clipped to its rod, is the same design as the rod: one arm, with the radio as the other side. It is only thinner (about 1 mm against 5 mm), so on a matched socket it tunes more sharply. Every design has its tuned size at a quarter wave per arm; none is tuned at a full wavelength.
 
 | Frequency | Rod: tuned | Rod: probe limit | Dipole: tuned |
 | --------: | ---------: | ---------------: | ------------: |
@@ -283,27 +285,42 @@ The tuned sizes are the two formulas on [Design rules](/learn/antennas/design-ru
 
 The advice depends on the antenna's full size and on the receiver's antenna socket:
 
-| Case          | When                                                                     | Advice                                                                      |
-| ------------- | ------------------------------------------------------------------------ | --------------------------------------------------------------------------- |
-| Probe         | The full size is below the probe limit. A rod on every band below FM.    | Full size. There is no sweet spot within reach; more length is more signal. |
-| No sweet spot | Past the probe limit, a rod directly on a **high-impedance** socket.     | Full size. The socket does not tune the rod by its length.                  |
-| Short         | A **matched** socket, and the full size is below 97 % of the tuned size. | Full size.                                                                  |
-| Tuned         | A **matched** socket, and the tuned size is within reach.                | The tuned size.                                                             |
+| Case             | When                                                                                                                           | Advice                                                                               |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------ |
+| Probe            | The full size is below the probe limit. A rod on every band below FM.                                                          | Full size. There is no sweet spot within reach; more length is more signal.          |
+| Longer is better | A rod or wire directly on a **high-impedance** socket, past the probe limit and up to a fifth of the wave (`60 / MHz` metres). | Full size.                                                                           |
+| Not known        | As above, but longer than a fifth of the wave.                                                                                 | Full size to start, then compare shorter lengths down to a fifth of the wave by SNR. |
+| Short            | A **matched** socket, or a dipole, and the full size is below 97 % of the tuned size.                                          | Full size.                                                                           |
+| Tuned            | A **matched** socket, or a dipole, and the tuned size is within reach.                                                         | The tuned size.                                                                      |
 
-The socket comes from the receiver profile (`antennaInput`). The ATS Mini's is high-impedance, so for its rod the advice on FM is "fully out": such an input takes the rod as a voltage source and does not need it matched ([short antennas](/learn/antennas/design-rules#short-antennas)). A dipole is fed through a cable that is terminated at the radio, so it always counts as matched. The **Socket** setting in the Antenna section calculates for the other kind; your choice, the antenna in use and your own sizes are stored in the browser.
+The socket comes from the receiver profile (`antennaInput`); the **Socket** setting in the Antenna section calculates for the other kind. Your choice, the antenna in use and your own sizes are stored in the browser.
 
-Past the probe limit the section draws the calculated level against the size, in dB against the tuned size:
+**Why a high-impedance socket has no calculated best length.** Such an input takes the antenna's voltage through its own capacitance and input circuit, and the radio's ground side (its case, your hand, a cable plugged into it) is the antenna's other half. Where the signal peaks depends on all of them. A thin-wire simulation of a 5 mm rod at 94.5 MHz (`vp run antenna`, see [Sources](#sources)) gives:
 
-- **Matched socket:** the share of the power a load receives when it is matched to the tuned antenna, `4 × R × R0 / ((R + R0)² + X²)`. `R` and `X` are the resistance and the reactance of a thin antenna of that size and `R0` is its resistance at the tuned size. With `G = (π / 2) × size / tuned size`, `R` is `20 × G²` below `π / 4`, `24.7 × G^2.5` up to `π / 2` and `11.14 × G^4.17` above, and `X` is `−120 × (ln(length / radius) − 1) / tan(G)` with a length 300 times the radius (a rod about 5 mm thick). The curve peaks at the tuned size: 10 % off costs 1 to 2 dB, a 50 cm rod at 98 MHz about 11 dB.
-- **High-impedance socket:** the voltage of the unloaded rod, from its effective height `(λ / 2π) × tan(π × length / λ)`. The curve rises with the length: at 98 MHz a 50 cm rod is 5 dB below a 76 cm one, and a 100 cm rod 5 dB above the tuned size.
+| Ground side                                   | Input                                  |      Best length | Longer is better up to |
+| --------------------------------------------- | -------------------------------------- | ---------------: | ---------------------: |
+| Ideal ground                                  | 25 / 10 / 5 pF                         | 85 / 97 / 110 cm |       85 / 97 / 110 cm |
+| Ideal ground                                  | Chip maker's reference (18 pF, 180 nH) |            65 cm |                  65 cm |
+| Ideal ground                                  | ATS Mini V1 to V3 (18 pF, 150 nH)      |            71 cm |                  71 cm |
+| Ideal ground, 100 ohms of loss in it (a hand) | 25 pF                                  |            90 cm |                  90 cm |
+| Ideal ground, 100 ohms of loss in it          | ATS Mini V1 to V3                      |         past 2 m |                  78 cm |
+| The radio alone (10 cm ground side)           | 25 pF, or ATS Mini V1 to V3            |           140 cm |                 140 cm |
+| A 1 m cable on the ground side                | 25 pF                                  |            60 cm |                  60 cm |
+| A 1 m cable on the ground side                | ATS Mini V1 to V3                      |            48 cm |                  48 cm |
 
-Both curves end at 1.6 times the tuned size, where the approximations stop, and the chart shows them down to -15 dB.
+The inputs: a plain capacitor; Silicon Labs' reference circuit for a whip ([AN383](https://www.skyworksinc.com/-/media/Skyworks/SL/documents/public/application-notes/AN383.pdf), figure 29: 18 pF in series to the chip's FM pin, a 180 nH coil from the pin to ground); and the ATS Mini V1 to V3 as described in [a hardware discussion](https://github.com/esp32-si4732/ats-mini/discussions/73) (18 pF, C28, and "a 150nH inductor on the FMI input"). The V4's values are not published. The best length moved from 48 to 140 cm with the set-up, and which of these a pocket radio in a hand resembles is not known. So past a fifth of the wave (63 cm here) the advice is to try, not a number.
+
+The limit of a fifth of the wave is a rule of thumb, not a guarantee. Across 87.5 to 108 MHz it holds in nearly every set-up above. The exceptions: the reference input at 108 MHz, where longer is better only up to 0.17 wavelengths, and a 1 m cable with the ATS Mini's input, where rod and cable resonate together and a rod of 0.10 wavelengths (28 cm) is best at 108 MHz. With a cable plugged in, the cable is part of the antenna. From about 0.6 wavelengths a rod or wire also hears in several directions with gaps between them.
+
+**A dipole** keeps its tuned size on any socket: tuned, it matches its cable at the antenna's end. Off tune, what arrives also depends on the cable's length, which the calculation leaves out.
+
+Where the antenna has a tuned size, past the probe limit, the section draws the calculated level against the size, in dB against the tuned size: the share of the power a load receives when it is matched to the tuned antenna, `4 × R × R0 / ((R + R0)² + X²)`. `R` and `X` are the resistance and the reactance of a thin antenna of that size and `R0` is its resistance at the tuned size. With `G = (π / 2) × size / tuned size`, `R` is `20 × G²` below `π / 4`, `24.7 × G^2.5` up to `π / 2` and `11.14 × G^4.17` above, and `X` is `−120 × (ln(arm length / radius) − 1) / tan(G)`, with the arm's radius 2.5 mm for a rod or a dipole and 0.5 mm for a wire. The curve peaks at the tuned size: 10 % off costs 1 to 2 dB, a 50 cm rod at 98 MHz about 11 dB. It ends at 1.6 times the tuned size, where the approximations stop, and the chart shows it down to -15 dB. The same simulation found it within 0.7 dB for a rod up to 121 cm at 94.5 MHz, and within 1.2 dB for a wire.
 
 What it is worth:
 
-- **A calculation, not a measurement.** Both curves describe an ideal thin rod over a large ground. A pocket radio's ground is its case and your hand, which damps and shifts everything.
-- **The two sockets are the two ends.** A real input lies between them, and what the ATS Mini's board does on FM is not documented. To find out on your radio, compare the tuned size with the full size on a weak station and keep the better reading.
-- **Constants:** `QUARTER_WAVE_CM_KHZ`, `PROBE_CM_KHZ` and `TUNED_TOLERANCE` in `src/domain/antenna.ts`.
+- **A calculation, not a measurement.** The curve describes an ideal thin rod or wire over a large ground. A pocket radio's ground is its case and your hand, which damps and shifts everything.
+- **To find the best length on your radio,** tune a steady, weak station and note the signal and SNR at several lengths, 5 cm apart, with the radio held and with it alone on a table.
+- **Constants:** `QUARTER_WAVE_CM_KHZ`, `PROBE_CM_KHZ`, `LONGER_BETTER_CM_KHZ` and `TUNED_TOLERANCE` in `src/domain/antenna.ts`.
 
 ## Limits {#limits}
 
@@ -340,7 +357,7 @@ What the model leaves out is listed in [What it can and cannot do](/planner/limi
 ## Sources {#sources}
 
 - The model: `src/domain/propagation.ts` (header comment and constants), with the sun position in `src/domain/sun.ts` and the path points in `src/domain/geo.ts`. The close-call rule is `CLOSE_CALL` in `src/ui/dial.ts`.
-- The antenna's size: `src/domain/antenna.ts`. The tuned sizes are those of [Design rules](/learn/antennas/design-rules#lengths). The resistance and reactance approximations for a thin antenna are the ones given in C. A. Balanis, _Antenna Theory_ (chapter 4, the linear dipole); the effective height is the standard one for a rod over a ground plane with a sinusoidal current. None of it was checked against a measurement.
+- The antenna's size: `src/domain/antenna.ts`. The tuned sizes are those of [Design rules](/learn/antennas/design-rules#lengths). The resistance and reactance approximations for a thin antenna are the ones given in C. A. Balanis, _Antenna Theory_ (chapter 4, the linear dipole). The limit of a fifth of the wave, the set-ups behind it and the check of the curve come from a thin-wire simulation (method of moments: Hallén's equation over an ideal ground, the electric-field integral equation for a short ground side) in `scripts/lib/antenna-sim.ts`; `vp run antenna` (`scripts/antenna-check.ts`) prints every number quoted here. None of it was checked against a measurement.
 - Radio background for the rules (ground wave and sky wave, D layer, F2 layer, skip zone, MUF): [Radio basics](/learn/day-night-and-the-sun#propagation) and its sources.
 - Inputs: the EiBi schedule, DWD ICON weather through Open-Meteo, and solar flux and Kp from NOAA SWPC. See [Sources](./sources.md).
 - Not used yet: measured foF2 from ionosondes (Juliusruh JR055, Prague-Pruhonice PQ052) through a service such as KC2G's API, see [The ionosphere port](#the-ionosphere-port) and [Sources](./sources.md#not-used-and-why).

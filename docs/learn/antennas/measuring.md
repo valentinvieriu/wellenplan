@@ -94,7 +94,7 @@ A worked example with the ATS Mini's plotter is on [Signal and noise](/receivers
 | A time signal, such as WWV on 5, 10 and 15 MHz                       | Checking whether a band is open at all         | It is on air around the clock on a known frequency. Far away, so it is often weak in Europe.            |
 | An empty channel                                                     | Noise: comparing places, hunting noise sources | Without a station the signal strength shows only noise.                                                 |
 
-To check whether a station is on air at all, listen on a public web receiver near you, for example the University of Twente's ([49 m band notes](/receivers/ats-mini-berndt/band-notes#europe-band)). If it is strong there and absent on your radio, the problem is at your end.
+To check whether a station is on air, tune a nearby public receiver such as the [University of Twente WebSDR](http://websdr.ewi.utwente.nl:8901/) to the same frequency at the same time. If you hear it there, try moving your antenna or checking for local interference. Reception can differ between locations.
 
 ## Finding nulls and noise sources {#nulls}
 

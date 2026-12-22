@@ -40,8 +40,8 @@ function resize(e: Event) {
 }
 
 // ------------------------------------------------------------------ chart
-// x: size in cm, y: calculated level against the tuned size, Y_MIN to 0 dB
-// with a sweet spot, to Y_RISE dB where the level rises with the size.
+// Drawn only where the antenna has a tuned size: on a matched socket or on a
+// cable. x: size in cm, y: calculated level against the tuned size, Y_MIN to 0 dB.
 const W = 360;
 const H = 128;
 const L = 34;
@@ -49,20 +49,19 @@ const R = 350;
 const T = 16;
 const B = 98;
 const Y_MIN = -15;
-const Y_RISE = 10;
 const clip = useId();
 
-const dbAt = (cm: number) => design.value.levelDb(cm, props.khz, socket.value);
+const dbAt = (cm: number) => design.value.levelDb(cm, props.khz);
 const minus = (n: number) => String(n).replace("-", "−");
 const signed = (db: number) => (db > 0.05 ? "+" : "") + minus(Number(db.toFixed(1)));
 
 const chart = computed(() => {
   const a = advice.value;
-  if (a.regime === "probe") return undefined;
+  if (a.regime === "probe" || !sweet.value) return undefined;
   const full = antenna.value.maxCm;
   const xMax = Math.min(design.value.curveMaxCm(props.khz), Math.max(a.tunedCm * 1.3, full * 1.12));
   const x = (cm: number) => L + (cm / xMax) * (R - L);
-  const yMax = sweet.value ? 0 : Y_RISE;
+  const yMax = 0;
   const y = (db: number) => T + ((yMax - Math.max(db, Y_MIN - 3)) / (yMax - Y_MIN)) * (B - T);
   const grid: number[] = [];
   for (let db = yMax; db >= Y_MIN; db -= 5) grid.push(db);
@@ -75,7 +74,8 @@ const chart = computed(() => {
   const fullDb = dbAt(full);
   // Tick labels: the tuned size first, then the others where they do not collide.
   const ticks: { x: number; label: string }[] = [];
-  for (const cm of [a.tunedCm, ...(inView ? [full] : []), a.probeBelowCm, 0]) {
+  // Past the end of the curve: label the end, where the calculation stops.
+  for (const cm of [a.tunedCm, inView ? full : xMax, a.probeBelowCm, 0]) {
     const px = x(cm);
     if (ticks.every((t) => Math.abs(t.x - px) >= 34))
       ticks.push({ x: px, label: String(Math.round(cm)) });
@@ -129,7 +129,7 @@ const summary = computed(
   <div class="ant">
     <div class="pick">
       <label v-if="setup.antennas.length > 1">
-        Yours
+        Antenna
         <select :value="antenna.id" @change="pick">
           <option v-for="a in setup.antennas" :key="a.id" :value="a.id">{{ a.label }}</option>
         </select>
@@ -227,9 +227,9 @@ const summary = computed(
           v-for="t in chart.ticks"
           :key="t.label"
           class="tick"
-          :x="t.x"
+          :x="t.x > R - 20 ? R : t.x"
           :y="B + 13"
-          text-anchor="middle"
+          :text-anchor="t.x > R - 20 ? 'end' : 'middle'"
         >
           {{ t.label }}
         </text>
@@ -244,16 +244,10 @@ const summary = computed(
         <span class="key"><i class="k-dot" /> tuned size</span>
         <span v-if="chart.full" class="key"><i class="k-open" /> {{ design.fullWord }}</span>
         <span class="key"><i class="k-probe" /> only a capacitive probe</span>
-        <span class="key"><i class="k-far" /> out of reach</span>
+        <span v-if="chart.full" class="key"><i class="k-far" /> out of reach</span>
         <span class="note">
-          <template v-if="sweet">
-            Level against the tuned size, calculated for a matched socket.
-          </template>
-          <template v-else>
-            Voltage against the tuned size, calculated for a high-impedance socket and an ideal
-            ground.
-          </template>
-          Not measured.
+          Level against the tuned size, calculated for a load matched to the tuned antenna. Not
+          measured.
           <a :href="withBase('/planner/how-we-calculate#antenna-size')">How this is calculated</a>
         </span>
       </figcaption>

@@ -111,8 +111,6 @@ Without a live signal, hold the radio near a phone or tablet speaker. The author
 - <https://youtu.be/u9VzqjBd0TU>
 - <https://youtu.be/OFlcEfgawKI>
 
-For a whole "SSTV evening", put the radio at the phone's speaker and play all videos of the [SSTV Radio channel](https://www.youtube.com/@SSTVRadio/videos) without picture. No remote control needed, as the author remarks.
-
 ## WeFax: grey weather charts {#wefax}
 
 With the I2S extension, weather charts from the German weather service DWD (Pinneberg) or from Northwood (UK) reach the 320x170 screen straight from the air. The decoder shows 120 lines per minute in greyscale, full screen. In USB the frequencies are quick to call through ETM. Source: [devlog #wefax](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#wefax).
@@ -268,7 +266,7 @@ The author built and tested this on the ATS Mini V1. He ships no V4 schematic an
 
 _INMP441 board behind the speaker in a V1 case. Image: H. J. Berndt._
 
-- In May 2026 the author test-fitted the radio with an **INMP441** I2S MEMS microphone to process incoming audio faster. A module costs about 1.50 euro and contains a microphone and an A/D converter. It delivers digital audio over its I2S pins at up to **48000 samples per second** at 14 bit resolution (as given in the devlog; we did not check this against the datasheet, see the [component page](https://components101.com/modules/inmp441-mems-omnidirectional-microphone)).
+- In May 2026 the author test-fitted the radio with an **INMP441** I2S MEMS microphone to process incoming audio faster. The module includes an analogue-to-digital converter. It delivers digital audio over its I2S pins at up to **48000 samples per second** at 14 bit resolution (as given in the devlog; we did not check this against the datasheet, see the [component page](https://components101.com/modules/inmp441-mems-omnidirectional-microphone)).
 - The board is 14 mm in diameter and fits closely behind the speaker of the V1 case ([V1 description](https://xtronic.org/circuit/rf/radio-receiver/esp32-s3-si4732-pocket-multiband-receiver/)).
 - Five wires join the microphone and the ESP32-S3: three data lines plus 3.3 V and ground.
 - GPIO11 is already wired to the speaker, so the internal ADC can feed RTTY and Morse ([decoders](./decoders.md#hardware)). The three I2S lines GPIO12, 13 and 14 go to the microphone.

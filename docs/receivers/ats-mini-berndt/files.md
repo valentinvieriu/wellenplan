@@ -1,16 +1,11 @@
 # Files and formats
 
-This page covers every file the firmware reads from or writes to its internal flash drive, the formats of the import files, how to edit them safely, and the on-radio shortcuts that write or display them. How to reach the drive and how to back it up is in [Quick start](./quick-start.md#usb-drive). How to change the memories and the station directory step by step is on [Memories and stations](./memories-and-stations.md); this page is the reference. The author's own description is in the [devlog drive section](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#drive).
-
 ## In short {#short}
 
-- The radio keeps separate lists ([concepts](./concepts.md#lists)): the memories, the station directory and the temporary ETM list, plus its settings, which have a file pair in the same way.
-- Each of them has **a file going in** (you write it on the PC and copy it to the drive) and **a file coming out** (the radio writes it). The two names are different on purpose: `mem.txt` goes in, `memo.txt` comes out. The devlog's recipe for turning an export into an import is to rename a copy of it.
-- An import file is read at **every normal start** and stays in force until you remove it from the drive.
-- An export is written by choosing a **Backlight number** (51 to 54) and holding the knob until **Freeze** appears, with SoftMute not 0.
-- Everything else on the drive is either a lookup file the radio only reads (`eibi.txt`, `README.txt`, `playlist.txt`) or an empty flag file that switches a display or serial mode.
-- A memory can change or vanish for a few reasons (a later Store, storing 9999, a `mem.txt` left on the drive, an erase when flashing): see [what can change or remove a memory](./memories-and-stations.md#mem-change).
-- Before you change anything, back up what is on the drive ([Quick start](./quick-start.md#backup)).
+- [Back up the drive](./quick-start.md#backup) before editing files. For step-by-step changes, see [Memories and stations](./memories-and-stations.md).
+- Memories, AM station labels and settings each use a different [pair of filenames](#which-file). To restore memories, for example, copy `memo.txt` to `mem.txt`. ETM scan results are export-only.
+- The radio [applies imports](#replace) at **every normal start** while the files remain on the drive.
+- To [export](./quick-start.md#export), set SoftMute to 1, select Backlight 51–54 for the list you want, then hold the knob until **Freeze** appears.
 
 ## Which file belongs to which list {#which-file}
 
@@ -34,7 +29,7 @@ Sources: [devlog #drive](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.
 
 Since December 2025 the radio can behave like a USB stick. Switch it off, hold the knob (a rotary encoder, see [concepts](./concepts.md#knob)) down and switch it on while holding. The screen shows a drive symbol and a computer should list a new drive. If it does not, unplug the cable and plug it in again while the radio is on. A phone or tablet reaches the drive through a USB-C to USB-C (OTG) cable.
 
-The point is simpler handling of the lists and images that were already available over [serial](./remote-control.md#serial): the stored stations (memories), the AM station directory, ETM lists and, on some radio versions, a bitmap screenshot.
+You can also [transfer files over serial](./remote-control.md#serial).
 
 Without the knob pressed at power-on the radio starts as usual. At that start it also looks for the import files described below (`mem.txt`, `user.txt`, `setting.txt`, `eibi.txt`, `README.txt`, `playlist.txt` and the flag files) and applies them. An import file present at start overwrites the values stored the classic way: `mem.txt` over the stored memories, `setting.txt` over the stored settings. Remove an import file once it has done its job if you do not want it applied on every boot.
 
@@ -58,7 +53,7 @@ If the drive is not created at all, the author's recovery uses the [WebSerial ES
 6. Switch off. Hold the knob and switch on. The screen reads "USB DRIVE test.txt file present".
 7. Ready.
 
-Erasing all flash also removes stored memories and user data (inferred from the devlog's "gesamte Speicher gelöscht", the whole memory erased), so back them up first if the radio still runs (see [Quick start](./quick-start.md#backup)). The same sequence is summarised in [Troubleshooting](./troubleshooting.md); the flashing procedure itself is on the [flashing page](./flashing.md).
+Erasing all flash also removes stored memories, settings and USB files. [Back up first](./quick-start.md#backup) if the radio still runs. See [Troubleshooting](./troubleshooting.md#drive-rescue) for the return to normal firmware.
 
 ### A full drive {#drive-full}
 
@@ -86,7 +81,9 @@ To keep it that way, delete files on the drive in Terminal (`rm /Volumes/<name>/
 
 If files are still wrong afterwards, format the drive as described above.
 
-**Do formatting and flashing touch the memories?** The devlog says only that formatting deletes the files on the drive and keeps the firmware ("alle darauf gespeicherten Dateien löscht (Firmware bleibt erhalten)", [#format](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#format)). Store saves a memory "im ausgewählten Speicherplatz und EEPROM-Bereich" ([#store](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#store)), an area the devlog does not describe as part of the drive, so formatting probably leaves memories alone (inferred; not documented). For flashing, the devlog says that odd behaviour is usually caused by the memory layout of a previous firmware and that the whole memory should then be erased first ("Vor der Übertragung sollte dann mit dem ESPTool der gesamte Speicher gelöscht (Erase) werden", [#download](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#download)). Whether flashing **without** erase keeps the memories is not documented; whether erasing removes them is inferred from "gesamte Speicher". The safe course is the same in all three cases: export `memo.txt` first ([what can change or remove a memory](./memories-and-stations.md#mem-change)).
+### Will my memories survive? {#drive-memories}
+
+Formatting the USB drive deletes its files. The [flash layout](./firmware-image.md#flash-layout) suggests the stored memories should survive formatting. A standard firmware update does the opposite on the builds we checked. It resets the stored memories and settings while normally leaving the files in place. [A clean install](./flashing.md#what-changes) clears both. Before any of these operations, [make fresh exports and copy them off the drive](./quick-start.md#backup).
 
 ## File overview {#overview}
 
@@ -177,7 +174,7 @@ Local FM stations get their names from RDS when reception is good. In the other 
 
 ![Radio display in AM on 15520 kHz, band ALL, station label ExtEspana, memory TUNE E14, signal 49/12, with yellow station markers on the scale between 15.400 and 15.700 MHz and a small signal plotter at the left](./img/capture.png)
 
-_ETM hit 14 (`TUNE E14`) on 15520 kHz in AM with the label ExtEspana, strong signal. The author's text says late afternoon; the clock on the screen reads 19:53. Other stations heard nearby are shown by the yellow markers; the green line at the bottom edge means a broadcast range. The signal plotter at the left records the last minute. Image: H. J. Berndt._
+_ETM hit 14 on 15520 kHz in AM. Yellow markers show nearby directory entries and the green line marks a broadcast band. Image: H. J. Berndt._
 
 - The built-in directory was compiled in from the author's own band scans in western Europe with a Sony wide-range antenna AN-1, so it is a personal log, not a general frequency table like [eibispace.de](http://www.eibispace.de/). As with old radios, not every listed station can be heard everywhere; time of day and propagation matter. A leading apostrophe marks a relay broadcast (for example `'VoA`), a trailing apostrophe a sporadic station ([#station](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#station)).
 - Since September 2025 the directory can be exported and imported serially (your own lists), and since December 2025 the drive makes this easier. A serially imported list persists until overwritten or erased; an active user list shows its markers mirrored on the scale.
@@ -654,13 +651,15 @@ Empty files in the drive root, with no extension. The exact name matters; with a
 | ----------- | ------------------------------------------------------------------------------------------------------------------ |
 | `greyscale` | Starts the display in greyscale / black-and-white mode ("Schuurmans greyscale" in the devlog, December 2025)       |
 | `inverse`   | Inverted display; takes effect together with `greyscale`                                                           |
-| `rotate`    | Display upside down so the knob sits on the left (for left-handers, and "guests from Australia")                   |
+| `rotate`    | Turns the display upside down so you can use the knob on the left.                                                 |
 | `noserial`  | Suppresses many unsolicited serial outputs; strongly recommended with BLE                                          |
 | `ble`       | Auto-activates BLE about 30 seconds after startup if the knob has not been moved in between (BLE test builds only) |
 
 To enable greyscale: open the flash drive, create an empty file named `greyscale` and restart; the firmware finds it and starts in greyscale. A file `inverse` alongside gives the inverted version.
 
 The `ble` file was added because the knob's rotary encoder (the hardware part) failed repeatedly. In one case on a freshly flashed build with very little RAM, BLE could no longer be activated, even after several attempts, until the files `noserial` and `ble` were on the drive (tested on an AMNVOLT V3 with a defective encoder). See [Remote control](./remote-control.md#ble) for the BLE build.
+
+**After a Bluetooth install**, check the [Web Flasher result](./flashing.md#berndt-flasher) or look for both files in drive mode. If either is missing, create an empty file with that name in the drive root. On Windows, turn on **View → File name extensions** to catch a hidden `.txt`. The [flasher guide](https://ats-mini-berndt-web-flasher.netlify.app/documentation/#ble-files) also gives commands for Windows, macOS and Linux. Eject, restart normally and leave the knob alone for 30 seconds.
 
 ### Typical mistakes {#flag-mistakes}
 
@@ -676,13 +675,13 @@ Tint can be configured in `setting.txt` (see the [keys table](#setting-keys)) or
 
 #### Tint {#tint}
 
-Tint colours the greyscale display with a 16-bit colour value (about 60,000 shades together with inverse) and works only while greyscale is active. Backlight 62 + Freeze toggles black-and-white versus colour mode, 60 + Freeze sets the tint through the AM frequency (150 to 30,000) and 61 + Freeze toggles inverse. Tint, inverse and greyscale are part of the `settings.txt` export and the `setting.txt` import. The author calls it a toy (December 2025, experimental).
+Tint colours the greyscale display with a 16-bit colour value (about 60,000 shades together with inverse) and works only while greyscale is active. Backlight 62 + Freeze toggles black-and-white versus colour mode, 60 + Freeze sets the tint through the AM frequency (150 to 30,000) and 61 + Freeze toggles inverse. Tint, inverse and greyscale are part of the `settings.txt` export and the `setting.txt` import.
 
 #### Slow/Fast power mode {#slow-fast}
 
 Backlight 44 + Freeze toggles reduced CPU speed (February 2026, experimental): normal after power-on, SLOW with reduced clock, FAST which resets SLOW. While SLOW is active the `settings.txt` export contains `slow 1`, and a `setting.txt` with `slow 1` starts the radio in SLOW from the beginning. Decoders only work in the classic state, after a normal power-on without `slow 1`.
 
-The author's measurement (AMNVOLT unit, wording "AMNVOLT Rot" is not explained; 6000 kHz AM, volume 46, Backlight 50, no antenna so only noise, battery first charged and discharged to 3.9 V): the battery fell from 3.90 V to 3.85 V in 13:10 min in normal mode and in 21:25 min in SLOW, about 62 percent longer. Mute (amplifier off) and a lower brightness can improve it further. This is one measurement on one unit, not a universal battery runtime figure. Use the sleep timer for ordinary unattended shutoff.
+See [Slow/Fast CPU mode](./controls.md#slow-fast) for the battery test and operating limits.
 
 ## hardcopy: screenshot file {#hardcopy}
 

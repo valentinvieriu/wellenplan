@@ -5,7 +5,7 @@ This page covers the first things to do with the radio: how to reach its USB dri
 ## In short {#short}
 
 - The radio has two start modes: **drive mode** (hold the knob at power-on) shows the files to a computer, the **normal start** runs the radio and applies import files ([start modes](#first), [how to reach the drive](#usb-drive)).
-- **Back up the whole drive before you change anything** ([back up first](#backup)): copy the files with your file manager.
+- [Back up the files](#backup) before you change anything. Before a firmware update, [export the current values](#export) too. Even a standard install resets stored settings and memories. [Restore them from the exports](#restore) afterwards.
 - An export is written only in **normal use**, never in drive mode: SoftMute not 0, a Backlight number 51 to 54, hold the knob until Freeze appears ([export](#export)). Then restart in drive mode and copy the file out.
 - If an expected export is missing, the usual cause is **SoftMute 0** (the file is shown on the screen instead of written) or that you exported while in drive mode ([export](#export), [troubleshooting](./troubleshooting.md#start)).
 - What each file contains: [Files and formats](./files.md#which-file). The four lists behind the files: [concepts](./concepts.md#lists).
@@ -26,12 +26,12 @@ _The left column is what you put on the drive, the right column is what the radi
 
 1. Switch the radio off.
 2. Hold the knob down while turning the radio on.
-3. Connect a data-capable USB cable to the computer (or use USB OTG with a compatible mobile device). A USB drive symbol should appear on the radio and the computer should show a removable drive (the screenshot below shows it in Windows Explorer). The drive's name is not documented. If not, try unplugging and reconnecting the cable while in drive mode.
+3. Look for the drive symbol on the radio. Connect a USB data cable to the computer or use USB OTG with a compatible mobile device. Look for a new removable drive of about **1.3 to 1.4 MB**. The [Web Flasher guide](https://ats-mini-berndt-web-flasher.netlify.app/documentation/#usb-drive) reports the name **NO NAME** on many systems. The label can vary, so check which drive appeared. If none appears, reconnect the cable with the radio still in drive mode.
    ![The radio start screen in drive mode: USB stick symbol with the text Mini Radio Flash Drive](./img/miniv3flashsplash.png)
 
    _The screen in drive mode. Image: H. J. Berndt._
 
-4. Copy files to and from the root of this drive. Use a plain-text editor for text files, not a word processor.
+4. Copy files to and from the top level of the drive. Use a plain-text editor for text files. If a replacement file will not fit on a Mac, [check the drive's hidden Trash and companion files](./files.md#drive-full).
 5. Safely eject the drive after writes. Switch the radio off and back on **without** holding the knob to run the firmware normally.
 
 ![A Windows Explorer window showing the radio drive with six items: capture.bmp, etm.txt, memo.txt, noserial, settings.txt and test.txt](./img/miniv3explore.png)
@@ -46,15 +46,21 @@ The drive is ESP32 flash storage, not a conventional USB stick with its own cont
 
 ## Back up first {#backup}
 
-Back up all files on the drive before changing anything, especially `memo.txt`, `stations.txt`, `settings.txt` and any already installed import files. Give the backups dates on your computer. Do not overwrite a working configuration before making a backup.
+**The radio only updates its exports when you ask it to.** A `memo.txt` from last month can be missing every station you stored since then.
 
-The simplest method is to copy every file from the radio drive to a dated folder on your computer with your file manager. If you have this repository, its script does the same and keeps dated snapshots:
+1. In drive mode, copy the files to a dated folder on your computer. Keep this copy so you can recover older exports.
+2. Before restarting normally, check for an old `mem.txt` or `setting.txt`. Move any unwanted import off the drive now. Otherwise the radio will apply it again before you can export your latest changes.
+3. Eject and restart normally. [Export the current values](#export) with Backlight **51** for memories, **52** for the AM directory and **54** for settings. Return to drive mode and copy the fresh exports to a separate folder. Check the [first lines](#restore) and a few entries.
+
+Before flashing, also [back up the whole chip](./flashing.md#backup-original) if you want to be able to roll back the firmware and data together.
+
+If you have this repository, its backup script takes dated snapshots of the files listed in the receiver profile. It only copies files already on the drive. It cannot trigger exports or save the firmware.
 
 ```sh
 vp run backup -- /Volumes/<R>
 ```
 
-Replace `/Volumes/<R>` with the mounted radio drive (macOS; the script's own example is `"/Volumes/ATS MINI"`, quoted because of the space). The path is required: `vp run backup` without a path only lists existing snapshots. An optional `--label note` adds a note to the snapshot. The script snapshots the radio's files into the gitignored folder `radio-backups/ats-mini-berndt/<YYYY-MM-DD>/`. Put the radio in USB drive mode first (see above). To copy files by hand instead, or to read them from a phone without a drive, see [Remote control](./remote-control.md#serial-file-commands).
+Replace `/Volumes/<R>` with the mounted radio drive. On a Mac, if Finder shows **NO NAME**, use `vp run backup -- "/Volumes/NO NAME"`. Without a path, `vp run backup` lists existing snapshots. An optional `--label note` adds a note to the snapshot. The script saves the files in the gitignored folder `radio-backups/ats-mini-berndt/<YYYY-MM-DD>/`. For serial access from a phone or computer, see [Remote control](./remote-control.md#serial-file-commands).
 
 ## Export your current configuration {#export}
 
@@ -80,7 +86,24 @@ Backlight 55 is not an export: with SoftMute nonzero it toggles the playlist, wi
 
 The exported file is written to the radio's flash drive, the file system of the firmware (devlog: "Dateisystem der Firmware (Flash-Drive)"), which is the same drive that drive mode shows; the screenshot in [the drive section](#usb-drive) shows `etm.txt` and `memo.txt` on it after exports. Inferred: the file stays there through the restart into drive mode and a switch-off, as files do on a drive.
 
-An export that is missing was either made with SoftMute 0 or never made because the radio was in drive mode. Export in normal mode first, then restart in drive mode and copy the exported files to your computer. See [Files and formats](./files.md) for what each file contains and [Controls](./controls.md#backlight) for the full Backlight table.
+If an export is still missing or empty after you check SoftMute and the start mode, [check the free space](./files.md#drive-full) before trying again.
+
+## Restore your lists after a firmware update {#restore}
+
+After a [standard install](./flashing.md#what-changes), check what is already on the drive. The radio applies any surviving import files on its first normal start. An old `mem.txt` can therefore bring back an older set of memories even when a newer `memo.txt` sits beside it.
+
+1. In [drive mode](#usb-drive), put a **copy** of each export you want to restore in the drive root under its import name. If you already have your own `user.txt` or `setting.txt`, you can copy those directly. Keep the originals on your computer.
+
+   | Saved export   | Import name   | First line | What to check after restarting                                                                  |
+   | -------------- | ------------- | ---------- | ----------------------------------------------------------------------------------------------- |
+   | `memo.txt`     | `mem.txt`     | `9999`     | Check the listed slots in **18 Recall**.                                                        |
+   | `stations.txt` | `user.txt`    | `9998`     | Check **21 Station**. Only use this for a custom AM directory.                                  |
+   | `settings.txt` | `setting.txt` | `9997`     | Check the settings you chose to [override](./files.md#setting-one). The export is experimental. |
+
+2. Check the first line of each file, eject the drive and restart without holding the knob. Verify the result on the radio.
+3. Once the slots are correct, remove `mem.txt` in drive mode so a later restart will keep new changes made with **Store**. Leave `user.txt` in place for a custom directory and `setting.txt` for any overrides you want at every start. Eject and restart. See [what happens when you remove each file](./files.md#replace).
+
+The [Web Flasher's restore guide](https://ats-mini-berndt-web-flasher.netlify.app/documentation/#import-memories) covers the same file pairs. The ETM export `etm.txt` is a scan report with no matching import.
 
 ## Sources {#sources}
 
