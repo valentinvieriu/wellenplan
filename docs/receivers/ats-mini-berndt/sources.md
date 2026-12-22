@@ -2,36 +2,36 @@
 
 ## In short {#short}
 
-- The main source is the firmware author's devlog. It is a development log, not a manual, and it changes.
-- The band tables were read from two firmware images. The author has not confirmed them.
-- V4 hardware facts come from Peter Neufeld's posts, because the firmware author has no V4.
-- Chip behaviour (RSSI, SNR, defaults, property numbers) comes from Silicon Labs AN332 and AN383.
-- Apart from a few file exports from one V4 unit (source 2 below), nothing was checked or measured on a radio. The open points are collected in [Check it on your radio](./check-on-your-radio.md).
+Berndt’s devlog describes the firmware. For V4 hardware we rely on Peter Neufeld’s board comparisons and [tests on one V4](#confidence). [Check it on your radio](./check-on-your-radio.md) covers the open questions.
 
 ## Primary sources {#primary}
 
-1. H. J. Berndt, [Mini-Radio-Firmware development log](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html), snapshot through November 2026. The anchor links throughout these pages point to the relevant sections of the original site; they may change in a newer revision.
+1. H. J. Berndt, [Mini-Radio-Firmware development log](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html), including the [December 2026 update](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#latest). Section links may change in a newer revision.
 2. Exports from a V4 unit running the firmware: `stations.txt` (header `9998`, many factory AM labels), `memo.txt` (header `9999`, actual mode/band/frequency/BFO records) and `etm.txt` (FM scan hits, only some with a decoded RDS name, clock at the Unix epoch).
 3. [EiBiSpace](http://www.eibispace.de/): official schedule and code files.
 4. [In-depth guide to the Berndt V4 firmware](https://1c3d.com/howtos/hjberndt-firmware-ats-mini-v4-indepth-guide) (1c3d): secondary overview of flashing, ETM, decoders, flash-drive files and V4 hardware notes. Where it disagrees with the devlog, the devlog is preferred; differences are flagged inline.
 5. [ATS Mini project](https://atsmini.github.io/): hardware context. The official ATS Mini firmware is a different software project and its settings are not interchangeable with Berndt's custom version.
-6. The author's subpages, each captured on a page here:
-   - [TinySA meets Mini-Radio](http://www.hjberndt.de/dvb/TinaSA_MiniRadio.html) (November 2026; note the spelling "Tina" in the address): [TinySA link](./tinysa.md). Read again on 1 December 2026 for the link modes (SoftMute 3, 4 and 5) and Backlight 56.
+6. Other guides by Berndt
+   - [TinySA meets Mini-Radio](http://www.hjberndt.de/dvb/TinaSA_MiniRadio.html) for the [tinySA link modes](./tinysa.md).
    - [WeatherFax page](http://www.hjberndt.de/dvb/wfax.html): [Image decoders](./image-decoders.md).
-   - [49 m Europe band](http://www.hjberndt.de/dvb/europaband.html) and [XHDATA D-220](http://www.hjberndt.de/dvb/xdata220.html): [Band notes](./band-notes.md).
+   - [49 m band recording](http://www.hjberndt.de/dvb/europaband.html) for the [band monitor example](./scanning.md#band-monitor).
    - [Older devlog version (May 2025)](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoderOld.html): [Legacy May 2025 build](./legacy-2025.md).
-7. The author's [Mini Radio Scripting page](http://www.hjberndt.de/soft/espbasic/espRadioScript.html) (October 2025) and its subpages, captured on [Mini Radio Script](./mini-radio-script.md): [downloads](http://www.hjberndt.de/soft/espbasic/downloads.html), [Wi-Fi on/off](http://www.hjberndt.de/soft/espbasic/WiFiAnAus.html), [programming environment](http://www.hjberndt.de/soft/espbasic/Programmierumgebung.htm), the language reference (`espScript32ReferenzH.htm`), the `espscript32` page, and the sample scripts under `espRadioScript32/`. The script page's own anchors `#download` and `#android` are used for flashing notes. The language tables and sample descriptions were compared with the reference and the sample listings on 1 December 2026; the chip property numbers and command bytes quoted there were checked against Silicon Labs AN332.
-8. Third-party tools named in the devlog remote section: Serial Bluetooth Terminal and Serial USB Terminal (Kai Morich, Play Store), BLE-Serial-Terminal and Serial Terminal Plus (GitHub, healthywalk), CoolTerm (Roger Meier) for desktop terminals. See [Remote control](./remote-control.md). Flashing tools: the devlog names the WebSerial ESP Tool; [Flashing](./flashing.md#browser) puts Espressif's [ESP Tool](https://espressif.github.io/esptool-js/) (esptool-js) first, with its labels and presets read from the page on 1 December 2026.
-9. Background for [Signal and noise](./signal.md): Peter Neufeld's posts on the ATS Mini (antenna, ground, the V4 revisions), PA3FWM and DL4ZAO on short whip antennas, Silicon Labs AN332 and AN383 (chip defaults), the official ATS Mini manual and the other references listed at the end of that page. Neufeld's V4 post is the only source here for V4 hardware; the firmware author has no V4. Its table of differences between V4, V4a and V4b is a picture, not text; the rows on [Signal and noise](./signal.md#hardware) and [Decoders](./decoders.md#hardware) were read from that picture (1 December 2026). [Antennas](./antennas.md) adds Neufeld's posts on the broadband loop (the input of about 1 megohm and 25 pF, the termination of coax) and on the Anti-Theremin adapter, both read on 1 December 2026; the general antenna pages in the [guide](/learn/antennas/) list their own sources.
-10. Peter Neufeld on decoding with the V4: [WeFax and SSTV for the MiniRadio V1 to V4b](https://peterneufeld.wordpress.com/2026/06/08/wefax-sstv-for-ats-miniradio-v1-to-v4b/) (June 2026) and [MiniRadio V4 I2S mic mod](https://peterneufeld.wordpress.com/2026/07/15/miniradio-v4-i2s-mic-mod/) (July 2026), used on [Decoders](./decoders.md) and [Image decoders](./image-decoders.md). His revision table contradicts the 1c3d guide (source 4) on one point: a plain V4 has no audio connection to the processor, so it does not decode RTTY or Morse without a modification.
+7. [Mini Radio Script](./mini-radio-script.md) draws on Berndt’s [scripting guide](http://www.hjberndt.de/soft/espbasic/espRadioScript.html) and [SI4732 command reference](http://www.hjberndt.de/soft/espbasic/espScript32ReferenzH.htm#miniradio).
+8. The [terminal apps](./remote-control.md) come from Berndt’s remote control notes. [Browser flashing](./flashing.md#browser) also covers [Espressif’s ESP Tool](https://espressif.github.io/esptool-js/).
+9. [Signal and noise](./signal.md#sources) and [Antennas](./antennas.md#sources) list the sources for V4 revisions, antenna connections and receiver behaviour. Silicon Labs AN332 and AN383 cover RSSI, SNR, chip defaults and property numbers.
+10. Peter Neufeld’s [WeFax and SSTV board comparison](https://peterneufeld.wordpress.com/2026/06/08/wefax-sstv-for-ats-miniradio-v1-to-v4b/) and [V4 I2S microphone modification](https://peterneufeld.wordpress.com/2026/07/15/miniradio-v4-i2s-mic-mod/) inform the [decoder hardware table](./decoders.md#hardware). His comparison differs from the 1c3d guide on one point. A plain V4 lacks the audio connection to the processor needed for RTTY and Morse.
 
-## Image credit {#image-credit}
+### Web Flasher and USB storage {#web-flasher}
 
-Images on these pages are by H. J. Berndt, reproduced from his site with attribution. Each caption ends with "Image: H. J. Berndt." Third-party images on the author's pages (for example reference photos of other radios, app icons, solar-conditions widgets) are not reproduced; they are linked in the text instead. Firmware archives, `.txt` configuration files and sample scripts are not rehosted: short excerpts are shown inline and the original is linked.
+Sam & Pierrot's [ATS Mini Berndt Web Flasher manual](https://ats-mini-berndt-web-flasher.netlify.app/documentation/#usb-drive), read 22 December 2026, describes the drive label, [installation and backup](./flashing.md#berndt-flasher), automatic BLE flag creation and [one V4 Bluetooth test](./remote-control.md#ble). Its [credits](https://ats-mini-berndt-web-flasher.netlify.app/documentation/#further-reading) trace several import, export and recovery instructions back to Wellenplan. We count those instructions only once.
 
-### Devlog anchors {#anchors}
+We checked the [storage layout](./firmware-image.md#flash-layout) against three binaries downloaded from Berndt's page. The comparison covers partition addresses and image contents. The Web Flasher steps and V4 Bluetooth result come from the tool's maintainers.
 
-All anchors below exist in the devlog at `http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html`, and the table covers every named anchor on the page (checked 27 November 2026). The last column says where the topic is documented here. Some sections have a few anchors that point to the same area, so the topic grouping is approximate.
+## Devlog anchors {#anchors}
+
+Use this index to match handbook topics to [the original German devlog](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html). Section links were checked on 27 November 2026.
+
+::: details Find a section in the devlog
 
 | Topic                                                                    | Anchors                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | Page here                      |
 | ------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
@@ -65,11 +65,11 @@ All anchors below exist in the devlog at `http://www.hjberndt.de/dvb/pocketSI473
 | USB flash drive, format problems, screenshot capture, settings file      | [`#drive`](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#drive), [`#format`](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#format), [`#capture`](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#capture), [`#settings`](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#settings)                                                                                                                                                                                                                                                                                                                               | files.md, quick-start.md       |
 | Download, notes (Hinweis), everyday use, battery run time                | [`#download`](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#download), [`#hinweis`](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#hinweis), [`#alltag`](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#alltag)                                                                                                                                                                                                                                                                                                                                                                                                              | flashing.md, everyday-use.md   |
 
-Last checked: 27 November 2026. The full devlog (German) and the 1c3d guide were both read in that check; the devlog is preferred where they disagree.
+:::
 
-### Firmware download and recent changes {#history}
+## Firmware downloads {#history}
 
-The devlog page links the current firmware (a zip of about 417 kB containing one `.bin`, flashed at offset 0x0), a previous build as fallback and the May 2025 legacy build, plus a separate BLE test build (about 525 kB zip, no I2S). The author notes the download links are not permanent while the page address stays the same, so check [the page](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#download) for the current version rather than relying on a saved link. The dated list of changes, with an anchor for each entry, is on the [Changelog](./changelog.md) page. The devlog also contains a chronological extension list near its start; every item of it is covered by the table above.
+Download links change. Check [Berndt’s download section](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#download) for current files, [compare builds](./flashing.md#builds) or read the [changelog](./changelog.md).
 
 ### Firmware images {#firmware-images}
 
@@ -83,8 +83,8 @@ One part of the November 2026 image was read as code: the handler of the serial 
 - **Observed on a V4 unit in testing:** a minimal `user.txt` worked; actual FM memory and ETM record formats; flashing with Espressif's ESP Tool (the screen goes black on Connect, no download mode is needed, the radio has to be switched off and on afterwards, see [Flashing](./flashing.md#esptool-js)). Not every feature was hardware-tested.
 - **Read from the firmware images:** the BAND preset table (index, name, limits, default frequency) and the label table on [Bands and presets](./bands.md), identical in the February and November 2026 builds. Not confirmed by the author, not checked on a physical radio, and the meaning of the band-type and category fields is inferred.
 - **Inferred or recommended:** safe text-format conventions, starting audio settings, tentative shortwave identities, regional frequency selection and the listening workflow. These are marked as such where they appear. Full numeric settings enums are unavailable without a current `settings.txt` export from your specific radio.
-- **Not verified:** live broadcast changes beyond the November 2026 snapshot, actual reception of any named station, every example import on physical hardware, V4 internal wiring, or the current availability of the author's download links. Do not treat candidate station names as guaranteed current broadcasts.
+- **Not verified:** live broadcast changes beyond the November 2026 snapshot, actual reception of any named station, every example import on physical hardware or V4 internal wiring. Do not treat candidate station names as guaranteed current broadcasts.
 
-## Takeaway {#takeaway}
+## Image credit {#image-credit}
 
-Use `user.txt` for AM station labels, `mem.txt` for actual tuning memories including FM, `setting.txt` for selective settings, the full EiBi files for schedule information, and ETM exports for actual local reception evidence. Back up before changes and preserve the original file formats.
+H. J. Berndt’s receiver images are credited in their captions. Firmware downloads and sample scripts link to his original files.

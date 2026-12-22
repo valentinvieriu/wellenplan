@@ -73,6 +73,8 @@ The receiver profile and the [ATS Mini pages](/receivers/ats-mini-berndt/) descr
 
 **1. Back up the radio.**
 
+Before flashing, [save the drive files, make fresh exports and copy those too](/receivers/ats-mini-berndt/quick-start#backup). A standard update resets stored memories and settings on the [builds checked here](/receivers/ats-mini-berndt/firmware-image#flash-layout). The script below copies existing files from the mounted drive. For a complete rollback, also [save the full flash image](/receivers/ats-mini-berndt/flashing#backup-original).
+
 ```sh
 vp run backup -- /Volumes/<RADIO> --label before-update
 ```
@@ -107,7 +109,7 @@ What the script reads and how sure each part is: [Inside the firmware image](/re
 
 **6. Flash, then check on the radio.** Follow [Flashing](/receivers/ats-mini-berndt/flashing). Afterwards:
 
-- The name of the last BAND entry and the startup screen tell you which build is running.
+- Check the last BAND entry against [the build comparison](/receivers/ats-mini-berndt/firmware-image#builds). [Restore any saved lists you need](/receivers/ats-mini-berndt/quick-start#restore).
 - Export `user.txt` and `mem.txt` from "My list", copy them to the radio and load them.
 - Run an ETM scan, export `etm.txt` and import it into the planner.
 - Back up again: `vp run backup -- /Volumes/<RADIO> --label after-update`.

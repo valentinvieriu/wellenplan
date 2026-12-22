@@ -1,17 +1,13 @@
 # Everyday sessions
 
-This section of the devlog ([#alltag](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#alltag)) is not about the firmware itself. It shows typical sessions as the author runs them. Frequencies and times are his and depend on place, season and hardware. The pages here turn each session into steps you can follow with the radio in your hand. What a memory, an ETM list or the TUNE state is, is explained in [Concepts](./concepts.md); this page is about doing.
-
 ## In short {#short}
 
-There are four sessions. Do them in this order on day one:
+1. [After installation](#fresh), run an FM scan. Save a strong local RDS station in slot 64 if it is free.
+2. [On FM](#fm), recall that station to set the clock. You can also [set it by hand](#fm-fix).
+3. [On AM](#am), use the built-in station directory to start a shortwave broadcast scan.
+4. [On SSB](#ssb), switch to USB and run ETM to load the preset frequencies for weather, time signals and FT8.
 
-1. **Fresh install** ([below](#fresh)), once: scan FM with ETM and store the strongest local station on slot 64 and a few more on slots 1 to 10. This gives you a station that carries the clock.
-2. **FM** ([below](#fm)): jump to slot 64 and wait for RDS to set date and time (no RDS where you live: [set the clock by hand](#fm-fix)). Optionally scan FM to see conditions.
-3. **AM** ([below](#am)): jump to the built-in station directory in band ALL and run an ETM scan of the shortwave broadcast bands.
-4. **SSB** ([below](#ssb)): same start, then switch the mode to USB and run ETM, which loads fixed SSB frequencies instead of scanning.
-
-From day two on you start with session 2 and skip session 1. The last section, [From a scan to a station you keep](#keep), shows how a scan hit becomes a permanent entry.
+[Save a scan hit](#keep) before turning the radio off. The frequencies here come from [Berndt’s listening sessions](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#alltag) and may differ at your location.
 
 ![Four rows of boxes and arrows, one per session, with menu numbers: fresh install (22 ETM, turn to the strongest, 17 Store on slot 64, 17 Store on slots 1 to 10), FM (click twice for TUNE M01, turn left for TUNE M64, wait for the full minute, optional ETM), AM (21 Station, green line, 22 ETM at Step 5, turn through the hits) and SSB (TUNE and M64, 21 Station, 03 Mode USB, 22 ETM with DWD 146.220 first)](./img/everyday-first-evening.svg)
 
@@ -60,7 +56,7 @@ The radio is now ready for everyday sessions. See [Scanning](./scanning.md) for 
 3. Start an ETM scan via menu **22**. Because the start frequency (6160 kHz) is in the "green area", it scans only the **broadcast bands**. Click **ETM**: the search begins in the 120 m band at 2300 kHz and ends after a short time in the 11 m broadcast band at 26100 kHz (about 40 seconds at Step 5).
 4. Turn the knob to step through the stations found. ETM only separates by band type within **ALL**.
 
-Expected activity, from the author's experience: in the morning there are usually a few stations in the higher shortwave bands. The devlog says "above 10 kHz", which is presumably a slip for 10 MHz. Later it gets quieter there, and in the early evening reception at 49 m (around 6000 kHz) and below is usually possible. A few stations transmit around 3955 kHz.
+Try the higher shortwave bands in daylight and the 49 m band around 6000 kHz in the evening. Check the [Planner](/planner/) for broadcasts at your location and time.
 
 To leave the fast ETM and search by hand, press menu **19 TUNE** several times until **TUNE FREQ** appears (Fast Tune mode), then examine the range manually. The devlog does not give the order of the states, so keep pressing until `FREQ` shows ([check it on your radio](./check-on-your-radio.md#check-cycle)).
 
@@ -68,7 +64,7 @@ To leave the fast ETM and search by hand, press menu **19 TUNE** several times u
 
 ### If it does not work {#am-fix}
 
-- **ETM finds nothing on shortwave by day.** Wrong time of day: the higher bands are mostly empty after the morning and the lower ones open in the evening. Check the [Planner](/planner/) for what is likely at this hour, and see [Signal and noise](./signal.md) for how to read what the radio shows.
+- **No shortwave hits.** Check [signal and noise](./signal.md#short) on a scheduled frequency, then try another band.
 - **The scan covers the wrong ranges.** In band ALL the start frequency decides. The devlog describes the case of a start inside a broadcast band, which scans broadcast bands only, and does not describe other starts in ALL. Press Station first, as in step 1, so the start is 6160 kHz.
 - **The knob changes the frequency instead of stepping through hits.** TUNE is not in ETM state. Press TUNE until `Enn` shows; the `Enn` state exists only after a scan has run ([TUNE states](./controls.md#tune)).
 - **Noise everywhere.** Move away from chargers and screens, see [Signal and noise](./signal.md#short).
@@ -90,7 +86,7 @@ The first frequency is then **Pinneberg (DWD) on longwave 146.220 kHz** in USB, 
 ### If it does not work {#ssb-fix}
 
 - **Nothing audible on 146.220 kHz.** The devlog says it is audible "depending on conditions". It also notes that a long antenna needs all nearby noise sources removed. Turn right to the next DWD frequency and compare.
-- **The tone does not decode.** Units differ: the author says the frequencies sit right on his unit, not that they do on every unit. Fine adjustment is possible with the BFO (menu 04), see [SSB tuning](./controls.md#ssb-tuning).
+- **The tone does not decode.** Adjust BFO in menu 04 until the [detector responds](./decoders.md#tone-check).
 - **You are on FM or AM, not USB.** ETM on those modes scans instead of loading fixed frequencies. Check the mode with menu 03.
 
 ## From a scan to a station you keep {#keep}

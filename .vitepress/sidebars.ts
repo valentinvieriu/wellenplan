@@ -110,7 +110,6 @@ export const receivers: Record<string, Sidebar> = {
         { text: "Scanning", link: `${ats}scanning` },
         { text: "Signal and Noise on the Display", link: `${ats}signal` },
         { text: "Antennas on the ATS Mini", link: `${ats}antennas` },
-        { text: "The 49 m Band", link: `${ats}band-notes` },
       ],
     },
     {

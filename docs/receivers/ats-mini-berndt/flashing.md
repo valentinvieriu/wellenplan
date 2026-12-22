@@ -1,50 +1,52 @@
 # Flashing the firmware
 
-This page is about installing a firmware on the ATS Mini: which file to use, how to write it from a PC browser or an Android phone, how to save the original first, and how to go back.
+This page covers installing Berndt's firmware on the ATS Mini from a computer or an Android phone, saving the original firmware and restoring your data.
 
 ## In short {#short}
 
-A new ATS Mini does not come with Berndt's firmware: it ships with another build (see [Back up the original firmware](#backup-original)), so installing this one is the first step for this handbook. Flashing means writing a new firmware file (a `.bin`, a raw binary image) into the radio's flash memory (the chip memory that keeps the program when the power is off) over the USB cable. You need this page only to install or change the firmware itself. To change settings, memories or the station directory you edit files on the radio's USB drive instead, and no flashing is needed. Most readers come for:
+A new ATS Mini ships with different firmware. Flashing writes a binary image (`.bin`) to the radio's flash chip over USB. Once Berndt's firmware is installed, you can change settings, memories and station labels through the [USB drive](./quick-start.md#usb-drive) alone.
 
-- the [step list for a PC browser](#browser),
-- the [backup of the original firmware](#backup-original), which you make before anything else,
-- [what to do when it goes wrong](#going-back) and [when there are no Boot and Reset buttons](#no-buttons).
-
-![Four steps left to right: back up the original firmware and your files, flash the new .bin at offset 0x0, switch off and on and check the version, restore your files if the flash was erased.](./img/flashing-sequence.svg)
-
-_The order that keeps you able to go back. If the new firmware misbehaves, erase the flash and flash again. Illustration._
-
-The shortest safe path, from this page:
-
-1. Back up the original firmware ([Back up the original firmware](#backup-original)) and the files on the radio ([Quick start](./quick-start.md#backup)).
-2. Download the current Zip from the devlog page and unpack it.
-3. Open Espressif's [ESP Tool](https://espressif.github.io/esptool-js/) in Chrome or Edge, switch the radio on, connect it with a USB data cable, click **Connect** and choose its port.
-4. Change **Flash Address** from the preset `0x1000` to `0x0` (the address in flash where the file is written), choose the unpacked `.bin` under **File**, then click **Program**.
-5. Switch the radio off and on once and check which build is running ([Troubleshooting](./troubleshooting.md#firmware)).
-
-Flashing is at your own risk. If the firmware then behaves strangely, use the tool's **Erase Flash** and flash again. The firmware author uses a different web flasher; both are described [below](#browser).
-
-::: warning Not needed for routine file editing
-Do not reflash the firmware to solve a configuration problem. Flashing is at your own risk. Save the original firmware first (see [Back up the original firmware](#backup-original)).
+::: warning Even a standard install resets settings and memories
+Before your first install, [back up the whole flash chip](#backup-original) so you can go back. If you already run Berndt's firmware, also [export your current lists and copy the files off the radio](./quick-start.md#backup). A copy of the drive alone can miss your latest changes.
 :::
 
-The author adapted this firmware to his own shortwave interests for [this receiver](https://xtronic.org/circuit/rf/radio-receiver/esp32-s3-si4732-pocket-multiband-receiver/), originally as version 1. The modified, extended and still preliminary firmware is a binary file inside a Zip archive. It is transferred (flashed) to the radio over a USB cable. The easiest way is a current browser on a PC; on Android it also works [on the phone](#android). The devlog offers binaries only, no source code. The download links are not permanent, but the devlog page address stays the same, so always start from the page. This site hosts no binaries.
+1. Choose a [build](#builds). The version without Bluetooth suits most listeners.
+2. Follow the [PC browser steps](#browser) or [Android steps](#android). The [Berndt Web Flasher](#berndt-flasher) handles file selection and the address for you. In [Espressif's ESP Tool](#esptool-js), set the address to **`0x0`** yourself.
+3. Switch off and on, [check the build](./troubleshooting.md#firmware) and [restore the lists you want](./quick-start.md#restore).
+
+## What changes on the radio {#what-changes}
+
+When updating between the [builds checked here](./firmware-image.md#flash-layout), the stored memories and settings occupy a different part of the chip from the files you see on the computer.
+
+| Action                                                          | Stored memories and settings                             | USB drive files                                                                |
+| --------------------------------------------------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| Standard install at `0x0`                                       | Reset                                                    | Normally kept. The Web Flasher may add [two Bluetooth flags](#berndt-flasher). |
+| Clean install or **Erase all** before programming               | Reset                                                    | Deleted                                                                        |
+| [Format the USB drive](./files.md#drive-format) on the computer | Expected to survive, based on the separate storage areas | Deleted. The firmware stays installed.                                         |
+
+Use a standard install first. A [clean install](https://ats-mini-berndt-web-flasher.netlify.app/documentation/#standard-vs-clean) is a recovery option if a previous layout causes problems. When switching from other firmware, the layout may be different, so assume you could lose all files.
+
+**Why old settings can reappear.** At the first normal start, the radio reads any remaining `mem.txt`, `setting.txt` and `user.txt` again. Check these files before deciding that an update failed. See [restore your lists](./quick-start.md#restore).
 
 ## Builds {#builds}
 
-| Build                                  | What it is                                                                                                                           | Notes                                                                    |
-| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------ |
-| Current firmware, without BLE          | Zip of about 417 kB with one `.bin` (file name `targetTinySA.zip` at snapshot time)                                                  | The default choice                                                       |
-| Previous firmware                      | An earlier build (`targetSEEK.zip`), offered as a fallback                                                                           | Use if the current build misbehaves                                      |
-| Legacy firmware (May 2025)             | Documented on the author's old page [pocketSI4735DualCoreDecoderOld](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoderOld.html) | Historic                                                                 |
-| BLE test build                         | Separate experimental build, about 525 kB zipped, installs at `0x0`, tested on V1/V3 only                                            | See [Remote control](./remote-control.md#ble). No I2S, small ring buffer |
-| Drive repair build (`targetDRIVE.bin`) | Used only in the drive recovery sequence                                                                                             | See [Troubleshooting](./troubleshooting.md#firmware)                     |
+Berndt developed this firmware for his own shortwave listening on the [original V1 receiver](https://xtronic.org/circuit/rf/radio-receiver/esp32-s3-si4732-pocket-multiband-receiver/). He publishes compiled binaries in ZIP archives. For manual downloads use his [main build](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#download) or [Bluetooth build](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#downloadble) page links. The archive addresses can change. Wellenplan hosts no binaries.
+
+| Build                                  | What it is                                                                                                                           | Notes                                                |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------- |
+| Current firmware, without BLE          | Zip of about 417 kB with one `.bin` (file name `targetTinySA.zip` at snapshot time)                                                  | The default choice                                   |
+| Previous firmware                      | An earlier build (`targetSEEK.zip`), offered as a fallback                                                                           | Use if the current build misbehaves                  |
+| Legacy firmware (May 2025)             | Documented on the author's old page [pocketSI4735DualCoreDecoderOld](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoderOld.html) | Historic                                             |
+| BLE test build                         | Experimental `targetBLEtest.zip`, about 525 kB, tested by Berndt on V1/V3. [One V4 report](./remote-control.md#ble)                  | No I2S, small ring buffer                            |
+| Drive repair build (`targetDRIVE.bin`) | Used only in the drive recovery sequence                                                                                             | See [Troubleshooting](./troubleshooting.md#firmware) |
 
 File names are those on the devlog at snapshot time and may change. The name "TinySA" is an internal target name; it does not mean the TinySA hardware link is required. Note which build you run before and after flashing (see [Troubleshooting](./troubleshooting.md#firmware)).
 
 ## Flashing in the browser (PC) {#browser}
 
-Two web pages do this job. Both run in the browser, need no installation and work through WebSerial, a browser feature that lets a web page talk to a serial port (a serial port is the data link the radio presents over USB). Use Chrome or Edge; Espressif's page says of itself that it does not work in Safari.
+Use desktop Chrome or Edge with a USB data cable. Eject the drive if mounted, switch the radio on without holding the knob and disconnect [Radio Control](/radio-control/using) or any terminal using the port. The browser needs the serial port to itself.
+
+For a guided install, follow the [Berndt Web Flasher steps](#berndt-flasher). For a `.bin` you have already downloaded, the two general-purpose tools below use Web Serial, the browser's connection to the radio's serial port.
 
 |                          | [ESP Tool](https://espressif.github.io/esptool-js/) (esptool-js) | [WebSerial ESP Tool](https://adafruit.github.io/Adafruit_WebSerial_ESPTool/)  |
 | ------------------------ | ---------------------------------------------------------------- | ----------------------------------------------------------------------------- |
@@ -54,7 +56,16 @@ Two web pages do this job. Both run in the browser, need no installation and wor
 | Erasing the whole flash  | **Erase Flash**, or tick **Erase all** before **Program**        | **Erase**                                                                     |
 | Reading the firmware out | No such function on the page                                     | The jason2866 page can, see [Back up the original firmware](#backup-original) |
 
-The devlog describes only the second tool. What is said about the first one below is read from its page (1 December 2026) or was observed when flashing a V4 unit with it, and the offset `0x0` is the devlog's.
+Berndt gives the address `0x0` in his [download instructions](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#download). The Espressif steps below come from its page (1 December 2026) and a V4 installation.
+
+### With the ATS Mini Berndt Web Flasher {#berndt-flasher}
+
+Berndt links to this independent tool in his [December update](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#latest). These steps come from the [flasher manual](https://ats-mini-berndt-web-flasher.netlify.app/documentation/#install).
+
+1. Open the [Web Flasher](https://ats-mini-berndt-web-flasher.netlify.app/), choose the build and continue. It downloads the archive, checks it against its catalogue and sets the write address to `0x0`. Wait for **File verified**, then choose **Continue**.
+2. Choose **Connect** and select the radio's port, often labelled **USB JTAG/serial debug unit** (`303a:1001`). The screen goes dark in download mode. Check the detected flash size and [save a full backup](#backup-original) before writing.
+3. Leave **Clean install** off for a standard update. Choose **Install**, confirm the reset and choose **Install now**. Keep the cable connected through verification.
+4. Read the result before switching the radio off and on. For a Bluetooth build in its catalogue, the tool tries to add empty `ble` and `noserial` files to the drive. If it reports that it could not, for example after a clean install, [create the files yourself](./files.md#flag-files).
 
 ### With Espressif's ESP Tool (first choice) {#esptool-js}
 
@@ -107,7 +118,9 @@ The 1c3d guide describes the same flasher as a Chrome/WebSerial page taking a si
 
 ## Flashing from Android {#android}
 
-An Android phone or tablet works without a PC. Two Play Store apps are needed:
+With Chrome on Android and a USB OTG adapter or USB-C data cable, the [Web Flasher](#berndt-flasher) can use WebUSB directly. Choose the radio when Chrome asks for a USB device. See the [Android instructions](https://ats-mini-berndt-web-flasher.netlify.app/documentation/#android) for reported tests and the offline option.
+
+Berndt's own method uses two Play Store apps:
 
 - [Serial USB Terminal](https://play.google.com/store/apps/details?id=de.kai_morich.serial_usb_terminal) (Kai Morich)
 - [ESP32_Flash](https://play.google.com/store/apps/details?id=com.esp_flash.esp_flash_app&hl=en-US)
@@ -134,19 +147,31 @@ The ESP32-S3 here has no separate hardware UART (a dedicated serial-port circuit
 
 ## Back up the original firmware {#backup-original}
 
-Newer units sometimes have problems with the display built into them, so keep the firmware the radio shipped with. On Windows, Espressif's **Flash Download Tool V3.9.8** does it conveniently:
+Keep a backup from your own radio, especially if a replacement firmware has trouble with its display. For a complete rollback, read the **whole chip**. Check the detected size on your unit. The Web Flasher guide reports 4, 8 and 16 MB radios. Keep the backup private and save a second copy elsewhere.
+
+- **In the [Web Flasher](#berndt-flasher)**, connect at step 3 and choose **Advanced → Back up the whole flash**. Allow both downloads and keep the `.bin` and its matching `.sha256` checksum file together. The [browser backup](https://ats-mini-berndt-web-flasher.netlify.app/documentation/#web-backup) is marked experimental. The maintainers recommend the command line for a reference copy.
+- **With [Espressif's esptool](https://docs.espressif.com/projects/esptool/en/latest/esp32s3/esptool/basic-commands.html)**, use `flash-id` to check capacity and `read-flash 0 ALL` to read that full size. The [command-line walkthrough](https://ats-mini-berndt-web-flasher.netlify.app/documentation/#cli-backup) includes port selection, file size and verification for Windows, macOS and Linux. Check the saved size against the detected capacity and verify it before installing.
+
+### Berndt's 2 MB example on Windows {#partial-backup}
+
+The [devlog example](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#hinweis) reads only the first 2 MiB. On the [Berndt builds checked here](./firmware-image.md#flash-layout), this stops before the USB drive even begins. On a larger chip it is a partial backup.
+
+In Espressif's **Flash Download Tool V3.9.8**:
 
 1. Start the tool, choose **ESP32-S3** and mode **Developer**.
 2. Open the new tab **chipInfoDump**.
 3. Choose the right serial **port**. **Chip Info** shows details of the connected ESP.
-4. Use **Read Flash** with address `0x0` and size `0x200000`. The tool saves the 2 MB flash as a `.bin` in a folder `flash_dump`.
-5. To restore the original state, upload this file in the browser at `0x0` as described [above](#browser).
+4. The example uses **Read Flash** with address `0x0` and size `0x200000`. The tool saves that range as a `.bin` in a folder `flash_dump`.
 
-Since the end of 2025 the [ESPTool page by jason2866](https://jason2866.github.io/) can also download the contained firmware (read it out of the radio). Espressif's [ESP Tool](#esptool-js) page has no read function, so it cannot make this backup; it can write the saved file back. The 2 MB size is the author's example for his hardware; it is not a validated full V4 backup.
+The [ESPTool page by jason2866](https://jason2866.github.io/) can also read firmware from the radio. Espressif's [ESP Tool](#esptool-js) browser page has no read function.
 
 ## Going back {#going-back}
 
-The devlog offers the previous build and the May 2025 legacy build as fallbacks. To restore the original state, flash your saved factory image at `0x0` as described above. Erase first if the layout seems stale.
+To keep the new firmware and recover your settings or memories, [restore the exported files](./quick-start.md#restore).
+
+To roll back **everything**, use only a full backup from this same radio. A [full restore](https://ats-mini-berndt-web-flasher.netlify.app/documentation/#restore) replaces the firmware, settings, memories and files, including changes made since the backup. In the Web Flasher choose **Restore a backup** and select the `.bin` and matching `.sha256` together. Check the radio and the file before confirming. Wait for verification to finish before cycling power.
+
+The devlog also offers the previous build and the May 2025 legacy build as fallbacks. Installing an older release does not recover your personal data.
 
 ## Sources {#sources}
 

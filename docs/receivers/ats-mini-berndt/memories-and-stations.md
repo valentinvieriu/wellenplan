@@ -102,8 +102,8 @@ Wellenplan's `mem.txt` export (from My list) writes AM, SSB and FM entries sorte
 - **Store** writes the current tuning into the slot you chose. Whether it warns before it overwrites an occupied slot is not documented ([check it on your radio](./check-on-your-radio.md#check-store)). To confirm a Store worked, open Recall (menu 18) and turn to the slot.
 - **Storing 9999 kHz** frees the slot; it then shows as unoccupied ([devlog #store](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#store)). The export code agrees (read, November 2026 build): a record is the frequency, the band, the mode and the BFO value, and `memo.txt` and the serial command `4` leave out every slot whose frequency is 9999, whatever its band and mode. So 9999 kHz, and in FM units 99.99 MHz, cannot be kept as a memory.
 - **A `mem.txt` on the drive** overwrites the slots it lists at every normal start, so a Store into one of those slots is undone at the next start.
-- **An erase when flashing** probably removes them (inferred, see [above](./files.md#drive-format)).
-- **Formatting the drive** and **flashing without erase**: not documented, see [above](./files.md#drive-format).
+- **Installing a [checked firmware image](./firmware-image.md#flash-layout)** resets the slots even with **Erase all** off. A surviving `mem.txt` can reload some or all of them at the first normal start.
+- **Formatting the drive** deletes your export files. The slots are stored separately and should survive formatting ([why](./files.md#drive-memories)).
 
 **The rule:** export `memo.txt` (Backlight 51 + Freeze, SoftMute not 0) before any flash or format, and copy it to your computer ([Quick start](./quick-start.md#export)). To put the memories back afterwards, rename a copy to `mem.txt`.
 
