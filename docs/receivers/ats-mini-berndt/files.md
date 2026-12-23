@@ -63,7 +63,7 @@ A file written by the radio has the right date only when the [clock](#clock) is 
 
 ### Check a file after copying {#drive-check}
 
-The computer and the radio do not always see the same drive. On the radio used for this handbook, `eibi.txt` was copied in drive mode and looked perfect on the computer. The radio saw the same file with 4 kB missing: 53 lines, from 1566 to 1650 kHz. A small file like `mem.txt` can become unreadable that way. The likely reason is that drive mode bypasses the part of the firmware that spreads the writes over the memory.
+The computer and the radio do not always see the same drive. On the radio used for this handbook, `eibi.txt` had the right size and opened normally on the computer. Yet 4 kB were missing: 52 lines, from 1413 to 1476 kHz. A small file like `mem.txt` can become unreadable that way. The likely reason is that drive mode bypasses the part of the firmware that spreads the writes over the memory.
 
 So check on the radio, not on the computer:
 
