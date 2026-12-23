@@ -276,22 +276,16 @@ watch(
   container-type: inline-size;
 }
 .blk span {
-  position: sticky;
-  left: 6px;
-  display: flex;
-  gap: 5px;
-  white-space: nowrap;
-}
-/* In a short block the station's name gives way before the language does. */
-.blk b {
-  flex: 0 1 auto;
-  min-width: 34px;
+  display: block;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.blk b {
   font-weight: 500;
 }
 /* Too short for a name: the title and the details have it. */
-@container (max-width: 34px) {
+@container (max-width: 26px) {
   .blk span {
     display: none;
   }

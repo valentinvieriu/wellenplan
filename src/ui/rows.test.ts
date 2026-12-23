@@ -118,6 +118,16 @@ describe("find box", () => {
     expect(hits.now).toEqual([]);
     expect(hits.later.map((s) => s.broadcast.khz)).toEqual([6090]);
   });
+  it("puts stations of that name first and digital signals last", () => {
+    const slots = [
+      slot(5900, "Radio Romania DIGITAL", 0, 60, 90, { service: "digital" }),
+      slot(1197, "Radio Neumarkt", 0, 60, 80, { country: "ROU" }),
+      slot(6160, "Radio Romania Int.", 0, 60, 70),
+    ];
+    const named = { ...labels, country: { ROU: "Romania" } };
+    const { now } = findText("romania", slots, [], named, T0);
+    expect(now.map((c) => c.slot.broadcast.khz)).toEqual([6160, 1197, 5900]);
+  });
 });
 
 describe("mergeFm", () => {

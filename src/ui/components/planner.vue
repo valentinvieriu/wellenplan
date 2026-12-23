@@ -15,7 +15,7 @@ import {
 import { withBase } from "vitepress";
 import type { AssistantContext, Slot, Window } from "../../domain/types.ts";
 import { BANDS } from "../../domain/bands.ts";
-import { codeName } from "../../domain/schedule.ts";
+import { codeName, shortName } from "../../domain/schedule.ts";
 import config from "../../../wellenplan.config.ts";
 import { createStore } from "../../app/storage.ts";
 import { fmSummary } from "../../app/fm.ts";
@@ -52,7 +52,6 @@ import {
   LEVEL_RANK,
   placeName,
   plural,
-  shortName,
   windowAround,
   type Filters,
   type Selection,
@@ -1275,7 +1274,6 @@ kbd {
 }
 .sort {
   height: 36px;
-  appearance: auto;
 }
 .hours {
   display: flex;

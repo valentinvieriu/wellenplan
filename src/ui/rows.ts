@@ -27,6 +27,9 @@ export type ShowKind = "broadcast" | "utility" | "amateur" | "noise";
 /** Digital signals and jammers are one kind: an analogue radio hears both as noise. */
 export const showKind = (service: ServiceKind | undefined): ShowKind =>
   service === undefined ? "broadcast" : service === "utility" ? "utility" : "noise";
+/** A mark for what is no programme on an analogue radio, however strong the signal. */
+export const noiseTag = (service: ServiceKind | undefined): string | undefined =>
+  service === "digital" ? "digital, only noise" : service === "jammer" ? "jammer" : undefined;
 export const activityKind = (a: Activity): ShowKind =>
   a.band.kind === "ham" ? "amateur" : "utility";
 

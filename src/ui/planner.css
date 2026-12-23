@@ -146,6 +146,10 @@
   color: var(--vp-c-text-1);
   font-size: 13px;
 }
+/* The site resets menus to plain boxes; these keep their arrow. */
+select.pl-input {
+  appearance: auto;
+}
 .pl-muted {
   color: var(--vp-c-text-2);
 }

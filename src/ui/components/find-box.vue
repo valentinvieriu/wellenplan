@@ -8,7 +8,7 @@ import { fmSummary } from "../../app/fm.ts";
 import { candidatesAt, isCloseCall, type Candidate } from "../dial.ts";
 import { findText, isFmKhz, nearestAudible, nextAirings, parseFrequency } from "../find.ts";
 import { fmtKhz, fmtLocal, plural, unitOf, type Selection } from "../helpers.ts";
-import { untilText } from "../rows.ts";
+import { noiseTag, untilText } from "../rows.ts";
 
 const props = defineProps<{
   slots: readonly Slot[];
@@ -60,13 +60,14 @@ const khz = computed(() => parseFrequency(text.value));
 
 function ofSlot(s: Slot, meta: string, c?: Candidate): Option {
   const b = s.broadcast;
+  const noise = noiseTag(b.service);
   return {
     key: `${b.id}@${s.from.getTime()}`,
     khz: fmtKhz(b.khz),
     name: b.station,
     lang: props.langName(b.lang),
-    meta,
-    score: c && Math.round(c.score),
+    meta: noise ? `${noise}, ${meta}` : meta,
+    score: c && !noise ? Math.round(c.score) : undefined,
     level: c?.level,
     run: () => emit("select", { kind: "slot", slot: s }),
   };

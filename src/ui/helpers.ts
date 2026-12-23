@@ -7,6 +7,7 @@ import type {
   Slot,
   Window,
 } from "../domain/types.ts";
+import { shortName } from "../domain/schedule.ts";
 import { sunTimes } from "../domain/sun.ts";
 import { fmKey } from "../app/fm.ts";
 
@@ -239,11 +240,6 @@ export function focusSample(
 /** "1 station", "3 stations". */
 export const plural = (n: number, one: string, many = `${one}s`): string =>
   `${n.toLocaleString()} ${n === 1 ? one : many}`;
-
-/** "Ukrainian: Ukraine (32m), …" → "Ukrainian"; "Spanish/Castellano" → "Spanish". */
-export function shortName(label: string): string {
-  return label.split(/[:(/]/)[0].trim() || label;
-}
 
 /** Short language name for a schedule's language field, which may list several codes ("D,E"). */
 export function langShort(labels: Readonly<Record<string, string>>, code: string): string {

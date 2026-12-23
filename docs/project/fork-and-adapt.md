@@ -245,6 +245,11 @@ A `StationSource` works the same way for FM lists. Its `ingest(io)` returns `{ s
 
 `defaultProviders()` offers Ollama, LM Studio, OpenAI, the ChatGPT plan, Anthropic and any OpenAI-compatible server. Pass a shorter list or add an `LlmProvider` from `src/adapters/llm/`. The browser calls the provider directly with the listener's own key. The key stays in memory unless they tick **Remember key on this device**.
 
+Two optional parts of an `LlmProvider` make the setup easier:
+
+- **`models()`** fills the model list and says which reasoning levels each model takes. Without it the list comes from `{baseURL}/models`.
+- **`local: true`** lets the assistant look for the provider on the listener's computer when it is opened for the first time.
+
 **The ChatGPT plan** uses a ChatGPT subscription and works only on `vp run dev`:
 
 - The dev server signs in to OpenAI, keeps the tokens in `.wellenplan/chatgpt/` and forwards the calls. The page never sees a token. The code is in `.vitepress/chatgpt/` and never reaches the build.

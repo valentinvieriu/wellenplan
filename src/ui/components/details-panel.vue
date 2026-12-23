@@ -18,6 +18,7 @@ import {
   codeName,
   lastHeardText,
   listenMode,
+  reasonText,
   scheduleText,
   statusText,
   yearsSince,
@@ -49,7 +50,6 @@ import {
   focusSample,
   LEVEL_LABEL,
   plural,
-  shortName,
   unitOf,
   type Selection,
 } from "../helpers.ts";
@@ -147,20 +147,14 @@ const sample = computed<PredictionSample | undefined>(() => {
   return s ? focusSample(s, props.at) : undefined;
 });
 const level = computed(() => sample.value?.prediction.level ?? "unlikely");
-/** The model names target areas by their codes ("WEu"); a listener reads names. */
-function plain(text: string): string {
-  const target = slot.value?.broadcast.target;
-  const tags = new Set([target?.key, ...(target?.tags ?? [])]);
-  const { target: areas, country } = props.schedule.labels;
-  return text.replace(/[\w-]+/gu, (word) =>
-    tags.has(word) ? shortName(areas[word] ?? country[word] ?? word) : word,
-  );
-}
 const reasons = computed(() =>
   (sample.value?.prediction.reasons ?? [])
     // A distance too short to cost a point is no reason.
     .filter((r) => r.code !== "distance" || Math.round(r.effect) !== 0)
-    .map((r) => (r.code?.startsWith("target") ? { ...r, text: plain(r.text) } : r))
+    .map((r) => {
+      const b = slot.value?.broadcast;
+      return b ? { ...r, text: reasonText(r, b.target, props.schedule.labels) } : r;
+    })
     .toSorted((a, b) => Math.abs(b.effect) - Math.abs(a.effect)),
 );
 const signed = (n: number) => {

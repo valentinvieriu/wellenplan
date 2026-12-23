@@ -5,7 +5,7 @@ import { occurrences } from "../domain/schedule.ts";
 import { fmSummary } from "../app/fm.ts";
 import { candidatesAt, type Candidate } from "./dial.ts";
 import { LEVEL_RANK } from "./helpers.ts";
-import { byFrequency, haystack } from "./rows.ts";
+import { byFrequency, haystack, showKind } from "./rows.ts";
 
 const FM_MHZ = { from: 87.5, to: 108 };
 
@@ -51,14 +51,19 @@ export function nearestAudible(
 }
 
 export interface TextHits {
-  /** On air at the moment, strongest first. */
+  /** On air at the moment, best first: see `place`. */
   readonly now: readonly Candidate[];
-  /** Starting later in the window, soonest first. */
+  /** Starting later in the window, best first, then soonest. */
   readonly later: readonly Slot[];
   readonly fm: readonly FmStation[];
   /** Every frequency of the window with a match on it. */
   readonly total: number;
 }
+
+/** Stations named like the text come first, digital signals and jammers last. */
+const place = (s: Slot, q: string): number =>
+  (showKind(s.broadcast.service) === "noise" ? 2 : 0) +
+  (s.broadcast.station.toLowerCase().includes(q) ? 0 : 1);
 
 export function findText(
   query: string,
@@ -71,10 +76,12 @@ export function findText(
   const hits = slots.filter((s) => haystack(s.broadcast, labels).includes(q));
   const now: Candidate[] = [];
   for (const list of byFrequency(hits).values()) now.push(...candidatesAt(list, t));
-  now.sort((a, b) => b.score - a.score);
+  now.sort((a, b) => place(a.slot, q) - place(b.slot, q) || b.score - a.score);
   const later = hits
     .filter((s) => s.from.getTime() > t && LEVEL_RANK[s.bestLevel] >= 1)
-    .toSorted((a, b) => a.from.getTime() - b.from.getTime() || b.best - a.best);
+    .toSorted(
+      (a, b) => place(a, q) - place(b, q) || a.from.getTime() - b.from.getTime() || b.best - a.best,
+    );
   return {
     now,
     later,

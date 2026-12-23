@@ -6,8 +6,10 @@ import type {
   Band,
   Level,
   Mode,
+  NormalizedBroadcast,
   Place,
   PredictionSample,
+  Reason,
   RuntimeBroadcast,
   RuntimeSchedule,
   Slot,
@@ -45,6 +47,22 @@ export function mergeSchedules(list: readonly RuntimeSchedule[]): RuntimeSchedul
 
 export function codeName(map: Readonly<Record<string, string>>, code: string): string {
   return map[code] ?? code;
+}
+
+/** "Ukrainian: Ukraine (32m), …" → "Ukrainian"; "Spanish/Castellano" → "Spanish". */
+export const shortName = (label: string): string => label.split(/[:(/]/)[0].trim() || label;
+
+/** A reason in words: the model names target areas by their codes ("WEu"). */
+export function reasonText(
+  reason: Reason,
+  target: NormalizedBroadcast["target"],
+  labels: RuntimeSchedule["labels"],
+): string {
+  if (!reason.code?.startsWith("target")) return reason.text;
+  const codes = new Set([target.key, ...target.tags]);
+  return reason.text.replace(/[\w-]+/gu, (word) =>
+    codes.has(word) ? shortName(labels.target[word] ?? labels.country[word] ?? word) : word,
+  );
 }
 
 /** The language keys of a schedule entry: "D,E" lists two. */

@@ -160,20 +160,29 @@ Imports belong to the place you scanned from and appear only there. **Clear impo
 
 The assistant is an optional AI chat that works with the Planner's own data. You bring the model: one on your computer, or an account with a provider.
 
-1. Click **Ask the assistant**.
-2. Choose the **Provider**: Ollama or LM Studio on your computer, OpenAI, Anthropic or another OpenAI-compatible service. **ChatGPT plan** works only on [a local copy](/project/fork-and-adapt#assistant-providers) of the site.
-3. Enter the **API key** if the provider needs one, and the **Model**.
-4. Click **Test connection**, then **Save**.
-5. Click **What can I hear now?** or type a question.
+1. Click **Assistant** on the right. If Ollama or LM Studio runs on your computer, it is found by itself. Otherwise click **Choose another provider**: OpenAI, Anthropic or another OpenAI-compatible service. **ChatGPT plan** works only on [a local copy](/project/fork-and-adapt#assistant-providers) of the site.
+2. Enter the **API key** if the provider needs one.
+3. Choose the **Model**. The list comes from the provider and holds the models that can chat. **Refresh** reads it again, and **Other model id…** takes a name that is not in it.
+4. Choose how much **Reasoning** the model does before it answers. The choices depend on the model.
+5. Click **Start**, or **Save** if you chose the provider yourself.
+6. Click **What can I hear now?** or type a question.
 
-![The assistant's settings: provider, base URL, API key, the box Remember key on this device, model, Test connection and Save.](./img/using-the-planner-assistant.png){width=458}
+![Setting up the assistant: Ollama was found, a model is chosen, and Reasoning offers Model's default, Off, Low, Medium and High.](./img/using-the-planner-assistant.png){width=400}
 
-**Ask the assistant about this** in the drawer starts with that broadcast. **Stop** interrupts an answer and **New** starts over.
+::: tip A local model is slow?
+Set **Reasoning** to **Off** or **Low**. On one computer the same question took 16 seconds instead of 96. The line above the chat shows the model and the reasoning; click it to change them.
+:::
+
+Stations the assistant recommends come as cards, and the list marks them with **pick**. Click a card for the station's details, or **+** to add it to My list. **Show only these in the list** hides everything else until you click **Show all**.
+
+![An answer with four stations as cards, each with frequency, language, end time and score.](./img/using-the-planner-answer.png){width=400}
+
+**Ask the assistant about this** in the details asks about that broadcast. **Stop** interrupts an answer and **New chat** starts over. **Show steps** lists what the assistant looked up.
 
 The assistant reports only stations, frequencies and times that the Planner gives it. What it adds from its own knowledge stands under "Background" and can be outdated. Everything from the assistant is marked in purple.
 
 ::: tip What leaves your browser
-The key goes only to the provider you chose, and it is forgotten when you close the page unless you tick **Remember key on this device**. The provider also receives your question, your place and the list of candidates.
+The key goes only to the provider you chose, and it is forgotten when you close the page unless you tick **Remember key on this device**. The provider also receives your question, your place and the list of candidates. With a model on your own computer, all of that stays there.
 :::
 
 ## Set your place and read the conditions {#place}

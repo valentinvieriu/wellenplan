@@ -18,7 +18,7 @@ import {
   slotKey,
   type Selection,
 } from "../helpers.ts";
-import { stretchesOf, untilOf, type Row, type SortBy } from "../rows.ts";
+import { noiseTag, stretchesOf, untilOf, type Row, type SortBy } from "../rows.ts";
 import StarButton from "./star-button.vue";
 import TimeAxis from "./time-axis.vue";
 
@@ -228,7 +228,7 @@ watch(
               :at="at"
               :place="place"
               :every="3"
-              :room="14"
+              :room="19"
               @update:at="emit('update:at', $event)"
             />
           </th>
@@ -284,6 +284,9 @@ watch(
             <div class="name">
               <b>{{ r.top.slot.broadcast.station }}</b>
               <span>{{ langName(r.top.slot.broadcast.lang) }}</span>
+              <span v-if="noiseTag(r.top.slot.broadcast.service)" class="pl-pill">{{
+                noiseTag(r.top.slot.broadcast.service)
+              }}</span>
               <span v-if="picked(r)" class="pl-pill ai">pick</span>
               <span
                 v-if="r.others"
