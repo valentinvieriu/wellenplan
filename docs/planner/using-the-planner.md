@@ -270,7 +270,15 @@ Distances, the sun, the weather and the FM list all depend on the place.
 
 **Back to Munich** returns to the default. The same form is in **Settings**.
 
-The line at the top right, such as **Night · quiet sky (SFI 88, Kp 0.7)**, sums up the conditions. SFI is the solar flux: higher helps the higher bands. Kp measures the disturbance of the Earth's magnetic field: 4 or more hurts shortwave. A warning such as a thunderstorm stands there in amber. Click the line for the full text, sunrise and sunset. If a source is down, it says **some data missing**, and the plan is made with average values.
+**Good**, **Fair** or **Poor** at the top right sums up the weather for shortwave. Click it to see what may be helping or hurting reception at the selected time. The picture follows daylight at your place. The times underneath are the next dawn, sunrise, sunset and dusk in the order they come.
+
+- **Geomagnetic field.** Each bar shows three hours of recent Kp readings in local time. At 4, distant signals may fade. The dashed line marks the start of a storm at 5. Try a path that stays away from the poles.
+- **Solar flux.** Higher SFI helps the ionosphere return higher frequencies. Below 70, try a lower band. From 70 to 89 the outlook is fair at best.
+- **Local weather.** Lightning can cause loud crackle, especially below 10 MHz. The static risk follows the selected hour. A lightning symbol in the top bar can warn of storms at another hour in the plan.
+
+The outlook is **Good** with SFI of at least 90, Kp below 3 and low static risk. A storm, very low flux or high static risk gives a **Poor** outlook for the affected paths or bands. Other combinations are **Fair**. The outlook adds no points to a station's score. **Bands to try** opens the most promising shortwave bands in your filtered plan. The counts are frequencies the Planner estimates you could hear.
+
+Changing the time moves the local weather forecast. The plan uses the latest SFI and Kp for every hour. Missing readings are marked **Unavailable**, and a known warning still shows. The [calculation](./how-we-calculate.md) assumes SFI 100 if needed and skips missing Kp or weather. Click **Try again** to check for new readings.
 
 ## What is stored where {#storage}
 

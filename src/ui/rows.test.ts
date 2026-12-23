@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vite-plus/test";
-import { bandFor } from "../domain/bands.ts";
+import { BANDS, bandFor } from "../domain/bands.ts";
 import type { FmEntry, Level, RuntimeSchedule, Slot } from "../domain/types.ts";
 import { mergeFm } from "./composables/use-imported.ts";
 import { findText, nearestAudible, parseFrequency } from "./find.ts";
 import { defaultFilters } from "./helpers.ts";
+import { buildLanes } from "./lanes.ts";
+import { shortwaveBands } from "./radio-weather.ts";
 import {
   byFrequency,
   currentOrNext,
@@ -68,6 +70,21 @@ describe("passes", () => {
 });
 
 describe("rowsAt", () => {
+  it("suggests shortwave bands from the filtered frequencies without double-counting relays", () => {
+    const list = byFrequency([
+      slot(900, "Mediumwave", 0, 60, 90),
+      slot(6100, "One", 0, 60, 70),
+      slot(6100, "Relay", 0, 60, 75),
+      slot(9700, "Two", 0, 60, 45),
+    ]);
+    const rows = rowsAt(list, list, T0);
+    const lanes = buildLanes({ bands: BANDS });
+    expect(shortwaveBands(rows, lanes, false)).toMatchObject([
+      { lane: { label: "49 m" }, likely: 1 },
+      { lane: { label: "31 m" }, possible: 1 },
+    ]);
+    expect(shortwaveBands(rows, lanes, true)).toHaveLength(1);
+  });
   it("draws the list strip at the same minutes as the selected forecast", () => {
     const first = slot(6000, "One", 2, 27, 68);
     const change = slot(6000, "One", 12, 27, 38);

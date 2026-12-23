@@ -235,6 +235,8 @@ export function groundwaveKm(khz: number): number {
 export const stormRisk = (w: WeatherHour): boolean =>
   (w.code >= 95 && w.code <= 99) || (w.lightningPotential ?? 0) > 0;
 
+export const highCape = (w: WeatherHour): boolean => (w.cape ?? 0) > 1000;
+
 export function nearestWeather(c: Conditions, at: Date) {
   let best: NonNullable<Conditions["weather"]>[number] | undefined;
   let bestDt = 3 * 3600000;
@@ -504,7 +506,7 @@ export function predictPath(input: PathInput): Prediction {
         f < 10 ? -15 : -5,
         `${why}. Expect ${f < 10 ? "strong" : "some"} static.`,
       );
-    } else if ((w.cape ?? 0) > 1000 && f < 7) {
+    } else if (highCape(w) && f < 7) {
       eff("thunderstorm", -5, "Thunderstorms possible near you: expect extra static.");
     }
   }

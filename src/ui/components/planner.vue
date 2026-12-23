@@ -31,6 +31,7 @@ import { useSettings } from "../composables/use-settings.ts";
 import { provideSignalMap } from "../composables/use-signal-map.ts";
 import { useRadio } from "../composables/use-radio.ts";
 import { sampleAt } from "../dial.ts";
+import { shortwaveBands } from "../radio-weather.ts";
 import { buildLanes, matchingLane, type GroupBy, type Lane } from "../lanes.ts";
 import { isFresh, receives, targetOf, whatIsOn } from "../on-radio.ts";
 import {
@@ -65,6 +66,7 @@ import {
 } from "../helpers.ts";
 import "../planner.css";
 import BandRail, { type BandStats } from "./band-rail.vue";
+import ConditionsPanel from "./conditions-panel.vue";
 import DetailsPanel from "./details-panel.vue";
 import FindBox from "./find-box.vue";
 import ImportDialog from "./import-dialog.vue";
@@ -148,11 +150,8 @@ const measured = computed(() => measuredOther.value.map((s) => s.khz));
 const {
   conditions,
   condLoading,
-  condNotes,
-  sunText,
-  lightText,
   refresh: refreshConditions,
-} = useConditions(place, win, at, config.live);
+} = useConditions(place, win, config.live);
 const {
   schedule,
   manifest,
@@ -679,31 +678,13 @@ function onTabKey(e: KeyboardEvent, i: number) {
 const importOpen = ref(false);
 const settingsOpen = ref(false);
 watch(settingsOpen, (o) => o && prefillManual());
-const condOpen = ref(false);
 const helpOpen = ref(false);
 const find = ref<InstanceType<typeof FindBox>>();
-/** "quiet sky (SFI 88, Kp 0.7)" */
-const sky = computed(() => {
-  const { sfi, kp } = conditions.value;
-  const numbers = [
-    sfi === undefined ? "" : `SFI ${Math.round(sfi)}`,
-    kp === undefined ? "" : `Kp ${kp.toFixed(1)}`,
-  ].filter(Boolean);
-  if (!numbers.length) return "";
-  const word =
-    kp === undefined
-      ? "solar flux"
-      : kp < 3
-        ? "quiet sky"
-        : kp < 4
-          ? "unsettled sky"
-          : kp < 5
-            ? "active sky"
-            : "geomagnetic storm";
-  return `${word} (${numbers.join(", ")})`;
-});
-const warnings = computed(() => condNotes.value.filter((n) => n.warn && n.id === "weather"));
-const missing = computed(() => conditions.value.errors.length > 0);
+const bandsToTry = computed(() =>
+  searching.value || onlyPicks.value || computing.value || computeError.value
+    ? []
+    : shortwaveBands(browseNow.value, lanes.value, filters.value.level === "likely"),
+);
 
 // -------------------------------------------------------------- lifecycle
 let tick: ReturnType<typeof setInterval> | undefined;
@@ -815,107 +796,91 @@ watch(full, (v) => store.set("full", v));
         <i v-if="radio.granted" class="found" aria-hidden="true" />
         Connect radio
       </button>
-      <PopButton
-        v-model:open="condOpen"
-        label="Conditions"
-        align="right"
-        btn-class="pl-btn quiet cond"
-      >
-        <template #trigger>
-          <span class="ellip">
-            {{ lightText }}
-            <span v-if="sky" class="pl-muted">· {{ sky }}</span>
-            <span v-else-if="condLoading" class="pl-muted">· checking the sky…</span>
-            <b v-for="n in warnings" :key="n.id" class="warn"> · {{ n.short }}</b>
-            <b v-if="missing" class="warn"> · some data missing</b>
-          </span>
-          <span class="pl-caret" aria-hidden="true" />
-        </template>
-        <p v-for="n in condNotes" :key="n.id">{{ n.text }}</p>
-        <p>{{ sunText }}</p>
-        <template v-if="missing">
-          <p class="pl-note">
-            Not loaded: {{ conditions.errors.join("; ") }}. The plan works without it, with average
-            values.
-          </p>
-          <button type="button" class="pl-btn" :disabled="condLoading" @click="refreshConditions">
-            {{ condLoading ? "Trying…" : "Try again" }}
-          </button>
-        </template>
-      </PopButton>
-      <PopButton
-        v-model:open="helpOpen"
-        label="How to read this"
-        align="right"
-        btn-class="pl-btn square"
-      >
-        <template #trigger
-          ><span aria-hidden="true">?</span><span class="sr">How to read this</span></template
+      <div class="actions">
+        <ConditionsPanel
+          :conditions="conditions"
+          :loading="condLoading"
+          :window="win"
+          :at="at"
+          :place="place"
+          :bands="bandsToTry"
+          @refresh="refreshConditions"
+          @pick="pickLane"
+        />
+        <PopButton
+          v-model:open="helpOpen"
+          label="How to read this"
+          align="right"
+          btn-class="pl-btn square"
         >
-        <div class="legend">
-          <p>
-            Every row is a frequency. The number is the forecast for your place and time, from 0 to
-            100. It is an estimate from the schedule and a simple model, not a promise.
-          </p>
-          <ul>
-            <li><i class="pl-lvl" /> <b>Likely</b> 65 and more</li>
-            <li><i class="pl-lvl possible" /> <b>Possible</b> 40 to 64</li>
-            <li><i class="pl-lvl unlikely" /> <b>Unlikely</b> below 40</li>
-            <li><i class="line" /> The selected time. Drag it in the hours above the list.</li>
-          </ul>
-          <p>
-            "Close call": two stations are within 10 points, so either may win. The language tells
-            you which one it is.
-          </p>
-          <p class="pl-muted">
-            <kbd>/</kbd> find, <kbd>↑</kbd> <kbd>↓</kbd> walk the list, <kbd>F</kbd> full view,
-            <kbd>Esc</kbd> close<template v-if="radio.connected"
-              >, <kbd>T</kbd> tune the radio, <kbd>W</kbd> what is this?</template
-            >
-          </p>
-          <p>
-            <a :href="withBase('/planner/using-the-planner')">Manual</a>
-            <a :href="withBase('/planner/how-we-calculate')">How we calculate</a>
-          </p>
-        </div>
-      </PopButton>
-      <button
-        type="button"
-        class="pl-btn square"
-        aria-label="Settings"
-        title="Settings: bands, place, antenna, assistant"
-        @click="settingsOpen = true"
-      >
-        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-          <path
-            d="M2 4.5h5M11 4.5h3M2 11.5h3M9 11.5h5"
-            stroke="currentColor"
-            stroke-width="1.5"
-            stroke-linecap="round"
-          />
-          <circle cx="9" cy="4.5" r="1.9" fill="none" stroke="currentColor" stroke-width="1.5" />
-          <circle cx="7" cy="11.5" r="1.9" fill="none" stroke="currentColor" stroke-width="1.5" />
-        </svg>
-      </button>
-      <button
-        type="button"
-        class="pl-btn square"
-        :aria-pressed="full"
-        :aria-label="full ? 'Leave the full view' : 'Full view'"
-        title="Fill the window (F)"
-        @click="full = !full"
-      >
-        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-          <path
-            d="M9.5 2.5h4v4M13.5 2.5l-4.5 4.5M6.5 13.5h-4v-4M2.5 13.5 7 9"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.5"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          />
-        </svg>
-      </button>
+          <template #trigger
+            ><span aria-hidden="true">?</span><span class="sr">How to read this</span></template
+          >
+          <div class="legend">
+            <p>
+              Every row is a frequency. The number is the forecast for your place and time, from 0
+              to 100. It is an estimate from the schedule and a simple model, not a promise.
+            </p>
+            <ul>
+              <li><i class="pl-lvl" /> <b>Likely</b> 65 and more</li>
+              <li><i class="pl-lvl possible" /> <b>Possible</b> 40 to 64</li>
+              <li><i class="pl-lvl unlikely" /> <b>Unlikely</b> below 40</li>
+              <li><i class="line" /> The selected time. Drag it in the hours above the list.</li>
+            </ul>
+            <p>
+              "Close call": two stations are within 10 points, so either may win. The language tells
+              you which one it is.
+            </p>
+            <p class="pl-muted">
+              <kbd>/</kbd> find, <kbd>↑</kbd> <kbd>↓</kbd> walk the list, <kbd>F</kbd> full view,
+              <kbd>Esc</kbd> close<template v-if="radio.connected"
+                >, <kbd>T</kbd> tune the radio, <kbd>W</kbd> what is this?</template
+              >
+            </p>
+            <p>
+              <a :href="withBase('/planner/using-the-planner')">Manual</a>
+              <a :href="withBase('/planner/how-we-calculate')">How we calculate</a>
+            </p>
+          </div>
+        </PopButton>
+        <button
+          type="button"
+          class="pl-btn square"
+          aria-label="Settings"
+          title="Settings: bands, place, antenna, assistant"
+          @click="settingsOpen = true"
+        >
+          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+            <path
+              d="M2 4.5h5M11 4.5h3M2 11.5h3M9 11.5h5"
+              stroke="currentColor"
+              stroke-width="1.5"
+              stroke-linecap="round"
+            />
+            <circle cx="9" cy="4.5" r="1.9" fill="none" stroke="currentColor" stroke-width="1.5" />
+            <circle cx="7" cy="11.5" r="1.9" fill="none" stroke="currentColor" stroke-width="1.5" />
+          </svg>
+        </button>
+        <button
+          type="button"
+          class="pl-btn square"
+          :aria-pressed="full"
+          :aria-label="full ? 'Leave the full view' : 'Full view'"
+          title="Fill the window (F)"
+          @click="full = !full"
+        >
+          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+            <path
+              d="M9.5 2.5h4v4M13.5 2.5l-4.5 4.5M6.5 13.5h-4v-4M2.5 13.5 7 9"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+        </button>
+      </div>
     </div>
 
     <RadioBar
@@ -1376,10 +1341,11 @@ watch(full, (v) => store.set("full", v));
 .bar {
   display: flex;
   flex: none;
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  height: 52px;
-  padding: 0 14px;
+  min-height: 52px;
+  padding: 7px 14px;
   border-bottom: 1px solid var(--line);
   background: var(--soft);
 }
@@ -1400,9 +1366,13 @@ watch(full, (v) => store.set("full", v));
 .grow {
   flex: 1;
 }
-.bar :deep(.cond) {
-  max-width: 100%;
-  font-weight: 500;
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-left: auto;
 }
 .bar :deep(.pop-panel) {
   font-size: 13px;
@@ -1412,15 +1382,6 @@ watch(full, (v) => store.set("full", v));
   height: 8px;
   border-radius: 50%;
   background: var(--ex-likely);
-}
-.ellip {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.warn {
-  font-weight: 600;
-  color: var(--ex-possible-text);
 }
 .legend {
   display: grid;
@@ -1638,13 +1599,19 @@ kbd {
     flex-basis: 340px;
   }
 }
+@media (min-width: 721px) and (max-width: 1199px) {
+  .bar :deep(.tc .pl-btn) {
+    padding-inline: 5px;
+  }
+  .bar > .pl-btn {
+    padding-inline: 7px;
+  }
+  .sep {
+    margin: 0;
+  }
+}
 /* Half a screen: the side panel moves under the list. */
 @media (max-width: 1000px) {
-  .bar {
-    flex-wrap: wrap;
-    height: auto;
-    padding: 8px 14px;
-  }
   .panes {
     display: grid;
     grid-template: "left mid" minmax(0, 1fr) "left right" minmax(0, 42%) / 224px minmax(0, 1fr);

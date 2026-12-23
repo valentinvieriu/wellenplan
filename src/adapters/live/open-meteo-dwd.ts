@@ -20,14 +20,23 @@ interface OpenMeteoHourly {
 export function parseOpenMeteo(j: unknown): WeatherHour[] {
   const h = (j as OpenMeteoHourly)?.hourly;
   if (!h?.time) throw new Error("no data");
-  return h.time.map((t, i) => ({
-    time: t.endsWith("Z") ? t : `${t}:00Z`,
-    code: h.weather_code?.[i] ?? 0,
-    cape: h.cape?.[i] ?? undefined,
-    lightningPotential: h.lightning_potential?.[i] ?? undefined,
-    precipitationMm: h.precipitation?.[i] ?? undefined,
-    temperatureC: h.temperature_2m?.[i] ?? undefined,
-  }));
+  return h.time.flatMap((t, i) => {
+    const code = h.weather_code?.[i];
+    const cape = h.cape?.[i] ?? undefined;
+    const lightningPotential = h.lightning_potential?.[i] ?? undefined;
+    // Outside the model's coverage the API can return a time with all values null.
+    if (code == null && cape === undefined && lightningPotential === undefined) return [];
+    return [
+      {
+        time: t.endsWith("Z") ? t : `${t}:00Z`,
+        code: code ?? 0,
+        cape,
+        lightningPotential,
+        precipitationMm: h.precipitation?.[i] ?? undefined,
+        temperatureC: h.temperature_2m?.[i] ?? undefined,
+      },
+    ];
+  });
 }
 
 /** model: "dwd-icon" (default, Central Europe) or "forecast" (Open-Meteo's best-match, worldwide). */

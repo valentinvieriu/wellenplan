@@ -2,7 +2,7 @@
  * The sky and what stands under it, shared by the home page and the figures of
  * the Learn lessons: day is pale blue, twilight is warm and night is navy, in
  * every picture. A picture is an element with the class "sky" and one of "day",
- * "dusk" and "night", inside .home or .learn.
+ * "dusk" and "night", inside .home, .learn or .radio-sky.
  */
 @property --sky-top {
   syntax: "<color>";
@@ -15,7 +15,7 @@
   initial-value: #f1f8fc;
 }
 
-:is(.home, .learn) {
+:is(.home, .learn, .radio-sky) {
   --day-top: #c9e1f4;
   --day-low: #f1f8fc;
   --dusk-top: #aab4d8;
@@ -26,7 +26,7 @@
   --strip-day: #eef5fb;
   --strip-night: #1b2747;
 }
-.dark :is(.home, .learn) {
+.dark :is(.home, .learn, .radio-sky) {
   --day-top: #1f4460;
   --day-low: #2d5368;
   --dusk-top: #2b3157;
@@ -38,14 +38,14 @@
 }
 
 /* ------------------------------------------------------------- the sky */
-:is(.home, .learn) .sky {
+:is(.home, .learn, .radio-sky) .sky {
   background-image: linear-gradient(to bottom, var(--sky-top), var(--sky-low));
   color: var(--sky-ink);
   transition:
     --sky-top 0.5s,
     --sky-low 0.5s;
 }
-:is(.home, .learn) .sky.day {
+:is(.home, .learn, .radio-sky) .sky.day {
   --sky-top: var(--day-top);
   --sky-low: var(--day-low);
   --sky-ink: #1f2937;
@@ -58,7 +58,7 @@
   --possible: #a16207;
   --lost: #64748b;
 }
-:is(.home, .learn) .sky.dusk {
+:is(.home, .learn, .radio-sky) .sky.dusk {
   --sky-top: var(--dusk-top);
   --sky-low: var(--dusk-low);
   --sky-ink: #1f2937;
@@ -71,8 +71,8 @@
   --possible: #854d0e;
   --lost: #565f73;
 }
-:is(.home, .learn) .sky.night,
-.dark :is(.home, .learn) .sky {
+:is(.home, .learn, .radio-sky) .sky.night,
+.dark :is(.home, .learn, .radio-sky) .sky {
   --sky-ink: #eef2f9;
   --sky-ink-2: #b9c5da;
   --layer-f2: #7f9ad6;
@@ -81,26 +81,26 @@
   --possible: #facc15;
   --lost: #9fb0c8;
 }
-:is(.home, .learn) .sky.night {
+:is(.home, .learn, .radio-sky) .sky.night {
   --sky-top: var(--night-top);
   --sky-low: var(--night-low);
   --earth: #0a1122;
   --earth-line: #55678f;
 }
-.dark :is(.home, .learn) .sky.day {
+.dark :is(.home, .learn, .radio-sky) .sky.day {
   --sky-ink-2: #cbd7e2;
   --earth: #17303a;
   --earth-line: #5c8291;
   --layer-f2: #4a80ab;
   --layer-d: #75859b;
 }
-.dark :is(.home, .learn) .sky.dusk {
+.dark :is(.home, .learn, .radio-sky) .sky.dusk {
   --sky-ink-2: #dcd3d8;
   --earth: #2a2229;
   --earth-line: #8b7079;
 }
 @media (prefers-reduced-motion: reduce) {
-  :is(.home, .learn) .sky {
+  :is(.home, .learn, .radio-sky) .sky {
     transition: none;
   }
 }
@@ -143,14 +143,14 @@
 :is(.home, .learn) .ray.escapes {
   stroke: var(--lost);
 }
-:is(.home, .learn) .mast {
+:is(.home, .learn, .radio-sky) .mast {
   fill: none;
   stroke: var(--sky-ink);
   stroke-width: 1.75;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-:is(.home, .learn) .mast .dot {
+:is(.home, .learn, .radio-sky) .mast .dot {
   fill: var(--sky-ink);
   stroke: none;
 }

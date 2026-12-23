@@ -66,7 +66,7 @@ Between the two lies the **skip zone**, where nothing arrives:
 
 In winter the low bands are good from late afternoon to the morning. In summer the high bands are open for most of the day.
 
-The sun's own activity rises and falls over about 11 years. It is measured as the **solar flux**, SFI in the Planner's top line. A higher number lifts the MUF, day and night. For the path of the chart, and higher still on longer ones:
+The sun's own activity rises and falls over about 11 years. The **solar flux** (SFI) tracks that activity. Click the [shortwave outlook](/planner/using-the-planner#place) in the Planner's top bar to see it. A higher number lifts the MUF, day and night. For the path of the chart, and higher still on longer ones:
 
 | Solar flux (SFI)         | After dark                              | By day          |
 | ------------------------ | --------------------------------------- | --------------- |

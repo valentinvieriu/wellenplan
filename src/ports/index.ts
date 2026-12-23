@@ -21,6 +21,7 @@ import type {
   Prediction,
   ReceiverPreset,
   SourceMeta,
+  SpaceWeather,
   TransmitterRecord,
   WeatherHour,
   Window,
@@ -85,7 +86,7 @@ export interface WeatherPort {
 export interface SpaceWeatherPort {
   readonly id: string;
   readonly meta: SourceMeta;
-  current(signal?: AbortSignal): Promise<{ sfi?: number; kp?: number }>;
+  current(signal?: AbortSignal): Promise<SpaceWeather>;
 }
 
 /** A path to score: one transmitter, one receiver, one moment. */

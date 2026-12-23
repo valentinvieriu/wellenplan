@@ -124,7 +124,7 @@ live: {
 ```
 
 - **`weather`**: `"dwd-icon"` is Germany's ICON model with lightning potential. `"forecast"` picks the best model worldwide.
-- **`spaceWeather`**: solar flux and Kp, valid worldwide.
+- **`spaceWeather`** supplies solar flux and Kp worldwide. An adapter can also return `kpHistory`, an array of three-hour readings `{ time, kp }` with ISO UTC times, oldest first. The Planner uses these for the chart and the latest `kp` for scoring.
 - **`ionosphere`**: the [model](../planner/how-we-calculate.md) of the Planner.
 
 Another weather service needs a `WeatherPort`:

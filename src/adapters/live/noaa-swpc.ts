@@ -18,19 +18,31 @@ export function parseFlux(rows: unknown): number | undefined {
   return best?.v;
 }
 
-/** Latest Kp. Handles the object format and the older array-of-arrays with a header row. */
-export function parseKp(rows: unknown): number | undefined {
-  if (!Array.isArray(rows)) return undefined;
-  for (let i = rows.length - 1; i >= 0; i--) {
-    const r: unknown = rows[i];
-    const raw = Array.isArray(r)
-      ? r[1]
-      : ((r as { Kp?: unknown; kp_index?: unknown })?.Kp ??
-        (r as { kp_index?: unknown })?.kp_index);
-    const v = Number(raw);
-    if (raw !== undefined && raw !== null && raw !== "" && Number.isFinite(v)) return v;
+/** NOAA sends UTC without a suffix. Older feeds have a header and rows of strings. */
+export function parseGeomagnetic(rows: unknown) {
+  const readings = new Map<number, number>();
+  let undated: number | undefined;
+  for (const row of Array.isArray(rows) ? rows : []) {
+    const raw = Array.isArray(row) ? row[1] : (row?.Kp ?? row?.kp_index);
+    if (typeof raw !== "number" && (typeof raw !== "string" || !raw.trim())) continue;
+    const value = Number(raw);
+    if (!Number.isFinite(value) || value < 0 || value > 9) continue;
+    undated = value;
+    const time = Array.isArray(row) ? row[0] : row?.time_tag;
+    if (typeof time !== "string") continue;
+    const iso = time.replace(" ", "T");
+    const ms = Date.parse(/Z$|[+-]\d\d:\d\d$/.test(iso) ? iso : iso + "Z");
+    if (Number.isFinite(ms)) readings.set(ms, value);
   }
-  return undefined;
+  const kpHistory = [...readings]
+    .toSorted(([a], [b]) => a - b)
+    .slice(-8)
+    .map(([ms, kp]) => ({ time: new Date(ms).toISOString(), kp }));
+  return { kp: kpHistory.at(-1)?.kp ?? undated, kpHistory };
+}
+
+export function parseKp(rows: unknown): number | undefined {
+  return parseGeomagnetic(rows).kp;
 }
 
 export function noaaSwpc(): SpaceWeatherPort {
@@ -47,8 +59,8 @@ export function noaaSwpc(): SpaceWeatherPort {
         getJson(KP_URL, signal),
       ]);
       const sfi = flux.status === "fulfilled" ? parseFlux(flux.value) : undefined;
-      const k = kp.status === "fulfilled" ? parseKp(kp.value) : undefined;
-      if (sfi === undefined && k === undefined) {
+      const field = parseGeomagnetic(kp.status === "fulfilled" ? kp.value : undefined);
+      if (sfi === undefined && field.kp === undefined) {
         const reason =
           flux.status === "rejected"
             ? flux.reason
@@ -57,7 +69,7 @@ export function noaaSwpc(): SpaceWeatherPort {
               : "no data";
         throw reason instanceof Error ? reason : new Error(String(reason));
       }
-      return { sfi, kp: k };
+      return { sfi, ...field };
     },
   };
 }

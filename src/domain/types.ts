@@ -103,12 +103,17 @@ export interface ReceiverPreset {
   readonly catchAll?: boolean;
 }
 
-/** Live conditions; every field optional because every fetch can fail. */
-export interface Conditions {
+export interface SpaceWeather {
   /** 10.7 cm solar flux (SFI), NOAA SWPC. */
   readonly sfi?: number;
   /** Latest planetary K index, NOAA SWPC. */
   readonly kp?: number;
+  /** Recent three-hour readings, oldest first (ISO UTC). For display only. */
+  readonly kpHistory?: readonly { time: string; kp: number }[];
+}
+
+/** Live conditions; every field optional because every fetch can fail. */
+export interface Conditions extends SpaceWeather {
   /** Hourly local weather for the receiver, Open-Meteo. */
   readonly weather?: readonly WeatherHour[];
   readonly fetched: string;
