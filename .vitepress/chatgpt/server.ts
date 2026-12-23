@@ -299,18 +299,26 @@ export const chatGPTHandler = (
       try {
         const code = url.searchParams.get("code") ?? "";
         const clientId = url.searchParams.get("client_id") ?? saved?.clientId;
-        if (!code || !issuedClientId(clientId)) {
-          throw new ChatGPTError(401, "ChatGPT sign-in was declined or did not finish.");
-        }
         if (saved && clientId !== saved.clientId) {
           throw new ChatGPTError(401, "OpenAI returned a different ChatGPT registration.");
         }
+        // OpenAI registered the app on the first sign-in: keep its ID at once, in
+        // its own transaction, so a sign-in that fails after this (a declined
+        // consent, the token exchange, the identity check) does not lose it and
+        // the next sign-in reuses it instead of registering another app.
+        if (!saved && issuedClientId(clientId)) {
+          await store.update((current, save) => {
+            if (signIn !== attempt || current !== undefined) {
+              throw new ChatGPTError(409, "The saved ChatGPT connection changed. Try again.");
+            }
+            save({ clientId });
+          });
+        }
+        if (!code || !issuedClientId(clientId)) {
+          throw new ChatGPTError(401, "ChatGPT sign-in was declined or did not finish.");
+        }
         const connected = await store.update(async (current, save) => {
-          if (
-            signIn !== attempt ||
-            hasCredentials(current) ||
-            current?.clientId !== saved?.clientId
-          ) {
+          if (signIn !== attempt || hasCredentials(current) || current?.clientId !== clientId) {
             throw new ChatGPTError(409, "The saved ChatGPT connection changed. Try again.");
           }
           const next = await exchangeCode(clientId, code, redirect, nonce, verifier, saved);

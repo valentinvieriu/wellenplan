@@ -234,4 +234,39 @@ describe("chatGPTHandler", () => {
       email: "test@example.invalid",
     });
   });
+
+  it("keeps the app OpenAI registered when the first sign-in fails, and reuses it", async () => {
+    const directory = mkdtempSync(join(tmpdir(), "wellenplan-chatgpt-"));
+    cleanup.push(() => {
+      rmSync(directory, { recursive: true, force: true });
+    });
+    // The token exchange fails after OpenAI has issued the app's ID.
+    vi.spyOn(globalThis, "fetch").mockImplementation((input, init) => {
+      const url = input instanceof Request ? input.url : input.toString();
+      return url === "https://auth.openai.com/api/accounts/oauth/token"
+        ? Promise.resolve(Response.json({ error: "server_error" }, { status: 500 }))
+        : localFetch(input, init);
+    });
+    const server = await serve(directory);
+    const signIn = async (): Promise<URL> => {
+      const started: unknown = await (await server("/connect", "POST")).json();
+      if (!record(started) || typeof started.url !== "string") {
+        throw new Error("no sign-in URL");
+      }
+      return new URL(started.url);
+    };
+
+    const first = await signIn();
+    expect(first.searchParams.get("client_id")).toBe("dynamic_agent_client");
+    const callback = new URL(first.searchParams.get("redirect_uri") ?? "");
+    callback.searchParams.set("state", first.searchParams.get("state") ?? "");
+    callback.searchParams.set("code", "test-code");
+    callback.searchParams.set("client_id", CLIENT);
+    expect((await localFetch(callback)).status).toBe(400);
+    expect(createChatGPTStore(directory).read()).toEqual({ clientId: CLIENT });
+
+    const second = await signIn();
+    expect(second.searchParams.get("client_id")).toBe(CLIENT);
+    expect(second.searchParams.has("agent_name_hint")).toBe(false);
+  });
 });
