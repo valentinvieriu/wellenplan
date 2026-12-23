@@ -606,6 +606,14 @@ export interface LlmSignIn {
 }
 
 /** Everything about the area the app is tuned for. Plain data, bundled. */
+/** A receiver anyone can tune in a browser. */
+export interface WebReceiverLink extends LatLon {
+  /** The town, as in "Listen in Landshut". */
+  readonly label: string;
+  /** Opens it on a frequency, in AM. */
+  readonly url: (khz: number) => string;
+}
+
 export interface RegionConfig {
   readonly id: string;
   readonly label: string;
@@ -616,8 +624,11 @@ export interface RegionConfig {
   readonly bandPlan: readonly Band[];
   readonly activities: readonly ActivityDef[];
   readonly fm: readonly FmEntry[];
-  /** A public receiver near the region, to hear whether a station is on the air. */
-  readonly webReceiver?: { readonly label: string; readonly url: (khz: number) => string };
+  /**
+   * Public receivers near the region, the best first, to hear whether a station
+   * is on the air. `vp run receivers` lists candidates.
+   */
+  readonly webReceivers?: readonly WebReceiverLink[];
 }
 
 /** wellenplan.config.ts: runtime config, bundled into the browser and readable from Node. */

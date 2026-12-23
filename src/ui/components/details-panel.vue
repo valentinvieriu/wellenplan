@@ -82,8 +82,8 @@ const props = defineProps<{
   inList: boolean;
   canAsk: boolean;
   receiver: ReceiverProfile;
-  /** A public receiver to compare with. */
-  webReceiver?: RegionConfig["webReceiver"];
+  /** Public receivers to compare with. */
+  webReceivers?: RegionConfig["webReceivers"];
   antenna: AntennaSetup;
   langName: (code: string) => string;
   targetName: (code: string) => string;
@@ -430,7 +430,7 @@ const lines = computed(() =>
       :schedule="schedule"
       :place="place"
       :at="at"
-      :web-receiver="webReceiver"
+      :web-receivers="webReceivers"
     />
 
     <p v-if="act">{{ act.note }}</p>

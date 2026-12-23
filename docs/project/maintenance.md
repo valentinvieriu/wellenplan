@@ -176,6 +176,10 @@ The script copies the files named by the receiver profile into `radio-backups/<r
 
 The script copies only what is on the drive. Memories and settings that live inside the radio need a [fresh export](/receivers/ats-mini-berndt/quick-start#export) first. `radio-backups/` is your personal data: it is git-ignored and must never be committed.
 
+## Public receivers {#web-receivers}
+
+The receivers behind **Listen in …** belong to private people and can move or close. When a link no longer opens, run `vp run receivers` and [choose another one](./fork-and-adapt.md#web-receivers).
+
 ## Dated facts in the docs {#dated-claims}
 
 About once a year, recheck the facts that can change without notice, and the code that depends on them:

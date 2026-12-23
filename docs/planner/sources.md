@@ -89,14 +89,16 @@ The globe in a station's details uses the 1:110m outlines of [Natural Earth](htt
 
 ## Links to other services {#links}
 
-**Check** in a station's details opens two free services. Wellenplan takes no data from them, and nothing is sent until you click.
+**Check** in a station's details opens free services. Wellenplan takes no data from them, and nothing is sent until you click.
 
-| Service                                                | Why this one                                                                                                                                                                                                 |
-| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| [KC2G path page](https://prop.kc2g.com/ptp/)           | Takes both ends from the link and draws the highest and lowest usable frequency for the next 24 hours, from measured ionosondes. Your place goes along as a grid square such as `JN58`, about 110 by 150 km. |
-| [WebSDR in Twente](http://websdr.ewi.utwente.nl:8901/) | A public receiver that opens on the frequency in the link: you hear whether the station is on the air. The region names it (`webReceiver` in `regions/<name>/region.ts`).                                    |
+| Service                                      | Why this one                                                                                                                                                                                                 |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [KC2G path page](https://prop.kc2g.com/ptp/) | Takes both ends from the link and draws the highest and lowest usable frequency for the next 24 hours, from measured ionosondes. Your place goes along as a grid square such as `JN58`, about 110 by 150 km. |
+| Public receivers near you                    | Open on the frequency in the link: you hear whether the station is on the air and reaches your area. The region names them (`webReceivers` in `regions/<name>/region.ts`).                                   |
 
-Compared on 23 December 2026 and not linked:
+The receivers for Bavaria are run by radio amateurs. On 23 December 2026, before 16:00 in Munich, four were compared on five stations: [Landshut](http://sdr.dl1rf.de:8073/) gave the strongest signals but blocks some ranges between the broadcast bands, about 7.5 to 9.4 MHz for example, [Fürstenfeldbruck](http://21897.proxy.kiwisdr.com/) is nearest and had the most room, Donauwörth was in between with half the places, and Kufstein was very quiet but has no lasting address. The [fork guide](../project/fork-and-adapt.md#web-receivers) shows how to find one for another region.
+
+Compared the same day and not linked:
 
 - [VOACAP Online](https://www.voacap.com/hf/) says the most about signal strength, but it opens empty: it ignores a path in the link. To use it, type in the two grid squares that the KC2G page shows. It calculates with monthly averages.
 - [Proppy](https://soundbytes.asia/proppy/) uses the ITU's method and knows shortwave broadcasting. We found no link format for a single path.

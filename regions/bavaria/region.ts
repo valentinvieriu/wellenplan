@@ -17,8 +17,21 @@ export const bavaria: RegionConfig = {
   bandPlan: BANDS,
   activities,
   fm,
-  webReceiver: {
-    label: "Twente, Netherlands",
-    url: (khz) => `http://websdr.ewi.utwente.nl:8901/?tune=${khz}am`,
-  },
+  // Run by radio amateurs. Compared on five stations on 23 December 2026: Landshut
+  // receives best but is often full and blocks some ranges between the bands (such
+  // as 7.5 to 9.4 MHz); Fürstenfeldbruck is nearest and has room.
+  webReceivers: [
+    {
+      label: "Landshut",
+      lat: 48.41,
+      lon: 12.28,
+      url: (khz) => `http://sdr.dl1rf.de:8073/?f=${khz}am`,
+    },
+    {
+      label: "Fürstenfeldbruck",
+      lat: 48.17,
+      lon: 11.24,
+      url: (khz) => `http://21897.proxy.kiwisdr.com/?f=${khz}am`,
+    },
+  ],
 };

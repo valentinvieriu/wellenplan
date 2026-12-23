@@ -10,6 +10,7 @@
     "backup": "node scripts/radio-backup.ts",
     "firmware": "node scripts/firmware-info.ts",
     "antenna": "node scripts/antenna-check.ts",
+    "receivers": "node scripts/web-receivers.ts",
     "lint": "vp check",
     "lint:fix": "vp check --fix"
   },

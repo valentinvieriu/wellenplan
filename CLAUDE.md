@@ -75,6 +75,7 @@ Keep it minimal: a few unit tests next to the code (`*.test.ts`, under `src/`, `
 | `vp run backup -- /Volumes/<R>`          | Back up the radio's files to `radio-backups/`                                                               |
 | `vp run firmware -- <image.bin or .zip>` | Read tables and strings from a receiver firmware image (research; output to stdout or `data/raw/firmware/`) |
 | `vp run antenna`                         | Check the antenna rules in `src/domain/antenna.ts` against a thin-wire simulation (research; stdout)        |
+| `vp run receivers`                       | List public shortwave receivers near the region, for `webReceivers` in `region.ts` (stdout)                 |
 | `vp check`                               | Lint, format check, types                                                                                   |
 | `vp test`                                | Run unit tests                                                                                              |
 

@@ -67,10 +67,10 @@ The globe shows the way of the signal, from the transmitter (the mast) to you, w
 - **Power** and **Beam** come from the [HFCC register](./sources.md#hfcc). Many small stations and some large ones are not in it. Both count in the [score](./how-we-calculate.md#beam).
 - **Map** opens the site on OpenStreetMap.
 
-**Check** asks two other services about this very station:
+**Check** asks other services about this very station:
 
 - **Usable frequencies on this path** opens [KC2G](./sources.md#links), which works with measured data. Read the chart at the current hour, in UTC: a frequency between the two lines can reach you. Close to the upper line is best, above it is too high.
-- **Listen in Twente** tunes a public receiver in the Netherlands to the frequency. Silent there too? Then the station is probably off the air, or the band is closed. Loud there and silent here points to your antenna or your noise.
+- **Listen in …** tunes a public receiver near Munich to the frequency. It has the same sky above it as you, so it is a fair comparison. Silent there too? Then the station is off the air or does not reach the region. Loud there and silent here points to your antenna or your noise. The receiver may ask for a name first (any will do), and it only takes a few listeners at a time: if one is full, try the other.
 
 An FM station shows its own transmitter: site, distance, power, position and polarization, with a drawing of how to hold the whip. **Where this comes from** lists the evidence, and **Same programme on other frequencies** starts with the nearest mast.
 

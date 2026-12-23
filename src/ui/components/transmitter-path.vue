@@ -19,7 +19,7 @@ const props = defineProps<{
   schedule: RuntimeSchedule;
   place: Place;
   at: Date;
-  webReceiver?: RegionConfig["webReceiver"];
+  webReceivers?: RegionConfig["webReceivers"];
 }>();
 
 const W = 320;
@@ -171,6 +171,14 @@ const mapUrl = computed(() => {
     ? `https://www.openstreetmap.org/?mlat=${s.lat}&mlon=${s.lon}#map=6/${s.lat}/${s.lon}`
     : undefined;
 });
+/** Public receivers, tuned to this station. */
+const nearby = computed(() =>
+  (props.webReceivers ?? []).map((r) => ({
+    label: r.label,
+    href: r.url(b.value.khz),
+    km: Math.round(distanceKm(props.place.lat, props.place.lon, r.lat, r.lon)),
+  })),
+);
 /** KC2G reads both ends from the link and draws the usable frequencies of the next 24 hours. */
 const windowUrl = computed(() =>
   site.value && b.value.khz >= 1710
@@ -286,19 +294,20 @@ const windowUrl = computed(() =>
           {{ wayText }}
           <small>{{ sunText }}</small>
         </dd>
-        <template v-if="windowUrl || webReceiver">
+        <template v-if="windowUrl || nearby.length">
           <dt>Check</dt>
           <dd class="links">
             <a v-if="windowUrl" :href="windowUrl" target="_blank" rel="noopener noreferrer">
               Usable frequencies on this path
             </a>
             <a
-              v-if="webReceiver"
-              :href="webReceiver.url(b.khz)"
+              v-for="r in nearby"
+              :key="r.href"
+              :href="r.href"
               target="_blank"
               rel="noopener noreferrer"
             >
-              Listen in {{ webReceiver.label }}
+              Listen in {{ r.label }}, {{ r.km }} km
             </a>
           </dd>
         </template>

@@ -54,6 +54,7 @@ Edit `region.ts` in the copy:
 | `bandPlan`     | The bands. The mediumwave step is 9 kHz in Europe and 10 kHz in the Americas. |
 | `activities`   | Amateur and utility signals without a schedule (`activities.ts`)              |
 | `fm`           | FM stations (`fm.ts`)                                                         |
+| `webReceivers` | Optional: [public receivers near you](#web-receivers)                         |
 
 Then use it in `wellenplan.config.ts`:
 
@@ -61,6 +62,27 @@ Then use it in `wellenplan.config.ts`:
 import { yours } from "./regions/<yours>/region.ts";
 export default defineConfig({ /* ... */ region: yours });
 ```
+
+### Public receivers near you {#web-receivers}
+
+Under **Check**, the details of a station link to public receivers in the area, tuned to its frequency. Someone nearby has the same sky above them, so the listener learns at once whether the station is on the air. Choose one or two for your region:
+
+1. **List them.** `vp run receivers` prints the nearest public shortwave receivers around your `defaultPlace`, with distance, signal quality and free places. For another place, add latitude and longitude: `vp run receivers -- 52.5 13.4`. They come from the public [KiwiSDR](http://kiwisdr.com/) list.
+2. **Compare.** Open two or three with a station that is on now, for example `/?f=9570am` after the address. Prefer an SNR of 20 or more, within about 150 km, with a name in its address: a bare IP number often changes.
+3. **Enter them** in `region.ts`, the best first. The command prints an entry to copy:
+
+```ts
+webReceivers: [
+  {
+    label: "Landshut", // shown as "Listen in Landshut, 60 km"
+    lat: 48.41,
+    lon: 12.28,
+    url: (khz) => `http://sdr.dl1rf.de:8073/?f=${khz}am`,
+  },
+],
+```
+
+Other kinds of receivers work too, if a link can set the frequency. A [WebSDR](http://www.websdr.org/) takes `/?tune=9570am`; the one in [Twente](http://websdr.ewi.utwente.nl:8901/) in the Netherlands takes hundreds of listeners and suits most of Western Europe. Check that the receiver covers shortwave: many cover only the VHF and UHF amateur bands. Without `webReceivers` the links do not appear.
 
 ### FM stations {#fm-entries}
 
