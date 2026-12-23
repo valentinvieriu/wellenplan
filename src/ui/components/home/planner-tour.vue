@@ -27,7 +27,7 @@ const stops = [
     alt: "The Planner at 20:00 with the band SW2. On the left the bands with their number of likely stations, in the middle the stations sorted by score, on the right what to try first.",
     caption: "List, best first, 23 December 2026, 20:00, Munich, band SW2. Screenshot.",
     link: `${MANUAL}#now`,
-    linkText: "What can I hear now, in the manual",
+    linkText: "The list in the manual",
   },
   {
     id: "timeline",
@@ -44,7 +44,7 @@ const stops = [
     alt: "The Planner's timeline of the band SW2: one row per frequency, hours running across, green and amber blocks with station names, a red line at 20:00.",
     caption: "Timeline, six hours, 23 December 2026, 20:00, Munich, band SW2. Screenshot.",
     link: `${MANUAL}#views`,
-    linkText: "List and timeline in the manual",
+    linkText: "The timeline in the manual",
   },
   {
     id: "details",
@@ -143,7 +143,7 @@ function onKey(e: KeyboardEvent) {
                 :alt="s.alt"
                 width="1280"
                 height="860"
-                :loading="i === 0 ? 'eager' : 'lazy'"
+                loading="lazy"
                 decoding="async"
               />
               <img
@@ -228,7 +228,7 @@ function onKey(e: KeyboardEvent) {
   }
 }
 h3 {
-  font-size: 22px;
+  font-size: 21px;
   font-weight: 650;
   line-height: 1.25;
   letter-spacing: -0.015em;
@@ -256,15 +256,6 @@ h3 {
 .more {
   display: inline-block;
   margin-top: 16px;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--vp-c-brand-1);
-}
-.more::after {
-  content: " →";
-}
-.more:hover {
-  text-decoration: underline;
 }
 
 figure {
@@ -292,13 +283,6 @@ figure {
 /* Both variants are in the page; the theme class on <html> picks one before paint. */
 .shot img.dark {
   display: none;
-}
-
-figcaption {
-  margin-top: 10px;
-  font-size: 12.5px;
-  line-height: 1.5;
-  color: var(--vp-c-text-3);
 }
 </style>
 

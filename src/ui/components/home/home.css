@@ -1,0 +1,277 @@
+/*
+ * What the sections of the home page share: the column, the type, the links,
+ * and the sky. On this page day is pale blue, twilight is warm and night is
+ * navy, in every picture. Everything is scoped under .home.
+ */
+@property --sky-top {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #c9e1f4;
+}
+@property --sky-low {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #f1f8fc;
+}
+
+.home {
+  --mono: var(--vp-font-family-mono, ui-monospace, Menlo, monospace);
+
+  --day-top: #c9e1f4;
+  --day-low: #f1f8fc;
+  --dusk-top: #aab4d8;
+  --dusk-low: #fbdcc4;
+  --night-top: #0f1830;
+  --night-low: #2a3a5e;
+  /* The strip of 24 hours, behind the Planner's green and amber. */
+  --strip-day: #eef5fb;
+  --strip-night: #1b2747;
+  color: var(--vp-c-text-1);
+}
+.dark .home {
+  --day-top: #1f4460;
+  --day-low: #2d5368;
+  --dusk-top: #2b3157;
+  --dusk-low: #6b4a45;
+  --night-top: #0b1020;
+  --night-low: #182340;
+  --strip-day: #24465c;
+  --strip-night: #0e1526;
+}
+
+/* ------------------------------------------------------------- the sky */
+.home .sky {
+  background-image: linear-gradient(to bottom, var(--sky-top), var(--sky-low));
+  color: var(--sky-ink);
+  transition:
+    --sky-top 0.5s,
+    --sky-low 0.5s;
+}
+.home .sky.day {
+  --sky-top: var(--day-top);
+  --sky-low: var(--day-low);
+  --sky-ink: #1f2937;
+  --sky-ink-2: #46556a;
+  --earth: #cddbd3;
+  --earth-line: #8ea396;
+  --layer-f2: #6fa6d6;
+  --layer-d: #8494a8;
+  --likely: #15803d;
+  --possible: #a16207;
+  --lost: #64748b;
+}
+.home .sky.dusk {
+  --sky-top: var(--dusk-top);
+  --sky-low: var(--dusk-low);
+  --sky-ink: #1f2937;
+  --sky-ink-2: #3b4657;
+  --earth: #c3b6b4;
+  --earth-line: #8d7f82;
+  --layer-f2: #7288c4;
+  --layer-d: #8b8194;
+  --likely: #166534;
+  --possible: #854d0e;
+  --lost: #565f73;
+}
+.home .sky.night,
+.dark .home .sky {
+  --sky-ink: #eef2f9;
+  --sky-ink-2: #b9c5da;
+  --layer-f2: #7f9ad6;
+  --layer-d: #94a3b8;
+  --likely: #4ade80;
+  --possible: #facc15;
+  --lost: #9fb0c8;
+}
+.home .sky.night {
+  --sky-top: var(--night-top);
+  --sky-low: var(--night-low);
+  --earth: #0a1122;
+  --earth-line: #55678f;
+}
+.dark .home .sky.day {
+  --sky-ink-2: #cbd7e2;
+  --earth: #17303a;
+  --earth-line: #5c8291;
+  --layer-f2: #7db7e6;
+}
+.dark .home .sky.dusk {
+  --sky-ink-2: #dcd3d8;
+  --earth: #2a2229;
+  --earth-line: #8b7079;
+}
+@media (prefers-reduced-motion: reduce) {
+  .home .sky {
+    transition: none;
+  }
+}
+
+/* The parts every picture of a path is made of. */
+:where(.home .sky) svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  font-family: var(--vp-font-family-base);
+}
+:where(.home .sky) text {
+  fill: var(--sky-ink-2);
+}
+.home .earth {
+  fill: var(--earth);
+  stroke: var(--earth-line);
+  transition: fill 0.5s;
+}
+.home .layer-f2 {
+  fill: var(--layer-f2);
+}
+.home .layer-d {
+  fill: var(--layer-d);
+}
+.home .ray {
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.home .ray.likely {
+  stroke: var(--likely);
+  stroke-width: 3;
+}
+.home .ray.possible {
+  stroke: var(--possible);
+}
+.home .ray.absorbed,
+.home .ray.escapes {
+  stroke: var(--lost);
+}
+.home .mast {
+  fill: none;
+  stroke: var(--sky-ink);
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.home .mast .dot {
+  fill: var(--sky-ink);
+  stroke: none;
+}
+/* "You": the radio of the site's logo. */
+.home .set-body {
+  fill: var(--set, #0f766e);
+}
+.home .set-rod {
+  fill: none;
+  stroke: var(--set, #0f766e);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+.home .set-face {
+  fill: none;
+  stroke: var(--set-face, #fff);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.home .sky.night,
+.dark .home {
+  --set: #2dd4bf;
+  --set-face: #0f1830;
+}
+.home .star {
+  fill: #fff;
+}
+
+/* ------------------------------------------------------- column and type */
+.home .wrap {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding-inline: 24px;
+}
+.home .part {
+  padding-block: 52px;
+}
+@media (min-width: 640px) {
+  .home .wrap {
+    padding-inline: 48px;
+  }
+}
+@media (min-width: 960px) {
+  .home .wrap {
+    padding-inline: 64px;
+  }
+  .home .part {
+    padding-block: 76px;
+  }
+}
+.home h2 {
+  max-width: 21em;
+  font-size: clamp(27px, 3.2vw, 36px);
+  font-weight: 700;
+  line-height: 1.14;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+.home h3 {
+  font-size: 18px;
+  font-weight: 650;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+}
+.home .sub {
+  max-width: 40em;
+  margin-top: 12px;
+  font-size: 17px;
+  line-height: 1.6;
+  color: var(--vp-c-text-2);
+}
+.home .small {
+  margin-top: 6px;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--vp-c-text-2);
+}
+.home figcaption {
+  margin-top: 10px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--vp-c-text-2);
+}
+.home .actions,
+.home .links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  align-items: center;
+}
+.home .links {
+  gap: 8px 24px;
+  margin-top: 20px;
+}
+.home .more {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--vp-c-brand-1);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+  text-underline-offset: 4px;
+}
+.home .more:hover {
+  text-decoration-color: currentColor;
+}
+/* The assistant's button: the site's one AI colour, on its own fill. */
+.home .VPButton.ask-button {
+  border-color: var(--ex-ai);
+  background: var(--ex-ai-fill);
+  color: var(--ex-ai-text);
+}
+.home .VPButton.ask-button:hover {
+  background: var(--ex-ai);
+  color: var(--vp-c-bg);
+}
+.home .sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

@@ -1,8 +1,8 @@
 <script setup lang="ts">
 // "From the screen to your radio": a real screenshot of the receiver's display
 // with three numbered parts (the callouts that have a role: frequency, name,
-// signal), and what the Planner says about the same station beside what the
-// radio shows. The whole screen is explained in the receiver's handbook, linked
+// signal), and beside it what the Planner says about the same station and what
+// the radio shows, by those numbers. The whole screen is explained in the receiver's handbook, linked
 // under the image. Everything comes from the receiver profile's showcase and the
 // Planner's FM record for its frequency; nothing here knows which radio it is.
 import { computed } from "vue";
@@ -32,10 +32,10 @@ const tuned = computed(() => {
   const freq = mode === "FM" ? `${khz / 1000} MHz` : `${khz} kHz`;
   const radio = [
     preset ? `Preset ${preset.label}` : "",
-    hint ? `${hint.mode}, step ${hint.stepKhz} kHz` : "",
+    hint ? `mode ${hint.mode}, step ${hint.stepKhz} kHz` : "",
     ...(hint?.notes.filter((n) => !n.startsWith("Band ")) ?? []),
   ].filter(Boolean);
-  return { freq, band, radio: radio.join(" · ") };
+  return { freq, band, radio: radio.join(", ") };
 });
 
 const roleText = (role: "frequency" | "name" | "signal") => {
@@ -51,66 +51,48 @@ const transmitter = computed(() => {
     s.site,
     s.erpKw !== undefined ? `${s.erpKw} kW` : "",
     s.polarization ? POLARIZATION_LABEL[s.polarization].toLowerCase() : "",
-    `${km(s.km)} from the default place, ${placeName}`,
+    `${km(s.km)} from ${placeName}`,
   ]
     .filter(Boolean)
-    .join(" · ");
+    .join(", ");
 });
 const handbook = receiver.docsPath;
 </script>
 
 <template>
-  <section v-if="show" class="wrap part screen" aria-labelledby="screen-title">
-    <div class="head">
-      <h2 id="screen-title">From the screen to your radio</h2>
-      <p class="sub">
-        The same station, as the Planner lists it and as the {{ name }} shows it. A real screenshot,
-        taken over USB.
-      </p>
-    </div>
+  <section v-if="show" class="wrap part" aria-labelledby="screen-title">
+    <h2 id="screen-title">From the screen to your radio</h2>
+    <p class="sub">
+      One station, as the Planner lists it and as the {{ name }} shows it. The numbers mark the same
+      things on the display.
+    </p>
 
     <div class="cols">
-      <div class="left">
-        <figure class="shot">
-          <div class="frame" :style="{ aspectRatio: `${show.width} / ${show.height}` }">
-            <img
-              :src="withBase(show.image)"
-              :width="show.width"
-              :height="show.height"
-              :alt="show.alt"
-              loading="lazy"
-            />
-            <span
-              v-for="(c, i) in pins"
-              :key="c.label"
-              class="pin"
-              aria-hidden="true"
-              :style="{ left: `${c.x * 100}%`, top: `${c.y * 100}%` }"
-              >{{ i + 1 }}</span
-            >
-          </div>
-          <figcaption>{{ show.caption }}</figcaption>
-          <ol class="legend">
-            <li v-for="c in pins" :key="c.label"><strong>{{ c.label }}.</strong> {{ c.text }}</li>
-          </ol>
-          <p v-if="show.docs" class="links">
-            <a class="more" :href="withBase(show.docs)">Every part of the screen, explained</a>
-          </p>
-        </figure>
-        <div class="take">
-          <h3>Take your favourites with you</h3>
-          <p>
-            Your favourites from My list go into the radio's memories with Radio Control (local copy
-            only), or as the files the radio reads. For AM and shortwave you can also build the
-            station directory.
-          </p>
-          <p class="links">
-            <a class="more" :href="withBase('/radio-control/')">Radio Control</a>
-            <a class="more" :href="withBase('/planner/from-plan-to-radio')">From plan to radio</a>
-            <a v-if="handbook" class="more" :href="withBase(handbook)">The {{ name }} handbook</a>
-          </p>
+      <figure class="shot">
+        <div class="frame" :style="{ aspectRatio: `${show.width} / ${show.height}` }">
+          <img
+            :src="withBase(show.image)"
+            :width="show.width"
+            :height="show.height"
+            :alt="show.alt"
+            loading="lazy"
+          />
+          <span
+            v-for="(c, i) in pins"
+            :key="c.label"
+            class="pin"
+            aria-hidden="true"
+            :style="{ left: `${c.x * 100}%`, top: `${c.y * 100}%` }"
+            >{{ i + 1 }}</span
+          >
         </div>
-      </div>
+        <figcaption>
+          {{ show.caption }}
+          <a v-if="show.docs" class="more" :href="withBase(show.docs)"
+            >Every part of the screen, explained</a
+          >
+        </figcaption>
+      </figure>
 
       <div class="compare">
         <div class="row head-row" aria-hidden="true">
@@ -151,77 +133,45 @@ const handbook = receiver.docsPath;
           </div>
         </dl>
         <p v-if="show.note" class="note">{{ show.note }}</p>
-        <p v-if="show.note" class="links">
-          <a class="more" :href="withBase('/learn/signal-and-noise')">Signal and noise</a>
-          <a v-if="handbook" class="more" :href="withBase(`${handbook}signal`)"
-            >{{ name }}: reading SIGNAL</a
-          >
+        <p v-if="show.note && handbook" class="links">
+          <a class="more" :href="withBase(`${handbook}signal`)">How to read SIGNAL</a>
         </p>
       </div>
+    </div>
+
+    <div class="take">
+      <div>
+        <h3>Take your favourites with you</h3>
+        <p class="small">
+          Send your favourites from My list to the radio's memories with Radio Control (on your own
+          copy of the site), or export them as files the radio reads.
+        </p>
+      </div>
+      <p class="links">
+        <a class="more" :href="withBase('/planner/from-plan-to-radio')">From plan to radio</a>
+        <a class="more" :href="withBase('/radio-control/')">Radio Control</a>
+        <a v-if="handbook" class="more" :href="withBase(handbook)">The {{ name }} handbook</a>
+      </p>
     </div>
   </section>
 </template>
 
 <style scoped>
-.wrap {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding-inline: 24px;
-}
-@media (min-width: 640px) {
-  .wrap {
-    padding-inline: 48px;
-  }
-}
-@media (min-width: 960px) {
-  .wrap {
-    padding-inline: 64px;
-  }
-}
-.part {
-  padding-block: 56px;
-}
-@media (min-width: 960px) {
-  .part {
-    padding-block: 88px;
-  }
-}
-h2 {
-  max-width: 21em;
-  font-size: clamp(27px, 3.4vw, 38px);
-  font-weight: 700;
-  line-height: 1.12;
-  letter-spacing: -0.025em;
-  text-wrap: balance;
-}
-h3 {
-  font-size: 17px;
-  font-weight: 650;
-  line-height: 1.35;
-}
-.sub {
-  max-width: 40em;
-  margin-top: 12px;
-  font-size: 17px;
-  line-height: 1.6;
-  color: var(--vp-c-text-2);
-}
 .cols {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 40px;
-  margin-top: 36px;
+  gap: 32px;
+  margin-top: 32px;
 }
 /* The screenshot is 320 px wide: at 2x it takes 640 px when there is room. */
 @media (min-width: 1100px) {
   .cols {
     /* The comparison keeps at least 380 px; the screenshot gives way below 2x. */
     grid-template-columns: minmax(0, 640px) minmax(380px, 1fr);
-    gap: 56px;
+    gap: 48px;
     align-items: start;
   }
 }
-.left,
 .shot {
   margin: 0;
   max-width: 640px;
@@ -265,25 +215,10 @@ h3 {
     font-size: 10px;
   }
 }
-figcaption {
-  margin-top: 10px;
-  font-size: 13.5px;
-  line-height: 1.5;
-  color: var(--vp-c-text-2);
-}
-.legend {
-  margin: 18px 0 0;
-  padding-left: 1.6em;
-  list-style: decimal;
-  font-size: 14.5px;
-  line-height: 1.55;
-  color: var(--vp-c-text-2);
-}
-.legend li + li {
+figcaption .more {
+  display: block;
+  width: fit-content;
   margin-top: 6px;
-}
-.legend strong {
-  color: var(--vp-c-text-1);
 }
 
 .rows {
@@ -311,19 +246,18 @@ figcaption {
   .head-row {
     display: grid;
     padding: 0 0 8px;
-    font: 600 12px/1.4 var(--vp-font-family-mono, ui-monospace, Menlo, monospace);
-    letter-spacing: 0.09em;
-    text-transform: uppercase;
-    color: var(--vp-c-text-2);
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--vp-c-text-1);
   }
 }
 .row:first-child {
   border-top: 0;
 }
 dt {
-  font: 600 12px/1.6 var(--vp-font-family-mono, ui-monospace, Menlo, monospace);
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.6;
   color: var(--vp-c-brand-1);
 }
 dd {
@@ -349,6 +283,7 @@ dd + dd {
   height: 18px;
   margin-right: 4px;
   border-radius: 50%;
+  box-shadow: 0 0 0 1.5px #fff;
   background: #111827;
   font: 700 11px/1 var(--vp-font-family-mono, ui-monospace, Menlo, monospace);
   color: #fff;
@@ -359,37 +294,21 @@ dd + dd {
   line-height: 1.6;
   color: var(--vp-c-text-2);
 }
-.more {
-  font-weight: 600;
-  color: var(--vp-c-brand-1);
-}
-.more:hover {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
 .take {
-  margin-top: 28px;
-  padding: 18px 20px 20px;
-  border: 1px solid var(--vp-c-divider);
-  border-radius: 10px;
-  background: var(--vp-c-bg-soft);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px 48px;
+  margin-top: 40px;
+  padding-top: 24px;
+  border-top: 1px solid var(--vp-c-divider);
 }
-.take p {
-  margin-top: 6px;
-  font-size: 15px;
-  line-height: 1.6;
-  color: var(--vp-c-text-2);
+.take .small {
+  max-width: 38em;
 }
-.links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 24px;
-  margin-top: 14px;
-}
-.more {
-  font-size: 15px;
-}
-.more::after {
-  content: " →";
+@media (min-width: 1100px) {
+  .take {
+    grid-template-columns: minmax(0, 640px) minmax(380px, 1fr);
+    align-items: end;
+  }
 }
 </style>

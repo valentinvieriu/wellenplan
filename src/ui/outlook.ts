@@ -77,17 +77,30 @@ export function buildOutlook(o: {
   return { bands: o.bands, tx, rows };
 }
 
+/** What becomes of a signal: it arrives (likely or possible), or it is lost on the way. */
+export type Fate = "likely" | "possible" | "absorbed" | "escapes";
+
+/** A lost signal went through the F2 layer when the model says so; otherwise the D layer took it. */
+export function fateOf(p: Prediction): Fate {
+  if (p.level !== "unlikely") return p.level;
+  return p.reasons.some((r) => r.code === "above-muf") ? "escapes" : "absorbed";
+}
+
 /**
- * The bands that are likely in one row, as text: neighbours are joined
- * ("MW, 120 m to 41 m"). Empty when none is.
+ * The bands of one row that share a fate, as text: neighbours are joined
+ * ("MW, 120 m to 41 m"). Empty when there is none.
  */
-export function likelyBands(bands: readonly Band[], cells: readonly Prediction[]): string {
+export function bandsWith(
+  fate: Fate,
+  bands: readonly Band[],
+  cells: readonly Prediction[],
+): string {
   const runs: Band[][] = [];
   let run: Band[] = [];
   bands.forEach((b, i) => {
     // A run does not cross from mediumwave into shortwave.
     const joins = run.length > 0 && run[run.length - 1].kind === b.kind;
-    if (cells[i]?.level === "likely") {
+    if (cells[i] && fateOf(cells[i]) === fate) {
       if (run.length && !joins) {
         runs.push(run);
         run = [];

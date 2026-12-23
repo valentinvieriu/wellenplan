@@ -28,13 +28,12 @@ const keyed = computed(() => either(providers.filter((p) => p.needsKey).map((p) 
 </script>
 
 <template>
-  <section id="assistant" class="ask" aria-labelledby="ask-title">
+  <section id="assistant" class="ask wrap part" aria-labelledby="ask-title">
     <div class="words">
-      <p class="kicker">AI assistant</p>
-      <h2 id="ask-title">Or just ask</h2>
+      <h2 id="ask-title">Or ask the AI assistant</h2>
       <p class="sub">
-        The assistant checks your place, the weather, the sun and the Planner's list, then tells you
-        what to try first and why.
+        It checks your place, the weather, the sun and the Planner's list, then tells you what to
+        try first and why. It is optional: the Planner works without it.
       </p>
 
       <ul class="questions" aria-label="Questions you can ask">
@@ -45,15 +44,15 @@ const keyed = computed(() => either(providers.filter((p) => p.needsKey).map((p) 
         <div>
           <dt>Stations from the schedule</dt>
           <dd>
-            Each card shows a broadcast from the Planner's data, with its time and score. The text
-            around the cards is written by the model and can be wrong.
+            Every card is a broadcast from the Planner's data, with its time and score. The text
+            around the cards is the model's own and can be wrong.
           </dd>
         </div>
         <div v-if="local || keyed">
           <dt>Your choice of model</dt>
           <dd>
             <template v-if="local"
-              >With {{ local }}, it runs on your own computer and the chat stays there.
+              >With {{ local }} it runs on your computer, and the chat stays there.
             </template>
             <template v-if="keyed">
               {{ local ? "Or use" : "Use" }} your own key for {{ keyed }}.
@@ -67,12 +66,17 @@ const keyed = computed(() => either(providers.filter((p) => p.needsKey).map((p) 
       </dl>
 
       <div class="actions">
-        <VPButton class="go" theme="alt" size="medium" text="Ask the assistant" :href="href" />
+        <VPButton
+          class="ask-button"
+          theme="alt"
+          size="medium"
+          text="Ask the assistant"
+          :href="href"
+        />
         <a class="more" :href="withBase('/planner/using-the-planner#assistant')"
           >How to set it up</a
         >
       </div>
-      <p class="optional">Optional: the Planner works without it.</p>
     </div>
 
     <figure>
@@ -106,43 +110,14 @@ const keyed = computed(() => either(providers.filter((p) => p.needsKey).map((p) 
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 40px;
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 56px 24px;
   scroll-margin-top: 64px;
-}
-@media (min-width: 640px) {
-  .ask {
-    padding-inline: 48px;
-  }
 }
 @media (min-width: 960px) {
   .ask {
     grid-template-columns: minmax(0, 1fr) 400px;
     gap: 72px;
     align-items: center;
-    padding: 88px 64px;
   }
-}
-.kicker {
-  font: 600 12.5px/1.4 var(--vp-font-family-mono, ui-monospace, Menlo, monospace);
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
-  color: var(--ex-ai-text);
-}
-h2 {
-  margin-top: 10px;
-  font-size: clamp(27px, 3.4vw, 38px);
-  font-weight: 700;
-  line-height: 1.12;
-  letter-spacing: -0.025em;
-}
-.sub {
-  max-width: 34em;
-  margin-top: 12px;
-  font-size: 17px;
-  line-height: 1.6;
-  color: var(--vp-c-text-2);
 }
 /* What the listener would type: bubbles like in the chat. */
 .questions {
@@ -190,32 +165,7 @@ dd {
   color: var(--vp-c-text-2);
 }
 .actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px 20px;
-  align-items: center;
   margin-top: 28px;
-}
-.actions .go {
-  border-color: var(--ex-ai);
-  color: var(--ex-ai-text);
-}
-.more {
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--vp-c-brand-1);
-}
-.more::after {
-  content: " →";
-}
-.more:hover {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.optional {
-  margin-top: 14px;
-  font-size: 14px;
-  color: var(--vp-c-text-2);
 }
 
 figure {
@@ -235,12 +185,6 @@ figure {
 }
 .shot img.dark {
   display: none;
-}
-figcaption {
-  margin-top: 10px;
-  font-size: 12.5px;
-  line-height: 1.5;
-  color: var(--vp-c-text-3);
 }
 </style>
 

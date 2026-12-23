@@ -33,6 +33,21 @@ const cases = [
   },
 ];
 const km = Math.round(cases[0].prediction.distanceKm ?? 0).toLocaleString("en-US");
+/**
+ * The reasons with the score before and after each one, so that the bars read
+ * as steps from 50 to the total. A reason that changes neither case is left out.
+ */
+const silent = (code: string | undefined) =>
+  cases.every((c) => c.prediction.reasons.every((r) => r.code !== code || r.effect === 0));
+const shown = cases.map((c) => {
+  let score = 50;
+  const steps = c.prediction.reasons.map((reason) => {
+    const before = score;
+    score += reason.effect;
+    return { reason, low: Math.min(before, score), size: Math.abs(reason.effect) };
+  });
+  return { ...c, steps: steps.filter((s) => !silent(s.reason.code)) };
+});
 const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : "0");
 </script>
 
@@ -45,7 +60,7 @@ const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : "0");
       </header>
 
       <div class="cases">
-        <section v-for="c in cases" :key="c.id" class="case" :class="c.id">
+        <section v-for="c in shown" :key="c.id" class="case sky" :class="c.id">
           <p class="when">
             <svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path :d="c.icon" /></svg>
             {{ c.when }}
@@ -55,14 +70,16 @@ const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : "0");
             <li>
               <b>50</b>
               <span>Every score starts here.</span>
+              <i class="step" style="--low: 0; --size: 50" aria-hidden="true"></i>
             </li>
             <li
-              v-for="(reason, i) in c.prediction.reasons"
-              :key="i"
+              v-for="{ reason, low, size } in c.steps"
+              :key="reason.text"
               :class="{ pos: reason.effect > 0, neg: reason.effect < 0 }"
             >
               <b>{{ signed(reason.effect) }}</b>
               <span>{{ reasonText(reason, TARGET, LABELS) }}</span>
+              <i class="step" :style="{ '--low': low, '--size': size }" aria-hidden="true"></i>
             </li>
           </ul>
           <p class="total">
@@ -95,7 +112,7 @@ const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : "0");
     </div>
 
     <figcaption>
-      Computed by the model for this page. The noon case is a what-if: this broadcast is not on air
+      Computed by the Planner's model. The noon case is a what-if: this broadcast is not on air
       then.
     </figcaption>
   </figure>
@@ -103,7 +120,6 @@ const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : "0");
 
 <style scoped>
 .example {
-  --mono: var(--vp-font-family-mono, ui-monospace, Menlo, monospace);
   margin: 0;
 }
 .frame {
@@ -134,19 +150,9 @@ header {
   flex-direction: column;
   padding: 16px 20px 18px;
 }
-.case + .case {
-  border-left: 1px solid var(--vp-c-divider);
-}
-.night {
-  background: var(--ex-night-fill);
-}
 @media (max-width: 560px) {
   .cases {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .case + .case {
-    border-top: 1px solid var(--vp-c-divider);
-    border-left: 0;
   }
 }
 .when {
@@ -154,13 +160,13 @@ header {
   gap: 7px;
   align-items: center;
   font: 600 14px/1.4 var(--mono);
-  color: var(--vp-c-text-1);
+  color: var(--sky-ink);
 }
 .icon {
   width: 15px;
   height: 15px;
   fill: none;
-  stroke: var(--vp-c-text-2);
+  stroke: var(--sky-ink-2);
   stroke-width: 1.4;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -168,44 +174,73 @@ header {
 .what {
   margin-top: 2px;
   font-size: 13px;
-  color: var(--vp-c-text-2);
+  color: var(--sky-ink-2);
 }
 /* The rows read like the reasons in the Planner's detail drawer. */
 ul {
   flex: 1;
   display: grid;
   align-content: start;
-  gap: 6px;
+  gap: 11px;
   margin: 14px 0 0;
   padding: 0;
   list-style: none;
   font-size: 13px;
   line-height: 1.45;
-  color: var(--vp-c-text-2);
+  color: var(--sky-ink-2);
 }
 li,
 .total {
   display: grid;
   grid-template-columns: 30px minmax(0, 1fr);
-  gap: 10px;
+  gap: 0 10px;
 }
 b {
   font: 600 13px/1.45 var(--mono);
   font-variant-numeric: tabular-nums;
   text-align: right;
-  color: var(--vp-c-text-1);
+  color: var(--sky-ink);
 }
-.pos b {
-  color: var(--ex-likely);
+.pos {
+  --step: var(--likely);
 }
+.neg {
+  --step: var(--minus);
+}
+.pos b,
 .neg b {
-  color: var(--vp-c-danger-1, #dc2626);
+  color: var(--step);
+}
+.day {
+  --minus: #b91c1c;
+}
+.night,
+.dark .day {
+  --minus: #fca5a5;
+}
+/* Where the reason moves the score, on a line from 0 to 100. */
+.step {
+  grid-column: 2;
+  position: relative;
+  height: 4px;
+  margin-top: 5px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--sky-ink-2) 22%, transparent);
+}
+.step::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  left: calc(var(--low) * 1%);
+  width: max(2px, var(--size) * 1%);
+  border-radius: 2px;
+  background: var(--step, var(--sky-ink-2));
 }
 .total {
   align-items: center;
   margin-top: 14px;
   padding-top: 12px;
-  border-top: 1px solid var(--vp-c-divider);
+  border-top: 1px solid color-mix(in srgb, var(--sky-ink-2) 30%, transparent);
 }
 .total b {
   font-size: 18px;
@@ -219,16 +254,18 @@ b {
   font-weight: 600;
   line-height: 20px;
   text-transform: capitalize;
-  color: var(--vp-c-bg);
 }
 .level.likely {
-  background: var(--ex-likely);
+  background: var(--ex-likely-fill);
+  color: var(--ex-likely-text);
 }
 .level.possible {
-  background: var(--ex-possible);
+  background: var(--ex-possible-fill);
+  color: var(--ex-possible-text);
 }
 .level.unlikely {
-  background: var(--ex-unlikely);
+  background: var(--ex-unlikely-fill);
+  color: var(--vp-c-text-1);
 }
 
 .scale {
@@ -285,7 +322,7 @@ b {
 .ticks {
   position: relative;
   height: 18px;
-  color: var(--vp-c-text-3);
+  color: var(--vp-c-text-2);
 }
 .ticks span {
   position: absolute;
@@ -298,11 +335,5 @@ b {
 }
 .ticks span:last-child {
   transform: translateX(-100%);
-}
-figcaption {
-  margin-top: 10px;
-  font-size: 12.5px;
-  line-height: 1.5;
-  color: var(--vp-c-text-3);
 }
 </style>

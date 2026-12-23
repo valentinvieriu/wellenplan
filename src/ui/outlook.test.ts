@@ -2,7 +2,7 @@ import { describe, it, expect } from "vite-plus/test";
 import { BANDS } from "../domain/bands.ts";
 import { predictPath } from "../domain/propagation.ts";
 import type { Level, Prediction } from "../domain/types.ts";
-import { buildOutlook, daylightOf, likelyBands, outlookBands } from "./outlook.ts";
+import { bandsWith, buildOutlook, daylightOf, fateOf, outlookBands } from "./outlook.ts";
 
 const bands = outlookBands(BANDS);
 const cell = (level: Level): Prediction => ({ score: 0, level, reasons: [] });
@@ -18,15 +18,16 @@ describe("outlookBands", () => {
   });
 });
 
-describe("likelyBands", () => {
+describe("bandsWith", () => {
   it("joins neighbours and keeps mediumwave apart", () => {
     const likely = new Set(["mw", "120m", "90m", "75m", "31m", "25m"]);
     const cells = bands.map((b) => cell(likely.has(b.id) ? "likely" : "possible"));
-    expect(likelyBands(bands, cells)).toBe("MW, 120 m to 75 m, 31 m, 25 m");
+    expect(bandsWith("likely", bands, cells)).toBe("MW, 120 m to 75 m, 31 m, 25 m");
   });
   it("is empty when nothing is likely", () => {
     expect(
-      likelyBands(
+      bandsWith(
+        "likely",
         bands,
         bands.map(() => cell("unlikely")),
       ),
@@ -58,6 +59,11 @@ describe("buildOutlook", () => {
     expect(at(0, "19m").level).toBe("likely");
     expect(at(0, "mw").level).toBe("unlikely");
     expect(at(8, "mw").level).toBe("likely");
+  });
+  it("says where a lost signal went", () => {
+    expect(fateOf(at(0, "mw"))).toBe("absorbed");
+    expect(fateOf(at(8, "19m"))).toBe("escapes");
+    expect(fateOf(at(8, "49m"))).toBe("likely");
   });
   it("knows day from night at the listener", () => {
     expect(daylightOf(outlook.rows[0].elevation)).toBe(1);
