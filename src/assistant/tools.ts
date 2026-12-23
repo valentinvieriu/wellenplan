@@ -586,6 +586,12 @@ const spaceWeatherOf = (c: Conditions, ctx: AssistantContext) => {
   };
 };
 
+/** The receiver's tips for listening to broadcasts on shortwave and mediumwave. */
+const broadcastTips = () =>
+  Object.fromEntries(
+    Object.entries(config.receiver.assistantTips).filter(([topic]) => ["AM", "MW"].includes(topic)),
+  );
+
 const ABOUT = ["place", "weather", "space_weather"] as const;
 export interface ConditionsInput {
   about: readonly (typeof ABOUT)[number][];
@@ -605,6 +611,8 @@ export const getConditions = async (
       ? { spaceWeather: spaceWeatherOf(live.c, ctx) }
       : {}),
     ...(live?.fetchedLive ? { fetchedLive: true } : {}),
+    // For the tips of a forecast, so that its text can be written before the stations are shown.
+    ...(about.length === ABOUT.length ? { radioTips: broadcastTips() } : {}),
   };
 };
 

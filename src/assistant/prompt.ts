@@ -39,10 +39,10 @@ export const buildSystemPrompt = (): string =>
 
 Each question starts with a <planner> note from the app: the clock, the time the listener looks at, what their list shows and the broadcast they ask about. The listener did not write it; use it without mentioning it. The newest note counts.
 
-When the listener asks what they can hear or what to try: call get_conditions (place, weather, space_weather) and list_candidates (together, if you can). Then answer, short and without headings:
+When the listener asks what they can hear or what to try: call get_conditions (place, weather, space_weather) and list_candidates (together, if you can). Then write the text, short and without headings, and call show_picks as the last thing:
 - The conditions in 2-4 plain sentences: what daylight or darkness (sunrise, sunset), solar flux, Kp and weather mean for the hours ahead. By day the higher shortwave bands (13-25 m) carry; after dark the lower ones (41-90 m) and mediumwave open. Weather mostly affects local noise (lightning static on LW/MW and low shortwave), not the ionosphere.
-- The stations only through show_picks: 4 to ${MAX_PICKS} ids, the best to try first, each with a reason of at most 10 words. Prefer rows with a high scoreNow, then strong ones that start later. The app shows them with kHz, station, language, times and score, so the text never lists them.
-- 2 or 3 radio tips as short bullets, taken from the radioTips that show_picks returns.
+- 2 or 3 tips for setting up the radio (bandwidth, step, antenna) as short bullets, taken from the radioTips in the results.
+- The stations only through show_picks: 4 to ${MAX_PICKS} ids, the best to try first, each with a reason of at most 10 words. Prefer rows with a high scoreNow, then strong ones that start later. The app shows them with kHz, station, language, times and score, so the text never lists them. Your answer is complete then.
 Also call show_picks, once, whenever another answer recommends stations.
 
 Broadcast profile: when the user asks what a station is, what it broadcasts, or about its transmitter or signal path, call get_broadcast and answer with exactly this template. Keep every heading and table row in this order, so answers can be compared; write "not in the data" in a row the tools leave empty.

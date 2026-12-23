@@ -120,6 +120,8 @@ const idsInHistory = (history: readonly ModelMessage[]): string[] =>
  * models get stuck more often: Ollama then sends nothing until the limit.
  */
 const maxOutputTokens = (r: Reasoning): number => (r === "none" ? 3000 : 16_000);
+/** More than an opening line such as "Here is what you can try:". */
+const ENOUGH_TEXT = 200;
 /** A small model can get stuck writing blanks: its answer is over then. */
 const STUCK = /\s{60}$/u;
 
@@ -136,11 +138,14 @@ export const runAgent = async (opts: RunOptions): Promise<RunResult> => {
   const at = ctx.at ?? new Date();
   let failed = false;
   let picked = false;
+  /** Cards after the text are the end of an answer: one more turn would only repeat it. */
+  let complete = false;
   let looked = false;
   let answer = "";
   const listed: string[] = [];
   const onPicks = (picks: readonly StationPick[]) => {
     picked = true;
+    complete = answer.trim().length >= ENOUGH_TEXT;
     onEvent({ type: "picks", picks, at });
   };
   onEvent({ type: "status", phase: "waiting" });
@@ -151,7 +156,7 @@ export const runAgent = async (opts: RunOptions): Promise<RunResult> => {
       messages: base,
       tools: buildTools(opts.getContext, signal, onPicks),
       // A small model calls the tools one at a time, and the answer needs a step too.
-      stopWhen: isStepCount(opts.maxSteps ?? 12),
+      stopWhen: [isStepCount(opts.maxSteps ?? 12), () => complete],
       maxOutputTokens: maxOutputTokens(reasoning),
       ...reasoningOption(reasoning),
       abortSignal: signal,

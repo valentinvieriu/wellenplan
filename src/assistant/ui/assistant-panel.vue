@@ -378,9 +378,11 @@ const focusInput = async () => {
   first?.focus();
 };
 /** The planner's own settings lead here. */
-const openSettings = () => {
+const openSettings = async () => {
   modelOpen.value = false;
   view.value = "settings";
+  await nextTick();
+  root.value?.querySelector<HTMLElement>("select")?.focus();
 };
 defineExpose({ focusInput, openSettings });
 

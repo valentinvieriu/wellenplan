@@ -263,10 +263,6 @@ describe("settings", () => {
 });
 
 describe("agent loop (scripted model)", () => {
-  const usage = {
-    inputTokens: { total: 1, noCache: 1, cacheRead: undefined, cacheWrite: undefined },
-    outputTokens: { total: 1, text: 1, reasoning: undefined },
-  };
   type Chunk =
     Awaited<ReturnType<MockLanguageModelV4["doStream"]>>["stream"] extends ReadableStream<infer P>
       ? P
@@ -274,117 +270,71 @@ describe("agent loop (scripted model)", () => {
   const finish = (unified: "stop" | "tool-calls"): Chunk => ({
     type: "finish",
     finishReason: { unified, raw: undefined },
-    usage,
+    usage: {
+      inputTokens: { total: 1, noCache: 1, cacheRead: undefined, cacheWrite: undefined },
+      outputTokens: { total: 1, text: 1, reasoning: undefined },
+    },
   });
-  it("sends the picks as schedule slots, and drops the reasoning for another model", async () => {
-    let call = 0;
+  const text = (delta: string): Chunk[] => [
+    { type: "text-start", id: "x" },
+    { type: "text-delta", id: "x", delta },
+    { type: "text-end", id: "x" },
+  ];
+  const call = (toolName: string, input: unknown): Chunk[] => [
+    { type: "tool-call", toolCallId: "t1", toolName, input: JSON.stringify(input) },
+    finish("tool-calls"),
+  ];
+  const picks = call("show_picks", { picks: [{ id: "3", reason: "Strong" }] });
+
+  /** Runs one question against a model that gives these answers, one per step. */
+  const run = async (...steps: Chunk[][]) => {
+    let asked = 0;
     const model = new MockLanguageModelV4({
-      doStream: async () => {
-        call += 1;
-        const chunks: Chunk[] =
-          call === 1
-            ? [
-                { type: "reasoning-start", id: "r" },
-                { type: "reasoning-delta", id: "r", delta: "hm" },
-                { type: "reasoning-end", id: "r" },
-                {
-                  type: "tool-call",
-                  toolCallId: "t1",
-                  toolName: "show_picks",
-                  input: JSON.stringify({ picks: [{ id: "3", reason: "Strong" }] }),
-                },
-                finish("tool-calls"),
-              ]
-            : [
-                { type: "text-start", id: "x" },
-                { type: "text-delta", id: "x", delta: "Quiet tonight." },
-                { type: "text-end", id: "x" },
-                finish("stop"),
-              ];
-        return { stream: simulateReadableStream({ chunks }) };
-      },
+      doStream: async () => ({ stream: simulateReadableStream({ chunks: steps[asked++] }) }),
     });
     const events: AgentEvent[] = [];
-    const place = { label: "t", lat: 48, lon: 11, source: "default" };
-    const r = await runAgent({
+    const place = { label: "t", lat: 48, lon: 11, source: "default" as const };
+    const window = { from: new Date(), to: new Date() };
+    const result = await runAgent({
       model,
-      getContext: () =>
-        ({
-          ...ctx,
-          place,
-          window: { from: new Date(), to: new Date() },
-        }) as unknown as AssistantContext,
+      getContext: () => ({ ...ctx, place, window }),
       history: [],
       userText: "hi",
       onEvent: (e) => events.push(e),
     });
-    const picks = events.find((e) => e.type === "picks");
-    expect(picks?.picks[0].slot).toBe(ctx.slots[2]);
-    expect(JSON.stringify(r.messages)).toContain('"reasoning"');
-    const moved = portableHistory(r.messages);
-    expect(JSON.stringify(moved)).not.toContain('"reasoning"');
-    expect(moved.map((m) => m.role)).toEqual(r.messages.map((m) => m.role));
-  });
+    return { asked, events, result };
+  };
+
   it("calls a tool, then writes the answer, and returns the history", async () => {
-    let call = 0;
-    const model = new MockLanguageModelV4({
-      doStream: async () => {
-        call++;
-        const chunks =
-          call === 1
-            ? [
-                {
-                  type: "tool-call",
-                  toolCallId: "t1",
-                  toolName: "get_radio_tips",
-                  input: JSON.stringify({ mode: "AM" }),
-                },
-                {
-                  type: "finish",
-                  finishReason: { unified: "tool-calls", raw: undefined },
-                  logprobs: undefined,
-                  usage,
-                },
-              ]
-            : [
-                { type: "text-start", id: "x" },
-                { type: "text-delta", id: "x", delta: "Use 4 kHz." },
-                { type: "text-end", id: "x" },
-                {
-                  type: "finish",
-                  finishReason: { unified: "stop", raw: undefined },
-                  logprobs: undefined,
-                  usage,
-                },
-              ];
-        // oxlint-disable-next-line no-explicit-any -- test chunks
-        return { stream: simulateReadableStream({ chunks: chunks as any }) };
-      },
-    });
-    const events: AgentEvent[] = [];
-    const ctx = {
-      place: { label: "t", lat: 48, lon: 11, source: "default" },
-      window: { from: new Date(), to: new Date() },
-      conditions: { fetched: "", errors: [] },
-      slots: [],
-      activities: [],
-    } as unknown as AssistantContext;
-    const r = await runAgent({
-      model,
-      getContext: () => ctx,
-      history: [],
-      userText: "hi",
-      onEvent: (e) => events.push(e),
-    });
+    const { events, result } = await run(call("get_radio_tips", { mode: "AM" }), [
+      ...text("Use 4 kHz."),
+      finish("stop"),
+    ]);
     expect(events.find((e) => e.type === "tool-call")).toMatchObject({ name: "get_radio_tips" });
     expect(events.find((e) => e.type === "tool-result")).toBeTruthy();
-    expect(
-      events
-        .filter((e) => e.type === "text")
-        .map((e) => (e as { delta: string }).delta)
-        .join(""),
-    ).toBe("Use 4 kHz.");
-    expect(r.failed).toBe(false);
-    expect(r.messages.map((m) => m.role)).toEqual(["user", "assistant", "tool", "assistant"]);
+    expect(events.flatMap((e) => (e.type === "text" ? [e.delta] : [])).join("")).toBe("Use 4 kHz.");
+    expect(result.failed).toBe(false);
+    expect(result.messages.map((m) => m.role)).toEqual(["user", "assistant", "tool", "assistant"]);
+  });
+  it("sends the picks as schedule slots, and drops the reasoning for another model", async () => {
+    const { events, result } = await run(
+      [
+        { type: "reasoning-start", id: "r" },
+        { type: "reasoning-delta", id: "r", delta: "hm" },
+        { type: "reasoning-end", id: "r" },
+        ...picks,
+      ],
+      [...text("Quiet tonight."), finish("stop")],
+    );
+    expect(events.find((e) => e.type === "picks")?.picks[0].slot).toBe(ctx.slots[2]);
+    expect(JSON.stringify(result.messages)).toContain('"reasoning"');
+    const moved = portableHistory(result.messages);
+    expect(JSON.stringify(moved)).not.toContain('"reasoning"');
+    expect(moved.map((m) => m.role)).toEqual(result.messages.map((m) => m.role));
+  });
+  it("is done when the stations come after the text", async () => {
+    const { asked, result } = await run([...text("A quiet, dark evening. ".repeat(12)), ...picks]);
+    expect(asked).toBe(1);
+    expect(result.failed).toBe(false);
   });
 });
