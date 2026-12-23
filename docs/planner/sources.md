@@ -85,7 +85,12 @@ The usual state of the ionosphere comes from the CCIR maps of foF2, which the IT
 
 ## Coastlines and borders {#borders}
 
-The globe in a station's details uses the 1:110m outlines of [Natural Earth](https://www.naturalearthdata.com/), which are in the public domain. `node scripts/world-map.ts` writes them to `src/ui/world.json`. The globe needs no map service.
+The globe in a station's details and the [map](./using-the-planner.md#views) use the outlines of [Natural Earth](https://www.naturalearthdata.com/), which are in the public domain. `node scripts/world-map.ts` writes them into two files:
+
+- `src/ui/world.json`, 1:110m, for the globe.
+- `src/ui/map.json`, 1:10m, for the map. It is exact to about 1 km around the region's default place and coarser further away, which keeps it small. The browser loads it with the first look at the map.
+
+Neither needs a map service or tiles. Borders follow Natural Earth, which shows who controls an area; disputed ones and lines of control are dashed on the map.
 
 ## Links to other services {#links}
 

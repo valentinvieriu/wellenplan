@@ -23,7 +23,7 @@ vp test         # unit tests
 vp run build    # production build, fails on dead links
 ```
 
-Then run `vp run dev` and click through the Planner: **List** and **Timeline**, **Radio** and **Meter** bands, a station's details, an export from **My list** and an import. There are no UI tests, so this look is the test.
+Then run `vp run dev` and click through the Planner: **List**, **Timeline** and **Map**, **Radio** and **Meter** bands, a station's details, an export from **My list** and an import. There are no UI tests, so this look is the test.
 
 ## Schedule data {#schedules}
 

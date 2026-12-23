@@ -15,7 +15,7 @@ _The whole screen: SW2 at 20:00, with 6160 kHz selected._
 
 1. **Top bar**: place, time, conditions, help (**?**), settings and full view.
 2. **Bands and filters**: where to look, and what to show there.
-3. **Find box and view**: search, **List** or **Timeline**, and the order of the list.
+3. **Find box and view**: search, **List**, **Timeline** or **Map**, and the order of the list.
 4. **The list**: one row per frequency with the station most likely to win it, its score, when it ends and the next hours.
 5. **Side panel**: **Details** of the selected station, **My list** and the **Assistant**.
 
@@ -108,11 +108,27 @@ _The timeline of SW2 at 20:00, six hours._
 
 The Planner covers 12 hours, starting one hour before the current one, and reaches from one day back to six days ahead. **−30** and **+30** step through it. You can also drag the red line in the hours above the list. Everything on the screen follows the selected time. Weather follows the hours you look at; solar flux and Kp are always today's values.
 
-### List and timeline {#views}
+### List, timeline and map {#views}
 
 **List** answers "what can I hear at this moment?": one row per frequency. **Best first** groups the rows into likely, possible and unlikely. **Dial order** sorts them by frequency, for tuning through a band.
 
 **Timeline** answers "what is on this band, and when?": one row per frequency, hours running across, **6 h** or **12 h** wide. Stations that share a frequency stand one below the other. Grey shading is night at your place.
+
+**Map** answers "where does it come from?": the stations of the list, at their transmitters.
+
+![The map of SW2 at 20:00: Munich in the middle, rings every 2,000 km, stations as green and amber dots with their names, and a line from the selected transmitter in Romania.](./img/using-the-planner-map.png)
+
+_SW2 at 20:00 on the map, with 6160 kHz selected._
+
+You are in the middle, and the Earth is laid flat around you. Every place keeps its true distance and direction from you, so a straight line to you is the way the signal takes, and the rings are distances. Far away the shapes of the land are stretched.
+
+- **Click a dot or its name** for the details. The line shows the way to you, the leaf shows [where the antenna points](#transmitter).
+- **+3** beside a name means three more stations at the same place, or too close to tell apart. Click it for all of them, or zoom in.
+- **A dashed dot** is a place that is not certain. The schedule names only the country, or no transmitter at all.
+- **The dark side** is night. Drag the time above the map and watch it move: below about 10 MHz, long paths open where it is dark all the way.
+- **Zoom** with the wheel or **+** and **−**, and drag to move. **Fit** shows every station again.
+
+For FM the map shows the masts around you. The number in brackets counts the stations on a mast. Amateur bands have no transmitter to show, so they are only in the list.
 
 ### Keys {#keys}
 
@@ -120,6 +136,7 @@ The Planner covers 12 hours, starting one hour before the current one, and reach
 | ------- | ----------------------------------- |
 | **/**   | go to the find box                  |
 | **↑ ↓** | walk through the list or the bands  |
+| **+ −** | zoom the map (a station selected)   |
 | **F**   | fill the window with the Planner    |
 | **T**   | [tune the radio](#radio)            |
 | **W**   | what is this? (radio connected)     |

@@ -63,6 +63,8 @@ import { yours } from "./regions/<yours>/region.ts";
 export default defineConfig({ /* ... */ region: yours });
 ```
 
+Last, run `node scripts/world-map.ts` once. It writes the coastlines and borders for the Planner's map, with the most detail around your `defaultPlace`.
+
 ### Public receivers near you {#web-receivers}
 
 Under **Check**, the details of a station link to public receivers in the area, tuned to its frequency. Someone nearby has the same sky above them, so the listener learns at once whether the station is on the air. Choose one or two for your region:

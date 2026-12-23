@@ -7,10 +7,10 @@ import type { Place, Prediction, RuntimeSchedule, Slot } from "../../domain/type
 import type { RegionConfig } from "../../ports/index.ts";
 import { aimAt, beamText } from "../../domain/beam.ts";
 import { bearingDeg, distanceKm, gridSquare, pathPoints } from "../../domain/geo.ts";
-import { codeName, powerText, shortName } from "../../domain/schedule.ts";
+import { powerText } from "../../domain/schedule.ts";
 import { solarElevationDeg, sunOverhead } from "../../domain/sun.ts";
 import { globe, hopsFor, type PackedLine, type Way, type XY } from "../globe.ts";
-import { compass } from "../helpers.ts";
+import { compass, siteName } from "../helpers.ts";
 
 const props = defineProps<{
   slot: Slot;
@@ -27,14 +27,9 @@ const uid = useId();
 
 const b = computed(() => props.slot.broadcast);
 const site = computed(() => (b.value.siteKey ? props.schedule.sites[b.value.siteKey] : undefined));
-/** "Emirler, Turkey"; for a position averaged over a country, only the country. */
-const siteText = computed(() => {
-  const s = site.value;
-  if (!s) return "";
-  const country = shortName(codeName(props.schedule.labels.country, s.country));
-  const name = s.name.replace(/\s*\d+\s*kW\b/u, "");
-  return /centroid/u.test(name) ? `Somewhere in ${country}` : `${name}, ${country}`;
-});
+const siteText = computed(() =>
+  site.value ? siteName(site.value, props.schedule.labels.country) : "",
+);
 /** The site without remarks: "Kloosterzande (Radio Europa)", "Tiganesti 300kW". */
 const shortSite = computed(() =>
   b.value.siteGuessed

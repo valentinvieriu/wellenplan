@@ -4,10 +4,11 @@ import type {
   FmStation,
   Level,
   PredictionSample,
+  Site,
   Slot,
   Window,
 } from "../domain/types.ts";
-import { shortName } from "../domain/schedule.ts";
+import { codeName, shortName } from "../domain/schedule.ts";
 import { sunTimes } from "../domain/sun.ts";
 import { fmKey } from "../app/fm.ts";
 
@@ -167,6 +168,13 @@ const POINTS = [
 ];
 export function compass(deg: number): string {
   return POINTS[Math.round(deg / 22.5) % 16];
+}
+
+/** "Emirler, Turkey"; for a position averaged over a country, "Somewhere in Turkey". */
+export function siteName(site: Site, countries: Readonly<Record<string, string>>): string {
+  const country = shortName(codeName(countries, site.country));
+  const name = site.name.replace(/\s*\d+\s*kW\b/u, "");
+  return /centroid/u.test(name) ? `Somewhere in ${country}` : `${name}, ${country}`;
 }
 
 // ------------------------------------------------------------------ levels

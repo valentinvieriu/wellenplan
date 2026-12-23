@@ -77,6 +77,21 @@ export function hopsFor(km: number, khz: number): number {
   return Math.max(1, Math.ceil(km / (khz < 1710 ? HOP_KM / 2 : HOP_KM)));
 }
 
+/** Where a beam lands: a leaf along its direction, or two rings for all directions. */
+export function beamOutlines(tx: LatLon, beam: Beam, km: number): LatLon[][] {
+  if (beam === "all")
+    return [0.3, 0.6].map((q) =>
+      Array.from({ length: 36 }, (_, i) => destinationPoint(tx, i * 10, km * q)),
+    );
+  const far = Math.min(16_000, Math.max(km * 1.3, 700));
+  return [
+    Array.from({ length: 61 }, (_, i) => {
+      const t = -90 + 3 * i;
+      return destinationPoint(tx, beam + t, far * Math.cos(t * RAD) ** 7);
+    }),
+  ];
+}
+
 const n = (v: number) => Math.round(v * 10) / 10;
 const join = (points: readonly XY[]) => points.map((p) => `${n(p.x)} ${n(p.y)}`).join("L");
 
@@ -179,27 +194,12 @@ export function globe(o: GlobeInput) {
     return `M${join([...line, ...back].map((v) => place(flat(v))))}Z`;
   }
 
-  /** Where the beam lands: a leaf along its direction, or rings for all directions. */
-  function beam(): string {
-    if (o.beam === undefined) return "";
-    const far = Math.min(16_000, Math.max(km * 1.3, 700));
-    if (o.beam === "all")
-      return [0.3, 0.6]
-        .map((q) => {
-          const ring = Array.from({ length: 36 }, (_, i) =>
-            place(edge(vec(destinationPoint(o.tx, i * 10, km * q)))),
-          );
-          return `M${join(ring)}Z`;
-        })
-        .join("");
-    const centreDeg = o.beam;
-    const leaf = Array.from({ length: 61 }, (_, i) => {
-      const t = -90 + 3 * i;
-      const d = far * Math.cos(t * RAD) ** 7;
-      return place(edge(vec(destinationPoint(o.tx, centreDeg + t, d))));
-    });
-    return `M${join(leaf)}Z`;
-  }
+  const beam = () =>
+    o.beam === undefined
+      ? ""
+      : beamOutlines(o.tx, o.beam, km)
+          .map((line) => `M${join(line.map((p) => place(edge(vec(p)))))}Z`)
+          .join("");
 
   // --------------------------------------------------------------- the signal
   /** Straight up, turned around by the layer, straight down: 0 at the ends, 1 at the crest. */

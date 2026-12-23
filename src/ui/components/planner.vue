@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // The planner: bands and filters on the left, the stations in the middle (as a
-// list or a timeline), and one panel on the right for the details, My list and
+// list, a timeline or a map), and one panel on the right for the details, My list and
 // the assistant. The time, the place and the settings sit in the bar on top.
 import {
   computed,
@@ -67,6 +67,7 @@ import BandRail, { type BandStats } from "./band-rail.vue";
 import DetailsPanel from "./details-panel.vue";
 import FindBox from "./find-box.vue";
 import ImportDialog from "./import-dialog.vue";
+import MapView from "./map-view.vue";
 import MyListPanel from "./my-list-panel.vue";
 import PlaceForm from "./place-form.vue";
 import PopButton from "./pop-button.vue";
@@ -317,7 +318,8 @@ function resetFilters() {
 }
 
 // ------------------------------------------------------------------- view
-const view = ref<"list" | "timeline">("list");
+const VIEWS = { list: "List", timeline: "Timeline", map: "Map" } as const;
+const view = ref<keyof typeof VIEWS>("list");
 const sort = ref<SortBy>("best");
 const zoom = ref<6 | 12>(6);
 const full = ref(false);
@@ -360,7 +362,7 @@ const empty = computed(
     !computing.value &&
     !shownFm.value.length &&
     !shownActivities.value.length &&
-    (view.value === "list"
+    (view.value !== "timeline"
       ? !audible.value.now && !audible.value.later
       : ![...timelineRows.value.values()].some((l) =>
           l.some((s) => LEVEL_RANK[s.bestLevel] >= minRank.value),
@@ -707,7 +709,8 @@ onMounted(() => {
   antenna.restore();
   imported.restore();
   settings.restore();
-  if (store.get<string>("view") === "timeline") view.value = "timeline";
+  const seen = store.get<string>("view");
+  if (seen === "timeline" || seen === "map") view.value = seen;
   if (store.get<string>("sort") === "dial") sort.value = "dial";
   if (store.get<number>("zoom") === 12) zoom.value = 12;
   full.value = store.get<boolean>("full") === true;
@@ -923,18 +926,21 @@ watch(full, (v) => store.set("full", v));
             @apply="filters = { ...filters, text: $event }"
           />
           <div class="pl-seg" role="group" aria-label="View">
-            <button type="button" :aria-pressed="view === 'list'" @click="view = 'list'">
-              List
-            </button>
-            <button type="button" :aria-pressed="view === 'timeline'" @click="view = 'timeline'">
-              Timeline
+            <button
+              v-for="(label, v) in VIEWS"
+              :key="v"
+              type="button"
+              :aria-pressed="view === v"
+              @click="view = v"
+            >
+              {{ label }}
             </button>
           </div>
           <select v-if="view === 'list'" v-model="sort" class="pl-input sort" aria-label="Order">
             <option value="best">Best first</option>
             <option value="dial">Dial order</option>
           </select>
-          <div v-else class="hours" role="group" aria-label="Hours shown">
+          <div v-else-if="view === 'timeline'" class="hours" role="group" aria-label="Hours shown">
             <button
               v-for="h in [6, 12] as const"
               :key="h"
@@ -960,7 +966,7 @@ watch(full, (v) => store.set("full", v));
             ><b>“{{ filters.text.trim() }}”</b>
             <span class="pl-muted"
               >, every band and kind of station: {{ audible.now }} on air at {{ fmtLocal(at)
-              }}<template v-if="view === 'list'">, {{ audible.later }} later</template></span
+              }}<template v-if="view !== 'timeline'">, {{ audible.later }} later</template></span
             ></span
           >
           <button type="button" class="pl-btn chip" @click="filters = { ...filters, text: '' }">
@@ -1011,7 +1017,7 @@ watch(full, (v) => store.set("full", v));
         <div v-else-if="empty" class="state">
           <h2>
             Nothing {{ filters.level === "likely" ? "likely" : "audible" }} {{ where }}
-            <template v-if="view === 'list'">at {{ fmtLocal(at) }}</template>
+            <template v-if="view !== 'timeline'">at {{ fmtLocal(at) }}</template>
           </h2>
           <p v-if="bestLane && bestLane.id !== lane?.id">
             The best band at this hour is {{ bestLane.label
@@ -1075,6 +1081,26 @@ watch(full, (v) => store.set("full", v));
           @star="star"
           @update:at="setAt"
           @unlikely="filters = { ...filters, level: 'all' }"
+        />
+        <MapView
+          v-else-if="view === 'map' && schedule"
+          :class="{ busy: computing }"
+          :window="win"
+          :at="at"
+          :place="place"
+          :schedule="schedule"
+          :rows="onlyPicks && picks.length ? pickRows : rows"
+          :min-rank="onlyPicks && picks.length ? 0 : minRank"
+          :fm="onlyPicks ? [] : shownFm"
+          :activities="onlyPicks ? 0 : shownActivities.length"
+          :where="onlyPicks && picks.length ? 'among the picks' : where"
+          :selected="selection"
+          :picks="pickKeys"
+          :on-radio="marked"
+          :lang-name="langName"
+          @select="select"
+          @update:at="setAt"
+          @list="view = 'list'"
         />
         <template v-else>
           <div v-if="lane?.fm && !searching" class="state">
