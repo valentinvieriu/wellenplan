@@ -129,16 +129,28 @@ Turn quickly and the frequency jumps in bigger steps, up to 64 times the set ste
 
 ### NumPad: type a frequency {#numpad}
 
-![NumPad on the screen: keys 7 8 9, 4 5 6, 1 2 3, then 0, a point and a key with an Enter arrow at the bottom right](./img/miniv3NumPad.jpg)
-
-_Turn to move from key to key. Image: H. J. Berndt._
+<RadioScreen
+  src="/receivers/ats-mini-berndt/screens/numpad.jpg"
+  alt="The NumPad: on the left the keys 7 8 9, 4 5 6, 1 2 3, then 0, a point and Enter; the 8 has a yellow frame. On the right the field with 102.8, and below it examples for AM, FM, time and date"
+  caption="The NumPad with an FM frequency typed in. A photo, because the radio cannot send this screen over USB."
+  :marks="[
+    { x: 0.232, y: 0.285, label: 'Yellow frame', text: 'the key you type with a click. Turn to move it.' },
+    { x: 0.93, y: 0.17, label: 'Field', text: 'what you have typed so far.' },
+    { x: 0.93, y: 0.52, label: 'Examples', text: 'how to write AM, FM, the time and the date.' },
+    { x: 0.46, y: 0.87, label: 'Enter', text: 'accepts the number and closes the NumPad.' },
+  ]"
+/>
 
 1. Click, and turn to **= TUNE =**.
 2. Hold the knob for half a second, then let go. The NumPad opens.
 3. Turn to a key and click to type it. A hold deletes the last character.
-4. Click the key at the bottom right to accept.
+4. Click **Enter**, the key at the bottom right.
 
 Type kHz in AM and SSB (`6090`), MHz in FM (`94.5`). The frequency must lie inside the current band. If it does not, the NumPad closes and nothing changes: choose band **SW** (menu 10, [also called ALL](./bands.md#presets)), which covers 145 to 30000 kHz, and try again.
+
+::: warning In FM, open it on an empty frequency
+On a clear FM station the NumPad can vanish right after it opens. This is a fault in the firmware: when the station sends its name, the radio redraws the screen over the NumPad. Turn to a frequency with only noise first (the second **SIGNAL** number below 12), then open it. [It has vanished already?](./troubleshooting.md#numpad)
+:::
 
 ::: warning Do not type a point in AM
 `7.20` means twenty past seven: the NumPad sets the clock. The frequency is `7200`.

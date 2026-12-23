@@ -63,8 +63,9 @@ The radio takes the time from every RDS time message and does not check it. One 
 
 The clock is empty after every start. Tune a strong FM station, or type the time on the NumPad. Type UTC, for example `21.30`: the schedule needs it.
 
-### The NumPad does not tune {#numpad}
+### The NumPad vanishes or does not tune {#numpad}
 
+- It vanished in FM: the radio has drawn the station's screen over it. The NumPad is still open underneath, so the radio seems stuck and does not answer over USB. Switch it off and on, turn to an FM frequency with only noise, and open the NumPad there.
 - It set the clock instead: `7.20` is read as a time. Type shortwave frequencies in kHz without a dot, `7200`.
 - Nothing happened: the frequency is outside the current band. Choose **FM**, or **SW** for 145 to 30000 kHz, in the **BAND** menu first.
 

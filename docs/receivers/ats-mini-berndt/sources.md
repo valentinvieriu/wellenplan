@@ -34,6 +34,6 @@ The [official ATS Mini firmware](https://atsmini.github.io/) is a separate proje
 
 ## Images {#image-credit}
 
-- **Screenshots of the radio's screen** without a credit were taken from the radio named above.
+- **Screenshots of the radio's screen** without a credit were taken from the radio named above. The NumPad is a photo of that radio's screen.
 - **Photos and screenshots marked "Image: H. J. Berndt"** come from Berndt's pages and belong to Berndt.
 - **Drawings** were made for this handbook.

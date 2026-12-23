@@ -38,6 +38,8 @@ A character sent during a scan or a seek stops it.
 
 Upper and lower case matter. A value outside the range is ignored without a message.
 
+The radio does not read commands while the [NumPad](./controls.md#numpad) is open or while you hold the knob. That is why neither can be photographed over USB.
+
 | Send             | What it does                                                               | Values                           |
 | ---------------- | -------------------------------------------------------------------------- | -------------------------------- |
 | `R` `r`          | Turn the knob right, left                                                  |                                  |
