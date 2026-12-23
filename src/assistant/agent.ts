@@ -114,13 +114,17 @@ const idsInHistory = (history: readonly ModelMessage[]): string[] =>
       : [],
   );
 
-/** Room for reasoning and an answer; a local model without a limit can go on until its memory is full. */
-const MAX_OUTPUT_TOKENS = 16_000;
+/**
+ * Room for reasoning and an answer; a local model without a limit can go on
+ * until its memory is full. Without reasoning an answer is short, and small
+ * models get stuck more often: Ollama then sends nothing until the limit.
+ */
+const maxOutputTokens = (r: Reasoning): number => (r === "none" ? 3000 : 16_000);
 /** A small model can get stuck writing blanks: its answer is over then. */
 const STUCK = /\s{60}$/u;
 
 export const runAgent = async (opts: RunOptions): Promise<RunResult> => {
-  const { onEvent } = opts;
+  const { onEvent, reasoning = "default" } = opts;
   const stuck = new AbortController();
   const signal = opts.signal ? AbortSignal.any([opts.signal, stuck.signal]) : stuck.signal;
   const ctx = opts.getContext();
@@ -148,8 +152,8 @@ export const runAgent = async (opts: RunOptions): Promise<RunResult> => {
       tools: buildTools(opts.getContext, signal, onPicks),
       // A small model calls the tools one at a time, and the answer needs a step too.
       stopWhen: isStepCount(opts.maxSteps ?? 12),
-      maxOutputTokens: MAX_OUTPUT_TOKENS,
-      ...reasoningOption(opts.reasoning ?? "default"),
+      maxOutputTokens: maxOutputTokens(reasoning),
+      ...reasoningOption(reasoning),
       abortSignal: signal,
       // Errors arrive as stream parts below; keep the SDK from also logging them.
       onError: () => {},

@@ -325,7 +325,7 @@
 }
 
 /* The model's Markdown */
-.as-md > * + * {
+.as-panel .as-md > * + * {
   margin-top: 8px;
 }
 .as-panel .as-md :is(ul, ol) {

@@ -196,9 +196,15 @@ const addPicks = (a: Answer, picks: readonly StationPick[], when: Date) => {
   emit("picks", slotsOf(all));
 };
 
-const emptyAnswer = (finish?: string): Problem => {
+const emptyAnswer = (finish: string | undefined, using: AiSettings): Problem => {
   if (finish === "content-filter") {
     return { title: "The model declined to answer.", hint: "Ask in another way." };
+  }
+  if (finish === "length" && using.reasoning === "none") {
+    return {
+      title: "The model got stuck.",
+      hint: "Try again. If it happens often, turn reasoning on or choose another model.",
+    };
   }
   return {
     title: "The model gave no answer.",
@@ -290,7 +296,7 @@ const send = async (text: string, about?: QuestionSubject) => {
     });
     const empty = !a.blocks.some((b) => b.kind === "picks" || b.text.trim() !== "");
     if (result.aborted) a.note = "Stopped.";
-    else if (!result.failed && empty) a.problem = emptyAnswer(result.finish);
+    else if (!result.failed && empty) a.problem = emptyAnswer(result.finish, using);
     else if (result.finish === "length") a.note = "Cut off: the model reached its length limit.";
     // A failed question is asked again from here, so the model does not see it twice.
     if (!a.problem) {

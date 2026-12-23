@@ -107,8 +107,10 @@ export const questionNote = (
   }
   if (focus) {
     const b = focus.broadcast;
+    // Tried on gemma4:12b: told less, it writes the profile without looking it
+    // up; told only to look it up, it does so for every other question too.
     lines.push(
-      `The question is about this broadcast: id ${b.id}, ${b.station}, ${b.khz} kHz, ${focus.band.label}, ${whenText(focus)} local. "This station" means it: call get_broadcast with that id.`,
+      `They have a broadcast open: id ${b.id}, ${b.station}, ${b.khz} kHz, ${focus.band.label}, ${whenText(focus)} local. Is the question about it ("this station", its name or kHz, transmitter, signal)? Then first call get_broadcast with that id, as other rows lack its site and path. Does the question ask for stations or a language? Then it is not about it: call list_candidates.`,
     );
   }
   return `<planner>\n${lines.join("\n")}\n</planner>`;

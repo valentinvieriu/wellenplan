@@ -16,7 +16,7 @@ import type {
   WeatherHour,
 } from "../domain/types.ts";
 import { bearingDeg, distanceKm } from "../domain/geo.ts";
-import { codeName, langCodes, scheduleText, statusText } from "../domain/schedule.ts";
+import { codeName, langCodes, reasonText, scheduleText, statusText } from "../domain/schedule.ts";
 import { sunTimes } from "../domain/sun.ts";
 import { focusSample, langShort } from "../ui/helpers.ts";
 import { BAND_NAMES, bandTest } from "./bands.ts";
@@ -75,11 +75,15 @@ export const NOT_IN_DATA = [
   "stream or website",
 ] as const;
 
-const topReasons = (reasons: readonly Reason[], n = 2): string[] =>
+const topReasons = (
+  reasons: readonly Reason[],
+  text: (r: Reason) => string = (r) => r.text,
+  n = 2,
+): string[] =>
   reasons
     .toSorted((a, b) => Math.abs(b.effect) - Math.abs(a.effect))
     .slice(0, n)
-    .map((r) => r.text);
+    .map(text);
 
 // ---- list_candidates -------------------------------------------------------
 
@@ -151,7 +155,9 @@ export const candidateRow = (slot: Slot, ctx: AssistantContext): CandidateRow =>
     ...(best?.prediction.distanceKm === undefined
       ? {}
       : { km: round(best.prediction.distanceKm, -1) }),
-    why: topReasons(best?.prediction.reasons ?? []),
+    why: topReasons(best?.prediction.reasons ?? [], (r) =>
+      reasonText(r, b.target, ctx.schedule.labels),
+    ),
     ...(days === "Daily" ? {} : { schedule: days }),
     ...(status ? { status } : {}),
     ...(b.lastHeard ? { lastHeard: b.lastHeard } : {}),
@@ -413,7 +419,7 @@ export const getBroadcast = (input: { id: string }, ctx: AssistantContext) => {
     })),
     reasonsAtBest: (best?.prediction.reasons ?? []).slice(0, 6).map((r) => ({
       effect: round(r.effect),
-      text: r.text,
+      text: reasonText(r, b.target, labels),
     })),
     sameFrequencyOverlap: others,
     nearbyFrequencies: neighbours,
