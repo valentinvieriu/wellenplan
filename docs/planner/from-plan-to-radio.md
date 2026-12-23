@@ -5,15 +5,15 @@ Take what you found in the [Planner](/planner/) to the ATS Mini, and bring a sca
 ## Tune one station by hand {#tuning-a-broadcast}
 
 1. Click the station in the Planner.
-2. Scroll the drawer to **Tune it on your ATS Mini V4 (Berndt firmware)**. It gives the band, mode, step and bandwidth.
+2. The details on the right begin with the band, mode, step and bandwidth.
 3. On the radio, set those four in the [menu](/receivers/ats-mini-berndt/controls#menu).
 4. Turn the knob to the frequency.
 
-The band chips in the Planner have the names of the radio's **BAND** menu, with two exceptions: `SW2` is called **Europa** there, and `ALL` is called **SW**. The schedule also names the metre band, so 6090 kHz is both `SW2` and 49 m. The radio's bands overlap: 7200 to 7300 kHz appears under `40M`, `SW3` and `ALL`. The full table is in [Bands](/receivers/ats-mini-berndt/bands).
+With **Radio** above its band list, the Planner uses the names of the radio's **BAND** menu, with two exceptions: `SW2` is called **Europa** there, and `ALL` is called **SW**. The grey name beside it is the meter band, so 6090 kHz is both `SW2` and 49 m. The radio's bands overlap: 7200 to 7300 kHz appears under `40M`, `SW3` and `ALL`. The full table is in [Bands](/receivers/ats-mini-berndt/bands).
 
 ## Take a list to the radio {#plan-to-radio-my-list}
 
-Collect stations with **☆ Add to my list** in the drawer, then choose what they become:
+Collect stations with the star beside a row or **Add to list** in the details, then choose what they become:
 
 |                    | Station list             | Memories                 |
 | ------------------ | ------------------------ | ------------------------ |
@@ -31,9 +31,9 @@ On a [local copy](/radio-control/using#local-only) of the site in Chrome or Edge
 ### With files {#with-files}
 
 1. [Back up the radio](/receivers/ats-mini-berndt/quick-start#backup). For the lists, that means a fresh `memo.txt`, and a copy of your `user.txt` if you have one. `stations.txt` is no backup: it always holds the [built-in names](/receivers/ats-mini-berndt/files#user-txt).
-2. In the Planner click **My list**.
+2. In the Planner click **My list**. On a local copy, open **Files instead**.
 3. For memories, set **First memory slot** to a range that is free on your radio.
-4. Read the warnings in the dialog and click **Download**.
+4. Read the warnings and click **Download**.
 5. Start the radio in [drive mode](/receivers/ats-mini-berndt/quick-start#usb-drive) and copy the file to the drive. The name must be exactly `user.txt` or `mem.txt`.
 6. Eject the drive and restart the radio normally.
 7. Check in **Station** or **Recall** that the names or memories have arrived. A file can look right on the computer and be [damaged on the radio](/receivers/ats-mini-berndt/files#drive-check).
@@ -56,7 +56,7 @@ The radio reads `mem.txt` at every start and overwrites the listed slots again, 
 1. Run an [ETM scan](/receivers/ats-mini-berndt/scanning#etm) on the radio.
 2. Export it before you switch off, because the radio forgets the scan. The [export steps](/receivers/ats-mini-berndt/quick-start#export) write it to `etm.txt`.
 3. Copy `etm.txt` from the drive to your computer.
-4. In the Planner click **Import from radio**, choose the file and click **Import n station(s)**.
+4. In the Planner click **My list** and **Import stations from your ATS Mini**, choose the file and click **Import n stations**.
 
 With Radio Control you can skip the file: [**Fetch the last scan**](/radio-control/using#scan) reads it over USB and imports it for your place.
 
@@ -64,6 +64,6 @@ The radio's names are easy to mix up. It **writes** `memo.txt`, `stations.txt` a
 
 A scan also shows how well the Planner's estimate fits your place. See [How to calibrate it yourself](./how-we-calculate.md#how-to-calibrate-it-yourself).
 
-## Another radio, another grouping {#grouped}
+## Meter bands, or another radio {#grouped}
 
-Bands, tuning advice, export files and import formats all come from the [receiver profile](/project/receiver-profiles). To group the Planner by metre bands instead of the radio's bands, set `planner: { groupBy: "bands" }` in `wellenplan.config.ts`.
+Bands, tuning advice, export files and import formats all come from the [receiver profile](/project/receiver-profiles). For meter bands instead of the radio's, click **Meter** above the band list or choose them in **Settings**. A fork sets what new visitors see first with `planner: { groupBy: "bands" }` in `wellenplan.config.ts`.

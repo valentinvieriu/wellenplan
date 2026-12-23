@@ -1,67 +1,67 @@
 <script setup lang="ts">
-// Three screenshots of the Planner, taken from the manual page "Using the
-// Planner", behind a switch that looks like the Planner's own view switch.
+// Three screenshots of the Planner behind a switch. The captions name the date
+// and place they were taken for.
 import { nextTick, onMounted, ref, watch } from "vue";
 import { withBase } from "vitepress";
-import shotFrequency from "../../../../docs/planner/img/using-the-planner-frequency.png";
-import shotFrequencyDark from "../../../../docs/planner/img/using-the-planner-frequency-dark.png";
-import shotNow from "../../../../docs/planner/img/using-the-planner-now.png";
-import shotNowDark from "../../../../docs/planner/img/using-the-planner-now-dark.png";
-import shotDrawer from "../../../../docs/planner/img/using-the-planner-drawer.png";
-import shotDrawerDark from "../../../../docs/planner/img/using-the-planner-drawer-dark.png";
+import shotDetails from "../../../../docs/planner/img/planner-tour-details.png";
+import shotDetailsDark from "../../../../docs/planner/img/planner-tour-details-dark.png";
+import shotList from "../../../../docs/planner/img/planner-tour-list.png";
+import shotListDark from "../../../../docs/planner/img/planner-tour-list-dark.png";
+import shotTimeline from "../../../../docs/planner/img/planner-tour-timeline.png";
+import shotTimelineDark from "../../../../docs/planner/img/planner-tour-timeline-dark.png";
 
 const MANUAL = "/planner/using-the-planner";
 const stops = [
   {
-    id: "frequency",
-    tab: "By frequency",
-    title: "The dial across, the hours down",
-    text: "Pick a band and the schedule is laid out like the dial on your radio, one column per frequency. Each block is a broadcast, coloured by how likely you are to hear it.",
+    id: "list",
+    tab: "List",
+    title: "The best signal first",
+    text: "Pick a band. Every row is one frequency with the station most likely to win it, its language, when it ends and the next hours.",
     points: [
       "Green is likely, amber possible, blue-grey unlikely.",
-      "The red line is the selected time. Move it, and everything follows.",
+      "The number beside a band says how many stations are likely there.",
+      "Bands go by the names on your radio, or by meters.",
+    ],
+    src: shotList,
+    srcDark: shotListDark,
+    alt: "The Planner at 20:00 with the band SW2. On the left the bands with their number of likely stations, in the middle the stations sorted by score, on the right what to try first.",
+    caption: "List, best first, 23 December 2026, 20:00, Munich, band SW2. Screenshot.",
+    link: `${MANUAL}#now`,
+    linkText: "What can I hear now, in the manual",
+  },
+  {
+    id: "timeline",
+    tab: "Timeline",
+    title: "Who comes and goes",
+    text: "The same band over the next six or twelve hours. Each block is a broadcast, coloured by how likely you are to hear it.",
+    points: [
+      "The red line is the selected time. Drag it, and everything follows.",
+      "Stations that share a frequency stand one below the other.",
       "Grey shading is night at your place.",
     ],
-    src: shotFrequency,
-    srcDark: shotFrequencyDark,
-    alt: "The Planner in the view By frequency at 20:00 with the band MW1. The column 531 kHz shows R.Algiers Int. in green, the columns 576 and 693 kHz show it in amber, 639 and 720 kHz carry BBC blocks. A red line marks 20:00. Grey areas are night.",
-    caption: "View “By frequency”, 3 December 2026, 20:00, Munich, band MW1. Screenshot.",
+    src: shotTimeline,
+    srcDark: shotTimelineDark,
+    alt: "The Planner's timeline of the band SW2: one row per frequency, hours running across, green and amber blocks with station names, a red line at 20:00.",
+    caption: "Timeline, six hours, 23 December 2026, 20:00, Munich, band SW2. Screenshot.",
     link: `${MANUAL}#views`,
-    linkText: "The frequency view in the manual",
+    linkText: "List and timeline in the manual",
   },
   {
-    id: "now",
-    tab: "On air now",
-    title: "One row per frequency, for this moment",
-    text: "The same data as a list: a meter for the strongest candidate, the station, language and target, when it ends and who follows.",
+    id: "details",
+    tab: "One station",
+    title: "How to tune it, and why it is listed",
+    text: "Click a station, or type the number on your radio's display into the find box. The panel on the right explains it.",
     points: [
-      "The strip on the right colours the next hours.",
-      "“Also here” names the other stations on a shared frequency.",
-      "“Close call” means the two strongest are within 10 points. The language you hear settles it.",
+      "Band, mode, step and bandwidth for your radio.",
+      "Every reason for the score with its points.",
+      "Who else is on the frequency, and where else the station is on air.",
     ],
-    src: shotNow,
-    srcDark: shotNowDark,
-    alt: "The Planner in the view On air now at 20:00 with the band SW2: 56 frequencies on air, 11 shared. Rows from 5505 kHz to 5680 kHz, each with a meter, station, language, target, end time and a strip of coloured bars. Three rows carry the tag close call.",
-    caption: "View “On air now”, 3 December 2026, 20:00, Munich, band SW2. Screenshot.",
-    link: `${MANUAL}#views`,
-    linkText: "The “On air now” view in the manual",
-  },
-  {
-    id: "drawer",
-    tab: "One broadcast",
-    title: "The reasons, and how to tune it",
-    text: "Type the number on your radio's display into “Tune to” and a dock ranks everything on that frequency. Click a broadcast and the drawer explains it.",
-    points: [
-      "Audibility over the broadcast's time, as a bar chart.",
-      "Every reason with its points, largest first.",
-      "Mode, step and bandwidth for your radio, and a button to add it to My list.",
-    ],
-    src: shotDrawer,
-    srcDark: shotDrawerDark,
-    alt: "The Planner with 6160 kHz tuned and the detail drawer open for Radio Romania Int. on 6160 kHz. The dock ranks Radio Romania Int. 80, China Radio Int. 63 and WBCQ The Planet 46. The drawer shows audibility Likely, four reasons with their points and the broadcast facts.",
-    caption: "Tune dock and detail drawer, 3 December 2026, 20:00, Munich. Screenshot.",
+    src: shotDetails,
+    srcDark: shotDetailsDark,
+    alt: "The Planner with Radio Romania International on 6160 kHz selected. The panel on the right shows band SW2, the mode, step and bandwidth, and the reasons for the score with their points.",
+    caption: "Details of one station, 23 December 2026, 20:00, Munich. Screenshot.",
     link: `${MANUAL}#drawer`,
-    linkText: "The detail drawer in the manual",
+    linkText: "Station details in the manual",
   },
 ];
 
@@ -70,7 +70,7 @@ const tabs = ref<HTMLElement[]>([]);
 const shots = ref<HTMLElement[]>([]);
 
 /** On a phone the screenshot scrolls sideways; start where the step's subject is. */
-const START: Record<string, "start" | "end"> = { frequency: "start", now: "start", drawer: "end" };
+const START: Record<string, "start" | "end"> = { details: "end" };
 async function place() {
   await nextTick();
   stops.forEach((s, i) => {

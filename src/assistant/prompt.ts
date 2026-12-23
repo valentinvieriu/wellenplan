@@ -1,9 +1,14 @@
 import config from "../../wellenplan.config.ts";
 import type { AssistantContext, Slot } from "../domain/types.ts";
-import { hhmm, localZone } from "./format.ts";
+import { hhmm, localZone, whenText } from "./format.ts";
+import { MAX_PICKS } from "./picks.ts";
 
-export const FORECAST_PROMPT =
-  "What can I realistically hear now and over the next hours, and what should I try first?";
+/** The main button; `at` is the time the list looks at, absent for now. */
+export const forecastLabel = (at?: Date): string =>
+  at ? `What can I hear at ${hhmm(at)}?` : "What can I hear now?";
+
+export const forecastPrompt = (at?: Date): string =>
+  `What can I hear ${at ? `at ${hhmm(at)}` : "now"} and in the hours after, and what should I try first?`;
 
 export const focusPrompt = (slot: Slot): string =>
   `How well will I hear ${slot.broadcast.station} on ${slot.broadcast.khz} kHz?`;
@@ -14,21 +19,31 @@ export const profilePrompts = (slot: Slot): string[] => [
   `Where is the transmitter for ${slot.broadcast.khz} kHz and how does the signal reach me?`,
 ];
 
-export const suggestedPrompts = (focus?: Slot): string[] => [
-  ...(focus ? [focusPrompt(focus), ...profilePrompts(focus)] : []),
-  "What are the best English-language stations right now?",
+/** What one may ask about the broadcast in focus. */
+export const focusPrompts = (slot: Slot): string[] => [focusPrompt(slot), ...profilePrompts(slot)];
+
+export const SUGGESTED_PROMPTS: readonly string[] = [
+  "What are the best English-language stations?",
   "Is there anything good on mediumwave after dark?",
   "Will thunderstorms or the solar conditions spoil my listening?",
   "How should I set up my radio for the 49 m band?",
 ];
 
-const systemText =
-  (): string => `You are a friendly radio listening assistant inside "${config.site.name}", a listening planner for ${config.region.label}: what can be heard now and over the next hours. The listener uses ${config.receiver.label} at the location the tools report. Live data: weather from ${config.live.weather.meta.name}, space weather from ${config.live.spaceWeather.meta.name}.
+/**
+ * The same text for every question. Local models reuse the part of the input
+ * they have already read, and Claude's replayed reasoning is valid only while
+ * nothing before it changed. What differs per question is in `questionNote`.
+ */
+export const buildSystemPrompt = (): string =>
+  `You are a friendly radio listening assistant inside "${config.site.name}", a listening planner for ${config.region.label}: what can be heard now and over the next hours. The listener uses ${config.receiver.label} at the location the tools report. Live data: weather from ${config.live.weather.meta.name}, space weather from ${config.live.spaceWeather.meta.name}.
 
-Workflow for a forecast: first call get_location, get_space_weather and get_weather, then list_candidates (use get_broadcast for details on one entry, get_radio_tips for receiver settings). Then answer with:
-1. Conditions in 2-4 plain sentences: what daylight or darkness (sunrise, sunset), solar flux, Kp and weather mean for the hours ahead. By day the higher shortwave bands (13-25 m) carry; after dark the lower ones (41-90 m) and mediumwave open. Weather mostly affects local noise (lightning static on LW/MW and low shortwave), not the ionosphere.
-2. A ranked "Try these" list (about 5-8): local time, kHz, station, language and a short reason each. Add the band if useful. Say "beamed here" for rows with beamedHere:true (the transmission targets ${config.region.label}).
-3. 2-3 radio tips for the configured receiver (mode, bandwidth, antenna placement).
+Each question starts with a <planner> note from the app: the clock, the time the listener looks at, what their list shows and the broadcast they ask about. The listener did not write it; use it without mentioning it. The newest note counts.
+
+When the listener asks what they can hear or what to try: call get_conditions (place, weather, space_weather) and list_candidates (together, if you can). Then answer, short and without headings:
+- The conditions in 2-4 plain sentences: what daylight or darkness (sunrise, sunset), solar flux, Kp and weather mean for the hours ahead. By day the higher shortwave bands (13-25 m) carry; after dark the lower ones (41-90 m) and mediumwave open. Weather mostly affects local noise (lightning static on LW/MW and low shortwave), not the ionosphere.
+- The stations only through show_picks: 4 to ${MAX_PICKS} ids, the best to try first, each with a reason of at most 10 words. Prefer rows with a high scoreNow, then strong ones that start later. The app shows them with kHz, station, language, times and score, so the text never lists them.
+- 2 or 3 radio tips as short bullets, taken from the radioTips that show_picks returns.
+Also call show_picks, once, whenever another answer recommends stations.
 
 Broadcast profile: when the user asks what a station is, what it broadcasts, or about its transmitter or signal path, call get_broadcast and answer with exactly this template. Keep every heading and table row in this order, so answers can be compared; write "not in the data" in a row the tools leave empty.
 
@@ -58,24 +73,43 @@ Rules:
 - Be honest: a schedule says what is on air, not what you will hear; predictions are heuristic; transmitter power is not in the data; local noise indoors often dominates.
 - Rows with status (irregular, test, tentative) or an old lastHeard are less certain; say so.
 - Rows with activity:true are unscheduled ham/utility activity, not broadcasts; label them as such.
-- For a simple follow-up question, answer directly; call only the tools you need.
+- Settings for the radio (bandwidth, step, antenna) come only from radioTips or get_radio_tips.
+- For a simple follow-up question, answer directly; call only the tools you need. Another language, band or time needs a new list_candidates call.
 - Keep answers compact. Use short Markdown (bold, bullet or numbered lists). Respond in the language the user writes in.`;
 
-export const buildSystemPrompt = (ctx: AssistantContext, focus?: Slot): string => {
-  const f = focus ?? ctx.focus;
+const stamp = (d: Date): string => d.toLocaleString("en-GB", { hour12: false });
+
+export interface QuestionSubject {
+  /** The broadcast the question is about. */
+  readonly focus?: Slot | undefined;
+  /** What the list shows, e.g. "20:00, SW2". */
+  readonly contextLabel?: string | undefined;
+}
+
+/** What the model needs to know about this one question; sent in front of it, not shown in the chat. */
+export const questionNote = (
+  ctx: AssistantContext,
+  { focus, contextLabel }: QuestionSubject = {},
+  now = new Date(),
+): string => {
   const lines = [
-    systemText(),
-    "",
-    `Now: ${new Date().toLocaleString("en-GB", { hour12: false })} (${localZone()}). Window: ${hhmm(ctx.window.from)}-${hhmm(ctx.window.to)} local. Place: ${ctx.place.label}.`,
+    `Now: ${stamp(now)} (${localZone()}). Window: ${hhmm(ctx.window.from)}-${hhmm(ctx.window.to)} local. Place: ${ctx.place.label}.`,
   ];
-  if (ctx.at)
+  if (ctx.at) {
     lines.push(
-      `The listener is looking at ${ctx.at.toLocaleString("en-GB", { hour12: false })} local: start from that time unless they ask otherwise.`,
-    );
-  if (f) {
-    lines.push(
-      `The user has the broadcast open in the detail drawer: id ${f.broadcast.id}, ${f.broadcast.station}, ${f.broadcast.khz} kHz, ${f.band.label}, ${hhmm(f.from)}-${hhmm(f.to)} local. Questions like "this station" refer to it: call get_broadcast with that id.`,
+      `The listener looks at ${stamp(ctx.at)} local: start from that time unless they ask otherwise.`,
     );
   }
-  return lines.join("\n");
+  if (contextLabel) {
+    lines.push(
+      `Their list shows: ${contextLabel}. Stay with that time and band unless the question names others.`,
+    );
+  }
+  if (focus) {
+    const b = focus.broadcast;
+    lines.push(
+      `The question is about this broadcast: id ${b.id}, ${b.station}, ${b.khz} kHz, ${focus.band.label}, ${whenText(focus)} local. "This station" means it: call get_broadcast with that id.`,
+    );
+  }
+  return `<planner>\n${lines.join("\n")}\n</planner>`;
 };

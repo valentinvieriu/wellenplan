@@ -50,6 +50,8 @@ The download happens before the site is built, because eibispace.de does not let
 
 The import turns day rules into weekdays and dates, and drops lines that nobody can hear as a broadcast: harmonics and spurious signals, entries for the other half of the season, and time signals or carriers without a programme. The log of the import prints how many lines were kept and dropped.
 
+What is left is not all broadcasting. EiBi also lists aviation weather, coastal radio, navies, digital signals and jammers. The import marks them, from EiBi's own flag or, where a season leaves it out, from the station's name. The Planner hides them until you tick them under **Show**.
+
 ### How the transmitter site is found {#how-the-transmitter-site-is-found}
 
 The score needs a distance, so every broadcast needs a site. The first rule that fits wins:
@@ -60,7 +62,7 @@ The score needs a distance, so every broadcast needs a site. The first rule that
 4. **The average position** of the country's known sites. The name then reads "(centroid of known sites)".
 5. **No site.** The broadcast gets a flat score of 40.
 
-Rules 3 and 4 are guesses, and the detail view says so.
+Rules 3 and 4 are guesses, and the station's details say so.
 
 ## Weather and space weather {#live-sources}
 

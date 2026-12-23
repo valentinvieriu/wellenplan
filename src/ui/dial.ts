@@ -1,10 +1,7 @@
-// Pure helpers shared by the two schedule views: who is on a frequency at a
-// moment, the dial laid out in frequency order, and lanes for a shared frequency.
-import type { Activity, Band, FmStation, Level, PredictionSample, Slot } from "../domain/types.ts";
+// Pure helpers shared by the planner's views: who is on a frequency at a
+// moment, and lanes for a shared frequency.
+import type { Level, PredictionSample, Slot } from "../domain/types.ts";
 import { LEVEL_RANK } from "./helpers.ts";
-
-/** The catch-all shortwave band: its stations sit between the named bands on the dial. */
-const CATCH_ALL = "sw-other";
 
 /**
  * The top two candidates on a frequency are within this many score points: the
@@ -60,115 +57,6 @@ export function isCloseCall(c: readonly Candidate[]): boolean {
   return c.length > 1 && LEVEL_RANK[c[1].level] >= 1 && c[0].score - c[1].score <= CLOSE_CALL;
 }
 
-// ------------------------------------------------------------------ dial
-
-export interface DialColumn {
-  /** Position on the dial in kHz, FM included (95.5 MHz = 95500). */
-  readonly khz: number;
-  readonly slots: readonly Slot[];
-  readonly activity?: Activity;
-  readonly fm?: readonly FmStation[];
-}
-
-export interface DialSegment {
-  readonly key: string;
-  /** The named band, or undefined for a stretch between bands. */
-  readonly band?: Band;
-  readonly fromKhz: number;
-  readonly toKhz: number;
-  readonly columns: readonly DialColumn[];
-}
-
-interface Col {
-  khz: number;
-  slots: Slot[];
-  activity?: Activity;
-  fm?: FmStation[];
-}
-
-/** Columns in dial order; an activity follows a broadcast on the same frequency. */
-function sorted(m: Map<string, Col>): Col[] {
-  return [...m.values()].sort(
-    (a, b) => a.khz - b.khz || (a.activity ? 1 : 0) - (b.activity ? 1 : 0),
-  );
-}
-
-/**
- * The dial in frequency order: every named band, and the stretches between
- * them that carry something. Broadcast bands get a column for every channel on
- * their raster (multiples of the band's step), used or not.
- */
-export function buildDial(
-  bands: readonly Band[],
-  slots: readonly Slot[],
-  activities: readonly Activity[],
-  fm: readonly FmStation[],
-): DialSegment[] {
-  const named = bands.filter((b) => b.id !== CATCH_ALL).sort((a, b) => a.fromKhz - b.fromKhz);
-  const inBand = named.map(() => new Map<string, Col>());
-  // between[i] is the stretch just below named[i].
-  const between = named.map(() => new Map<string, Col>());
-  const home = (khz: number, band: Band): Map<string, Col> => {
-    let i =
-      band.id !== CATCH_ALL
-        ? named.findIndex((n) => n.id === band.id)
-        : named.findIndex((n) => n.kind === "ham" && khz >= n.fromKhz && khz <= n.toKhz);
-    if (i >= 0) return inBand[i];
-    i = named.findIndex((n) => n.fromKhz > khz);
-    return between[i < 0 ? named.length - 1 : i];
-  };
-
-  for (const s of slots) {
-    const cols = home(s.broadcast.khz, s.band);
-    const key = `k${s.broadcast.khz}`;
-    const c = cols.get(key);
-    if (c) c.slots.push(s);
-    else cols.set(key, { khz: s.broadcast.khz, slots: [s] });
-  }
-  for (const a of activities) {
-    home(a.fromKhz, a.band).set(`a${a.id}`, { khz: a.fromKhz, slots: [], activity: a });
-  }
-  const fmAt = named.findIndex((n) => n.kind === "fm");
-  if (fmAt >= 0) {
-    for (const st of fm) {
-      const khz = Math.round(st.mhz * 1000);
-      const c = inBand[fmAt].get(`k${khz}`);
-      if (c) c.fm!.push(st);
-      else inBand[fmAt].set(`k${khz}`, { khz, slots: [], fm: [st] });
-    }
-  }
-  named.forEach((b, i) => {
-    if (b.kind !== "sw" && b.kind !== "mw" && b.kind !== "lw") return;
-    const step = b.stepKhz;
-    if (!(step >= 1)) return;
-    for (let f = Math.ceil(b.fromKhz / step) * step; f <= b.toKhz; f += step) {
-      if (!inBand[i].has(`k${f}`)) inBand[i].set(`k${f}`, { khz: f, slots: [] });
-    }
-  });
-
-  const out: DialSegment[] = [];
-  named.forEach((b, i) => {
-    if (between[i].size) {
-      out.push({
-        key: `gap-${b.id}`,
-        fromKhz: i ? named[i - 1].toKhz : 0,
-        toKhz: b.fromKhz,
-        columns: sorted(between[i]),
-      });
-    }
-    if (inBand[i].size) {
-      out.push({
-        key: b.id,
-        band: b,
-        fromKhz: b.fromKhz,
-        toKhz: b.toKhz,
-        columns: sorted(inBand[i]),
-      });
-    }
-  });
-  return out;
-}
-
 // ----------------------------------------------------------------- lanes
 
 export interface LaneLayout {
@@ -205,9 +93,4 @@ export function layoutLanes(slots: readonly Slot[], minRank: number, maxLanes = 
     placed.push({ slot: s, lane });
   }
   return { placed, lanes: lanes.length, marks };
-}
-
-/** "5900–6200 kHz" or "9.4–9.9 MHz". */
-export function rangeLabel(fromKhz: number, toKhz: number): string {
-  return toKhz >= 10000 ? `${fromKhz / 1000}–${toKhz / 1000} MHz` : `${fromKhz}–${toKhz} kHz`;
 }

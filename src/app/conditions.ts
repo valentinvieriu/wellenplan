@@ -32,14 +32,19 @@ export async function fetchConditions(
   return { sfi: space.sfi, kp: space.kp, weather, fetched: new Date().toISOString(), errors };
 }
 
-const hhmm = (ms: number) => new Date(ms).toISOString().slice(11, 16);
+/** Writes a time of day; without one the notes are in UTC and say so. */
+type Clock = (at: Date) => string;
 
-/** Group the hours matching `pred` into "21:00–23:00" style ranges (UTC). */
+const utc: Clock = (at) => at.toISOString().slice(11, 16);
+
+/** The hours matching `pred` as "21:00–23:00, 02:00–03:00". */
 function ranges(
   hours: readonly WeatherHour[],
   window: Window,
   pred: (w: WeatherHour) => boolean,
-): string[] {
+  clock?: Clock,
+): string {
+  const time = (ms: number) => (clock ?? utc)(new Date(ms));
   const from = window.from.getTime();
   const to = window.to.getTime();
   const hit = hours
@@ -51,11 +56,11 @@ function ranges(
   let start = 0;
   for (let i = 0; i < hit.length; i++) {
     if (i === hit.length - 1 || hit[i + 1] - hit[i] > 3600000) {
-      out.push(`${hhmm(hit[start])}–${hhmm(hit[i] + 3600000)}`);
+      out.push(`${time(hit[start])}–${time(hit[i] + 3600000)}`);
       start = i + 1;
     }
   }
-  return out;
+  return out.length && !clock ? `${out.join(", ")} UTC` : out.join(", ");
 }
 
 export interface ConditionNote {
@@ -68,8 +73,8 @@ export interface ConditionNote {
   warn: boolean;
 }
 
-/** Structured notes for solar flux, Kp and thunderstorms. */
-export function conditionNotes(c: Conditions, window: Window): ConditionNote[] {
+/** Structured notes for solar flux, Kp and thunderstorms. The page passes its local clock. */
+export function conditionNotes(c: Conditions, window: Window, clock?: Clock): ConditionNote[] {
   const notes: ConditionNote[] = [];
   if (c.sfi !== undefined) {
     const s = c.sfi;
@@ -94,14 +99,14 @@ export function conditionNotes(c: Conditions, window: Window): ConditionNote[] {
     notes.push({ id: "kp", short: `Kp ${k.toFixed(1)}`, text: `Kp ${k}: ${word}`, warn: k >= 4 });
   }
   if (c.weather?.length) {
-    const storm = ranges(c.weather, window, (w) => w.code >= 95 && w.code <= 99);
-    if (storm.length) {
-      const text = `Thunderstorm risk ${storm.join(", ")}`;
+    const storm = ranges(c.weather, window, (w) => w.code >= 95 && w.code <= 99, clock);
+    if (storm) {
+      const text = `Thunderstorm risk ${storm}`;
       notes.push({ id: "weather", short: text, text, warn: true });
     } else {
-      const cape = ranges(c.weather, window, (w) => (w.cape ?? 0) > 1000);
-      if (cape.length) {
-        const text = `Thunderstorms possible ${cape.join(", ")}`;
+      const cape = ranges(c.weather, window, (w) => (w.cape ?? 0) > 1000, clock);
+      if (cape) {
+        const text = `Thunderstorms possible ${cape}`;
         notes.push({ id: "weather", short: text, text, warn: true });
       } else {
         notes.push({

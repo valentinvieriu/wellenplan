@@ -97,3 +97,32 @@ export function targetTags(key: string): string[] {
   const p = parents[key] ?? [];
   return [key, ...p.filter((t) => t !== key)];
 }
+
+const DIRECTION: Record<string, string> = {
+  N: "Northern",
+  S: "Southern",
+  E: "Eastern",
+  W: "Western",
+  C: "Central",
+};
+
+/**
+ * The name of a target code. The README lists only some: the others are a
+ * direction and a region ("SEu", from its "S.. - South .." line) or a country.
+ */
+export function targetName(
+  code: string,
+  codes: {
+    readonly targets: Readonly<Record<string, string>>;
+    readonly countries: Readonly<Record<string, string>>;
+  },
+): string | undefined {
+  const listed = codes.targets[code];
+  if (listed) return listed;
+  const m = code.match(/^([NSEWC])([A-Z][a-z]+)$/u);
+  const region = m && codes.targets[m[2]]?.replace(/\s*\(.*$/u, "");
+  // "North America", but "Northern Africa".
+  if (m && region)
+    return `${DIRECTION[m[1]]} ${region}`.replace(/^(North|South)ern (?=America)/u, "$1 ");
+  return codes.countries[code];
+}

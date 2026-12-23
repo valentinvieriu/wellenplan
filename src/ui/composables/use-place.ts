@@ -23,6 +23,7 @@ export function usePlace(defaultPlace: Place, store: Store, onChange?: () => voi
   function resetPlace() {
     setPlace(defaultPlace);
     store.set("place", null);
+    placeOpen.value = false;
   }
   function useMyLocation() {
     geoMsg.value = "";
@@ -37,9 +38,10 @@ export function usePlace(defaultPlace: Place, store: Store, onChange?: () => voi
         setPlace({
           lat: pos.coords.latitude,
           lon: pos.coords.longitude,
-          label: "Browser location",
+          label: "My location",
           source: "browser",
         });
+        placeOpen.value = false;
       },
       (err) => {
         geoBusy.value = false;
@@ -64,7 +66,7 @@ export function usePlace(defaultPlace: Place, store: Store, onChange?: () => voi
       Math.abs(lat) > 90 ||
       Math.abs(lon) > 180
     ) {
-      geoMsg.value = "Latitude must be between -90 and 90, longitude between -180 and 180.";
+      geoMsg.value = "Enter a latitude from -90 to 90 and a longitude from -180 to 180.";
       return;
     }
     geoMsg.value = "";
@@ -89,6 +91,7 @@ export function usePlace(defaultPlace: Place, store: Store, onChange?: () => voi
     geoBusy,
     placeOpen,
     manual,
+    prefillManual,
     restore,
     setPlace,
     resetPlace,

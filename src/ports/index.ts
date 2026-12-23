@@ -477,6 +477,22 @@ export interface AiSettingsLike {
   readonly model: string;
 }
 
+/** How much a model reasons before it answers; "none" switches it off. */
+export type ReasoningLevel = "none" | "low" | "medium" | "high";
+
+/** One model a provider offers. An absent field means the provider does not say. */
+export interface LlmModel {
+  readonly id: string;
+  /** The provider's name for the model, when it is not the id. */
+  readonly label?: string;
+  /** A few words shown behind the name: the size, where it runs. */
+  readonly note?: string;
+  /** Whether it can call tools. The assistant needs tools, so `false` is listed but cannot be chosen. */
+  readonly tools?: boolean;
+  /** The reasoning levels it accepts, or `false` when there is nothing to set. */
+  readonly reasoning?: readonly ReasoningLevel[] | false;
+}
+
 /** An LLM provider the assistant can talk to straight from the browser. */
 export interface LlmProvider {
   readonly id: string;
@@ -485,11 +501,19 @@ export interface LlmProvider {
   readonly defaultBaseURL?: string;
   readonly defaultModels?: readonly string[];
   create(s: AiSettingsLike): Promise<LanguageModel>;
+  /**
+   * Lists the models that can chat, in the order to show them, with what the
+   * provider says about each. Throws when it cannot. Default: the ids from the
+   * OpenAI-style `{baseURL}/models`.
+   */
+  models?(s: AiSettingsLike, signal?: AbortSignal): Promise<readonly LlmModel[]>;
+  /** Runs on the listener's own computer without a key: the first run looks for it. */
+  readonly local?: boolean;
   /** The key may be left empty but is accepted (custom endpoints). */
   readonly keyOptional?: boolean;
-  /** Auth headers for the provider's /models listing. Default: Bearer token. */
+  /** Auth headers for the default `/models` listing. Default: Bearer token. */
   readonly headers?: (apiKey: string) => Record<string, string>;
-  /** Query string for the /models listing (no leading "?"). */
+  /** Query string for the default `/models` listing (no leading "?"). */
   readonly modelsQuery?: string;
   /** Shown in the settings form (setup, CORS, privacy). */
   readonly setupHint?: string;
@@ -560,7 +584,7 @@ export interface WellenplanConfig {
   readonly antennas?: readonly Antenna[];
   readonly planner?: {
     /**
-     * What the planner's band chips and sections are. "receiver": the receiver
+     * The planner's band list until the listener chooses. "receiver": the receiver
      * profile's `presets` (its band menu), falling back to "bands" when it has
      * none. "bands": the broadcast bands of the region. Default: "receiver".
      */

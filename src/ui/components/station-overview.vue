@@ -5,6 +5,7 @@
 import { computed } from "vue";
 import type { Slot, Window } from "../../domain/types.ts";
 import { sampleAt } from "../dial.ts";
+import { untilText } from "../rows.ts";
 import { fmtLocal, LEVEL_RANK, levelGradient, slotKey } from "../helpers.ts";
 
 const props = defineProps<{
@@ -149,7 +150,7 @@ const cur = computed(() => `${Math.min(100, Math.max(0, pct(props.at.getTime()))
           {{ n.lang }} <small>{{ n.meta }}</small>
           <em v-if="i === 0 && LEVEL_RANK[n.level] >= 1">best bet</em>
         </span>
-        <small class="until">until {{ endText(n.slot.to) }}</small>
+        <small class="until">{{ untilText(n.slot) }}</small>
       </li>
     </ul>
     <p v-else class="hint">

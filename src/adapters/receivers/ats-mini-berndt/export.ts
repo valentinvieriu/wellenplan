@@ -46,7 +46,7 @@ export function memFields(kind: ListItem["kind"], khz: number, mode: Mode, rule:
   };
 }
 
-/** One mem.txt line (also used for the single-line preview in the drawer). */
+/** One mem.txt line (also used for the single line in the details panel). */
 export function memLine(
   slot: number,
   item: Pick<ListItem, "kind" | "khz" | "mode">,

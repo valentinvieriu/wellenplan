@@ -18,7 +18,7 @@ export interface EibiRow {
   readonly siteRemark: string;
   readonly siteKey?: string;
   readonly siteGuessed?: boolean;
-  /** EiBi persistence code (entry #9). */
+  /** EiBi persistence code (entry #9); 90 and up also flags a utility station. */
   readonly persistence: number;
   /** MMDD, only meaningful for persistence 6. */
   readonly validFrom?: string;
@@ -100,7 +100,7 @@ export function parseSkedCsv(text: string): EibiRow[] {
       siteRemark: f[7].trim(),
       persistence: Number.isFinite(persistence) ? persistence : 1,
     };
-    if (b.persistence === 6) {
+    if (b.persistence % 90 === 6) {
       const from = ddmmToMmdd(p10.trim());
       const to = ddmmToMmdd(p11.trim());
       if (from && to) {

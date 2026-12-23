@@ -110,28 +110,3 @@ export const renderMarkdown = (src: string): string => {
   flushList();
   return out.join("");
 };
-
-/** One-line chip label for a tool call + result. */
-export const toolLabel = (name: string, output?: unknown): string => {
-  const o = (output ?? {}) as Record<string, unknown>;
-  const count = (k: string): number | undefined =>
-    Array.isArray(o[k]) ? (o[k] as unknown[]).length : undefined;
-  switch (name) {
-    case "get_location":
-      return "checked location and sunset";
-    case "get_weather":
-      return "checked the weather";
-    case "get_space_weather":
-      return "checked solar flux and Kp";
-    case "list_candidates": {
-      const n = count("candidates");
-      return n === undefined ? "looking up candidates" : `looked up ${n} candidates`;
-    }
-    case "get_broadcast":
-      return "read broadcast details";
-    case "get_radio_tips":
-      return "looked up radio tips";
-    default:
-      return name;
-  }
-};

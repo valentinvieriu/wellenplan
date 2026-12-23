@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-21T12:58:57.761Z",
+  "generated": "2026-12-23T06:49:19.299Z",
   "sources": [
     {
       "id": "eibi",
@@ -10,10 +10,10 @@
         "licence": "Free to copy and distribute",
         "attribution": "Shortwave and mediumwave schedule by Eike Bierwirth (eibispace.de)."
       },
-      "version": 1,
+      "version": 2,
       "label": "B26",
       "rawHash": "fdb9604862b0ef5ba102bf0fc74dc365b8684142b287ec5c893a11d17f69e3e1",
-      "fetched": "2026-12-21T12:58:57.761Z",
+      "fetched": "2026-12-23T06:49:19.299Z",
       "file": "eibi.json",
       "count": 8135
     },

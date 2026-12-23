@@ -1,6 +1,13 @@
 import { describe, it, expect } from "vite-plus/test";
-import { isActiveOn, occurrences, scheduleText, statusText } from "./schedule.ts";
-import type { NormalizedBroadcast } from "./types.ts";
+import {
+  buildSlots,
+  isActiveOn,
+  langCodes,
+  occurrences,
+  scheduleText,
+  statusText,
+} from "./schedule.ts";
+import type { Band, NormalizedBroadcast, RuntimeSchedule } from "./types.ts";
 
 function bc(p: Partial<NormalizedBroadcast>): NormalizedBroadcast {
   return {
@@ -75,5 +82,60 @@ describe("occurrences", () => {
     // Saturday-start window does not match "Fr"
     const w3 = { from: new Date("2026-11-28T23:30:00Z"), to: new Date("2026-11-29T03:00:00Z") };
     expect(occurrences(b, w3)).toHaveLength(0);
+  });
+});
+
+describe("buildSlots", () => {
+  const sw: Band = {
+    id: "31m",
+    label: "31 m",
+    kind: "sw",
+    fromKhz: 9400,
+    toKhz: 9900,
+    mode: "AM",
+    stepKhz: 5,
+  };
+  const schedule = (...list: Partial<NormalizedBroadcast>[]): RuntimeSchedule => ({
+    id: "t",
+    broadcasts: list.map((p, i) => ({ ...bc(p), id: `t:${i}` })),
+    sites: {},
+    labels: { lang: {}, country: {}, target: {} },
+  });
+  const slotsOf = (s: RuntimeSchedule, from: string, to: string) =>
+    buildSlots(
+      s,
+      { lat: 48, lon: 11, label: "", source: "default" },
+      { from: new Date(from), to: new Date(to) },
+      () => ({ score: 50, level: "possible", reasons: [] }),
+      () => sw,
+    );
+
+  it("joins a round-the-clock service across 00:00 UTC", () => {
+    const all = slotsOf(schedule({}), "2026-11-27T18:00:00Z", "2026-11-28T06:00:00Z");
+    expect(all).toHaveLength(1);
+    expect(all[0].to.toISOString()).toBe("2026-11-28T06:00:00.000Z");
+    expect(all[0].end).toBeUndefined();
+  });
+  it("joins entries that follow each other and says when the last one ends", () => {
+    const s = schedule(
+      { startUtc: 20 * 60, endUtc: 1440 },
+      { startUtc: 0, endUtc: 120 },
+      { startUtc: 120, endUtc: 180, station: "Other" },
+    );
+    const got = slotsOf(s, "2026-11-27T18:00:00Z", "2026-11-28T01:00:00Z");
+    expect(got).toHaveLength(1);
+    expect(got[0].to.toISOString()).toBe("2026-11-28T01:00:00.000Z");
+    expect(got[0].end?.toISOString()).toBe("2026-11-28T02:00:00.000Z");
+  });
+  it("keeps separate transmissions apart", () => {
+    const s = schedule({ startUtc: 1140, endUtc: 1170 }, { startUtc: 1200, endUtc: 1230 });
+    expect(slotsOf(s, "2026-11-27T18:00:00Z", "2026-11-27T22:00:00Z")).toHaveLength(2);
+  });
+});
+
+describe("langCodes", () => {
+  it("splits an entry with several languages", () => {
+    expect(langCodes("D,E")).toEqual(["D", "E"]);
+    expect(langCodes("")).toEqual([]);
   });
 });

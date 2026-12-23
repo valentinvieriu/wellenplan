@@ -4,10 +4,11 @@
 
 The one tool is the **Planner**. It opens on the current time and the next 12 hours, by day or by night:
 
-- two views of the schedule: **By frequency** (the dial left to right through LW, MW, the metre bands, ham bands and FM, hours running down) and **On air now** (one ranked row per frequency),
-- blocks coloured likely, possible or unlikely, with the reasons,
-- "Tune to": type the number on your radio's display and see what should be there,
-- a detail drawer with tuning hints and export of your picks in your radio's file format,
+- the bands on the left, by your radio's names or by meters, with how many stations are likely on each,
+- a list with the best signal first, one row per frequency, and a timeline of the same band,
+- a find box: type a station, a language or the number on your radio's display and see what should be there,
+- details with what to set on the radio and why a station is likely, possible or unlikely,
+- your own list, exported in your radio's file format,
 - an optional AI assistant (bring your own model, or sign in with a ChatGPT plan on the local dev server) that checks weather and sky and tells you what to try first.
 
 The site has four sections: **Learn** (`docs/learn/`: how radio reaches you, antennas), the **ATS Mini** handbook (`docs/receivers/`), and two tools with their manuals, the **Planner** (`docs/planner/`: how to use it, the model, the sources) and **Radio Control** (`docs/radio-control/`: set up the radio over USB, on a local copy). `docs/project/` explains how to fork it and how to keep it current ([Maintenance](docs/project/maintenance.md): dependencies, new firmware builds, FM rescans).

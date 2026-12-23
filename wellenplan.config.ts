@@ -33,7 +33,8 @@ export default defineConfig({
     wire({ id: "wire", label: "Wire on the socket or rod", maxCm: 700 }),
     dipole({ id: "dipole", label: "Dipole on a cable", maxCm: 200 }),
   ],
-  // Chips and sections follow the radio's band menu ("bands": the broadcast meter bands).
+  // The band list a new visitor sees: the radio's band menu ("bands": the meter bands).
+  // Listeners can switch it in the Planner.
   planner: { groupBy: "receiver" },
   storagePrefix: "wellenplan",
 });

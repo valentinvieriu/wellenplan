@@ -234,7 +234,7 @@ Each broadcast is scored on its own; the model does not know about the other sta
 
 ## The antenna's size {#antenna-size}
 
-The **Antenna** section of the [detail drawer](./using-the-planner.md#antenna) says how long to make your antenna for one frequency. It does not change the score. The rules are in `src/domain/antenna.ts`.
+The **Antenna** section in the [details of a station](./using-the-planner.md#antenna) says how long to make your antenna for one frequency. It does not change the score. The rules are in `src/domain/antenna.ts`.
 
 Two lengths matter for each design:
 

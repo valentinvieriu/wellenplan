@@ -20,20 +20,21 @@ export function useConditions(
   let ctl: AbortController | undefined;
 
   const winKey = computed(() => `${win.value.from.getTime()}-${win.value.to.getTime()}`);
+  async function refresh() {
+    ctl?.abort();
+    const mine = (ctl = new AbortController());
+    condLoading.value = true;
+    const c = await fetchConditions(place.value, win.value, live, mine.signal);
+    if (mine === ctl) {
+      conditions.value = c;
+      condLoading.value = false;
+    }
+  }
   watch(
     [place, winKey],
     () => {
       clearTimeout(timer);
-      timer = setTimeout(async () => {
-        ctl?.abort();
-        const mine = (ctl = new AbortController());
-        condLoading.value = true;
-        const c = await fetchConditions(place.value, win.value, live, mine.signal);
-        if (mine === ctl) {
-          conditions.value = c;
-          condLoading.value = false;
-        }
-      }, 400);
+      timer = setTimeout(() => void refresh(), 400);
     },
     { immediate: true },
   );
@@ -44,7 +45,7 @@ export function useConditions(
 
   const condNotes = computed(() => {
     try {
-      return conditionNotes(conditions.value, win.value);
+      return conditionNotes(conditions.value, win.value, fmtLocal);
     } catch {
       return [];
     }
@@ -71,10 +72,11 @@ export function useConditions(
     );
     return `Next: ${first.join(", ")} local`;
   });
-  const sunShort = computed(() => {
-    const e = sunEvents.value.find((x) => x.kind === "sunrise" || x.kind === "sunset");
-    return e ? `${SUN_LABEL[e.kind]} ${fmtLocal(e.t)}` : "";
+  /** "Dark until 08:02" or "Daylight until 16:25". */
+  const lightText = computed(() => {
+    const turn = sunEvents.value.find((x) => x.kind === "sunrise" || x.kind === "sunset");
+    return turn ? `${turn.kind === "sunrise" ? "Dark" : "Daylight"} until ${fmtLocal(turn.t)}` : "";
   });
 
-  return { conditions, condLoading, condNotes, sunText, sunShort };
+  return { conditions, condLoading, condNotes, sunText, lightText, refresh };
 }

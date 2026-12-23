@@ -169,9 +169,14 @@ export interface Window {
 export interface Slot {
   readonly broadcast: RuntimeBroadcast;
   readonly band: Band;
-  /** Clipped to the window. */
+  /**
+   * Clipped to the window. Entries of one station that follow each other
+   * without a gap (a round-the-clock service listed per UTC day) are one slot.
+   */
   readonly from: Date;
   readonly to: Date;
+  /** When the transmission ends, past the window too; absent when it runs on for a day or more. */
+  readonly end?: Date;
   readonly samples: readonly PredictionSample[];
   /** Best sample's score; used for sorting and filtering. */
   readonly best: number;
@@ -204,7 +209,7 @@ export interface AssistantContext {
   readonly slots: readonly Slot[];
   readonly activities: readonly Activity[];
   readonly fm: readonly FmStation[];
-  /** The slot open in the detail drawer, if any. */
+  /** The slot open in the details panel, if any. */
   readonly focus?: Slot;
   /** The time the listener is looking at; absent means now. */
   readonly at?: Date;
@@ -243,6 +248,13 @@ export type ReasonCode =
   | "site-unknown"
   | (string & {});
 
+/**
+ * What a schedule entry is when it is not an ordinary broadcast: a utility
+ * station (weather, coast, aeronautical, navy, number stations), a digital
+ * transmission an analogue radio only hears as noise, or a jammer.
+ */
+export type ServiceKind = "utility" | "digital" | "jammer";
+
 /** One broadcast in a schedule source's normalized output. No source-specific codes. */
 export interface NormalizedBroadcast {
   readonly khz: number;
@@ -258,7 +270,9 @@ export interface NormalizedBroadcast {
   readonly valid?: { readonly from: string; readonly to: string };
   readonly status?: "irregular" | "test" | "tentative";
   readonly station: string;
-  /** Language key into labels.lang. */
+  /** Absent for an ordinary broadcast. */
+  readonly service?: ServiceKind;
+  /** Language key into labels.lang; several are joined by commas ("D,E"): see `langCodes`. */
   readonly lang: string;
   /** Home country key into labels.country. */
   readonly country: string;

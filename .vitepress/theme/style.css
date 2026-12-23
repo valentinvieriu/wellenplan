@@ -23,6 +23,18 @@
   /* The AI assistant's one colour. */
   --ex-ai: #7c3aed;
   --ex-ai-soft: rgba(124, 58, 237, 0.12);
+  /* The same scale as text and as fills behind text (each pair at least 4.5:1). */
+  --ex-likely-text: #15803d;
+  --ex-likely-fill: #d9efe0;
+  --ex-possible-text: #7a4d00;
+  --ex-possible-fill: #f8ebcf;
+  --ex-unlikely-fill: #eceff2;
+  --ex-ai-text: #6d28d9;
+  --ex-ai-fill: #f1ebfd;
+  /* The selected row, the selected time, and text that says something went wrong. */
+  --ex-selected: #e2f4f1;
+  --ex-cursor: #c0212f;
+  --ex-error-text: #b91c1c;
   /* FM proximity: how far the transmitter is (near, regional, distant). */
   --ex-fm-near: var(--vp-c-brand-1);
   --ex-fm-regional: color-mix(in srgb, var(--vp-c-brand-1) 45%, var(--vp-c-bg));
@@ -53,6 +65,16 @@
   --ex-unlikely-soft: rgba(100, 116, 139, 0.18);
   --ex-ai: #a78bfa;
   --ex-ai-soft: rgba(167, 139, 250, 0.14);
+  --ex-likely-text: #4ade80;
+  --ex-likely-fill: #173524;
+  --ex-possible-text: #facc15;
+  --ex-possible-fill: #3a3112;
+  --ex-unlikely-fill: #2a2d33;
+  --ex-ai-text: #c4b5fd;
+  --ex-ai-fill: #2c2540;
+  --ex-selected: #15332f;
+  --ex-cursor: #f87171;
+  --ex-error-text: #fca5a5;
   --ex-night: rgba(148, 163, 184, 0.07);
   --ex-night-fill: rgba(148, 163, 184, 0.14);
 }

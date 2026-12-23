@@ -1,158 +1,286 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from "vue";
+import {
+  computed,
+  markRaw,
+  nextTick,
+  onBeforeUnmount,
+  onMounted,
+  ref,
+  shallowRef,
+  useId,
+  watch,
+} from "vue";
 import type { ModelMessage } from "ai";
 import type { AssistantContext, Slot } from "../../domain/types.ts";
-import { FORECAST_PROMPT, suggestedPrompts } from "../prompt.ts";
-import { renderMarkdown, toolLabel } from "../markdown.ts";
+import { slotKey } from "../../ui/helpers.ts";
+import { renderMarkdown } from "../markdown.ts";
+import { slotFor, type StationPick } from "../picks.ts";
+import {
+  focusPrompts,
+  forecastLabel,
+  forecastPrompt,
+  type QuestionSubject,
+  SUGGESTED_PROMPTS,
+} from "../prompt.ts";
 import {
   type AiSettings,
-  DEFAULT_SETTINGS,
-  providerOf,
   createModel,
+  DEFAULT_SETTINGS,
   explainError,
+  findLocal,
   isConfigured,
   loadSettings,
+  type LocalFind,
+  mayLookLocally,
+  modelLine,
+  type Problem,
   saveSettings,
 } from "../settings.ts";
+import { doing, type Step, stepLabel, stepsSummary } from "../steps.ts";
 import AssistantSettings from "./assistant-settings.vue";
+import FirstRun from "./first-run.vue";
+import ModelPicker from "./model-picker.vue";
+import PickCard from "./pick-card.vue";
+import { useModels } from "./use-models.ts";
 
-const props = defineProps<{ getContext: () => AssistantContext; focus?: Slot }>();
-const emit = defineEmits<{ (e: "close"): void }>();
+const props = defineProps<{
+  getContext: () => AssistantContext;
+  /** The broadcast the listener asks about. */
+  focus?: Slot;
+  /** What the list shows now, e.g. "20:00, SW2". */
+  contextLabel?: string;
+  /** Already in My list. */
+  inList?: (slot: Slot) => boolean;
+  /** The list shows only the picks. */
+  only?: boolean;
+}>();
+const emit = defineEmits<{
+  "clear-focus": [];
+  select: [slot: Slot];
+  add: [slots: readonly Slot[]];
+  picks: [slots: readonly Slot[]];
+  "update:only": [on: boolean];
+}>();
 
-type Part =
-  | { kind: "text"; text: string }
-  | {
-      kind: "tool";
-      id: string;
-      name: string;
-      input: unknown;
-      output?: unknown;
-      error?: string;
-      done: boolean;
-      open: boolean;
-    };
-interface Msg {
-  id: number;
-  role: "user" | "assistant";
-  parts: Part[];
-  error?: { message: string; hint?: string };
-  stopped?: boolean;
+// ---------------------------------------------------------------- the model
+
+type View = "looking" | "first" | "settings" | "chat";
+const settings = ref<AiSettings>(DEFAULT_SETTINGS);
+const view = ref<View>("looking");
+const found = shallowRef<readonly LocalFind[]>([]);
+const nothingFound = ref(false);
+const list = useModels();
+const modelOpen = ref(false);
+const modelButton = ref<HTMLButtonElement>();
+const modelRowId = useId();
+const leaving = new AbortController();
+
+const chosenModel = computed(() => list.models.value.find((m) => m.id === settings.value.model));
+
+/** Looks for Ollama and LM Studio on this computer. Finding none is no error: the form follows. */
+async function look() {
+  view.value = "looking";
+  nothingFound.value = false;
+  const f = await findLocal(leaving.signal);
+  if (leaving.signal.aborted || view.value !== "looking") return;
+  found.value = f;
+  nothingFound.value = f.length === 0;
+  view.value = f.length > 0 ? "first" : "settings";
+}
+onMounted(() => {
+  settings.value = loadSettings();
+  if (isConfigured(settings.value)) view.value = "chat";
+  else if (settings.value.kind === "" && mayLookLocally()) void look();
+  else view.value = "settings";
+});
+
+function keep(value: AiSettings) {
+  settings.value = value;
+  saveSettings(value);
+}
+function onSave(value: AiSettings) {
+  keep(value);
+  view.value = "chat";
+  void focusInput();
+}
+function toggleModel() {
+  modelOpen.value = !modelOpen.value;
+  if (modelOpen.value) list.ensure(settings.value);
+}
+function closeModel() {
+  modelOpen.value = false;
+  modelButton.value?.focus();
 }
 
-const settings = ref<AiSettings>(DEFAULT_SETTINGS);
-const catalog = ref<readonly string[]>([]);
-const showSettings = ref(true);
-const messages = ref<Msg[]>([]);
-const history = ref<ModelMessage[]>([]);
+// ----------------------------------------------------------------- the chat
+
+type Block =
+  | { kind: "text"; text: string }
+  | { kind: "picks"; at: Date; picks: readonly StationPick[] };
+interface Answer {
+  id: number;
+  question: string;
+  subject: QuestionSubject;
+  /** The history before the question, for another try. */
+  before: readonly ModelMessage[];
+  steps: Step[];
+  stepsOpen: boolean;
+  blocks: Block[];
+  seconds?: number;
+  problem?: Problem;
+  note?: string;
+}
+
+const answers = ref<Answer[]>([]);
+// The messages for the model, and whose reasoning is in them.
+let history: readonly ModelMessage[] = [];
+let historyOf = "";
 const input = ref("");
 const running = ref(false);
-const phase = ref<"waiting" | "thinking" | "tool" | "writing">("waiting");
-const toolName = ref("");
+const phase = ref("");
 const elapsed = ref(0);
-const scroller = ref<HTMLElement | null>(null);
+const root = ref<HTMLElement>();
+const scroller = ref<HTMLElement>();
+const inputBox = ref<HTMLTextAreaElement>();
 let controller: AbortController | undefined;
 let timer: ReturnType<typeof setInterval> | undefined;
 let seq = 0;
 
-onMounted(() => {
-  settings.value = loadSettings();
-  showSettings.value = !isConfigured(settings.value);
+/** The time the list looks at; undefined for now. */
+const at = computed(() => {
+  const t = props.getContext().at;
+  return t && Math.abs(t.getTime() - Date.now()) > 5 * 60_000 ? t : undefined;
 });
-onBeforeUnmount(() => {
-  controller?.abort();
-  clearInterval(timer);
-});
-
-const prompts = computed(() => suggestedPrompts(props.focus));
-const providerName = computed(() => providerOf(settings.value.kind).label);
-const statusText = computed(() => {
-  const s = `${elapsed.value}s`;
-  switch (phase.value) {
-    case "thinking":
-      return `Thinking… ${s}`;
-    case "tool":
-      return `Calling ${toolName.value.replaceAll("_", " ")}… ${s}`;
-    case "writing":
-      return `Writing… ${s}`;
-    default:
-      return `Waiting for the model… ${s}`;
-  }
-});
-
-const onSave = (value: AiSettings) => {
-  settings.value = value;
-  saveSettings(value);
-  showSettings.value = false;
+const languages = computed(() => props.getContext().schedule?.labels.lang ?? {});
+const focusName = computed(() =>
+  props.focus ? `${props.focus.broadcast.khz} ${props.focus.broadcast.station}` : "",
+);
+/** The last answer with stations: "Show only these" is about its cards. */
+const lastPicks = computed(
+  () => answers.value.findLast((a) => a.blocks.some((b) => b.kind === "picks"))?.id,
+);
+const slotsOf = (picks: readonly StationPick[]) => picks.map((p) => p.slot);
+/** The slot in the list as it is now: the time may have moved since the answer. */
+const current = (s: Slot): Slot => slotFor(s.broadcast.id, props.getContext()) ?? s;
+const has = (s: Slot): boolean => props.inList?.(s) ?? false;
+const missing = (picks: readonly StationPick[]) => slotsOf(picks).filter((s) => !has(s));
+const addAllLabel = (picks: readonly StationPick[]): string => {
+  const n = missing(picks).length;
+  if (n === 0) return "All in my list";
+  return n === picks.length ? `Add all ${n} to my list` : `Add the other ${n} to my list`;
 };
 
-const scrollDown = async () => {
+const scrollDown = async (force = false) => {
   await nextTick();
   const el = scroller.value;
-  if (el && el.scrollHeight - el.scrollTop - el.clientHeight < 160) el.scrollTop = el.scrollHeight;
+  if (!el) return;
+  if (force || el.scrollHeight - el.scrollTop - el.clientHeight < 160) {
+    el.scrollTop = el.scrollHeight;
+  }
 };
 
-const send = async (text: string) => {
-  const content = text.trim();
-  if (!content || running.value || !isConfigured(settings.value)) return;
-  input.value = "";
-  messages.value.push({ id: ++seq, role: "user", parts: [{ kind: "text", text: content }] });
-  const reply: Msg = { id: ++seq, role: "assistant", parts: [] };
-  messages.value.push(reply);
-  const live = messages.value[messages.value.length - 1]!;
+/** Text that follows text goes on; after cards it starts a new block. */
+const addText = (a: Answer, delta: string) => {
+  const last = a.blocks.at(-1);
+  if (last?.kind === "text") last.text += delta;
+  else a.blocks.push({ kind: "text", text: delta });
+};
+const addPicks = (a: Answer, picks: readonly StationPick[], when: Date) => {
+  const block = a.blocks.find((b) => b.kind === "picks");
+  const before = block?.picks ?? [];
+  const known = new Set(slotsOf(before));
+  // Raw, so that the planner gets its own slots back and not proxies of them.
+  const all = markRaw([...before, ...picks.filter((p) => !known.has(p.slot))]);
+  if (block) block.picks = all;
+  else a.blocks.push({ kind: "picks", at: when, picks: all });
+  emit("picks", slotsOf(all));
+};
+
+const emptyAnswer = (finish?: string): Problem => {
+  if (finish === "content-filter") {
+    return { title: "The model declined to answer.", hint: "Ask in another way." };
+  }
+  return {
+    title: "The model gave no answer.",
+    hint:
+      finish === "length"
+        ? "It used up its room for reasoning. Set Reasoning lower, or choose another model."
+        : "Try again, or choose another model.",
+  };
+};
+
+const send = async (text: string, about?: QuestionSubject) => {
+  const question = text.trim();
+  if (!question || running.value || !isConfigured(settings.value)) return;
+  const subject = about ?? { focus: props.focus, contextLabel: props.contextLabel };
+  const using = settings.value;
+  const owner = [using.kind, using.baseURL, using.model, using.apiKey].join("\n");
+  asked.value = subject.focus ? slotKey(subject.focus) : "";
+  modelOpen.value = false;
   running.value = true;
-  phase.value = "waiting";
+  phase.value = "Waiting for the model";
   elapsed.value = 0;
+  answers.value.push({
+    id: ++seq,
+    question,
+    subject: markRaw(subject),
+    before: markRaw([...history]),
+    steps: [],
+    stepsOpen: false,
+    blocks: [],
+  });
+  const a = answers.value.at(-1)!;
   const t0 = Date.now();
-  timer = setInterval(() => (elapsed.value = Math.round((Date.now() - t0) / 1000)), 500);
+  const seconds = () => Math.round((Date.now() - t0) / 1000);
+  timer = setInterval(() => (elapsed.value = seconds()), 500);
   controller = new AbortController();
-  const signal = controller.signal;
-  void scrollDown();
+  const { signal } = controller;
+  void scrollDown(true);
   try {
-    const [{ runAgent }, model] = await Promise.all([
+    const [{ portableHistory, runAgent }, model] = await Promise.all([
       import("../agent.ts"),
-      createModel(settings.value),
+      createModel(using),
     ]);
+    // Another model cannot use this one's reasoning.
+    if (historyOf !== owner) history = portableHistory(history);
     const result = await runAgent({
       model,
       getContext: props.getContext,
-      focus: props.focus,
-      history: history.value,
-      userText: content,
+      subject,
+      reasoning: using.reasoning,
+      history,
+      userText: question,
       signal,
       onEvent: (e) => {
         switch (e.type) {
           case "status":
-            phase.value = e.phase;
+            if (e.phase === "waiting") phase.value = "Waiting for the model";
+            else if (e.phase === "thinking") phase.value = "Thinking";
+            else if (e.phase === "writing") phase.value = "Writing";
             break;
-          case "text": {
-            const last = live.parts[live.parts.length - 1];
-            if (last?.kind === "text") last.text += e.delta;
-            else live.parts.push({ kind: "text", text: e.delta });
+          case "text":
+            addText(a, e.delta);
             break;
-          }
           case "tool-call":
-            toolName.value = e.name;
-            live.parts.push({
-              kind: "tool",
-              id: e.id,
-              name: e.name,
-              input: e.input,
-              done: false,
-              open: false,
-            });
+            phase.value = doing(e.name);
+            a.steps.push({ id: e.id, name: e.name, input: e.input, done: false });
+            // What follows is a new thought, not the same sentence.
+            if (a.blocks.at(-1)?.kind === "text") addText(a, "\n\n");
             break;
           case "tool-result":
           case "tool-error": {
-            const p = live.parts.find((x) => x.kind === "tool" && x.id === e.id);
-            if (p?.kind === "tool") {
-              p.done = true;
-              if (e.type === "tool-result") p.output = e.output;
-              else p.error = e.error;
-            }
+            const step = a.steps.find((s) => s.id === e.id);
+            if (!step) break;
+            step.done = true;
+            if (e.type === "tool-result") step.output = markRaw(Object(e.output) as object);
+            else step.error = e.error;
             break;
           }
+          case "picks":
+            addPicks(a, e.picks, e.at);
+            break;
           case "error":
-            live.error = explainError(e.error, settings.value);
+            a.problem = explainError(e.error, using);
             break;
           default:
             break;
@@ -160,11 +288,19 @@ const send = async (text: string) => {
         void scrollDown();
       },
     });
-    history.value = result.messages;
-    if (result.aborted) live.stopped = true;
+    const empty = !a.blocks.some((b) => b.kind === "picks" || b.text.trim() !== "");
+    if (result.aborted) a.note = "Stopped.";
+    else if (!result.failed && empty) a.problem = emptyAnswer(result.finish);
+    else if (result.finish === "length") a.note = "Cut off: the model reached its length limit.";
+    // A failed question is asked again from here, so the model does not see it twice.
+    if (!a.problem) {
+      history = result.messages;
+      historyOf = owner;
+    }
   } catch (error) {
-    live.error = explainError(error, settings.value);
+    a.problem = explainError(error, using);
   } finally {
+    a.seconds = seconds();
     running.value = false;
     clearInterval(timer);
     controller = undefined;
@@ -172,480 +308,312 @@ const send = async (text: string) => {
   }
 };
 
+const ask = () => {
+  const text = input.value;
+  if (running.value || !text.trim()) return;
+  input.value = "";
+  void send(text);
+};
+const retry = (a: Answer) => {
+  if (running.value) return;
+  const had = a.id === lastPicks.value;
+  answers.value = answers.value.filter((x) => x.id !== a.id);
+  // Its stations go with it; the ones before count again.
+  if (had) {
+    const last = answers.value.find((x) => x.id === lastPicks.value);
+    emit("picks", last?.blocks.flatMap((b) => (b.kind === "picks" ? slotsOf(b.picks) : [])) ?? []);
+  }
+  history = a.before;
+  void send(a.question, a.subject);
+};
 const stop = () => controller?.abort();
 const reset = () => {
   if (running.value) return;
-  messages.value = [];
-  history.value = [];
+  answers.value = [];
+  history = [];
+  asked.value = "";
+  emit("picks", []);
+  void focusInput();
 };
 const onKey = (e: KeyboardEvent) => {
   if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
     e.preventDefault();
-    void send(input.value);
+    ask();
   }
 };
+onBeforeUnmount(() => {
+  leaving.abort();
+  controller?.abort();
+  clearInterval(timer);
+});
 
-const pretty = (v: unknown): string => {
+// --------------------------------------------------- a broadcast to ask about
+
+/** The broadcast of the last question: its suggestions have done their job. */
+const asked = ref("");
+const offerFocus = computed(
+  () =>
+    props.focus !== undefined &&
+    answers.value.length > 0 &&
+    !running.value &&
+    asked.value !== slotKey(props.focus),
+);
+watch(
+  () => props.focus,
+  (f) => {
+    // "Ask about this" leads to the chat, not to a form that was left open.
+    if (f && view.value === "settings" && isConfigured(settings.value)) view.value = "chat";
+  },
+);
+
+const focusInput = async () => {
+  await nextTick();
+  const first = inputBox.value ?? root.value?.querySelector<HTMLElement>("select, input, button");
+  first?.focus();
+};
+/** The planner's own settings lead here. */
+const openSettings = () => {
+  modelOpen.value = false;
+  view.value = "settings";
+};
+defineExpose({ focusInput, openSettings });
+
+const pretty = (s: Step): string => {
   try {
-    return JSON.stringify(v, null, 1);
+    return JSON.stringify(
+      { input: s.input, ...(s.error ? { error: s.error } : { output: s.output }) },
+      undefined,
+      1,
+    );
   } catch {
-    return String(v);
+    return String(s.output);
   }
 };
-const chip = (p: Extract<Part, { kind: "tool" }>): string =>
-  p.error
-    ? `${p.name.replaceAll("_", " ")} failed`
-    : toolLabel(p.name, p.done ? p.output : undefined);
 </script>
 
 <template>
-  <section class="as-panel" aria-label="Assistant">
-    <header class="as-head">
-      <strong class="as-title"><span class="as-dot" aria-hidden="true" />Assistant</strong>
-      <button
-        v-if="isConfigured(settings) && !showSettings"
-        type="button"
-        class="as-model"
-        :title="`${providerName}: change model`"
-        @click="showSettings = true"
-      >
-        {{ settings.model }}
-      </button>
-      <span class="as-spacer" />
-      <button
-        v-if="messages.length > 0"
-        type="button"
-        class="as-icon"
-        title="New conversation"
-        :disabled="running"
-        @click="reset"
-      >
-        New
-      </button>
-      <button
-        type="button"
-        class="as-icon"
-        title="Settings"
-        aria-label="Settings"
-        @click="showSettings = !showSettings"
-      >
-        &#9881;
-      </button>
-      <button type="button" class="as-icon" title="Close" aria-label="Close" @click="emit('close')">
-        &times;
-      </button>
-    </header>
-
-    <AssistantSettings
-      v-if="showSettings"
+  <section ref="root" class="as-panel" aria-label="Assistant">
+    <div v-if="view === 'looking'" class="as-scroll as-form" role="status">
+      Looking for a model on this computer…
+    </div>
+    <FirstRun
+      v-else-if="view === 'first'"
       class="as-scroll"
-      :model-value="settings"
-      :catalog="catalog"
-      @save="onSave"
-      @cancel="showSettings = false"
-      @catalog="catalog = $event"
+      :found="found"
+      @start="onSave"
+      @other="view = 'settings'"
     />
+    <div v-else-if="view === 'settings'" class="as-scroll">
+      <p v-if="nothingFound" class="as-notfound" role="status">
+        No model server was found on this computer.
+      </p>
+      <AssistantSettings
+        :model-value="settings"
+        @save="onSave"
+        @cancel="view = 'chat'"
+        @look="look"
+      />
+    </div>
 
     <template v-else>
-      <div ref="scroller" class="as-scroll as-log">
-        <div v-if="messages.length === 0" class="as-intro">
+      <div class="as-top" @keydown.esc="modelOpen && ($event.stopPropagation(), closeModel())">
+        <div class="as-topline">
           <button
+            ref="modelButton"
             type="button"
-            class="as-forecast"
-            :disabled="running"
-            @click="send(FORECAST_PROMPT)"
+            class="as-model"
+            :aria-expanded="modelOpen"
+            :aria-controls="modelRowId"
+            title="Change the model or its reasoning"
+            @click="toggleModel"
           >
-            What can I hear now?
+            <span>{{ modelLine(settings, chosenModel) }}</span>
+            <span aria-hidden="true">{{ modelOpen ? "▴" : "▾" }}</span>
           </button>
-          <p class="as-note">
-            Predictions are heuristic. A schedule says what is on air, not what you will hear.
+          <button
+            v-if="answers.length > 0"
+            type="button"
+            class="as-link"
+            :disabled="running"
+            @click="reset"
+          >
+            New chat
+          </button>
+          <button type="button" class="as-link" @click="openSettings">Settings</button>
+        </div>
+        <div v-if="modelOpen" :id="modelRowId" class="as-modelrow">
+          <ModelPicker
+            :settings="settings"
+            :models="list.models.value"
+            :state="list.state.value"
+            :problem="list.problem.value"
+            @update="$event.model && keep({ ...settings, ...$event })"
+            @refresh="list.load(settings)"
+          />
+          <button type="button" class="as-btn" @click="closeModel">Done</button>
+        </div>
+      </div>
+
+      <div ref="scroller" class="as-scroll as-log">
+        <div v-if="answers.length === 0" class="as-intro">
+          <button type="button" class="as-btn as-primary as-big" @click="send(forecastPrompt(at))">
+            {{ forecastLabel(at) }}
+          </button>
+          <ul class="as-prompts" aria-label="Suggested questions">
+            <li v-for="p in [...(focus ? focusPrompts(focus) : []), ...SUGGESTED_PROMPTS]" :key="p">
+              <button type="button" class="as-prompt" @click="send(p)">{{ p }}</button>
+            </li>
+          </ul>
+          <p class="as-small">
+            The answers are estimates from the schedule and a simple model, not a promise.
           </p>
-          <div class="as-prompts">
-            <button v-for="p in prompts" :key="p" type="button" class="as-chipbtn" @click="send(p)">
-              {{ p }}
-            </button>
-          </div>
         </div>
 
-        <article v-for="m in messages" :key="m.id" class="as-msg" :class="`as-${m.role}`">
-          <template v-for="(p, i) in m.parts" :key="i">
-            <div v-if="p.kind === 'text' && m.role === 'user'" class="as-text">{{ p.text }}</div>
-            <!-- eslint-disable-next-line vue/no-v-html -- renderMarkdown escapes all HTML -->
-            <div
-              v-else-if="p.kind === 'text'"
-              class="as-text as-md"
-              v-html="renderMarkdown(p.text)"
-            />
-            <div v-else class="as-tool" :class="{ 'as-tool-err': p.error }">
+        <template v-for="a in answers" :key="a.id">
+          <p class="as-question">{{ a.question }}</p>
+          <article class="as-answer" :aria-busy="running && a === answers.at(-1)">
+            <div v-if="a.steps.some((s) => s.done)" class="as-steps">
+              <span>
+                {{ stepsSummary(a.steps)
+                }}{{ a.seconds === undefined ? "" : ` in ${a.seconds} s` }}.
+              </span>
               <button
                 type="button"
-                class="as-toolbtn"
-                :aria-expanded="p.open"
-                @click="p.open = !p.open"
+                class="as-link"
+                :aria-expanded="a.stepsOpen"
+                @click="a.stepsOpen = !a.stepsOpen"
               >
-                <span class="as-state">{{ p.error ? "!" : p.done ? "✓" : "…" }}</span>
-                {{ chip(p) }}
+                {{ a.stepsOpen ? "Hide steps" : "Show steps" }}
               </button>
-              <pre v-if="p.open" class="as-json">{{
-                pretty({ input: p.input, ...(p.error ? { error: p.error } : { output: p.output }) })
-              }}</pre>
+              <ol v-if="a.stepsOpen">
+                <li v-for="s in a.steps" :key="s.id">
+                  <details>
+                    <summary>{{ stepLabel(s) }}</summary>
+                    <pre class="as-json" tabindex="0">{{ pretty(s) }}</pre>
+                  </details>
+                </li>
+              </ol>
             </div>
-          </template>
-          <div v-if="m.error" class="as-error" role="alert">
-            <b>The assistant stopped:</b> {{ m.error.message }}
-            <p v-if="m.error.hint">{{ m.error.hint }}</p>
-          </div>
-          <div v-if="m.stopped" class="as-stopped">Stopped.</div>
-        </article>
+
+            <template v-for="(b, i) in a.blocks" :key="i">
+              <!-- eslint-disable-next-line vue/no-v-html -- renderMarkdown escapes all HTML -->
+              <div v-if="b.kind === 'text'" class="as-md" v-html="renderMarkdown(b.text)" />
+              <div v-else class="as-picks">
+                <ul aria-label="Stations to try">
+                  <PickCard
+                    v-for="p in b.picks"
+                    :key="slotKey(p.slot)"
+                    :pick="p"
+                    :at="b.at"
+                    :languages="languages"
+                    :in-list="has(p.slot)"
+                    @select="emit('select', current($event))"
+                    @add="emit('add', [current($event)])"
+                  />
+                </ul>
+                <div class="as-actions">
+                  <button
+                    v-if="b.picks.length > 1"
+                    type="button"
+                    class="as-btn as-accent"
+                    :aria-disabled="missing(b.picks).length === 0"
+                    @click="
+                      missing(b.picks).length > 0 && emit('add', missing(b.picks).map(current))
+                    "
+                  >
+                    {{ addAllLabel(b.picks) }}
+                  </button>
+                  <button
+                    v-if="a.id === lastPicks"
+                    type="button"
+                    class="as-btn"
+                    :aria-pressed="only"
+                    @click="emit('update:only', !only)"
+                  >
+                    Show only these in the list
+                  </button>
+                </div>
+              </div>
+            </template>
+
+            <p v-if="a.note" class="as-small">{{ a.note }}</p>
+            <div v-if="a.problem" class="as-problem" role="alert">
+              <p><b>{{ a.problem.title }}</b> {{ a.problem.hint }}</p>
+              <button
+                v-if="a === answers.at(-1)"
+                type="button"
+                class="as-btn"
+                :disabled="running"
+                @click="retry(a)"
+              >
+                Try again
+              </button>
+              <details v-if="a.problem.detail">
+                <summary>Technical details</summary>
+                {{ a.problem.detail }}
+              </details>
+            </div>
+            <p v-if="a.id === lastPicks && a.seconds !== undefined" class="as-small">
+              Estimates from the schedule and a simple model, not a promise.
+            </p>
+          </article>
+        </template>
       </div>
 
-      <div v-if="running" class="as-status" role="status">
+      <div v-if="running" class="as-status">
         <span class="as-pulse" aria-hidden="true" />
-        <span>{{ statusText }}</span>
-        <button type="button" class="as-stop" @click="stop">Stop</button>
+        <span>
+          <span role="status">{{ phase }}…</span>
+          <span aria-hidden="true"> {{ elapsed }} s</span>
+        </span>
+        <button type="button" class="as-btn" @click="stop">Stop</button>
       </div>
 
-      <form class="as-compose" @submit.prevent="send(input)">
-        <textarea
-          v-model="input"
-          rows="2"
-          placeholder="Ask a follow-up…"
-          :disabled="running"
-          @keydown="onKey"
-        />
-        <button type="submit" class="as-send" :disabled="running || !input.trim()">Send</button>
+      <form class="as-compose" @submit.prevent="ask">
+        <ul
+          v-if="offerFocus && focus"
+          class="as-prompts"
+          :aria-label="`Questions about ${focusName}`"
+        >
+          <li v-for="p in focusPrompts(focus)" :key="p">
+            <button type="button" class="as-prompt" @click="send(p)">{{ p }}</button>
+          </li>
+        </ul>
+        <div v-if="contextLabel || focus" class="as-subject">
+          <span>Asking about</span>
+          <span v-if="contextLabel" class="as-chip">{{ contextLabel }}</span>
+          <span v-if="focus" class="as-chip">
+            <span>{{ focusName }}</span>
+            <button
+              type="button"
+              :aria-label="`Do not ask about ${focusName}`"
+              title="Remove"
+              @click="(emit('clear-focus'), focusInput())"
+            >
+              <span aria-hidden="true">&times;</span>
+            </button>
+          </span>
+        </div>
+        <div class="as-ask">
+          <textarea
+            ref="inputBox"
+            v-model="input"
+            rows="1"
+            aria-label="Ask the assistant"
+            :placeholder="answers.length > 0 ? 'Ask a follow-up' : 'Ask a question'"
+            @keydown="onKey"
+          />
+          <button
+            type="submit"
+            class="as-btn as-primary"
+            :disabled="running || input.trim() === ''"
+          >
+            Ask
+          </button>
+        </div>
       </form>
     </template>
   </section>
 </template>
 
-<style scoped>
-.as-panel {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  min-height: 0;
-  background: var(--vp-c-bg);
-  color: var(--vp-c-text-1);
-  font-size: 13px;
-  line-height: 1.5;
-}
-.as-head {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 10px;
-  border-bottom: 1px solid var(--vp-c-divider);
-  border-top: 3px solid var(--ex-ai);
-  flex: none;
-}
-.as-title {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 14px;
-}
-.as-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--ex-ai);
-}
-.as-spacer {
-  flex: 1;
-}
-.as-model {
-  max-width: 11em;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  border: 1px solid var(--vp-c-divider);
-  border-radius: 999px;
-  padding: 1px 8px;
-  background: var(--ex-ai-soft);
-  color: var(--vp-c-text-2);
-  font: inherit;
-  font-size: 12px;
-  cursor: pointer;
-}
-.as-icon {
-  border: 0;
-  background: none;
-  color: var(--vp-c-text-2);
-  font: inherit;
-  font-size: 16px;
-  line-height: 1;
-  padding: 4px 6px;
-  border-radius: 4px;
-  cursor: pointer;
-}
-.as-icon:hover:not(:disabled) {
-  background: var(--vp-c-bg-soft);
-}
-.as-icon:disabled {
-  opacity: 0.4;
-}
-.as-scroll {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-}
-.as-log {
-  padding: 10px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-.as-intro {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-.as-forecast {
-  padding: 10px 14px;
-  border: 0;
-  border-radius: 8px;
-  background: var(--ex-ai);
-  color: #fff;
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-}
-.as-forecast:disabled {
-  opacity: 0.6;
-}
-.as-note {
-  margin: 0;
-  color: var(--vp-c-text-3);
-  font-size: 12px;
-}
-.as-prompts {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.as-chipbtn {
-  text-align: left;
-  padding: 6px 10px;
-  border: 1px solid var(--vp-c-divider);
-  border-radius: 8px;
-  background: var(--vp-c-bg-soft);
-  color: var(--vp-c-text-1);
-  font: inherit;
-  cursor: pointer;
-}
-.as-chipbtn:hover {
-  border-color: var(--ex-ai);
-  background: var(--ex-ai-soft);
-}
-.as-msg {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  max-width: 100%;
-}
-.as-user {
-  align-self: flex-end;
-  max-width: 92%;
-}
-.as-user .as-text {
-  background: var(--vp-c-bg-soft);
-  border-radius: 10px 10px 2px 10px;
-  padding: 6px 10px;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-.as-assistant {
-  border-left: 3px solid var(--ex-ai);
-  padding-left: 9px;
-}
-.as-md :deep(p),
-.as-md :deep(ul),
-.as-md :deep(ol) {
-  margin: 0 0 6px;
-}
-.as-md :deep(ul),
-.as-md :deep(ol) {
-  padding-left: 1.3em;
-}
-.as-md :deep(li) {
-  margin: 2px 0;
-}
-.as-md :deep(h3),
-.as-md :deep(h4),
-.as-md :deep(h5),
-.as-md :deep(h6) {
-  margin: 8px 0 4px;
-  font-size: 13.5px;
-  font-weight: 700;
-  border: 0;
-  padding: 0;
-  letter-spacing: 0;
-}
-.as-md :deep(code) {
-  padding: 1px 4px;
-  border-radius: 4px;
-  background: var(--vp-c-bg-soft);
-  font-size: 12px;
-}
-.as-md :deep(a) {
-  color: var(--ex-ai);
-  text-decoration: underline;
-}
-.as-md {
-  overflow-wrap: anywhere;
-}
-.as-md :deep(.md-table) {
-  margin: 0 0 8px;
-  overflow-x: auto;
-}
-.as-md :deep(table) {
-  display: table;
-  width: 100%;
-  margin: 0;
-  border-collapse: collapse;
-  font-size: 12.5px;
-  line-height: 1.4;
-}
-.as-md :deep(th),
-.as-md :deep(td) {
-  padding: 3px 6px;
-  border: 1px solid var(--vp-c-divider);
-  text-align: left;
-  vertical-align: top;
-  overflow-wrap: normal;
-  word-break: normal;
-}
-.as-md :deep(tr) {
-  background: transparent;
-}
-.as-md :deep(th),
-.as-md :deep(td:first-child) {
-  font-weight: 600;
-  white-space: nowrap;
-  background: var(--vp-c-bg-soft);
-}
-.as-tool {
-  font-size: 12px;
-}
-.as-toolbtn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  border: 1px solid var(--vp-c-divider);
-  border-radius: 999px;
-  padding: 1px 9px 1px 6px;
-  background: var(--ex-ai-soft);
-  color: var(--vp-c-text-2);
-  font: inherit;
-  cursor: pointer;
-}
-.as-state {
-  font-weight: 700;
-  color: var(--ex-ai);
-}
-.as-tool-err .as-toolbtn,
-.as-tool-err .as-state {
-  color: #dc2626;
-}
-.as-json {
-  margin: 4px 0 0;
-  padding: 6px 8px;
-  max-height: 240px;
-  overflow: auto;
-  border-radius: 6px;
-  background: var(--vp-c-bg-soft);
-  font-size: 11px;
-  line-height: 1.4;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-.as-error {
-  padding: 8px 10px;
-  border-radius: 6px;
-  background: rgba(220, 38, 38, 0.1);
-  overflow-wrap: anywhere;
-}
-.as-error p {
-  margin: 4px 0 0;
-}
-.as-stopped {
-  color: var(--vp-c-text-3);
-  font-size: 12px;
-}
-.as-status {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 10px;
-  border-top: 1px solid var(--vp-c-divider);
-  background: var(--ex-ai-soft);
-  flex: none;
-}
-.as-status > span:nth-child(2) {
-  flex: 1;
-}
-.as-pulse {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--ex-ai);
-  animation: as-pulse 1.1s ease-in-out infinite;
-}
-@keyframes as-pulse {
-  50% {
-    opacity: 0.25;
-    transform: scale(0.7);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .as-pulse {
-    animation: none;
-  }
-}
-.as-stop {
-  border: 1px solid var(--ex-ai);
-  border-radius: 6px;
-  background: var(--vp-c-bg);
-  color: var(--vp-c-text-1);
-  font: inherit;
-  padding: 2px 10px;
-  cursor: pointer;
-}
-.as-compose {
-  display: flex;
-  gap: 6px;
-  padding: 8px 10px;
-  border-top: 1px solid var(--vp-c-divider);
-  flex: none;
-}
-.as-compose textarea {
-  flex: 1;
-  min-width: 0;
-  resize: none;
-  padding: 6px 8px;
-  border: 1px solid var(--vp-c-divider);
-  border-radius: 6px;
-  background: var(--vp-c-bg);
-  color: var(--vp-c-text-1);
-  font: inherit;
-}
-.as-compose textarea:focus {
-  outline: 2px solid var(--ex-ai);
-  outline-offset: -1px;
-}
-.as-send {
-  align-self: flex-end;
-  padding: 6px 12px;
-  border: 0;
-  border-radius: 6px;
-  background: var(--ex-ai);
-  color: #fff;
-  font: inherit;
-  cursor: pointer;
-}
-.as-send:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-</style>
+<style src="./assistant.css"></style>

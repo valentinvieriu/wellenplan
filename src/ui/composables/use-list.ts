@@ -35,18 +35,27 @@ export function useList(store: Store) {
     const saved = store.get<(ListItem | LegacyItem)[]>("list");
     list.value = Array.isArray(saved) ? saved.map(migrate).filter((i): i is ListItem => !!i) : [];
   }
-  function addToList(it: ListItem) {
-    if (list.value.some((i) => i.key === it.key)) return;
-    list.value = [...list.value, it];
+  /** The list before the last removal, for one step back. */
+  const undoable = ref<ListItem[]>();
+  function change(next: ListItem[], undo?: ListItem[]) {
+    list.value = next;
+    undoable.value = undo;
     save();
+  }
+  function addToList(...items: readonly ListItem[]) {
+    const have = new Set(list.value.map((i) => i.key));
+    const fresh = items.filter((i) => !have.has(i.key) && have.add(i.key));
+    if (fresh.length) change([...list.value, ...fresh]);
   }
   function removeFromList(key: string) {
-    list.value = list.value.filter((i) => i.key !== key);
-    save();
+    change(
+      list.value.filter((i) => i.key !== key),
+      list.value,
+    );
   }
-  function clearList() {
-    list.value = [];
-    save();
+  const clearList = () => change([], list.value);
+  function undoRemoval() {
+    if (undoable.value) change(undoable.value);
   }
-  return { list, restore, addToList, removeFromList, clearList };
+  return { list, undoable, restore, addToList, removeFromList, clearList, undoRemoval };
 }

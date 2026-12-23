@@ -11,17 +11,17 @@ To write one, start with [Write a receiver adapter](/project/fork-and-adapt#writ
 | `label`, `shortLabel` | The radio's name, and its short name in the site menu                                |
 | `docsPath`            | The folder of the handbook the menu opens                                            |
 | `capabilities`        | Frequency ranges, modes and memory slots. Declared, but not shown yet.               |
-| `presets`             | The radio's band menu: the Planner's band chips and sections                         |
-| `tuningHint`          | Mode, step, bandwidth and notes in the detail drawer                                 |
+| `presets`             | The radio's band menu: the Planner's band list under **Radio**                       |
+| `tuningHint`          | Mode, step, bandwidth and notes in the station's details                             |
 | `antennaInput`        | The kind of socket, for the [antenna advice](/planner/how-we-calculate#antenna-size) |
-| `exporters`           | The files in **My list**, and the lines for one station in the drawer                |
-| `importers`           | The file types under **Import from radio**                                           |
+| `exporters`           | The files in **My list**, and **Export lines** in the station's details              |
+| `importers`           | The file types in the import window                                                  |
 | `assistantTips`       | Hints the AI assistant may quote                                                     |
 | `backup`              | The files that `vp run backup` copies                                                |
 | `link`                | [Radio Control](#usb-link)                                                           |
 | `showcase`            | A screenshot of the radio with callouts on the home page                             |
 
-**Presets.** A chip lists every frequency inside its range, so overlapping presets show the same station twice, as on the radio. For tuning advice the narrowest preset counts. An entry with `catchAll` covers everything and is used only when nothing narrower fits. Without `presets` the Planner groups by metre bands.
+**Presets.** Each one lists every frequency inside its range, so overlapping presets show the same station twice, as on the radio. For tuning advice the narrowest preset counts. An entry with `catchAll` covers everything and is used only when nothing narrower fits. Without `presets` the Planner shows meter bands only.
 
 ## The USB link {#usb-link}
 

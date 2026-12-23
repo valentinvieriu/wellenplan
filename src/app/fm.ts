@@ -322,6 +322,8 @@ export function fmFor(
 /** Other frequencies in the list that carry the same programme, nearest transmitter first. */
 export function sameProgramme(st: FmStation, all: readonly FmStation[]): FmStation[] {
   const key = programmeKey(st.name);
+  // The list's placeholder for a transmitter without a programme name is no programme.
+  if (key === programmeKey("Unknown programme")) return [];
   return all
     .filter((o) => o !== st && fmKey(o) !== fmKey(st) && programmeKey(o.name) === key)
     .toSorted(

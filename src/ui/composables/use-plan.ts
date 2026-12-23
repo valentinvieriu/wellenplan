@@ -35,7 +35,8 @@ export function usePlan(
   const computeError = ref("");
   let timer: ReturnType<typeof setTimeout> | undefined;
 
-  onMounted(async () => {
+  async function load() {
+    loadError.value = "";
     try {
       const m = await loadManifest(withBase);
       manifest.value = m; // source names are known before the schedules arrive
@@ -47,7 +48,8 @@ export function usePlan(
     } catch (e) {
       loadError.value = e instanceof Error ? e.message : String(e);
     }
-  });
+  }
+  onMounted(load);
   onBeforeUnmount(() => clearTimeout(timer));
 
   const winKey = computed(() => `${win.value.from.getTime()}-${win.value.to.getTime()}`);
@@ -85,5 +87,16 @@ export function usePlan(
   const fm = computed(() => fmFor(config.region, place.value, measuredFm.value, listedFm.value));
   const ready = computed(() => !!schedule.value);
 
-  return { schedule, manifest, loadError, slots, activities, computing, computeError, fm, ready };
+  return {
+    schedule,
+    manifest,
+    loadError,
+    load,
+    slots,
+    activities,
+    computing,
+    computeError,
+    fm,
+    ready,
+  };
 }

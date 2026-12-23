@@ -23,7 +23,7 @@ vp test         # unit tests
 vp run build    # production build, fails on dead links
 ```
 
-Then run `vp run dev` and click through the Planner: both views, the detail drawer, an export from **My list** and an import. There are no UI tests, so this look is the test.
+Then run `vp run dev` and click through the Planner: **List** and **Timeline**, **Radio** and **Meter** bands, a station's details, an export from **My list** and an import. There are no UI tests, so this look is the test.
 
 ## Schedule data {#schedules}
 
@@ -93,7 +93,7 @@ vp run firmware -- data/raw/firmware/new.zip --out data/raw/firmware
 
 **Band table** (names, limits, order):
 
-- Update `src/adapters/receivers/ats-mini-berndt/presets.ts`. The Planner's band chips and the band codes in the `mem.txt` export follow from it.
+- Update `src/adapters/receivers/ats-mini-berndt/presets.ts`. The Planner's band list and the band codes in the `mem.txt` export follow from it.
 - Update the tables on [Bands](/receivers/ats-mini-berndt/bands).
 
 **Menu strings, bandwidth or step tables:**
@@ -143,7 +143,7 @@ A rescan updates your own measurements in the Planner and changes nothing in the
 
 1. Pull the antenna fully out and run an ETM scan on FM ([Scanning](/receivers/ats-mini-berndt/scanning#etm)).
 2. [Export it to `etm.txt`](/receivers/ats-mini-berndt/quick-start#export).
-3. In the Planner, set your place and click **Import from radio**.
+3. In the Planner, set your place, click **My list** and then **Import stations from your ATS Mini**.
 4. Click **Clear imported** if you want to drop stations you no longer receive. A new scan is added to the earlier ones.
 5. Choose the file and import it.
 

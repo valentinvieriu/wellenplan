@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vite-plus/test";
-import { BANDS, bandFor } from "../domain/bands.ts";
+import { bandFor } from "../domain/bands.ts";
 import type { Level, Slot } from "../domain/types.ts";
-import { buildDial, candidatesAt, isCloseCall, layoutLanes } from "./dial.ts";
+import { candidatesAt, isCloseCall, layoutLanes } from "./dial.ts";
 
 const T0 = Date.UTC(2026, 10, 27, 16, 0);
 const MIN = 60_000;
@@ -80,38 +80,5 @@ describe("layoutLanes", () => {
     const l = layoutLanes(all, 1, 3);
     expect(l.lanes).toBe(3);
     expect(l.marks.map((s) => s.best)).toEqual([20, 60]);
-  });
-});
-
-describe("buildDial", () => {
-  const dial = buildDial(
-    BANDS,
-    [
-      slot(6160, "In band", 0, 60, [80, 80]),
-      slot(6500, "Between", 0, 60, [80, 80]),
-      slot(3600, "In ham range", 0, 60, [80, 80]),
-    ],
-    [],
-    [{ mhz: 95.5, name: "Local", verified: "listed", evidence: [] }],
-  );
-  const keys = dial.map((s) => s.key);
-  it("runs in frequency order, with FM last", () => {
-    const from = dial.map((s) => s.fromKhz);
-    expect([...from].sort((a, b) => a - b)).toEqual(from);
-    expect(keys.at(-1)).toBe("fm");
-    expect(dial.at(-1)!.columns[0]).toMatchObject({ khz: 95500 });
-  });
-  it("puts out-of-band stations between the bands, or in the ham band they fall in", () => {
-    expect(keys.indexOf("gap-ham-40")).toBe(keys.indexOf("49m") + 1);
-    expect(dial.find((s) => s.key === "gap-ham-40")!.columns.map((c) => c.khz)).toEqual([6500]);
-    expect(dial.find((s) => s.key === "ham-80")!.columns.map((c) => c.khz)).toEqual([3600]);
-  });
-  it("keeps every channel of a broadcast band", () => {
-    const b49 = dial.find((s) => s.key === "49m")!;
-    expect(b49.columns).toHaveLength(61); // 5900 to 6200 in 5 kHz steps
-    expect(b49.columns.find((c) => c.khz === 6160)!.slots).toHaveLength(1);
-    const mw = dial.find((s) => s.key === "mw")!;
-    expect(mw.columns[0].khz).toBe(531);
-    expect(mw.columns.at(-1)!.khz).toBe(1602);
   });
 });

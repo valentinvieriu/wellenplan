@@ -16,9 +16,12 @@ import type {
   WeatherHour,
 } from "../domain/types.ts";
 import { bearingDeg, distanceKm } from "../domain/geo.ts";
-import { codeName, scheduleText, statusText } from "../domain/schedule.ts";
+import { codeName, langCodes, scheduleText, statusText } from "../domain/schedule.ts";
 import { sunTimes } from "../domain/sun.ts";
-import { hhmm, localZone } from "./format.ts";
+import { focusSample, langShort } from "../ui/helpers.ts";
+import { BAND_NAMES, bandTest } from "./bands.ts";
+import { hhmm, localZone, whenText } from "./format.ts";
+import { lookedAt, MAX_PICKS, onAirAt, type PicksInput, showPicks, slotFor } from "./picks.ts";
 
 // ---- helpers ---------------------------------------------------------------
 
@@ -87,8 +90,12 @@ export interface CandidateRow {
   readonly station: string;
   readonly language: string;
   readonly target: string;
+  /** Local times, or "all day". */
   readonly local: string;
+  /** The best score in the window. */
   readonly score: number;
+  /** The score at the time the listener looks at, when it is on air then. */
+  readonly scoreNow?: number;
   readonly level: string;
   readonly km?: number;
   readonly why: string[];
@@ -98,6 +105,7 @@ export interface CandidateRow {
   readonly lastHeard?: string;
   readonly beamedHere?: true;
   readonly activity?: true;
+  readonly service?: "utility";
 }
 
 const bestSample = (slot: Slot) =>
@@ -117,17 +125,14 @@ const overlapsLocal = (from: Date, to: Date, fromMin?: number, toMin?: number): 
   return [0, 1440].some((shift) => a + shift < hi && b + shift > lo);
 };
 
-const bandMatches = (label: string, id: string, query: string | undefined): boolean => {
-  if (!query) return true;
-  const norm = (s: string) => s.toLowerCase().replaceAll(/\s+/gu, "");
-  const q = norm(query);
-  return norm(label).includes(q) || norm(id).includes(q);
-};
+/** The score at the looked-at time of a slot that is on air then. */
+const scoreNow = (slot: Slot, at: Date): number | undefined =>
+  onAirAt(slot, at) ? focusSample(slot.samples, at)?.prediction.score : undefined;
 
 export const candidateRow = (slot: Slot, ctx: AssistantContext): CandidateRow => {
   const b = slot.broadcast;
   const best = bestSample(slot);
-  const lang = codeName(ctx.schedule.labels.lang, b.lang);
+  const now = scoreNow(slot, lookedAt(ctx));
   const target = codeName(ctx.schedule.labels.target, b.target.key);
   const days = scheduleText(b);
   const status = statusText(b);
@@ -137,10 +142,11 @@ export const candidateRow = (slot: Slot, ctx: AssistantContext): CandidateRow =>
     kHz: b.khz,
     band: slot.band.label,
     station: b.station,
-    language: lang,
+    language: langShort(ctx.schedule.labels.lang, b.lang),
     target,
-    local: `${hhmm(slot.from)}-${hhmm(slot.to)}`,
+    local: whenText(slot),
     score: round(slot.best),
+    ...(now === undefined ? {} : { scoreNow: round(now) }),
     level: slot.bestLevel,
     ...(best?.prediction.distanceKm === undefined
       ? {}
@@ -150,6 +156,7 @@ export const candidateRow = (slot: Slot, ctx: AssistantContext): CandidateRow =>
     ...(status ? { status } : {}),
     ...(b.lastHeard ? { lastHeard: b.lastHeard } : {}),
     ...(beamed ? { beamedHere: true as const } : {}),
+    ...(b.service === "utility" ? { service: b.service } : {}),
   };
 };
 
@@ -179,10 +186,48 @@ export interface ListInput {
   minLevel?: "likely" | "possible" | undefined;
   fromLocal?: string | undefined;
   toLocal?: string | undefined;
+  include?: "utility" | undefined;
   limit?: number | undefined;
 }
 
-export const listCandidates = (input: ListInput, ctx: AssistantContext) => {
+/** FM has no schedule: the stations of the planner's FM list, nearest first. */
+const fmRows = (ctx: AssistantContext, limit: number) =>
+  ctx.fm
+    .toSorted((a, b) => (a.transmitter?.distanceKm ?? 0) - (b.transmitter?.distanceKm ?? 0))
+    .slice(0, limit)
+    .map((s) => ({
+      MHz: s.mhz,
+      station: s.name,
+      ...(s.transmitter
+        ? {
+            site: s.transmitter.site,
+            km: round(s.transmitter.distanceKm),
+            proximity: s.transmitter.proximity,
+          }
+        : { note: "heard in a scan, transmitter unknown" }),
+    }));
+
+/**
+ * The order of the rows: what is on air at the looked-at time by its score
+ * then, what starts later by its best score with a little taken off, so that a
+ * strong station of the coming hours still shows up.
+ */
+const LATER = 10;
+const rankOf = (slot: Slot, at: Date): number => scoreNow(slot, at) ?? slot.best - LATER;
+
+export interface CandidateList {
+  readonly error?: string;
+  readonly timeZone?: string;
+  readonly totalMatching: number;
+  readonly shown?: number;
+  readonly note?: string;
+  readonly candidates: readonly CandidateRow[];
+  readonly activities?: readonly CandidateRow[];
+  readonly fm?: ReturnType<typeof fmRows>;
+  readonly fmNote?: string;
+}
+
+export const listCandidates = (input: ListInput, ctx: AssistantContext): CandidateList => {
   const limit = Math.min(Math.max(Math.round(input.limit ?? 15), 1), 40);
   const from = parseHHMM(input.fromLocal);
   const to = parseHHMM(input.toLocal);
@@ -190,41 +235,66 @@ export const listCandidates = (input: ListInput, ctx: AssistantContext) => {
   const minScore = input.minLevel === "likely" ? 2 : input.minLevel === "possible" ? 1 : 0;
   const rank = (level: string) => (level === "likely" ? 2 : level === "possible" ? 1 : 0);
 
+  const inBand = input.band ? bandTest(input.band) : () => true;
+  if (!inBand) {
+    return {
+      error: `Unknown band "${input.band}". Use one of: ${BAND_NAMES.join(", ")}.`,
+      totalMatching: 0,
+      candidates: [],
+    };
+  }
+  const names = ctx.schedule.labels.lang;
+  // "E" is English, not every language with an e in its name.
+  const isCode = Object.keys(names).some((c) => c.toLowerCase() === lang);
+  const at = lookedAt(ctx);
+  // Asked for a stretch that starts after the looked-at time, the best score counts.
+  const withNow = overlapsLocal(at, new Date(at.getTime() + 60_000), from, to);
+
   const matching = ctx.slots
-    .filter((s) => bandMatches(s.band.label, s.band.id, input.band))
+    .filter(({ broadcast: b, band }) => inBand({ fromKhz: b.khz, toKhz: b.khz, band }))
+    .filter(
+      ({ broadcast: b }) => !b.service || (b.service === "utility" && input.include === "utility"),
+    )
     .filter((s) => rank(s.bestLevel) >= minScore)
     .filter((s) => overlapsLocal(s.from, s.to, from, to))
     .filter((s) => {
       if (!lang) return true;
-      const b = s.broadcast;
-      const name = codeName(ctx.schedule.labels.lang, b.lang).toLowerCase();
-      return name.includes(lang) || b.lang.toLowerCase() === lang;
+      return langCodes(s.broadcast.lang).some((c) =>
+        isCode ? c.toLowerCase() === lang : langShort(names, c).toLowerCase().includes(lang),
+      );
     })
-    .toSorted((a, b) => b.best - a.best);
+    .toSorted((a, b) => (withNow ? rankOf(b, at) - rankOf(a, at) : 0) || b.best - a.best);
 
   const rows = matching.slice(0, limit).map((s) => candidateRow(s, ctx));
   const acts = ctx.activities
-    .filter((a) => !lang && bandMatches(a.band.label, a.band.id, input.band))
+    .filter((a) => !lang && inBand(a))
     .filter((a) => overlapsLocal(a.from, a.to, from, to))
     .map(activityRow)
     .filter((r) => rank(r.level) >= minScore)
     .toSorted((a, b) => b.score - a.score)
     .slice(0, Math.min(5, limit));
 
+  const fmBand = config.region.bandPlan.find((b) => b.kind === "fm");
+  const fm =
+    input.band && !lang && fmBand && inBand({ ...fmBand, band: fmBand }) ? fmRows(ctx, limit) : [];
+
   return {
     timeZone: localZone(),
     totalMatching: matching.length,
     shown: rows.length,
-    note: "Times are local. score 0-100 is a heuristic. Rows with activity:true are unscheduled ham/utility activity, not broadcasts.",
+    note: "Times are local. score 0-100 is a heuristic: the best in the window; scoreNow is the one at the time the listener looks at, on rows on air then. Rows with activity:true are unscheduled ham/utility activity, not broadcasts.",
     candidates: rows,
     activities: acts,
+    ...(fm.length > 0
+      ? { fm, fmNote: "FM is on air all day. FM stations have no id: name them in the text." }
+      : {}),
   };
 };
 
 // ---- get_broadcast ---------------------------------------------------------
 
 export const getBroadcast = (input: { id: string }, ctx: AssistantContext) => {
-  const slot = ctx.slots.find((s) => s.broadcast.id === input.id);
+  const slot = slotFor(input.id, ctx);
   if (!slot) {
     const act = ctx.activities.find((a) => a.id === input.id);
     if (act) {
@@ -252,8 +322,9 @@ export const getBroadcast = (input: { id: string }, ctx: AssistantContext) => {
     .map((s) => ({
       id: s.broadcast.id,
       station: s.broadcast.station,
-      language: codeName(ctx.schedule.labels.lang, s.broadcast.lang),
-      local: `${hhmm(s.from)}-${hhmm(s.to)}`,
+      language: langShort(ctx.schedule.labels.lang, s.broadcast.lang),
+      local: whenText(s),
+      ...(s.broadcast.service ? { service: s.broadcast.service } : {}),
     }));
   const neighbours = ctx.slots
     .filter(
@@ -312,7 +383,7 @@ export const getBroadcast = (input: { id: string }, ctx: AssistantContext) => {
       return {
         kHz: x.khz,
         utc: utcRange(x),
-        language: codeName(labels.lang, x.lang).split(":")[0],
+        language: langShort(labels.lang, x.lang),
         target: codeName(labels.target, x.target.key),
         ...(xSite ? { site: xSite.name } : {}),
         ...(days === "Daily" ? {} : { days }),
@@ -349,7 +420,7 @@ export const getBroadcast = (input: { id: string }, ctx: AssistantContext) => {
   };
 };
 
-// ---- get_location ----------------------------------------------------------
+// ---- get_conditions --------------------------------------------------------
 
 const asDate = (v: unknown): Date | undefined => {
   if (v instanceof Date && !Number.isNaN(v.getTime())) return v;
@@ -360,15 +431,13 @@ const asDate = (v: unknown): Date | undefined => {
   return undefined;
 };
 
-export const getLocation = async (ctx: AssistantContext) => {
+const placeAndSun = (ctx: AssistantContext) => {
   const { place, window } = ctx;
   const out: Record<string, unknown> = {
-    place: {
-      label: place.label,
-      lat: round(place.lat, 2),
-      lon: round(place.lon, 2),
-      source: place.source,
-    },
+    label: place.label,
+    lat: round(place.lat, 2),
+    lon: round(place.lon, 2),
+    source: place.source,
     timeZone: localZone(),
     window: `${hhmm(window.from)}-${hhmm(window.to)} local`,
     windowUtc: `${window.from.toISOString().slice(11, 16)}-${window.to.toISOString().slice(11, 16)} UTC`,
@@ -394,8 +463,6 @@ export const getLocation = async (ctx: AssistantContext) => {
     "dusk = end of civil twilight. Shortwave from ~7 MHz down opens as the sun sets over the path; by day the bands above ~13 MHz carry and mediumwave is ground wave only.";
   return out;
 };
-
-// ---- get_weather / get_space_weather ----------------------------------------
 
 /** The context's conditions; fetched once through the configured ports if the planner has none. */
 const conditionsFor = async (
@@ -474,8 +541,7 @@ export const summariseWeather = (hours: readonly WeatherHour[], ctx: AssistantCo
   };
 };
 
-export const getWeather = async (ctx: AssistantContext, signal?: AbortSignal) => {
-  const { c, fetchedLive } = await conditionsFor(ctx, signal);
+const weatherOf = (c: Conditions, ctx: AssistantContext) => {
   const source = config.live.weather.meta.name;
   if (!c.weather?.length) {
     return { available: false, source, problems: c.errors.slice(0, 3) };
@@ -484,7 +550,6 @@ export const getWeather = async (ctx: AssistantContext, signal?: AbortSignal) =>
     source,
     ...summariseWeather(c.weather, ctx),
     summary: summarizeConditions({ ...c, sfi: undefined, kp: undefined }, ctx.window),
-    ...(fetchedLive ? { fetchedLive: true } : {}),
   };
 };
 
@@ -502,8 +567,7 @@ const kpMeaning = (v: number): string =>
       ? "unsettled: some fading and weaker polar paths"
       : "quiet: no geomagnetic disturbance expected";
 
-export const getSpaceWeather = async (ctx: AssistantContext, signal?: AbortSignal) => {
-  const { c, fetchedLive } = await conditionsFor(ctx, signal);
+const spaceWeatherOf = (c: Conditions, ctx: AssistantContext) => {
   const { sfi, kp } = c;
   return {
     sfi: sfi === undefined ? "unavailable" : round(sfi),
@@ -512,8 +576,29 @@ export const getSpaceWeather = async (ctx: AssistantContext, signal?: AbortSigna
     ...(kp === undefined ? {} : { kpMeaning: kpMeaning(kp) }),
     summary: summarizeConditions({ ...c, weather: undefined }, ctx.window),
     source: config.live.spaceWeather.meta.name,
-    ...(fetchedLive ? { fetchedLive: true } : {}),
     ...(c.errors.length > 0 ? { fetchProblems: c.errors.slice(0, 3) } : {}),
+  };
+};
+
+const ABOUT = ["place", "weather", "space_weather"] as const;
+export interface ConditionsInput {
+  about: readonly (typeof ABOUT)[number][];
+}
+
+/** Place and sun, weather, space weather: the parts the model asks for, from one fetch. */
+export const getConditions = async (
+  { about }: ConditionsInput,
+  ctx: AssistantContext,
+  signal?: AbortSignal,
+) => {
+  const live = about.some((x) => x !== "place") ? await conditionsFor(ctx, signal) : undefined;
+  return {
+    ...(about.includes("place") ? { place: placeAndSun(ctx) } : {}),
+    ...(live && about.includes("weather") ? { weather: weatherOf(live.c, ctx) } : {}),
+    ...(live && about.includes("space_weather")
+      ? { spaceWeather: spaceWeatherOf(live.c, ctx) }
+      : {}),
+    ...(live?.fetchedLive ? { fetchedLive: true } : {}),
   };
 };
 
@@ -563,18 +648,40 @@ const hhmmSchema = z
   .describe('Local time "HH:MM"');
 
 export const SCHEMAS = {
-  get_location: z.object({}),
-  get_weather: z.object({}),
-  get_space_weather: z.object({}),
+  // One tool with an argument, not three without: a small model (gemma4:12b with
+  // reasoning off) writes broken arguments when a tool takes none.
+  get_conditions: z.object({
+    about: z.array(z.enum(ABOUT)).min(1).describe("What you need; for a forecast all three"),
+  }),
   list_candidates: z.object({
-    band: z.string().optional().describe('Band label such as "49 m", "MW", "41 m"'),
+    band: z
+      .string()
+      .optional()
+      .describe(
+        `A band of the radio or a broadcast band: ${BAND_NAMES.join(", ")}. Or a range in kHz such as "5900-6200"`,
+      ),
     language: z.string().optional().describe('Language name such as "English" or "German"'),
     minLevel: z.enum(["likely", "possible"]).optional(),
     fromLocal: hhmmSchema.optional(),
     toLocal: hhmmSchema.optional(),
+    include: z
+      .enum(["utility"])
+      .optional()
+      .describe("Also list utility stations (weather, coast, aeronautical, number stations)"),
     limit: z.number().int().min(1).max(40).optional().describe("Default 15, max 40"),
   }),
   get_broadcast: z.object({ id: z.string().describe("id from list_candidates") }),
+  show_picks: z.object({
+    picks: z
+      .array(
+        z.object({
+          id: z.string().describe("id from list_candidates or get_broadcast"),
+          reason: z.string().optional().describe("Why to try it, at most 10 words"),
+        }),
+      )
+      .min(1)
+      .describe(`Best first, at most ${MAX_PICKS}`),
+  }),
   get_radio_tips: z.object({
     mode: z
       .string()
@@ -585,14 +692,13 @@ export const SCHEMAS = {
 } as const;
 
 export const DESCRIPTIONS: Record<keyof typeof SCHEMAS, string> = {
-  get_location:
-    "The receiver's location, local time zone, the window (the next hours), the selected time, and the sun events in the window.",
-  get_weather: `Hourly weather near the receiver for the window (${config.live.weather.meta.name}): thunderstorms, CAPE, lightning potential, precipitation. Mainly matters for local noise.`,
-  get_space_weather: `Current solar flux (SFI) and planetary Kp index (${config.live.spaceWeather.meta.name}), with plain meaning.`,
+  get_conditions: `place: the receiver's location, local time zone, the window (the next hours), the selected time and the sun events in the window. weather: hourly weather near the receiver (${config.live.weather.meta.name}) with thunderstorms, CAPE, lightning potential and precipitation, which mainly matter for local noise. space_weather: current solar flux (SFI) and planetary Kp index (${config.live.spaceWeather.meta.name}), with plain meaning.`,
   list_candidates:
-    "Top broadcasts and ham/utility activity for the window, best first, with local times, kHz, language and reasons. Optional filters.",
+    "Top broadcasts and ham/utility activity for the window, best first, with local times, kHz, language and reasons. Optional filters. Digital transmissions and jammers are left out, because an analogue radio only hears noise there. Utility stations (service: utility) are listed only with include: utility; ask for them only when the listener does.",
   get_broadcast:
     "Everything the schedule says about one broadcast id: decoded language, target and country, UTC and local times, validity, status, last heard, the transmitter site (name, coordinates, distance, bearing from the listener, azimuth toward the listener), the station's other schedule entries, score over time, reasons, MUF, other broadcasts on the same and nearby frequencies, and what the data does not contain.",
+  show_picks:
+    "Shows the listener the broadcasts you recommend as cards with kHz, station, language, time and score, which they can open and add to their list. Call it once per answer that recommends stations, instead of listing them in the text.",
   get_radio_tips: `Concise settings for the configured receiver (${config.receiver.label}) for a mode or topic, and for a given kHz.`,
 };
 
@@ -605,16 +711,14 @@ export const runTool = async (
 ): Promise<unknown> => {
   const parsed = SCHEMAS[name].parse(input ?? {});
   switch (name) {
-    case "get_location":
-      return getLocation(ctx);
-    case "get_weather":
-      return getWeather(ctx, signal);
-    case "get_space_weather":
-      return getSpaceWeather(ctx, signal);
+    case "get_conditions":
+      return getConditions(parsed as ConditionsInput, ctx, signal);
     case "list_candidates":
       return listCandidates(parsed as ListInput, ctx);
     case "get_broadcast":
       return getBroadcast(parsed as { id: string }, ctx);
+    case "show_picks":
+      return showPicks(parsed as PicksInput, ctx).output;
     case "get_radio_tips":
       return getRadioTips(parsed as TipsInput);
   }

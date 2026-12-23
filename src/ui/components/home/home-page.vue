@@ -283,10 +283,10 @@ const starts = computed<StartColumn[]>(() => [
     <section class="band">
       <div class="wrap part">
         <div class="head">
-          <h2>The Planner puts the answer on the dial</h2>
+          <h2>The Planner says what to tune to</h2>
           <p class="sub">
-            Two views of the same schedule, for the hours ahead of any moment you pick. Everything
-            you set stays in your browser.
+            Pick a band and a moment, and see what is worth tuning to. Everything you set stays in
+            your browser.
           </p>
         </div>
 
@@ -298,7 +298,7 @@ const starts = computed<StartColumn[]>(() => [
             <p>Collect what you want to hear, then export it as the files your radio reads.</p>
           </li>
           <li v-if="receiver.importers.length">
-            <h3>Import from radio</h3>
+            <h3>Import from your radio</h3>
             <p>
               Load a file your radio wrote and see its stations marked next to the plan. The file
               never leaves your browser.

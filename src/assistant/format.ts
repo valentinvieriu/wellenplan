@@ -1,4 +1,6 @@
-// Local-time helpers shared by the tools and the prompt.
+// Local-time helpers shared by the tools, the prompt and the panel.
+
+import type { Slot } from "../domain/types.ts";
 
 export const localZone = (): string => {
   try {
@@ -16,3 +18,7 @@ export const hhmm = (d: Date): string => {
     return d.toISOString().slice(11, 16);
   }
 };
+
+/** When a slot is on air, in local time: "20:00-21:30", past the window too, or "all day". */
+export const whenText = (s: Pick<Slot, "from" | "end">): string =>
+  s.end ? `${hhmm(s.from)}-${hhmm(s.end)}` : "all day";

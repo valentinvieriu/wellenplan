@@ -35,7 +35,7 @@ This is the runtime config of this site:
 
 <<< @/../wellenplan.config.ts{ts}
 
-`planner.groupBy` is `"receiver"` for the radio's own bands or `"bands"` for the metre bands. `storagePrefix` starts the names of everything the site stores in the browser.
+`planner.groupBy` sets the band list that new visitors see: `"receiver"` for the radio's own bands or `"bands"` for the meter bands. Listeners can switch, and their choice wins. `storagePrefix` starts the names of everything the site stores in the browser.
 
 ## 1. Copy the region {#copy-the-region}
 
@@ -219,7 +219,7 @@ Each broadcast has:
 - `khz`, `startUtc`, `endUtc`, `station`, `lang`, `country`,
 - `target` with `key` and `tags`,
 - `utcWeekdays`, a bit mask from Monday = 1 to Sunday = 64, or explicit `dates`,
-- optionally `valid`, `status`, `siteKey`, `siteGuessed` and `lastHeard` (`YYYY-MM`).
+- optionally `valid`, `status`, `siteKey`, `siteGuessed`, `lastHeard` (`YYYY-MM`) and `service`: `"utility"`, `"digital"` or `"jammer"` for what is not an ordinary broadcast. The Planner hides those until the listener ticks them.
 
 The full type is `NormalizedBroadcast` in `src/domain/types.ts`. Add the source to `wellenplan.ingest.ts`:
 

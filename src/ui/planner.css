@@ -1,0 +1,294 @@
+/* The planner's shared look: buttons, chips, headings, folds and dialogs.
+   Every class starts with pl-, and the colours come from the theme. */
+.planner {
+  --mono: var(--vp-font-family-mono, ui-monospace, Menlo, monospace);
+  --line: var(--vp-c-divider);
+  --soft: var(--vp-c-bg-soft);
+  --vp-c-text-3: #6b6b70;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--vp-c-text-1);
+}
+.dark .planner {
+  --vp-c-text-3: #98989f;
+}
+.planner h2,
+.planner h3,
+.planner p,
+.planner ul {
+  margin: 0;
+}
+.planner :is(button, input, select, a, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--vp-c-brand-1);
+  outline-offset: 1px;
+}
+
+.pl-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--vp-c-bg);
+  color: var(--vp-c-text-1);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.pl-btn:hover {
+  border-color: var(--vp-c-text-3);
+}
+.pl-btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.pl-btn.on,
+.pl-btn[aria-pressed="true"] {
+  border-color: var(--vp-c-brand-1);
+  background: var(--ex-selected);
+  color: var(--vp-c-brand-1);
+  font-weight: 600;
+}
+.pl-btn.primary {
+  border-color: var(--vp-button-brand-bg);
+  background: var(--vp-button-brand-bg);
+  color: var(--vp-button-brand-text);
+  font-weight: 600;
+}
+.pl-btn.quiet {
+  border-color: transparent;
+  background: none;
+}
+.pl-btn.quiet:hover {
+  background: var(--soft);
+}
+.pl-btn.square {
+  width: 32px;
+  padding: 0;
+}
+.pl-btn.chip {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 14px;
+  font-size: 12px;
+}
+.pl-btn.ai {
+  border-color: var(--ex-ai-text);
+  color: var(--ex-ai-text);
+}
+.pl-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--vp-c-brand-1);
+  font-size: inherit;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+.pl-link:hover {
+  text-decoration: underline;
+}
+.pl-caret {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  margin: -3px 1px 0 3px;
+  border: solid var(--vp-c-text-3);
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+}
+
+/* Two or three choices of which one is always on. */
+.pl-seg {
+  display: inline-flex;
+  flex: none;
+  border: 1px solid var(--vp-c-brand-1);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.pl-seg button {
+  height: 34px;
+  padding: 0 14px;
+  color: var(--vp-c-text-1);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.pl-seg button[aria-pressed="true"] {
+  background: var(--vp-button-brand-bg);
+  color: var(--vp-button-brand-text);
+}
+.pl-seg button:focus-visible {
+  outline-offset: -3px;
+}
+.pl-seg button[aria-pressed="true"]:focus-visible {
+  outline-color: var(--vp-button-brand-text);
+}
+.pl-seg.small button {
+  height: 24px;
+  padding: 0 8px;
+  font-size: 12px;
+}
+
+.pl-input {
+  min-width: 0;
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--vp-c-border);
+  border-radius: 6px;
+  background: var(--vp-c-bg);
+  color: var(--vp-c-text-1);
+  font-size: 13px;
+}
+.pl-muted {
+  color: var(--vp-c-text-2);
+}
+.pl-small {
+  font-size: 12px;
+}
+.pl-mono {
+  font-family: var(--mono);
+  font-weight: 700;
+}
+.pl-error {
+  color: var(--ex-error-text);
+}
+.pl-note {
+  padding: 7px 10px;
+  border-radius: 6px;
+  background: var(--ex-possible-fill);
+  color: var(--ex-possible-text);
+  font-size: 12.5px;
+}
+.pl-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 1px 8px;
+  border-radius: 10px;
+  background: var(--soft);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.pl-pill.likely {
+  background: var(--ex-likely-fill);
+  color: var(--ex-likely-text);
+}
+.pl-pill.possible {
+  background: var(--ex-possible-fill);
+  color: var(--ex-possible-text);
+}
+.pl-pill.ai {
+  background: var(--ex-ai-fill);
+  color: var(--ex-ai-text);
+}
+
+/* A level as a mark that differs in height too, not only in colour. */
+.pl-lvl {
+  flex: none;
+  display: inline-block;
+  width: 9px;
+  height: 14px;
+  border-radius: 2px;
+  background: var(--ex-likely);
+}
+.pl-lvl.possible {
+  height: 9px;
+  background: var(--ex-possible);
+}
+.pl-lvl.unlikely {
+  height: 4px;
+  background: var(--ex-unlikely);
+}
+
+/* A section that opens on demand. */
+.pl-fold {
+  border-top: 1px solid var(--line);
+}
+.pl-fold > summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  font-size: 13px;
+  font-weight: 600;
+  list-style: none;
+  cursor: pointer;
+}
+.pl-fold > summary::-webkit-details-marker {
+  display: none;
+}
+.pl-fold > summary > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+.pl-fold > summary small {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--vp-c-text-2);
+}
+.pl-fold[open] > summary .pl-caret {
+  margin-top: 3px;
+  transform: rotate(225deg);
+}
+.pl-fold > :not(summary) {
+  margin-bottom: 14px;
+}
+
+.pl-dialog {
+  width: min(560px, calc(100vw - 32px));
+  max-height: 86vh;
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--vp-c-bg);
+  color: var(--vp-c-text-1);
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.3);
+}
+.pl-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+.pl-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.4);
+}
+.pl-dialog > header,
+.pl-dialog > footer {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 18px;
+}
+.pl-dialog > header {
+  border-bottom: 1px solid var(--line);
+}
+.pl-dialog > footer {
+  border-top: 1px solid var(--line);
+}
+.pl-dialog h2 {
+  font-size: 17px;
+  font-weight: 600;
+}
+.pl-dialog > .body {
+  overflow: auto;
+  padding: 16px 18px;
+}
+
+.planner .sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

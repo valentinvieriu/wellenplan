@@ -15,7 +15,9 @@ import { fmKey } from "../app/fm.ts";
 export type Selection =
   | { kind: "slot"; slot: Slot }
   | { kind: "activity"; activity: Activity }
-  | { kind: "fm"; station: FmStation };
+  | { kind: "fm"; station: FmStation }
+  /** A frequency with nothing on it right now. */
+  | { kind: "khz"; khz: number };
 
 export function slotKey(s: Slot): string {
   return `${s.broadcast.id}@${s.from.getTime()}`;
@@ -25,8 +27,15 @@ export function selectionKey(sel: Selection | undefined): string | undefined {
   if (!sel) return undefined;
   if (sel.kind === "slot") return slotKey(sel.slot);
   if (sel.kind === "activity") return `act:${sel.activity.id}`;
+  if (sel.kind === "khz") return `khz:${sel.khz}`;
   return fmSelKey(sel.station);
 }
+/** The place without the note that it is the default one. */
+export const placeName = (label: string): string => label.replace(" (default)", "");
+/** "6180" or, for FM, "95.5". */
+export const fmtKhz = (khz: number): string =>
+  khz >= 87_500 ? (khz / 1000).toFixed(1) : String(khz);
+export const unitOf = (khz: number): string => (khz >= 87_500 ? "MHz" : "kHz");
 export const fmSelKey = (st: FmStation): string => `fm:${fmKey(st)}`;
 
 /** The proximity colour of an FM station; neutral when its transmitter is not known. */
@@ -168,10 +177,10 @@ export const LEVEL_LABEL: Record<Level, string> = {
   unlikely: "Unlikely",
 };
 export const levelColor = (l: Level) => `var(--ex-${l})`;
-export const levelSoft = (l: Level) => `var(--ex-${l}-soft)`;
+export const levelSoft = (l: Level) => `var(--ex-${l}-fill)`;
 
 /**
- * CSS gradient that follows the level of each sample over time, as soft fills
+ * CSS gradient that follows the level of each sample over time, as fills behind text
  * (blocks) or solid colours (thin strips). `dir` is the direction time runs in.
  */
 export function levelGradient(
@@ -227,6 +236,10 @@ export function focusSample(
 
 // ------------------------------------------------------------------ labels
 
+/** "1 station", "3 stations". */
+export const plural = (n: number, one: string, many = `${one}s`): string =>
+  `${n.toLocaleString()} ${n === 1 ? one : many}`;
+
 /** "Ukrainian: Ukraine (32m), …" → "Ukrainian"; "Spanish/Castellano" → "Spanish". */
 export function shortName(label: string): string {
   return label.split(/[:(/]/)[0].trim() || label;
@@ -279,21 +292,33 @@ export async function copyText(text: string): Promise<boolean> {
 // ----------------------------------------------------------------- filters
 
 export interface Filters {
+  /** A search applied to the list; it looks through every band and kind. */
   text: string;
   level: "all" | "possible" | "likely";
+  /** Language keys; empty means every language. */
   langs: string[];
   beamed: boolean;
-  modes: { AM: boolean; FM: boolean; SSB: boolean };
+  /** The kinds of station to show (see `showKind` in rows.ts). */
+  show: { broadcast: boolean; utility: boolean; amateur: boolean; noise: boolean };
 }
 export const defaultFilters = (): Filters => ({
   text: "",
   level: "possible",
   langs: [],
   beamed: false,
-  modes: { AM: true, FM: true, SSB: true },
+  show: { broadcast: true, utility: false, amateur: false, noise: false },
 });
-export const modeGroup = (m: "AM" | "FM" | "USB" | "LSB"): "AM" | "FM" | "SSB" =>
-  m === "AM" ? "AM" : m === "FM" ? "FM" : "SSB";
+
+/** Whether anything but the search differs from the defaults. */
+export function filtersChanged(f: Filters): boolean {
+  const d = defaultFilters();
+  return (
+    f.langs.length > 0 ||
+    f.beamed !== d.beamed ||
+    f.level !== d.level ||
+    Object.entries(d.show).some(([k, on]) => f.show[k as keyof Filters["show"]] !== on)
+  );
+}
 
 /** Offer a text as a file download (a normal browser; some sandboxes block this). */
 export function downloadText(filename: string, text: string): void {

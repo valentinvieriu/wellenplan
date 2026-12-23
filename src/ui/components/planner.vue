@@ -1,7 +1,11 @@
 <script setup lang="ts">
+// The planner: bands and filters on the left, the stations in the middle (as a
+// list or a timeline), and one panel on the right for the details, My list and
+// the assistant. The time, the place and the settings sit in the bar on top.
 import {
   computed,
   defineAsyncComponent,
+  nextTick,
   onBeforeUnmount,
   onMounted,
   ref,
@@ -10,6 +14,7 @@ import {
 } from "vue";
 import { withBase } from "vitepress";
 import type { AssistantContext, Slot, Window } from "../../domain/types.ts";
+import { BANDS } from "../../domain/bands.ts";
 import { codeName } from "../../domain/schedule.ts";
 import config from "../../../wellenplan.config.ts";
 import { createStore } from "../../app/storage.ts";
@@ -20,76 +25,73 @@ import { useConditions } from "../composables/use-conditions.ts";
 import { usePlan } from "../composables/use-plan.ts";
 import { useList } from "../composables/use-list.ts";
 import { useImported } from "../composables/use-imported.ts";
-import { BANDS } from "../../domain/bands.ts";
-import { buildLanes } from "../lanes.ts";
-import FrequencyView from "./frequency-view.vue";
-import NowView from "./now-view.vue";
-import TuneCard from "./tune-card.vue";
-import ViewBar, { type ScheduleView } from "./view-bar.vue";
-import TimeBar from "./time-bar.vue";
-import PopButton from "./pop-button.vue";
-import FilterBar from "./filter-bar.vue";
-import SlotDrawer from "./slot-drawer.vue";
-import MyListDialog from "./my-list-dialog.vue";
-import ImportDialog from "./import-dialog.vue";
+import { useSettings } from "../composables/use-settings.ts";
+import { sampleAt } from "../dial.ts";
+import { buildLanes, matchingLane, type GroupBy, type Lane } from "../lanes.ts";
+import {
+  activityKind,
+  byFrequency,
+  currentOrNext,
+  languagesOf,
+  laterRows,
+  listItemOf,
+  passes,
+  rowsAt,
+  showKind,
+  sortRows,
+  type Row,
+  type ShowKind,
+  type SortBy,
+} from "../rows.ts";
 import {
   bestLevelOf,
   defaultFilters,
-  isBeamedHere,
+  filtersChanged,
+  fmtLocal,
   langShort,
   LEVEL_RANK,
-  modeGroup,
+  placeName,
+  plural,
   shortName,
   windowAround,
   type Filters,
   type Selection,
 } from "../helpers.ts";
+import "../planner.css";
+import BandRail, { type BandStats } from "./band-rail.vue";
+import DetailsPanel from "./details-panel.vue";
+import FindBox from "./find-box.vue";
+import ImportDialog from "./import-dialog.vue";
+import MyListPanel from "./my-list-panel.vue";
+import PlaceForm from "./place-form.vue";
+import PopButton from "./pop-button.vue";
+import SettingsDialog from "./settings-dialog.vue";
+import StationList from "./station-list.vue";
+import TimeControls from "./time-controls.vue";
+import TimelineView from "./timeline-view.vue";
 
 const store = createStore(config.storagePrefix);
 const DEFAULT_PLACE = config.region.defaultPlace;
+const receiver = config.receiver;
+const receiverName = receiver.shortLabel ?? receiver.label;
 
-// The assistant code loads only when opened. import.meta.glob keeps the build
-// working even if the panel file is not there yet.
-const panelLoaders = import.meta.glob("../../assistant/ui/assistant-panel.vue");
-const panelLoader = Object.values(panelLoaders)[0];
-const AssistantPanel = panelLoader
+// The assistant code loads only when opened.
+const assistantFailed = ref(false);
+const AssistantPanel = config.assistant.providers.length
   ? defineAsyncComponent({
-      loader: panelLoader as () => Promise<any>,
-      errorComponent: { template: '<p class="ai-fallback">The assistant could not be loaded.</p>' },
-      timeout: 20000,
+      loader: () => import("../../assistant/ui/assistant-panel.vue"),
+      onError: (_e, _retry, fail) => {
+        assistantFailed.value = true;
+        fail();
+      },
     })
   : undefined;
 
-// --------------------------------------------------------------- state
-const filters = ref<Filters>(defaultFilters());
+// ------------------------------------------------------------------- time
+// Live follows the clock; any move pins a moment. The plan covers the hours
+// around it and is worked out again only when the time leaves them (live: on
+// the hour).
 const now = ref(new Date());
-const selection = ref<Selection>();
-const assistantOpen = ref(false);
-const assistantEver = ref(false);
-const assistantFocus = ref<Slot>();
-const listOpen = ref(false);
-const importOpen = ref(false);
-// The schedule: which view, filling the window or not, and the tuned frequency (kHz, FM included).
-const view = ref<ScheduleView>("freq");
-const full = ref(false);
-const tuned = ref<{ khz: number }>();
-// Below this width the drawer and the assistant take turns instead of sitting side by side.
-const WIDE = 1500;
-const wide = ref(true);
-const helpOpen = ref(false);
-const condOpen = ref(false);
-const moreOpen = ref(false);
-const receiver = config.receiver;
-// What the chips and sections are: the radio's band menu or the broadcast bands.
-const lanes = buildLanes({
-  bands: BANDS,
-  presets: receiver.presets,
-  groupBy: config.planner?.groupBy,
-});
-
-// Time: live follows the clock; any move pins a moment. The window is the
-// next hours around it and only changes when the time leaves it (live: on the
-// hour), so the plan is recomputed about once an hour.
 const live = ref(true);
 const pinned = ref(new Date());
 const at = computed(() => (live.value ? now.value : pinned.value));
@@ -106,7 +108,7 @@ function setAt(d: Date) {
   live.value = false;
   if (!inWin(d)) setWin(windowAround(d));
 }
-/** A jump re-anchors the window, so the hours after the target are in view. */
+/** A jump starts the plan again around its target, so the hours after it are in view. */
 function jumpTo(d: Date) {
   pinned.value = d;
   live.value = false;
@@ -117,197 +119,385 @@ function goLive() {
   live.value = true;
   setWin(windowAround(now.value));
 }
-// A tab coming back from the background catches up with the clock at once.
-function onVisible() {
-  if (document.visibilityState === "visible") now.value = new Date();
-}
 
+// ------------------------------------------------------------------- data
+const selection = shallowRef<Selection>();
 const {
   place,
   geoMsg,
   geoBusy,
   placeOpen,
   manual,
+  prefillManual,
   restore: restorePlace,
-  setPlace,
+  resetPlace,
   useMyLocation,
   applyManual,
 } = usePlace(DEFAULT_PLACE, store, () => (selection.value = undefined));
 const imported = useImported(store, place);
 const { measuredFm, measuredOther } = imported;
-const { conditions, condLoading, condNotes, sunText, sunShort } = useConditions(
-  place,
-  win,
-  at,
-  config.live,
-);
-const { schedule, manifest, loadError, slots, activities, computing, computeError, fm, ready } =
-  usePlan(place, win, conditions, config, measuredFm);
-const { list, restore: restoreList, addToList, removeFromList, clearList } = useList(store);
+const measured = computed(() => measuredOther.value.map((s) => s.khz));
+const {
+  conditions,
+  condLoading,
+  condNotes,
+  sunText,
+  lightText,
+  refresh: refreshConditions,
+} = useConditions(place, win, at, config.live);
+const {
+  schedule,
+  manifest,
+  loadError,
+  load,
+  slots,
+  activities,
+  computing,
+  computeError,
+  fm,
+  ready,
+} = usePlan(place, win, conditions, config, measuredFm);
+const {
+  list,
+  undoable,
+  restore: restoreList,
+  addToList,
+  removeFromList,
+  clearList,
+  undoRemoval,
+} = useList(store);
 const antenna = useAntenna(config.antennas ?? [], store);
+const settings = useSettings(store, { bands: config.planner?.groupBy ?? "receiver" });
 
-// A recompute (the window moved, new conditions) makes new slot objects: point
-// an open drawer at the same broadcast in the new plan, or keep the old one.
-watch([slots, activities], ([ss, acts]) => {
-  const sel = selection.value;
-  if (sel?.kind === "slot") {
-    const id = sel.slot.broadcast.id;
-    const a = sel.slot.from.getTime();
-    const b = sel.slot.to.getTime();
-    const t = at.value.getTime();
-    const same = ss.filter(
-      (s) => s.broadcast.id === id && s.from.getTime() < b && s.to.getTime() > a,
-    );
-    const next = same.find((s) => s.from.getTime() <= t && t < s.to.getTime()) ?? same[0];
-    if (next && next !== sel.slot) selection.value = { kind: "slot", slot: next };
-  } else if (sel?.kind === "activity") {
-    const next = acts.find((x) => x.id === sel.activity.id);
-    if (next && next !== sel.activity) selection.value = { kind: "activity", activity: next };
-  }
-});
+const labels = computed(() => schedule.value?.labels ?? { lang: {}, country: {}, target: {} });
+const langName = (code: string) => langShort(labels.value.lang, code);
+const targetName = (code: string) => shortName(codeName(labels.value.target, code));
 
-// ------------------------------------------------------------ lifecycle
-let tick: ReturnType<typeof setInterval> | undefined;
-onMounted(() => {
-  restorePlace();
-  restoreList();
-  antenna.restore();
-  imported.restore();
-  if (store.get<string>("view") === "now") view.value = "now";
-  full.value = store.get<boolean>("full") === true;
-  onResize();
-  window.addEventListener("resize", onResize);
-  tick = setInterval(() => (now.value = new Date()), 60_000);
-  document.addEventListener("visibilitychange", onVisible);
-  window.addEventListener("keydown", onKey);
-});
-onBeforeUnmount(() => {
-  clearInterval(tick);
-  document.removeEventListener("visibilitychange", onVisible);
-  window.removeEventListener("keydown", onKey);
-  window.removeEventListener("resize", onResize);
-});
-function onResize() {
-  wide.value = window.innerWidth >= WIDE;
-}
-watch(assistantOpen, (o) => {
-  if (!o) return;
-  assistantEver.value = true;
-  // Narrow screens: the assistant would cover the drawer, so close the drawer.
-  if (!wide.value) selection.value = undefined;
-});
-watch(selection, (sel) => {
-  if (sel && assistantOpen.value && !wide.value) assistantOpen.value = false;
-});
-
-watch(view, (v) => store.set("view", v));
-watch(full, (f) => store.set("full", f));
-
-function onKey(e: KeyboardEvent) {
-  if (e.key === "f" || e.key === "F") {
-    // F toggles the full view, except while typing or with a dialog open.
-    const el = e.target as HTMLElement | null;
-    const typing = !!el?.closest?.("input, textarea, select, [contenteditable]");
-    if (typing || e.metaKey || e.ctrlKey || e.altKey || importOpen.value || listOpen.value) return;
-    full.value = !full.value;
-    return;
-  }
-  if (e.key !== "Escape") return;
-  if (importOpen.value) importOpen.value = false;
-  else if (listOpen.value) listOpen.value = false;
-  else if (helpOpen.value) helpOpen.value = false;
-  else if (placeOpen.value) placeOpen.value = false;
-  else if (selection.value) selection.value = undefined;
-  else if (full.value) full.value = false;
-}
-
-// ------------------------------------------------------------- filtering
-const haystacks = new WeakMap<object, string>();
-function hay(s: Slot): string {
-  let h = haystacks.get(s.broadcast);
-  if (h === undefined) {
-    const c = schedule.value!.labels;
-    const b = s.broadcast;
-    h = [
-      b.station,
-      b.lang,
-      codeName(c.lang, b.lang),
-      codeName(c.country, b.country),
-      b.country,
-      codeName(c.target, b.target.key),
-    ]
-      .join(" ")
-      .toLowerCase();
-    haystacks.set(s.broadcast, h);
-  }
-  return h;
-}
-const measuredKhz = computed(() => measuredOther.value.map((s) => s.khz));
-
-/** Everything but the audibility level, so the counts can show likely/possible. */
-const pool = computed(() => {
-  const ds = schedule.value;
-  const f = filters.value;
-  if (!ds) return [];
-  const q = f.text.trim().toLowerCase();
-  const langs = new Set(f.langs);
-  return slots.value.filter((s) => {
-    if (!f.modes[modeGroup(s.band.mode)]) return false;
-    if (q && !hay(s).includes(q)) return false;
-    if (langs.size && !langs.has(s.broadcast.lang)) return false;
-    if (f.beamed && !isBeamedHere(s, config.region.targetTags)) return false;
-    return true;
-  });
-});
-const minRank = computed(() =>
-  filters.value.level === "likely" ? 2 : filters.value.level === "possible" ? 1 : 0,
+// ------------------------------------------------------------------ bands
+const lanes = computed(() =>
+  buildLanes({ bands: BANDS, presets: receiver.presets, groupBy: settings.bands }),
 );
+const laneId = ref<string>();
+const lane = computed(() => lanes.value.groups.find((l) => l.id === laneId.value));
+const everyBand = computed(() => lanes.value.groups.find((l) => l.catchAll));
+
+// ---------------------------------------------------------------- filters
+const filters = ref<Filters>(defaultFilters());
+const searching = computed(() => !!filters.value.text.trim());
+const minRank = computed(() => ({ all: 0, possible: 1, likely: 2 })[filters.value.level]);
+const through = (f: Filters) =>
+  schedule.value
+    ? slots.value.filter((s) => passes(s, f, labels.value, config.region.targetTags))
+    : [];
+/** What the filters let through, at any level; for the bands, whatever the search. */
+const browse = computed(() => through({ ...filters.value, text: "" }));
+const pool = computed(() => (searching.value ? through(filters.value) : browse.value));
+const poolByKhz = computed(() => byFrequency(pool.value));
+const allByKhz = computed(() => byFrequency(slots.value));
+const rowsNow = computed(() => rowsAt(poolByKhz.value, allByKhz.value, at.value.getTime()));
+const browseNow = computed(() =>
+  searching.value
+    ? rowsAt(byFrequency(browse.value), allByKhz.value, at.value.getTime())
+    : rowsNow.value,
+);
+const later = computed(() => (searching.value ? laterRows(poolByKhz.value, at.value) : []));
+
+const inLane = (l: Lane | undefined, khz: number, slot?: Slot) =>
+  !l || lanes.value.membersOf(khz, slot?.band).some((m) => m.id === l.id);
+/** A search looks through every band. */
+const viewLane = computed(() => (searching.value ? undefined : lane.value));
+
+const stats = computed(() => {
+  const out = new Map<string, { likely: number; possible: number; near: number }>(
+    lanes.value.groups.map((l) => [l.id, { likely: 0, possible: 0, near: 0 }]),
+  );
+  for (const r of browseNow.value) {
+    if (r.top.level === "unlikely") continue;
+    for (const l of lanes.value.membersOf(r.khz, r.top.slot.band)) out.get(l.id)![r.top.level]++;
+  }
+  const near = fm.value.filter((s) => s.transmitter?.proximity === "near").length;
+  for (const l of lanes.value.groups) if (l.fm) out.get(l.id)!.near = near;
+  return out as ReadonlyMap<string, BandStats>;
+});
+/** The band with the most to hear now, FM and the catch-all aside. */
+const bestLane = computed(() => {
+  let best: Lane | undefined;
+  for (const l of lanes.value.groups) {
+    if (l.catchAll || l.fm) continue;
+    const n = stats.value.get(l.id)!.likely;
+    if (n && (!best || n > stats.value.get(best.id)!.likely)) best = l;
+  }
+  return best;
+});
+// The first plan opens on the best band.
+watch([slots, bestLane], () => {
+  if (!laneId.value && slots.value.length) {
+    laneId.value = (bestLane.value ?? everyBand.value ?? lanes.value.groups[0])?.id;
+  }
+});
+function pickLane(l: Lane) {
+  laneId.value = l.id;
+  if (searching.value) filters.value = { ...filters.value, text: "" };
+}
+/** The other band list: stay at the same place on the dial. */
+function setBands(by: GroupBy) {
+  const old = lane.value;
+  settings.bands = by;
+  laneId.value = matchingLane(old, lanes.value, (l) => stats.value.get(l.id)?.likely ?? 0)?.id;
+}
+
+const rows = computed<Row[]>(() =>
+  sortRows(
+    rowsNow.value.filter((r) => inLane(viewLane.value, r.khz, r.top.slot)),
+    sort.value,
+  ),
+);
+/** The timeline's frequencies: those of the band with something at the chosen level. */
+const timelineRows = computed(() => {
+  const out = new Map<number, readonly Slot[]>();
+  for (const [khz, list] of poolByKhz.value)
+    if (inLane(viewLane.value, khz, list[0])) out.set(khz, list);
+  return out;
+});
+const q = computed(() => filters.value.text.trim().toLowerCase());
 const shownActivities = computed(() => {
   const f = filters.value;
-  if (f.langs.length || f.beamed) return [];
-  const q = f.text.trim().toLowerCase();
+  if (f.langs.length || f.beamed || viewLane.value?.fm) return [];
   return activities.value.filter(
     (a) =>
-      LEVEL_RANK[bestLevelOf(a.samples)] >= minRank.value &&
-      (!q || `${a.label} ${a.note}`.toLowerCase().includes(q)),
+      (q.value
+        ? `${a.label} ${a.note}`.toLowerCase().includes(q.value)
+        : f.show[activityKind(a)] && inActivityLane(a)) &&
+      LEVEL_RANK[bestLevelOf(a.samples)] >= minRank.value,
   );
 });
+const inActivityLane = (a: (typeof activities.value)[number]) =>
+  !lane.value || lanes.value.membersOf(a.fromKhz, a.band).some((l) => l.id === lane.value!.id);
 const shownFm = computed(() => {
-  const f = filters.value;
-  if (f.langs.length || f.beamed) return [];
-  const q = f.text.trim().toLowerCase();
-  return fm.value.filter(
-    (s) => !q || `${s.name} ${fmSummary(s)} ${s.note ?? ""}`.toLowerCase().includes(q),
+  const l = viewLane.value;
+  if (l ? !l.fm : !q.value) return [];
+  const found = fm.value.filter(
+    (s) => !q.value || `${s.name} ${fmSummary(s)} ${s.note ?? ""}`.toLowerCase().includes(q.value),
   );
+  const far = (s: (typeof found)[number]) => s.transmitter?.distanceKm ?? Infinity;
+  return found.toSorted((a, b) => (sort.value === "best" ? far(a) - far(b) : 0) || a.mhz - b.mhz);
 });
-const counts = computed(() => ({
-  total: pool.value.length,
-  likely: pool.value.filter((s) => s.bestLevel === "likely").length,
-  possible: pool.value.filter((s) => s.bestLevel === "possible").length,
-}));
 
-// ----------------------------------------------------------- drawer, assistant
-function select(s: Selection) {
-  selection.value = s;
+/** Frequencies on air in the band in view, for each kind of station. */
+const counts = computed(() => {
+  const out: Record<ShowKind, number> = { broadcast: 0, utility: 0, amateur: 0, noise: 0 };
+  const t = at.value.getTime();
+  for (const [khz, all] of allByKhz.value) {
+    if (!inLane(viewLane.value, khz, all[0])) continue;
+    const kinds = new Set<ShowKind>();
+    for (const s of all) {
+      if (s.from.getTime() > t || t >= s.to.getTime()) continue;
+      const level = sampleAt(s.samples, t)?.prediction.level ?? "unlikely";
+      if (LEVEL_RANK[level] >= minRank.value) kinds.add(showKind(s.broadcast.service));
+    }
+    for (const k of kinds) out[k]++;
+  }
+  for (const a of activities.value) if (inActivityLane(a)) out[activityKind(a)]++;
+  return out;
+});
+const languages = computed(() =>
+  languagesOf(
+    slots.value.filter((s) => !s.broadcast.service && s.bestLevel !== "unlikely"),
+    labels.value.lang,
+  ).filter((l) => l.label && l.label in labels.value.lang === false),
+);
+function resetFilters() {
+  filters.value = { ...defaultFilters(), text: filters.value.text };
 }
-function selectSlot(slot: Slot) {
-  selection.value = { kind: "slot", slot };
+
+// ------------------------------------------------------------------- view
+const view = ref<"list" | "timeline">("list");
+const sort = ref<SortBy>("best");
+const zoom = ref<6 | 12>(6);
+const full = ref(false);
+const HOUR = 3_600_000;
+/** The part of the plan the timeline shows; it moves on when the time leaves it. */
+const zoomFrom = ref(0);
+watch(
+  [at, win, zoom],
+  () => {
+    const [w0, w1] = [win.value.from.getTime(), win.value.to.getTime()];
+    const t = at.value.getTime();
+    const size = zoom.value * HOUR;
+    const ok = zoomFrom.value >= w0 && zoomFrom.value + size <= w1;
+    if (ok && t >= zoomFrom.value && t < zoomFrom.value + size) return;
+    const top = Math.floor((t - w0) / HOUR) * HOUR + w0 - HOUR;
+    zoomFrom.value = Math.max(w0, Math.min(w1 - size, top));
+  },
+  { immediate: true },
+);
+const zoomWin = computed<Window>(() => ({
+  from: new Date(zoomFrom.value),
+  to: new Date(zoomFrom.value + zoom.value * HOUR),
+}));
+/** Ends a heading: "Likely on SW2", "Likely for “BBC”". */
+const where = computed(() => {
+  if (searching.value) return `for “${filters.value.text.trim()}”`;
+  return `on ${lane.value?.catchAll ? "every band" : (lane.value?.label ?? "this band")}`;
+});
+const bandOf = computed(() =>
+  !viewLane.value || viewLane.value.catchAll ? (khz: number) => lanes.value.laneOf(khz) : undefined,
+);
+/** Frequencies of a search at the chosen level. */
+const audible = computed(() => ({
+  now: rows.value.filter((r) => LEVEL_RANK[r.top.level] >= minRank.value).length,
+  later: later.value.filter((s) => LEVEL_RANK[s.bestLevel] >= minRank.value).length,
+}));
+const empty = computed(
+  () =>
+    !!schedule.value &&
+    !computing.value &&
+    !shownFm.value.length &&
+    !shownActivities.value.length &&
+    (view.value === "list"
+      ? !audible.value.now && !audible.value.later
+      : ![...timelineRows.value.values()].some((l) =>
+          l.some((s) => LEVEL_RANK[s.bestLevel] >= minRank.value),
+        )),
+);
+/** Signals below the chosen level, now or later. */
+const weaker = computed(() => rows.value.length + later.value.length);
+
+// -------------------------------------------------------------- selection
+const tab = ref<"details" | "list" | "assistant">("details");
+const assistantEver = ref(false);
+const assistantFocus = shallowRef<Slot>();
+const assistant = ref<{ focusInput?(): void; openSettings?(): void }>();
+/** An airing to select once the plan around it is ready. */
+let pending: { khz: number; station: string; lang: string } | undefined;
+
+function select(sel: Selection) {
+  selection.value = sel;
+  tab.value = "details";
+  reveal(sel);
 }
-function tune(khz: number | undefined) {
-  tuned.value = khz === undefined ? undefined : { khz };
+/** The band list follows a selection made elsewhere (find box, panel, assistant). */
+function reveal(sel: Selection) {
+  if (searching.value || !lane.value) return;
+  const khz =
+    sel.kind === "slot"
+      ? sel.slot.broadcast.khz
+      : sel.kind === "fm"
+        ? Math.round(sel.station.mhz * 1000)
+        : sel.kind === "activity"
+          ? sel.activity.fromKhz
+          : sel.khz;
+  const known =
+    sel.kind === "slot" ? sel.slot.band : sel.kind === "activity" ? sel.activity.band : undefined;
+  if (lanes.value.membersOf(khz, known).some((l) => l.id === laneId.value)) return;
+  const to = lanes.value.laneOf(khz, known);
+  if (to) laneId.value = to.id;
 }
-const langName = (code: string) =>
-  schedule.value ? langShort(schedule.value.labels.lang, code) : code;
-const targetName = (code: string) =>
-  schedule.value ? shortName(codeName(schedule.value.labels.target, code)) : code;
-function askAbout(slot: Slot) {
-  assistantFocus.value = slot;
-  assistantOpen.value = true;
+function jumpToAiring(a: { khz: number; station: string; lang: string; at: Date }) {
+  pending = a;
+  jumpTo(a.at);
 }
-function toggleAssistant() {
-  assistantOpen.value = !assistantOpen.value;
-  if (assistantOpen.value)
-    assistantFocus.value = selection.value?.kind === "slot" ? selection.value.slot : undefined;
+// New slot objects after each calculation: find the same broadcast in the new
+// plan, on air at the selected time if it can be, or keep the old one.
+watch([slots, activities], ([ss, acts]) => {
+  const sel = selection.value;
+  const like = (b: { khz: number; station: string; lang: string }) =>
+    ss.filter(
+      (s) =>
+        s.broadcast.khz === b.khz &&
+        s.broadcast.station === b.station &&
+        s.broadcast.lang === b.lang,
+    );
+  if (pending) {
+    const next = currentOrNext(like(pending), at.value);
+    pending = undefined;
+    if (next) return select({ kind: "slot", slot: next });
+  }
+  if (sel?.kind === "slot") {
+    const same = like(sel.slot.broadcast);
+    const next =
+      same.find((s) => s.from < sel.slot.to && s.to > sel.slot.from) ??
+      currentOrNext(same, at.value);
+    if (next) selection.value = { kind: "slot", slot: next };
+  } else if (sel?.kind === "activity") {
+    const next = acts.find((x) => x.id === sel.activity.id);
+    if (next) selection.value = { kind: "activity", activity: next };
+  }
+});
+
+const listKeys = computed(() => new Set(list.value.map((i) => i.key)));
+const inList = (sel: Selection) => listKeys.value.has(listItemOf(sel)?.key ?? "");
+function star(sel: Selection) {
+  const item = listItemOf(sel);
+  if (!item) return;
+  if (listKeys.value.has(item.key)) removeFromList(item.key);
+  else addToList(item);
+}
+/** What to try first, while nothing is selected: each station once, two a band at most. */
+const top = computed(() => {
+  const stations = new Set<string>();
+  const perBand = new Map<string, number>();
+  return sortRows(
+    browseNow.value.filter((r) => r.top.level === "likely"),
+    "best",
+  )
+    .filter((r) => {
+      const { broadcast, band } = r.top.slot;
+      const id = lanes.value.laneOf(r.khz, band)?.id ?? "";
+      const n = perBand.get(id) ?? 0;
+      if (n >= 2 || stations.has(broadcast.station)) return false;
+      perBand.set(id, n + 1);
+      stations.add(broadcast.station);
+      return true;
+    })
+    .slice(0, 6);
+});
+
+// -------------------------------------------------------------- assistant
+const picks = shallowRef<readonly Slot[]>([]);
+const onlyPicks = ref(false);
+const pickKeys = computed(
+  () => new Set(picks.value.map((s) => `${s.broadcast.station}@${s.broadcast.khz}`)),
+);
+const pickRows = computed(() =>
+  onlyPicks.value
+    ? rowsNow.value.filter((r) => picks.value.some((s) => s.broadcast.khz === r.khz))
+    : [],
+);
+async function openAssistant(focus?: Slot) {
+  assistantEver.value = true;
+  tab.value = "assistant";
+  assistantFocus.value = focus;
+  await nextTick();
+  assistant.value?.focusInput?.();
+}
+function setTab(t: typeof tab.value) {
+  if (t !== "assistant") return void (tab.value = t);
+  void openAssistant(selection.value?.kind === "slot" ? selection.value.slot : undefined);
+}
+function assistantSettings() {
+  settingsOpen.value = false;
+  assistantEver.value = true;
+  tab.value = "assistant";
+  wantSettings.value = true;
+}
+const wantSettings = ref(false);
+watch(
+  [assistant, wantSettings],
+  () => {
+    if (!wantSettings.value || !assistant.value?.openSettings) return;
+    wantSettings.value = false;
+    assistant.value.openSettings();
+  },
+  { flush: "post" },
+);
+const contextLabel = computed(() =>
+  [fmtLocal(at.value), viewLane.value?.catchAll ? "every band" : viewLane.value?.label]
+    .filter(Boolean)
+    .join(", "),
+);
+function addSlots(ss: readonly Slot[]) {
+  addToList(...ss.map((slot) => listItemOf({ kind: "slot", slot })!));
 }
 function getContext(): AssistantContext {
   return {
@@ -318,742 +508,962 @@ function getContext(): AssistantContext {
     slots: slots.value,
     activities: activities.value,
     fm: fm.value,
-    focus: selection.value?.kind === "slot" ? selection.value.slot : assistantFocus.value,
+    focus: assistantFocus.value,
     at: at.value,
   };
 }
+const TABS = computed(() => [
+  { id: "details" as const, label: "Details" },
+  {
+    id: "list" as const,
+    label: list.value.length ? `My list (${list.value.length})` : "My list",
+  },
+  ...(AssistantPanel ? [{ id: "assistant" as const, label: "Assistant" }] : []),
+]);
+function onTabKey(e: KeyboardEvent, i: number) {
+  const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+  if (!step) return;
+  e.preventDefault();
+  const n = TABS.value.length;
+  const next = TABS.value[(i + step + n) % n];
+  tab.value = next.id;
+  if (next.id === "assistant") assistantEver.value = true;
+  document.getElementById(`pl-tab-${next.id}`)?.focus();
+}
 
-const quietMain = computed(() =>
-  condNotes.value
-    .filter((n) => n.id !== "weather")
-    .map((n) => n.short)
-    .join(" · "),
-);
-const warnNotes = computed(() => condNotes.value.filter((n) => n.warn));
-const errorCount = computed(() => conditions.value.errors.length);
+// -------------------------------------------------------------- top bar
+const importOpen = ref(false);
+const settingsOpen = ref(false);
+watch(settingsOpen, (o) => o && prefillManual());
+const condOpen = ref(false);
+const helpOpen = ref(false);
+const find = ref<InstanceType<typeof FindBox>>();
+/** "quiet sky (SFI 88, Kp 0.7)" */
+const sky = computed(() => {
+  const { sfi, kp } = conditions.value;
+  const numbers = [
+    sfi === undefined ? "" : `SFI ${Math.round(sfi)}`,
+    kp === undefined ? "" : `Kp ${kp.toFixed(1)}`,
+  ].filter(Boolean);
+  if (!numbers.length) return "";
+  const word =
+    kp === undefined
+      ? "solar flux"
+      : kp < 3
+        ? "quiet sky"
+        : kp < 4
+          ? "unsettled sky"
+          : kp < 5
+            ? "active sky"
+            : "geomagnetic storm";
+  return `${word} (${numbers.join(", ")})`;
+});
+const warnings = computed(() => condNotes.value.filter((n) => n.warn && n.id === "weather"));
+const missing = computed(() => conditions.value.errors.length > 0);
+
+// -------------------------------------------------------------- lifecycle
+let tick: ReturnType<typeof setInterval> | undefined;
+/** A tab coming back from the background catches up with the clock at once. */
+function onVisible() {
+  if (document.visibilityState === "visible") now.value = new Date();
+}
+/** Keys meant for the browser or an open window. */
+const elsewhere = (e: KeyboardEvent) =>
+  e.metaKey || e.ctrlKey || e.altKey || !!document.querySelector("dialog[open]");
+const typingIn = (e: KeyboardEvent) =>
+  !!(e.target as HTMLElement | null)?.closest?.(
+    "input:not([type=checkbox], [type=radio], [type=range]), textarea, select, [contenteditable]",
+  );
+function onKey(e: KeyboardEvent) {
+  if (elsewhere(e)) return;
+  if (e.key === "Escape") {
+    if (selection.value && tab.value === "details") selection.value = undefined;
+    else if (full.value) full.value = false;
+  } else if ((e.key === "f" || e.key === "F") && !typingIn(e)) full.value = !full.value;
+}
+/** "/" goes to the find box. The site's own search listens for it too, so this runs first. */
+function onSlash(e: KeyboardEvent) {
+  if (e.key !== "/" || elsewhere(e) || typingIn(e)) return;
+  e.preventDefault();
+  e.stopPropagation();
+  find.value?.focus();
+}
+onMounted(() => {
+  restorePlace();
+  restoreList();
+  antenna.restore();
+  imported.restore();
+  settings.restore();
+  if (store.get<string>("view") === "timeline") view.value = "timeline";
+  if (store.get<string>("sort") === "dial") sort.value = "dial";
+  if (store.get<number>("zoom") === 12) zoom.value = 12;
+  full.value = store.get<boolean>("full") === true;
+  tick = setInterval(() => (now.value = new Date()), 60_000);
+  document.addEventListener("visibilitychange", onVisible);
+  window.addEventListener("keydown", onKey);
+  window.addEventListener("keydown", onSlash, { capture: true });
+});
+onBeforeUnmount(() => {
+  clearInterval(tick);
+  document.removeEventListener("visibilitychange", onVisible);
+  window.removeEventListener("keydown", onKey);
+  window.removeEventListener("keydown", onSlash, { capture: true });
+});
+watch(view, (v) => store.set("view", v));
+watch(sort, (v) => store.set("sort", v));
+watch(zoom, (v) => store.set("zoom", v));
+watch(full, (v) => store.set("full", v));
 </script>
 
 <template>
-  <div
-    class="planner"
-    :class="{ full, 'with-drawer': !!selection, 'with-assistant': assistantOpen }"
-  >
-    <!-- context row -->
-    <div class="ctx">
-      <PopButton v-model:open="placeOpen" label="Place" btn-class="cbtn pill">
+  <div class="planner" :class="{ full }">
+    <!-- top bar -->
+    <div class="bar">
+      <PopButton v-model:open="placeOpen" label="Place" btn-class="pl-btn">
         <template #trigger>
-          <span class="ellip">{{ place.label }}</span>
-          <span class="caret" aria-hidden="true" />
+          <span class="place">{{ placeName(place.label) }}</span>
+          <span class="pl-caret" aria-hidden="true" />
         </template>
-        <section class="grp" aria-label="Where">
-          <h4>Where</h4>
-          <p class="where">
-            <strong>{{ place.label }}</strong>
-            <span class="coords">{{ place.lat.toFixed(2) }}°, {{ place.lon.toFixed(2) }}°</span>
-          </p>
-          <button type="button" :disabled="geoBusy" @click="useMyLocation">
-            {{ geoBusy ? "Locating…" : "Use my location" }}
-          </button>
-          <form class="coord-form" @submit.prevent="applyManual">
-            <label
-              >Latitude
-              <input
-                v-model="manual.lat"
-                inputmode="decimal"
-                :placeholder="DEFAULT_PLACE.lat.toFixed(4)"
-            /></label>
-            <label
-              >Longitude
-              <input
-                v-model="manual.lon"
-                inputmode="decimal"
-                :placeholder="DEFAULT_PLACE.lon.toFixed(4)"
-            /></label>
-            <label class="wide"
-              >Name (optional) <input v-model="manual.label" placeholder="Home"
-            /></label>
-            <div class="row wide">
-              <button type="submit" class="primary">Apply</button>
-              <button
-                v-if="place.source !== 'default'"
-                type="button"
-                @click="
-                  setPlace(DEFAULT_PLACE);
-                  placeOpen = false;
-                "
-              >
-                {{ DEFAULT_PLACE.label.replace(" (default)", "") }}
-              </button>
-            </div>
-          </form>
-          <p v-if="geoMsg" class="msg" role="status">{{ geoMsg }}</p>
-        </section>
+        <PlaceForm
+          v-model:manual="manual"
+          class="place-pop"
+          :place="place"
+          :default-place="DEFAULT_PLACE"
+          :busy="geoBusy"
+          :message="geoMsg"
+          @locate="useMyLocation"
+          @apply="applyManual"
+          @reset="resetPlace"
+        />
       </PopButton>
-
-      <PopButton v-model:open="condOpen" label="Conditions" btn-class="cbtn cond">
-        <template #trigger>
-          <span v-if="condLoading" class="dot" aria-label="Updating conditions" />
-          <span class="ellip">
-            <span class="quiet">
-              <template v-if="quietMain">{{ quietMain }}</template>
-              <span v-if="sunShort" :class="{ 'hide-sm': quietMain }">
-                <template v-if="quietMain"> · </template>{{ sunShort }}
-              </span>
-              <template v-if="!quietMain && !sunShort">Conditions</template>
-            </span>
-            <span v-for="n in warnNotes" :key="n.id" class="warn"> · {{ n.text }}</span>
-            <span v-if="errorCount" class="warn">
-              · {{ errorCount }} {{ errorCount === 1 ? "source" : "sources" }} unavailable</span
-            >
-          </span>
-        </template>
-        <p v-for="n in condNotes" :key="n.id" class="line">{{ n.text }}</p>
-        <p class="line">{{ sunText }}</p>
-        <p v-for="(e, i) in conditions.errors" :key="'e' + i" class="line err">{{ e }}</p>
-      </PopButton>
-
-      <span class="grow" />
-
-      <button
-        type="button"
-        class="cbtn help act-wide"
-        aria-label="How to read this"
-        :aria-expanded="helpOpen"
-        @click="helpOpen = !helpOpen"
-      >
-        ?
-      </button>
-      <a class="cbtn act-wide" :href="withBase('/planner/using-the-planner')">Help</a>
-      <button
-        v-if="receiver.importers.length"
-        type="button"
-        class="cbtn act-wide"
-        @click="importOpen = true"
-      >
-        Import from radio
-      </button>
-      <button type="button" class="cbtn act-wide" @click="listOpen = true">
-        My list ({{ list.length }})
-      </button>
-      <button type="button" class="cbtn ai" :aria-pressed="assistantOpen" @click="toggleAssistant">
-        <span class="hide-sm">Ask the assistant</span><span class="show-sm">Ask</span>
-      </button>
-      <PopButton
-        v-model:open="moreOpen"
-        class="act-narrow"
-        label="More"
-        align="right"
-        btn-class="cbtn more"
-      >
-        <template #trigger><span aria-hidden="true">⋯</span><span class="sr">More</span></template>
-        <template #default="{ close }">
-          <button
-            v-if="receiver.importers.length"
-            type="button"
-            class="mi"
-            @click="
-              close();
-              importOpen = true;
-            "
-          >
-            Import from radio
-          </button>
-          <button
-            type="button"
-            class="mi"
-            @click="
-              close();
-              listOpen = true;
-            "
-          >
-            My list ({{ list.length }})
-          </button>
-          <button
-            type="button"
-            class="mi"
-            @click="
-              close();
-              helpOpen = true;
-            "
-          >
-            How to read this
-          </button>
-          <a class="mi" :href="withBase('/planner/using-the-planner')">Help</a>
-        </template>
-      </PopButton>
-    </div>
-
-    <section v-if="helpOpen" class="legend" aria-label="How to read this">
-      <button type="button" class="close" aria-label="Close" @click="helpOpen = false">×</button>
-      <div class="legend-body">
-        <p>
-          <b>By frequency</b> lays the dial out left to right: bands along the top, one column per
-          frequency, and the hours running down in your local time (UTC beside them). Each block is
-          a scheduled broadcast; its colour follows the estimated audibility over time at your
-          location. Stations that share a frequency sit side by side, strongest on the left; a small
-          mark on a column's edge is a weaker broadcast, and a narrow tick is a channel with nothing
-          audible. The strip above is drawn like a radio dial: a mark for every station on air at
-          the selected time.
-        </p>
-        <p>
-          <b>On air now</b> lists one row per frequency for the selected time, candidates ranked by
-          audibility. "Close call" means the top two are within 10 points. In both views the red
-          line is the selected time, and "Tune to" takes the number on your radio's display.
-        </p>
-        <p class="keys">
-          <span><i class="k likely" /> likely</span>
-          <span><i class="k possible" /> possible</span>
-          <span><i class="k unlikely" /> unlikely</span>
-          <span><i class="k hatch" /> activity, not a schedule (amateur, utility)</span>
-          <span><i class="k night" /> night at your location</span>
-        </p>
-        <p>
-          These are estimates from a simple propagation model, not guarantees.
-          <a :href="withBase('/planner/how-we-calculate')">How we calculate</a>.
-        </p>
-      </div>
-    </section>
-
-    <p v-if="loadError" class="msg err">Could not load the schedule data: {{ loadError }}</p>
-    <p v-if="computeError" class="msg err">Could not compute the schedule: {{ computeError }}</p>
-
-    <section class="sched" aria-label="Schedule">
-      <ViewBar v-model:view="view" :tuned-khz="tuned?.khz" @tune="tune">
-        <FilterBar v-model="filters" v-bind="counts" :region-label="config.region.label" />
-      </ViewBar>
-      <TimeBar
-        v-model:full="full"
+      <span class="sep" aria-hidden="true" />
+      <TimeControls
         :window="win"
         :at="at"
         :live="live"
         :now="now"
-        :place="place"
         @update:at="setAt"
         @live="goLive"
         @jump="jumpTo"
       />
-      <FrequencyView
-        v-if="view === 'freq'"
-        :window="win"
-        :slots="pool"
-        :min-rank="minRank"
-        :activities="shownActivities"
-        :fm="shownFm"
-        :fm-note="fm.length ? 'No FM station matches the filters' : undefined"
-        :place="place"
-        :lanes="lanes"
-        :modes="filters.modes"
-        :selected="selection"
-        :at="at"
-        :tuned="tuned"
-        :measured-khz="measuredKhz"
-        :loading="!ready || computing"
-        :lang-name="langName"
-        @select="select"
-        @tune="tune"
-        @update:at="setAt"
-      />
-      <NowView
-        v-else
-        :window="win"
-        :lanes="lanes"
-        :slots="pool"
-        :min-rank="minRank"
-        :activities="shownActivities"
-        :fm="shownFm"
-        :fm-note="fm.length ? 'No FM station matches the filters' : undefined"
-        :modes="filters.modes"
-        :selected="selection"
-        :at="at"
-        :tuned="tuned"
-        :measured-khz="measuredKhz"
-        :loading="!ready || computing"
-        :lang-name="langName"
-        :target-name="targetName"
-        @select="select"
-        @tune="tune"
-        @update:at="setAt"
-      />
-      <TuneCard
-        v-if="tuned && schedule"
-        :khz="tuned.khz"
-        :slots="slots"
-        :fm="fm"
-        :schedule="schedule"
-        :lanes="lanes"
-        :at="at"
-        :window-end="win.to"
-        :lang-name="langName"
-        :target-name="targetName"
-        @close="tune(undefined)"
-        @select="select"
-        @tune="tune"
-      />
-    </section>
-    <p v-if="ready && computing" class="msg" role="status">Calculating audibility…</p>
-    <p v-if="!ready && !loadError" class="msg" role="status">
-      Loading the schedule<template v-if="manifest">
-        ({{ manifest.sources.map((s) => s.meta.name).join(", ") }})</template
-      >…
-    </p>
+      <span class="grow" />
+      <PopButton
+        v-model:open="condOpen"
+        label="Conditions"
+        align="right"
+        btn-class="pl-btn quiet cond"
+      >
+        <template #trigger>
+          <span class="ellip">
+            {{ lightText }}
+            <span v-if="sky" class="pl-muted">· {{ sky }}</span>
+            <span v-else-if="condLoading" class="pl-muted">· checking the sky…</span>
+            <b v-for="n in warnings" :key="n.id" class="warn"> · {{ n.short }}</b>
+            <b v-if="missing" class="warn"> · some data missing</b>
+          </span>
+          <span class="pl-caret" aria-hidden="true" />
+        </template>
+        <p v-for="n in condNotes" :key="n.id">{{ n.text }}</p>
+        <p>{{ sunText }}</p>
+        <template v-if="missing">
+          <p class="pl-note">
+            Not loaded: {{ conditions.errors.join("; ") }}. The plan works without it, with average
+            values.
+          </p>
+          <button type="button" class="pl-btn" :disabled="condLoading" @click="refreshConditions">
+            {{ condLoading ? "Trying…" : "Try again" }}
+          </button>
+        </template>
+      </PopButton>
+      <PopButton
+        v-model:open="helpOpen"
+        label="How to read this"
+        align="right"
+        btn-class="pl-btn square"
+      >
+        <template #trigger
+          ><span aria-hidden="true">?</span><span class="sr">How to read this</span></template
+        >
+        <div class="legend">
+          <p>
+            Every row is a frequency. The number is the forecast for your place and time, from 0 to
+            100. It is an estimate from the schedule and a simple model, not a promise.
+          </p>
+          <ul>
+            <li><i class="pl-lvl" /> <b>Likely</b> 65 and more</li>
+            <li><i class="pl-lvl possible" /> <b>Possible</b> 40 to 64</li>
+            <li><i class="pl-lvl unlikely" /> <b>Unlikely</b> below 40</li>
+            <li><i class="line" /> The selected time. Drag it in the hours above the list.</li>
+          </ul>
+          <p>
+            "Close call": two stations are within 10 points, so either may win. The language tells
+            you which one it is.
+          </p>
+          <p class="pl-muted">
+            <kbd>/</kbd> find, <kbd>↑</kbd> <kbd>↓</kbd> walk the list, <kbd>F</kbd> full view,
+            <kbd>Esc</kbd> close
+          </p>
+          <p>
+            <a :href="withBase('/planner/using-the-planner')">Manual</a>
+            <a :href="withBase('/planner/how-we-calculate')">How we calculate</a>
+          </p>
+        </div>
+      </PopButton>
+      <button
+        type="button"
+        class="pl-btn square"
+        aria-label="Settings"
+        title="Settings: bands, place, antenna, assistant"
+        @click="settingsOpen = true"
+      >
+        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+          <path
+            d="M2 4.5h5M11 4.5h3M2 11.5h3M9 11.5h5"
+            stroke="currentColor"
+            stroke-width="1.5"
+            stroke-linecap="round"
+          />
+          <circle cx="9" cy="4.5" r="1.9" fill="none" stroke="currentColor" stroke-width="1.5" />
+          <circle cx="7" cy="11.5" r="1.9" fill="none" stroke="currentColor" stroke-width="1.5" />
+        </svg>
+      </button>
+      <button
+        type="button"
+        class="pl-btn square"
+        :aria-pressed="full"
+        :aria-label="full ? 'Leave the full view' : 'Full view'"
+        title="Fill the window (F)"
+        @click="full = !full"
+      >
+        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+          <path
+            d="M9.5 2.5h4v4M13.5 2.5l-4.5 4.5M6.5 13.5h-4v-4M2.5 13.5 7 9"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </svg>
+      </button>
+    </div>
 
-    <SlotDrawer
-      v-if="selection && schedule"
-      :selection="selection"
-      :all-slots="slots"
-      :schedule="schedule"
-      :fm="fm"
-      :window="win"
-      :at="at"
-      :place="place"
-      :list="list"
-      :can-ask="!!AssistantPanel"
-      :receiver="receiver"
+    <div class="panes">
+      <BandRail
+        v-model:filters="filters"
+        class="left"
+        :by="settings.bands"
+        :lanes="lanes"
+        :stats="stats"
+        :lane="viewLane"
+        :at="at"
+        :receiver-name="receiver.presets?.length ? receiverName : undefined"
+        :counts="counts"
+        :languages="languages"
+        :region-label="config.region.label"
+        @update:by="setBands"
+        @pick="pickLane"
+        @reset="resetFilters"
+      />
+
+      <main class="mid" aria-label="Stations">
+        <div class="tools">
+          <FindBox
+            ref="find"
+            :slots="slots"
+            :fm="fm"
+            :schedule="schedule"
+            :window="win"
+            :at="at"
+            :applied="filters.text"
+            :lang-name="langName"
+            :target-name="targetName"
+            @select="select"
+            @jump="jumpToAiring"
+            @apply="filters = { ...filters, text: $event }"
+          />
+          <div class="pl-seg" role="group" aria-label="View">
+            <button type="button" :aria-pressed="view === 'list'" @click="view = 'list'">
+              List
+            </button>
+            <button type="button" :aria-pressed="view === 'timeline'" @click="view = 'timeline'">
+              Timeline
+            </button>
+          </div>
+          <select v-if="view === 'list'" v-model="sort" class="pl-input sort" aria-label="Order">
+            <option value="best">Best first</option>
+            <option value="dial">Dial order</option>
+          </select>
+          <div v-else class="hours" role="group" aria-label="Hours shown">
+            <button
+              v-for="h in [6, 12] as const"
+              :key="h"
+              type="button"
+              class="pl-btn"
+              :aria-pressed="zoom === h"
+              @click="zoom = h"
+            >
+              {{ h }} h
+            </button>
+          </div>
+        </div>
+
+        <div v-if="onlyPicks && picks.length" class="strip">
+          <span
+            ><b>The assistant's picks</b>
+            <span class="pl-muted">, {{ pickRows.length }} on air at {{ fmtLocal(at) }}</span></span
+          >
+          <button type="button" class="pl-btn chip" @click="onlyPicks = false">Show all</button>
+        </div>
+        <div v-else-if="searching" class="strip">
+          <span
+            ><b>“{{ filters.text.trim() }}”</b>
+            <span class="pl-muted"
+              >, every band and kind of station: {{ audible.now }} on air at {{ fmtLocal(at)
+              }}<template v-if="view === 'list'">, {{ audible.later }} later</template></span
+            ></span
+          >
+          <button type="button" class="pl-btn chip" @click="filters = { ...filters, text: '' }">
+            Clear search
+          </button>
+        </div>
+
+        <!-- states -->
+        <div v-if="loadError" class="state" role="alert">
+          <h2>The schedule did not load</h2>
+          <p>
+            Without the station list nothing can be ranked. Your list, place and settings are kept.
+          </p>
+          <p class="pl-muted">{{ loadError }}</p>
+          <div>
+            <button type="button" class="pl-btn primary" @click="load">Try again</button>
+            <button type="button" class="pl-btn" @click="tab = 'list'">Open my list</button>
+          </div>
+        </div>
+        <div v-else-if="computeError" class="state" role="alert">
+          <h2>The forecast could not be worked out</h2>
+          <p class="pl-muted">{{ computeError }}</p>
+        </div>
+        <div v-else-if="!ready || (computing && !slots.length)" class="state" role="status">
+          <p class="pl-muted">
+            {{ ready ? "Working out what you can hear" : "Loading the schedule"
+            }}<template v-if="!ready && manifest">
+              ({{ manifest.sources.map((s) => s.meta.name).join(", ") }})</template
+            >…
+          </p>
+        </div>
+        <div v-else-if="empty && searching && !weaker" class="state">
+          <h2>Nothing {{ where }} in these hours</h2>
+          <p>
+            No station, language, country or target area between {{ fmtLocal(win.from) }} and
+            {{ fmtLocal(win.to) }} contains this text. The find box also looks through the next
+            seven days.
+          </p>
+          <div>
+            <button type="button" class="pl-btn primary" @click="find?.focus()">
+              Look at other days
+            </button>
+            <button type="button" class="pl-btn" @click="filters = { ...filters, text: '' }">
+              Clear search
+            </button>
+          </div>
+        </div>
+        <div v-else-if="empty" class="state">
+          <h2>
+            Nothing {{ filters.level === "likely" ? "likely" : "audible" }} {{ where }}
+            <template v-if="view === 'list'">at {{ fmtLocal(at) }}</template>
+          </h2>
+          <p v-if="bestLane && bestLane.id !== lane?.id">
+            The best band at this hour is {{ bestLane.label
+            }}<template v-if="bestLane.other">, {{ bestLane.other }},</template> with
+            {{ plural(stats.get(bestLane.id)!.likely, "likely station") }}.
+          </p>
+          <p v-else-if="lane?.ham">
+            Tick “Amateur bands” on the left to see the activity on this band.
+          </p>
+          <div>
+            <button
+              v-if="bestLane && bestLane.id !== lane?.id && !searching"
+              type="button"
+              class="pl-btn primary"
+              @click="pickLane(bestLane)"
+            >
+              Go to {{ bestLane.label }}
+            </button>
+            <button
+              v-if="weaker"
+              type="button"
+              class="pl-btn"
+              @click="filters = { ...filters, level: 'all' }"
+            >
+              Show {{ plural(weaker, "weaker signal") }}
+            </button>
+            <button
+              v-if="filtersChanged(filters)"
+              type="button"
+              class="pl-btn"
+              @click="resetFilters"
+            >
+              Reset filters
+            </button>
+          </div>
+        </div>
+
+        <StationList
+          v-else-if="view === 'list'"
+          :class="{ busy: computing }"
+          :window="win"
+          :at="at"
+          :place="place"
+          :rows="onlyPicks && picks.length ? pickRows : rows"
+          :by-khz="searching ? poolByKhz : allByKhz"
+          :min-rank="onlyPicks && picks.length ? 0 : minRank"
+          :sort="sort"
+          :activities="onlyPicks ? [] : shownActivities"
+          :fm="onlyPicks ? [] : shownFm"
+          :where="onlyPicks && picks.length ? 'among the picks' : where"
+          :later="onlyPicks ? [] : later"
+          :band-of="onlyPicks ? (khz) => lanes.laneOf(khz) : bandOf"
+          :selected="selection"
+          :picks="pickKeys"
+          :measured="measured"
+          :in-list="inList"
+          :lang-name="langName"
+          @select="select"
+          @star="star"
+          @update:at="setAt"
+          @unlikely="filters = { ...filters, level: 'all' }"
+        />
+        <template v-else>
+          <div v-if="lane?.fm && !searching" class="state">
+            <h2>FM stations are on air around the clock</h2>
+            <p>There is nothing to see on a timeline.</p>
+            <div>
+              <button type="button" class="pl-btn primary" @click="view = 'list'">
+                Show the list
+              </button>
+            </div>
+          </div>
+          <TimelineView
+            v-else
+            :class="{ busy: computing }"
+            :window="zoomWin"
+            :at="at"
+            :place="place"
+            :by-khz="timelineRows"
+            :min-rank="minRank"
+            :band-of="bandOf"
+            :selected="selection"
+            :picks="pickKeys"
+            :lang-name="langName"
+            @select="select"
+            @update:at="setAt"
+          />
+        </template>
+      </main>
+
+      <aside class="right" aria-label="Side panel">
+        <div class="tabs" role="tablist" aria-label="Side panel">
+          <button
+            v-for="(t, i) in TABS"
+            :id="`pl-tab-${t.id}`"
+            :key="t.id"
+            type="button"
+            role="tab"
+            :class="t.id"
+            :aria-selected="tab === t.id"
+            :aria-controls="`pl-pane-${t.id}`"
+            :tabindex="tab === t.id ? 0 : -1"
+            @click="setTab(t.id)"
+            @keydown="onTabKey($event, i)"
+          >
+            {{ t.label }}
+          </button>
+        </div>
+        <div
+          v-show="tab === 'details'"
+          id="pl-pane-details"
+          class="pane"
+          role="tabpanel"
+          aria-labelledby="pl-tab-details"
+        >
+          <DetailsPanel
+            v-if="selection && schedule"
+            :selection="selection"
+            :all-slots="slots"
+            :schedule="schedule"
+            :fm="fm"
+            :lanes="lanes"
+            :window="win"
+            :at="at"
+            :place="place"
+            :in-list="inList(selection)"
+            :can-ask="!!AssistantPanel"
+            :receiver="receiver"
+            :antenna="antenna"
+            :lang-name="langName"
+            :target-name="targetName"
+            @select="select"
+            @star="star(selection)"
+            @ask="openAssistant"
+            @at="setAt"
+          />
+          <div v-else class="start">
+            <h2>What to try first at {{ fmtLocal(at) }}</h2>
+            <p class="pl-muted">
+              {{
+                top.length
+                  ? "The strongest signals, two a band at most. Pick any station to see how to tune it and why."
+                  : "Pick a station to see how to tune it and why."
+              }}
+            </p>
+            <ul>
+              <li v-for="r in top" :key="r.khz">
+                <button type="button" @click="select({ kind: 'slot', slot: r.top.slot })">
+                  <span class="pl-mono k">{{ r.khz }}</span>
+                  <span class="n"
+                    ><b>{{ r.top.slot.broadcast.station }}</b>
+                    <small
+                      >{{ lanes.laneOf(r.khz, r.top.slot.band)?.label }},
+                      {{ langName(r.top.slot.broadcast.lang) }}</small
+                    ></span
+                  >
+                  <b class="s">{{ Math.round(r.top.score) }}</b>
+                </button>
+              </li>
+            </ul>
+            <p v-if="receiver.importers.length" class="imp">
+              <button type="button" class="pl-link" @click="importOpen = true">
+                Import stations from your {{ receiverName }}
+              </button>
+            </p>
+          </div>
+        </div>
+        <div
+          v-if="tab === 'list'"
+          id="pl-pane-list"
+          class="pane"
+          role="tabpanel"
+          aria-labelledby="pl-tab-list"
+        >
+          <MyListPanel
+            :items="list"
+            :slots="slots"
+            :fm="fm"
+            :lanes="lanes"
+            :at="at"
+            :receiver="receiver"
+            :can-undo="!!undoable"
+            :lang-name="langName"
+            @select="select"
+            @remove="removeFromList"
+            @clear="clearList"
+            @undo="undoRemoval"
+          />
+          <p v-if="receiver.importers.length" class="imp">
+            <button type="button" class="pl-link" @click="importOpen = true">
+              Import stations from your {{ receiverName }}
+            </button>
+          </p>
+        </div>
+        <div
+          v-if="assistantEver && AssistantPanel"
+          v-show="tab === 'assistant'"
+          id="pl-pane-assistant"
+          class="pane ai-pane"
+          role="tabpanel"
+          aria-labelledby="pl-tab-assistant"
+        >
+          <p v-if="assistantFailed" class="start pl-note">
+            The assistant did not load. Reload the page to try again.
+          </p>
+          <p v-else-if="!schedule" class="start pl-muted">
+            The assistant needs the schedule, which is not loaded yet.
+          </p>
+          <component
+            :is="AssistantPanel"
+            v-else
+            ref="assistant"
+            v-model:only="onlyPicks"
+            :get-context="getContext"
+            :focus="assistantFocus"
+            :context-label="contextLabel"
+            :in-list="(s: Slot) => inList({ kind: 'slot', slot: s })"
+            @clear-focus="assistantFocus = undefined"
+            @select="
+              (s: Slot) => {
+                selection = { kind: 'slot', slot: s };
+                reveal(selection);
+              }
+            "
+            @add="addSlots"
+            @picks="picks = $event"
+          />
+        </div>
+      </aside>
+    </div>
+
+    <SettingsDialog
+      v-if="settingsOpen"
+      :bands="settings.bands"
+      :receiver-name="receiverName"
+      :receiver-bands="(receiver.presets ?? []).map((p) => p.label)"
+      :meter-bands="BANDS.filter((b) => b.kind !== 'ham').map((b) => b.label)"
       :antenna="antenna"
-      :shift="assistantOpen"
-      @close="selection = undefined"
-      @add="addToList"
-      @remove="removeFromList"
-      @ask="askAbout"
-      @select="selectSlot"
-      @select-fm="select({ kind: 'fm', station: $event })"
-    />
-
-    <MyListDialog
-      v-if="listOpen"
-      :items="list"
-      :receiver="receiver"
-      @close="listOpen = false"
-      @remove="removeFromList"
-      @clear="clearList"
-    />
-
+      :antenna-input="receiver.antennaInput"
+      :can-ask="!!AssistantPanel"
+      @update:bands="setBands"
+      @assistant="assistantSettings"
+      @close="settingsOpen = false"
+    >
+      <template #place>
+        <PlaceForm
+          v-model:manual="manual"
+          :place="place"
+          :default-place="DEFAULT_PLACE"
+          :busy="geoBusy"
+          :message="geoMsg"
+          @locate="useMyLocation"
+          @apply="applyManual"
+          @reset="resetPlace"
+        />
+      </template>
+    </SettingsDialog>
     <ImportDialog
       v-if="importOpen"
       :receiver="receiver"
-      :place-label="place.label"
+      :place-label="placeName(place.label)"
       :fm-count="measuredFm.length"
       :other="measuredOther"
       @close="importOpen = false"
       @import="imported.importStations"
       @clear="imported.clearImported"
     />
-
-    <aside v-if="assistantEver" v-show="assistantOpen" class="assistant" aria-label="Assistant">
-      <component
-        :is="AssistantPanel"
-        v-if="AssistantPanel"
-        :get-context="getContext"
-        :focus="assistantFocus"
-        @close="assistantOpen = false"
-      />
-      <div v-else class="ai-missing">
-        <p>The assistant is not available in this build.</p>
-        <button @click="assistantOpen = false">Close</button>
-      </div>
-    </aside>
   </div>
 </template>
 
 <style scoped>
+/* Edge to edge: the page's own padding (.tool-page .VPPage) is taken back. */
 .planner {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  /* Page padding above and below: 10px + 16px (8px + 8px on a phone). */
-  height: calc(100dvh - var(--vp-nav-height, 64px) - 26px);
-  max-width: 1800px;
-  margin: 0 auto;
-  min-width: 0;
-}
-.planner > * {
-  flex: none;
-}
-@media (max-width: 720px) {
-  .planner {
-    height: calc(100dvh - var(--vp-nav-height, 64px) - 16px);
-  }
-}
-@media (min-width: 721px) {
-  .planner.with-drawer {
-    margin-right: 436px;
-  }
-}
-/* Wide screens: drawer and assistant sit side by side, the schedule keeps the rest. */
-@media (min-width: 1500px) {
-  .planner.with-assistant {
-    margin-right: 476px;
-  }
-  .planner.with-drawer.with-assistant {
-    margin-right: 912px;
-  }
-}
-/* Only the station list scrolls; the card never gets squeezed below 420px. */
-.planner > .sched {
-  flex: 1 0 420px;
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  min-height: 0;
-  border: 1px solid var(--vp-c-divider);
-  border-radius: 8px;
+  height: calc(100dvh - var(--vp-nav-height, 64px));
+  min-height: 460px;
+  margin: -10px -16px -16px;
   background: var(--vp-c-bg);
-  overflow: hidden;
 }
-/* Full view: the planner covers the window and the schedule takes all the height. */
 .planner.full {
   position: fixed;
-  inset: 0;
   z-index: 100;
+  inset: 0;
   height: auto;
-  max-width: none;
-  padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px));
-  background: var(--vp-c-bg);
-  overflow: hidden;
-}
-.planner.full > .ctx,
-.planner.full > .legend {
-  display: none;
-}
-.planner.full > .sched {
-  flex: 1;
-}
-@media (min-width: 721px) {
-  .planner.full :deep(.drawer),
-  .planner.full .assistant {
-    top: 0;
-  }
+  margin: 0;
 }
 
-/* ---- context row */
-.ctx {
+.bar {
   display: flex;
-  flex-wrap: wrap;
+  flex: none;
   align-items: center;
   gap: 6px;
-  min-width: 0;
+  height: 52px;
+  padding: 0 14px;
+  border-bottom: 1px solid var(--line);
+  background: var(--soft);
+}
+.place {
+  max-width: 150px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.place-pop {
+  width: 396px;
+}
+.sep {
+  width: 1px;
+  height: 24px;
+  margin: 0 6px;
+  background: var(--line);
 }
 .grow {
   flex: 1;
 }
-.ctx :deep(.cbtn) {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 28px;
-  padding: 0 11px;
-  border: 1px solid var(--vp-c-divider);
-  border-radius: 6px;
-  font-size: 12.5px;
-  background: var(--vp-c-bg);
-  color: var(--vp-c-text-1);
-  cursor: pointer;
-  white-space: nowrap;
+.bar :deep(.cond) {
+  max-width: 100%;
+  font-weight: 500;
 }
-.ctx :deep(.cbtn:hover) {
-  border-color: var(--vp-c-text-3);
+.bar :deep(.pop-panel) {
+  font-size: 13px;
 }
-.ctx :deep(.ellip) {
+.ellip {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap;
 }
-.ctx :deep(.pill) {
-  max-width: 100%;
-}
-.ctx :deep(.caret) {
-  flex: none;
-  width: 5px;
-  height: 5px;
-  margin: -3px 1px 0 4px;
-  border: solid var(--vp-c-text-3);
-  border-width: 0 1.5px 1.5px 0;
-  transform: rotate(45deg);
-}
-.ctx :deep(.cond) {
-  max-width: 100%;
-  border-color: transparent;
-  background: transparent;
-  color: var(--vp-c-text-2);
-}
-.ctx :deep(.cond:hover) {
-  border-color: var(--vp-c-divider);
-}
-.ctx :deep(.warn) {
-  color: var(--ex-possible);
+.warn {
   font-weight: 600;
+  color: var(--ex-possible-text);
 }
-.ctx :deep(.dot) {
-  flex: none;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--vp-c-text-3);
-  animation: pulse 1.2s ease-in-out infinite;
-}
-@keyframes pulse {
-  50% {
-    opacity: 0.25;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .ctx :deep(.dot) {
-    animation: none;
-  }
-}
-.ctx :deep(.help) {
-  width: 28px;
-  padding: 0;
-  justify-content: center;
-  font-weight: 600;
-}
-.ctx :deep(.more) {
-  padding: 0 12px;
-  font-weight: 700;
-}
-.sr {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-.show-sm {
-  display: none;
-}
-.act-narrow {
-  display: none;
-}
-@media (max-width: 720px) {
-  .hide-sm,
-  .act-wide {
-    display: none !important;
-  }
-  .show-sm {
-    display: inline;
-  }
-  .act-narrow {
-    display: inline-flex;
-  }
-  .ctx :deep(.cbtn) {
-    height: 36px;
-  }
-  /* Place, conditions and the actions share the row; the place pill shrinks first. */
-  .ctx :deep(.pill) {
-    flex: 0 1 auto;
-  }
-}
-
-/* ---- popover contents */
-.grp {
-  display: grid;
-  gap: 8px;
-}
-.grp + .grp {
-  padding-top: 8px;
-  border-top: 1px solid var(--vp-c-divider);
-}
-.grp h4 {
-  margin: 0;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--vp-c-text-3);
-}
-.where {
-  display: flex;
-  flex-direction: column;
-  margin: 0;
-  line-height: 1.25;
-}
-.coords {
-  font-size: 11.5px;
-  color: var(--vp-c-text-3);
-}
-.coord-form {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-}
-.coord-form label {
-  display: grid;
-  gap: 2px;
-  font-size: 12px;
-  color: var(--vp-c-text-2);
-}
-.coord-form .wide {
-  grid-column: 1 / -1;
-}
-.row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  align-items: center;
-}
-.line {
-  margin: 0;
-  line-height: 1.4;
-}
-.line.err {
-  color: #dc2626;
-}
-.mi {
-  width: 100%;
-  min-height: 36px;
-  text-align: left;
-}
-a.mi {
-  display: flex;
-  align-items: center;
-  padding: 4px 11px;
-  font-size: 12.5px;
-  color: var(--vp-c-text-1);
-}
-input {
-  min-width: 0;
-  padding: 4px 8px;
-  border: 1px solid var(--vp-c-divider);
-  border-radius: 6px;
-  background: var(--vp-c-bg);
-  color: var(--vp-c-text-1);
-  font-size: 13px;
-}
-button {
-  padding: 4px 11px;
-  border: 1px solid var(--vp-c-divider);
-  border-radius: 6px;
-  font-size: 12.5px;
-  background: var(--vp-c-bg);
-  color: var(--vp-c-text-1);
-  cursor: pointer;
-}
-button:disabled {
-  opacity: 0.6;
-  cursor: default;
-}
-button.primary {
-  background: var(--vp-c-brand-1);
-  border-color: var(--vp-c-brand-1);
-  color: #fff;
-}
-.ctx :deep(.ai) {
-  border-color: var(--ex-ai);
-  background: var(--ex-ai-soft);
-  color: var(--ex-ai);
-  font-weight: 600;
-}
-.ctx :deep(.ai[aria-pressed="true"]) {
-  background: var(--ex-ai);
-  color: #fff;
-}
-button:focus-visible,
-input:focus-visible {
-  outline: 2px solid var(--vp-c-brand-1);
-  outline-offset: 1px;
-}
-@media (max-width: 720px) {
-  .grp button,
-  .grp input {
-    min-height: 36px;
-  }
-}
-.msg {
-  margin: 0;
-  font-size: 12.5px;
-  color: var(--vp-c-text-2);
-}
-.msg.err {
-  color: #dc2626;
-}
-
-/* ---- legend */
 .legend {
-  position: relative;
-  padding: 8px 36px 8px 12px;
-  border: 1px solid var(--vp-c-divider);
-  border-radius: 8px;
-  background: var(--vp-c-bg-soft);
-  font-size: 12.5px;
-  color: var(--vp-c-text-2);
+  display: grid;
+  gap: 10px;
+  width: 360px;
 }
-.legend .close {
-  position: absolute;
-  top: 6px;
-  right: 6px;
-  width: 24px;
-  height: 24px;
+.legend ul {
+  display: grid;
+  gap: 4px;
   padding: 0;
-  line-height: 1;
-  font-size: 16px;
+  list-style: none;
 }
-.legend-body p {
-  margin: 4px 0;
-  line-height: 1.5;
-}
-.keys {
+.legend li {
   display: flex;
-  flex-wrap: wrap;
-  gap: 4px 16px;
+  align-items: center;
+  gap: 8px;
 }
-.k {
-  display: inline-block;
-  width: 22px;
-  height: 10px;
-  margin-right: 4px;
-  vertical-align: -1px;
-  border-radius: 2px;
-  border: 1px solid var(--vp-c-divider);
+.legend b {
+  font-weight: 600;
 }
-.k.likely {
-  background: var(--ex-likely);
+.legend .line {
+  width: 9px;
+  height: 14px;
+  border-left: 2px solid var(--ex-cursor);
+  margin-left: 3px;
+  margin-right: -3px;
 }
-.k.possible {
-  background: var(--ex-possible);
+.legend a {
+  margin-right: 14px;
+  color: var(--vp-c-brand-1);
 }
-.k.unlikely {
-  background: var(--ex-unlikely);
+kbd {
+  padding: 0 5px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  font-family: var(--mono);
+  font-size: 12px;
 }
-.k.hatch {
-  background: repeating-linear-gradient(135deg, var(--ex-unlikely-soft) 0 3px, transparent 3px 6px);
-  border-style: dashed;
-}
-.k.night {
-  background: var(--ex-night);
-}
-.assistant {
-  position: fixed;
-  z-index: 60;
-  top: var(--vp-nav-height, 64px);
-  right: 0;
-  bottom: 0;
-  width: min(460px, 100vw);
-  overflow: hidden;
+
+.panes {
   display: flex;
-  flex-direction: column;
-  background: var(--vp-c-bg);
-  border-left: 2px solid var(--ex-ai);
-  box-shadow: -8px 0 24px rgba(0, 0, 0, 0.15);
-}
-.assistant > :deep(*) {
   flex: 1;
   min-height: 0;
 }
-.ai-missing {
-  padding: 20px;
-  font-size: 13px;
+.left {
+  flex: 0 0 224px;
+  border-right: 1px solid var(--line);
 }
-@media (max-width: 720px) {
-  .assistant {
-    top: auto;
-    left: 0;
-    width: 100vw;
-    height: 80vh;
+.mid {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-width: 0;
+  container-type: inline-size;
+}
+.right {
+  display: flex;
+  flex: 0 0 384px;
+  flex-direction: column;
+  min-width: 0;
+  border-left: 1px solid var(--line);
+}
+.tools {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  height: 52px;
+  padding: 0 14px;
+  border-bottom: 1px solid var(--line);
+}
+.sort {
+  height: 36px;
+  appearance: auto;
+}
+.hours {
+  display: flex;
+  gap: 4px;
+}
+.hours .pl-btn {
+  height: 36px;
+}
+.strip {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 40px;
+  padding: 4px 14px;
+  border-bottom: 1px solid var(--line);
+}
+.strip b {
+  font-weight: 600;
+}
+.state {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  max-width: 520px;
+  padding: 48px 32px;
+  font-size: 14px;
+}
+.state h2 {
+  font-size: 18px;
+  font-weight: 600;
+}
+.state > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+}
+.busy {
+  opacity: 0.6;
+  transition: opacity 0.15s 0.25s;
+}
+
+.tabs {
+  display: flex;
+  flex: none;
+  border-bottom: 1px solid var(--line);
+}
+.tabs button {
+  flex: 1;
+  height: 44px;
+  border-bottom: 3px solid transparent;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--vp-c-text-1);
+  cursor: pointer;
+}
+.tabs button[aria-selected="true"] {
+  border-bottom-color: var(--vp-c-brand-1);
+  color: var(--vp-c-brand-1);
+}
+.tabs .assistant,
+.tabs .assistant[aria-selected="true"] {
+  color: var(--ex-ai-text);
+}
+.tabs .assistant[aria-selected="true"] {
+  border-bottom-color: var(--ex-ai);
+}
+.tabs button:focus-visible {
+  outline-offset: -3px;
+}
+.pane {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+.ai-pane {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.ai-pane > :deep(*) {
+  flex: 1;
+  min-height: 0;
+}
+.start {
+  display: grid;
+  gap: 8px;
+  padding: 16px 18px;
+}
+.start h2 {
+  font-size: 15px;
+  font-weight: 600;
+}
+.start ul {
+  padding: 0;
+  list-style: none;
+}
+.start li button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  color: var(--vp-c-text-1);
+  cursor: pointer;
+}
+.start li button:hover {
+  background: var(--soft);
+}
+.start .k {
+  flex: 0 0 52px;
+  font-size: 15px;
+}
+.start .n {
+  flex: 1;
+}
+.start .n b,
+.start .s {
+  font-weight: 600;
+}
+.start .s {
+  color: var(--ex-likely-text);
+}
+.start small {
+  display: block;
+  font-size: 12px;
+  color: var(--vp-c-text-2);
+}
+.imp {
+  padding: 0 0 14px;
+}
+.right .pane > .imp {
+  padding: 0 18px 18px;
+}
+
+@media (max-width: 1240px) {
+  .right {
+    flex-basis: 340px;
+  }
+}
+/* Half a screen: the side panel moves under the list. */
+@media (max-width: 1000px) {
+  .bar {
+    flex-wrap: wrap;
+    height: auto;
+    padding: 8px 14px;
+  }
+  .panes {
+    display: grid;
+    grid-template: "left mid" minmax(0, 1fr) "left right" minmax(0, 42%) / 224px minmax(0, 1fr);
+  }
+  .left {
+    grid-area: left;
+  }
+  .mid {
+    grid-area: mid;
+  }
+  .right {
+    grid-area: right;
+    border-top: 1px solid var(--line);
     border-left: 0;
-    border-top: 2px solid var(--ex-ai);
-    border-radius: 14px 14px 0 0;
+  }
+}
+/* Not a phone layout, only one that still works in a very narrow window. */
+@media (max-width: 700px) {
+  .planner:not(.full) {
+    height: auto;
+  }
+  .planner.full {
+    overflow: auto;
+  }
+  .panes {
+    display: block;
+  }
+  .left,
+  .right {
+    border: 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .mid {
+    height: 80dvh;
+  }
+  .ai-pane {
+    height: 80dvh;
   }
 }
 </style>

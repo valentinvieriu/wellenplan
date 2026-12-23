@@ -5,6 +5,7 @@
 // server, so there the provider explains that it needs `vp run dev`.
 
 import type { LlmProvider, LlmSession, LlmSignIn } from "../../ports/index.ts";
+import { getJson, openAiModels } from "./listing.ts";
 
 /** Path of the dev server's ChatGPT routes (.vitepress/config.ts). */
 export const CHATGPT_PATH = "/__chatgpt";
@@ -76,9 +77,12 @@ export function chatgptPlan(): LlmProvider {
     setupHint:
       "Uses your ChatGPT subscription instead of an API key. The dev server keeps the sign-in in .wellenplan/chatgpt/ (git-ignored) and the page never sees the token.",
     networkHint:
-      "Could not reach the local ChatGPT service. It runs only inside `vp run dev`; restart the dev server.",
+      "Could not reach the local ChatGPT service. It runs only with the dev server (vp run dev): restart it.",
     headers: () => ({ ...CHATGPT_HEADERS }),
     signIn,
+    // The dev server keeps OpenAI's own order and names.
+    models: async (s, signal) =>
+      openAiModels(await getJson(`${s.baseURL}/models`, { ...CHATGPT_HEADERS }, signal)),
     async create(s) {
       if (!devServer()) throw new Error(UNAVAILABLE);
       const { createOpenAI } = await import("@ai-sdk/openai");

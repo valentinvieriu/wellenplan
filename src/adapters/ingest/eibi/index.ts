@@ -10,8 +10,9 @@ import type { IngestIO, ScheduleSource } from "../../../ports/index.ts";
 import type { NormalizedBroadcast, NormalizedSchedule, Site } from "../../../domain/types.ts";
 import { lastHeard, skipLanguage, timingFor } from "./days.ts";
 import { parseReadme, parseSkedCsv, resolveSites } from "./parse.ts";
+import { basePersistence, serviceOf } from "./service.ts";
 import { previousSeason, seasonFor, seasonRange } from "./season.ts";
-import { targetTags } from "./targets.ts";
+import { targetName, targetTags } from "./targets.ts";
 
 const BASE = "http://www.eibispace.de/dx";
 const csvName = (code: string): string => `sked-${code.toLowerCase()}.csv`;
@@ -58,7 +59,7 @@ export function eibi(opts: EibiOptions = {}): ScheduleSource {
       licence: "Free to copy and distribute",
       attribution: "Shortwave and mediumwave schedule by Eike Bierwirth (eibispace.de).",
     },
-    version: 1,
+    version: 2,
 
     async ingest(io) {
       const candidates = requested ? [requested] : [seasonFor(new Date())];
@@ -94,18 +95,21 @@ export function eibi(opts: EibiOptions = {}): ScheduleSource {
       const broadcasts: NormalizedBroadcast[] = [];
       let dropped = 0;
       for (const r of resolved) {
-        const t = skipLanguage(r.language) ? undefined : timingFor(r, timing);
+        const row = { ...r, persistence: basePersistence(r.persistence) };
+        const t = skipLanguage(r.language) ? undefined : timingFor(row, timing);
         if (!t) {
           dropped++;
           continue;
         }
         const heard = lastHeard(r.lastHeard);
+        const service = serviceOf(r.station, r.persistence);
         broadcasts.push({
           khz: r.khz,
           startUtc: r.startUtc,
           endUtc: r.endUtc,
           ...t,
           station: r.station,
+          ...(service ? { service } : {}),
           lang: r.language,
           country: r.country,
           target: { key: r.target, tags: targetTags(r.target) },
@@ -120,13 +124,17 @@ export function eibi(opts: EibiOptions = {}): ScheduleSource {
         usedTarget.add(r.target);
       }
       for (const s of Object.values(usedSites)) usedCountry.add(s.country);
+      const targets = [...usedTarget].sort().flatMap((k) => {
+        const name = targetName(k, codes);
+        return name ? [[k, name] as const] : [];
+      });
       const schedule: NormalizedSchedule = {
         broadcasts,
         sites: usedSites,
         labels: {
           lang: pick(codes.languages, usedLang),
           country: pick(codes.countries, usedCountry),
-          target: pick(codes.targets, usedTarget),
+          target: Object.fromEntries(targets),
         },
       };
       io.log(

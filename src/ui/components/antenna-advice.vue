@@ -4,7 +4,8 @@
 import { computed, ref, useId } from "vue";
 import { withBase } from "vitepress";
 import { adviseAntenna, FLOOR_DB, type AntennaInput } from "../../domain/antenna.ts";
-import { adviceText, fmtSize, MAX_CM, MIN_CM } from "../../app/antenna.ts";
+import { adviceText, fmtSize } from "../../app/antenna.ts";
+import AntennaPicker from "./antenna-picker.vue";
 import type { AntennaSetup } from "../composables/use-antenna.ts";
 
 const props = defineProps<{
@@ -14,30 +15,14 @@ const props = defineProps<{
   input?: AntennaInput;
 }>();
 
-const SOCKETS: Record<AntennaInput, string> = {
-  "high-impedance": "High-impedance",
-  matched: "Matched, 50 to 75 ohms",
-};
 /** The socket to calculate for: the listener's choice, else the profile's. */
 const socket = computed<AntennaInput>(() => props.setup.input ?? props.input ?? "matched");
-function plug(e: Event) {
-  const v = (e.target as HTMLSelectElement).value as AntennaInput;
-  props.setup.setInput(v === props.input ? undefined : v);
-}
 
 const antenna = computed(() => props.setup.selected!);
 const design = computed(() => antenna.value.design);
 const advice = computed(() => adviseAntenna(antenna.value, props.khz, socket.value));
 const text = computed(() => adviceText(antenna.value, advice.value, props.khz));
 const sweet = computed(() => design.value.hasSweetSpot(socket.value));
-
-function pick(e: Event) {
-  props.setup.select((e.target as HTMLSelectElement).value);
-}
-function resize(e: Event) {
-  const v = (e.target as HTMLInputElement).valueAsNumber;
-  props.setup.setSize(antenna.value.id, Number.isFinite(v) ? v : undefined);
-}
 
 // ------------------------------------------------------------------ chart
 // Drawn only where the antenna has a tuned size: on a matched socket or on a
@@ -127,37 +112,7 @@ const summary = computed(
 
 <template>
   <div class="ant">
-    <div class="pick">
-      <label v-if="setup.antennas.length > 1">
-        Antenna
-        <select :value="antenna.id" @change="pick">
-          <option v-for="a in setup.antennas" :key="a.id" :value="a.id">{{ a.label }}</option>
-        </select>
-      </label>
-      <label>
-        {{ design.sizeLabel }}
-        <input
-          type="number"
-          inputmode="numeric"
-          :min="MIN_CM"
-          :max="MAX_CM"
-          :value="antenna.maxCm"
-          @change="resize"
-        />
-        cm
-      </label>
-      <button v-if="setup.isCustom(antenna.id)" @click="setup.setSize(antenna.id, undefined)">
-        Reset
-      </button>
-      <label v-if="design.direct">
-        Socket
-        <select :value="socket" @change="plug">
-          <option v-for="(label, id) in SOCKETS" :key="id" :value="id">
-            {{ label }}{{ id === input ? " (this radio)" : "" }}
-          </option>
-        </select>
-      </label>
-    </div>
+    <AntennaPicker :setup="setup" :input="input" />
 
     <p class="set"><b>{{ text.set }}</b> {{ text.why }}</p>
 
@@ -259,35 +214,6 @@ const summary = computed(
 </template>
 
 <style scoped>
-.pick {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 12px;
-  align-items: center;
-  font-size: 12px;
-  color: var(--vp-c-text-3);
-}
-.pick select,
-.pick input,
-.pick button {
-  padding: 1px 6px;
-  border: 1px solid var(--vp-c-divider);
-  border-radius: 4px;
-  font-size: 12.5px;
-  background: var(--vp-c-bg);
-  color: var(--vp-c-text-1);
-}
-.pick select {
-  max-width: 190px;
-  appearance: auto;
-}
-.pick input {
-  width: 62px;
-}
-.pick button {
-  cursor: pointer;
-  background: var(--vp-c-bg-soft);
-}
 p {
   margin: 6px 0 4px;
   font-size: 13px;
@@ -403,11 +329,5 @@ figcaption {
 }
 a {
   color: var(--vp-c-brand-1);
-}
-button:focus-visible,
-input:focus-visible,
-select:focus-visible {
-  outline: 2px solid var(--vp-c-brand-1);
-  outline-offset: 1px;
 }
 </style>

@@ -1,66 +1,48 @@
-// How the schedule views group frequencies. One module, used by both views, so
-// the two modes cannot drift apart.
+// The band lists the planner can show. One module, used by the band list, the
+// station list and the timeline, so they cannot drift apart.
 //
-// "receiver": the primary groups are the receiver's band-menu presets (the
-//   narrowest preset that reaches a frequency); the broadcast band is the
-//   secondary label ("between bands" when there is none).
-// "bands": the primary groups are the broadcast bands; the preset is the
-//   secondary label.
+// "receiver": the receiver's own band menu (SW1, SW2 ...), as on its display.
+// "bands": the meter bands (49 m, 41 m ...), the same on every radio.
+// Each names the other one beside it, so a listener can translate.
 
-import type { Band, Mode, ReceiverPreset } from "../domain/types.ts";
+import type { Band, ReceiverPreset } from "../domain/types.ts";
 import { bandFor } from "../domain/bands.ts";
 import { presetFor } from "../domain/presets.ts";
 
 export type GroupBy = "receiver" | "bands";
 
-/** A primary group: one chip, one section. */
+/** One entry of a band list. */
 export interface Lane {
   readonly id: string;
   readonly label: string;
+  /** What the other band list calls it: "49 m" beside "SW2", "SW2" beside "49 m". */
+  readonly other?: string;
   readonly fromKhz: number;
   readonly toKhz: number;
-  readonly kind: "preset" | "band";
-  /** The FM lane: its range is shown in MHz. */
+  /** The FM entry: its range is shown in MHz. */
   readonly fm: boolean;
-  /** A preset that holds only what no narrower preset reaches. */
-  readonly catchAll?: boolean;
-  /** Bands only: the band's modulation and kind. */
-  readonly mode?: Mode;
-  readonly bandKind?: Band["kind"];
-}
-
-/** The label that goes with a primary group. */
-export interface Secondary {
-  readonly key: string;
-  readonly label: string;
-  readonly fromKhz?: number;
-  readonly toKhz?: number;
-  /** True for a radio preset (drawn as the outlined tag), false for a broadcast band. */
-  readonly tag: boolean;
-  readonly catchAll?: boolean;
+  /** An amateur band: it holds activity, not scheduled broadcasts. */
+  readonly ham: boolean;
+  /** Holds every frequency but FM. */
+  readonly catchAll: boolean;
 }
 
 export interface Lanes {
-  /** The mode actually in effect (falls back to "bands" without presets). */
+  /** The list in effect (falls back to "bands" without presets). */
   readonly by: GroupBy;
-  /** Primary groups in menu order (receiver) or the band plan's order (bands). */
+  /** The catch-all first, then the radio's menu order or the dial's. */
   readonly groups: readonly Lane[];
-  /**
-   * The narrowest primary group a frequency belongs to (the best band to reach it).
-   * `band` is the known broadcast band, if any.
-   */
+  /** The narrowest entry a frequency belongs to. `band` is its known band, if any. */
   laneOf(khz: number, band?: Band): Lane | undefined;
   /**
-   * Every primary group a frequency is listed under. "bands": just its band.
-   * "receiver": every preset whose range contains it, as on the radio (MW1 holds
-   * all of mediumwave, 7200 to 7300 kHz is under both 40M and SW3, ALL holds
-   * everything but FM).
+   * Every entry a frequency is listed under. "receiver": every preset whose range
+   * contains it, as on the radio. "bands": its band and "All".
    */
   membersOf(khz: number, band?: Band): readonly Lane[];
-  secondaryOf(khz: number, band?: Band): Secondary | undefined;
 }
 
-const FM_FROM_KHZ = 64000;
+const FM_FROM_KHZ = 64_000;
+const isMeterBand = (b: Band) => b.kind !== "ham" && b.id !== "sw-other";
 
 export function buildLanes(opts: {
   bands: readonly Band[];
@@ -68,68 +50,103 @@ export function buildLanes(opts: {
   groupBy?: GroupBy;
 }): Lanes {
   const { bands, presets } = opts;
-  const byReceiver = opts.groupBy !== "bands" && !!presets?.length;
+  if (opts.groupBy === "bands" || !presets?.length) return bandLanes(bands, presets);
 
-  if (!byReceiver) {
-    const groups: Lane[] = bands.map((b) => ({
-      id: b.id,
-      label: b.label,
-      fromKhz: b.fromKhz,
-      toKhz: b.toKhz,
-      kind: "band",
-      fm: b.kind === "fm",
-      mode: b.mode,
-      bandKind: b.kind,
-    }));
-    const byId = new Map(groups.map((g) => [g.id, g]));
-    return {
-      by: "bands",
-      groups,
-      laneOf: (khz, band) => byId.get((band ?? bandFor(khz))?.id ?? ""),
-      membersOf(khz, band) {
-        const l = byId.get((band ?? bandFor(khz))?.id ?? "");
-        return l ? [l] : [];
-      },
-      secondaryOf(khz) {
-        const p = presetFor(presets, khz);
-        return p
-          ? {
-              key: p.label,
-              label: p.label,
-              fromKhz: p.fromKhz,
-              toKhz: p.toKhz,
-              tag: true,
-              catchAll: p.catchAll,
-            }
-          : undefined;
-      },
-    };
-  }
-
-  const groups: Lane[] = presets.map((p, i) => ({
-    id: `preset:${p.index ?? i}`,
-    label: p.label,
-    fromKhz: p.fromKhz,
-    toKhz: p.toKhz,
-    kind: "preset",
-    fm: p.fromKhz >= FM_FROM_KHZ,
-    catchAll: p.catchAll,
-  }));
-  const byPreset = new Map(presets.map((p, i) => [p, groups[i]]));
+  /** The meter bands a preset covers ("120, 90 m"), or the one it reaches most of. */
+  const meterBands = (p: ReceiverPreset): string | undefined => {
+    const share = (b: Band) =>
+      (Math.min(b.toKhz, p.toKhz) - Math.max(b.fromKhz, p.fromKhz)) / (b.toKhz - b.fromKhz);
+    const touched = bands
+      .filter((b) => isMeterBand(b) && b.label !== p.label && share(b) > 0)
+      .toSorted((a, b) => share(b) - share(a));
+    const covered = touched
+      .filter((b) => share(b) >= 0.5)
+      .toSorted((a, b) => a.fromKhz - b.fromKhz);
+    const names = (covered.length ? covered : touched.slice(0, 1)).map((b) => b.label);
+    return names.map((n, i) => (i < names.length - 1 ? n.replace(" m", "") : n)).join(", ");
+  };
+  const byPreset = new Map<ReceiverPreset, Lane>();
+  presets.forEach((p, i) =>
+    byPreset.set(p, {
+      id: `preset:${p.index ?? i}`,
+      label: p.label,
+      other: p.catchAll ? "every band" : meterBands(p) || undefined,
+      fromKhz: p.fromKhz,
+      toKhz: p.toKhz,
+      fm: p.fromKhz >= FM_FROM_KHZ,
+      ham: false,
+      catchAll: !!p.catchAll,
+    }),
+  );
+  const groups = [...byPreset.values()].toSorted((a, b) => Number(b.catchAll) - Number(a.catchAll));
   return {
     by: "receiver",
     groups,
     laneOf(khz) {
       const p = presetFor(presets, khz);
-      return p ? byPreset.get(p) : undefined;
+      return p && byPreset.get(p);
     },
     membersOf: (khz) => groups.filter((g) => khz >= g.fromKhz && khz <= g.toKhz),
-    secondaryOf(khz, band) {
-      const b = band && band.id !== "sw-other" ? band : bandFor(khz);
-      if (b && b.id !== "sw-other") {
-        return { key: b.id, label: b.label, fromKhz: b.fromKhz, toKhz: b.toKhz, tag: false };
-      }
-      return { key: "between", label: "between bands", tag: false };
+  };
+}
+
+function bandLanes(bands: readonly Band[], presets?: readonly ReceiverPreset[]): Lanes {
+  const all: Lane = {
+    id: "all",
+    label: "All",
+    other: "every band",
+    fromKhz: 0,
+    toKhz: 30_000,
+    fm: false,
+    ham: false,
+    catchAll: true,
+  };
+  const byId = new Map<string, Lane>();
+  for (const b of bands) {
+    const p = isMeterBand(b) ? presetFor(presets, (b.fromKhz + b.toKhz) / 2) : undefined;
+    byId.set(b.id, {
+      id: b.id,
+      label: b.label,
+      other: p && !p.catchAll && p.label !== b.label ? p.label : undefined,
+      fromKhz: b.fromKhz,
+      toKhz: b.toKhz,
+      fm: b.kind === "fm",
+      ham: b.kind === "ham",
+      catchAll: false,
+    });
+  }
+  const laneOf = (khz: number, band?: Band) => byId.get((band ?? bandFor(khz))?.id ?? "");
+  return {
+    by: "bands",
+    groups: [all, ...byId.values()],
+    laneOf,
+    membersOf(khz, band) {
+      const l = laneOf(khz, band);
+      return l?.fm ? [l] : l ? [all, l] : khz <= all.toKhz ? [all] : [];
     },
   };
+}
+
+/** "5900 to 6200 kHz", or MHz for FM. */
+export const rangeText = (l: Lane): string =>
+  l.fm ? `${l.fromKhz / 1000} to ${l.toKhz / 1000} MHz` : `${l.fromKhz} to ${l.toKhz} kHz`;
+
+/**
+ * The entry to show after the list changed: of those that share dial range with
+ * the old one, the one with the highest `rank`.
+ */
+export function matchingLane(
+  old: Lane | undefined,
+  next: Lanes,
+  rank: (l: Lane) => number,
+): Lane | undefined {
+  if (!old) return undefined;
+  if (old.catchAll) return next.groups.find((l) => l.catchAll);
+  const shares = next.groups.filter(
+    (l) => !l.catchAll && !l.ham && l.fromKhz <= old.toKhz && l.toKhz >= old.fromKhz,
+  );
+  return shares.reduce<Lane | undefined>(
+    (best, l) => (best && rank(best) >= rank(l) ? best : l),
+    undefined,
+  );
 }
