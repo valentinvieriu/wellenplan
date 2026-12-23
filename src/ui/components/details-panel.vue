@@ -61,6 +61,8 @@ import { isFresh, targetOf } from "../on-radio.ts";
 import { useExports } from "../composables/use-exports.ts";
 import AntennaAdvice from "./antenna-advice.vue";
 import StationOverview from "./station-overview.vue";
+import { useSignalMap } from "../composables/use-signal-map.ts";
+import PathActions from "./path-actions.vue";
 import TransmitterPath from "./transmitter-path.vue";
 import TuneButton from "./tune-button.vue";
 import WhipFigure from "./whip-figure.vue";
@@ -116,7 +118,8 @@ const title = computed(
     fm.value?.name ??
     (isFmKhz(khz.value) ? "No station known here" : `Nothing on air at ${fmtLocal(props.at)}`),
 );
-const onAir = computed(() => !!slot.value && isOnAir(slot.value, props.at));
+const { station: mapStation, open: mapOpen, signal, channel } = useSignalMap();
+const onAir = computed(() => !!mapStation.value?.onAir);
 const item = computed<ListItem | undefined>(() => listItemOf(props.selection));
 
 const near = computed<{ below?: Near; above?: Near }>(() =>
@@ -166,7 +169,8 @@ const reading = computed(() => {
 
 // --------------------------------------------------------------- reasons
 const sample = computed<PredictionSample | undefined>(() => {
-  const s = slot.value?.samples ?? act.value?.samples;
+  if (slot.value) return mapStation.value?.sample;
+  const s = act.value?.samples;
   return s ? focusSample(s, props.at) : undefined;
 });
 const level = computed(() => sample.value?.prediction.level ?? "unlikely");
@@ -194,9 +198,7 @@ const here = computed(() =>
 );
 /** Others on the air together with the selection. */
 const rivals = computed(() => {
-  const s = slot.value;
-  if (!s) return 0;
-  return here.value.filter((o) => o !== s && o.from < s.to && o.to > s.from).length;
+  return slot.value && onAir.value ? Math.max(0, channel.value.length - 1) : 0;
 });
 const elsewhere = computed(() => {
   const name = slot.value?.broadcast.station;
@@ -295,7 +297,7 @@ const lines = computed(() =>
 </script>
 
 <template>
-  <div class="dp">
+  <div class="dp" :class="{ mapped: mapOpen }">
     <header>
       <div class="big">
         <p class="khz"><span class="pl-mono">{{ fmtKhz(khz) }}</span> {{ unitOf(khz) }}</p>
@@ -407,7 +409,6 @@ const lines = computed(() =>
       <h3>
         Why {{ LEVEL_LABEL[level].toLowerCase() }}
         <span class="pl-pill" :class="level">{{ Math.round(sample.prediction.score) }} of 100</span>
-        <span v-if="slot && !onAir" class="pl-muted">at {{ fmtLocal(sample.at) }}</span>
       </h3>
       <ul class="why">
         <li><b>50</b><span>{{ act ? "Every signal" : "Every broadcast" }} starts here.</span></li>
@@ -426,10 +427,8 @@ const lines = computed(() =>
     <TransmitterPath
       v-if="slot"
       :slot="slot"
-      :prediction="sample?.prediction"
       :schedule="schedule"
       :place="place"
-      :at="at"
       :web-receivers="webReceivers"
     />
 
@@ -493,6 +492,7 @@ const lines = computed(() =>
       <p v-if="fm.note">{{ fm.note }}</p>
       <section>
         <h3>Transmitter</h3>
+        <div v-if="signal && !mapOpen" class="actions"><PathActions /></div>
         <dl v-if="tx" class="facts">
           <dt>Site</dt>
           <dd>
@@ -526,7 +526,7 @@ const lines = computed(() =>
           <dt>Position</dt>
           <dd>
             {{ coord(tx.lat, "N", "S") }}, {{ coord(tx.lon, "E", "W") }}
-            <a :href="mapUrl" target="_blank" rel="noopener">Map</a>
+            <a :href="mapUrl" target="_blank" rel="noopener">OpenStreetMap ↗</a>
           </dd>
         </dl>
         <p v-else class="pl-note">
@@ -677,7 +677,11 @@ const lines = computed(() =>
     </div>
     <p class="sr" role="status">
       {{ fmtKhz(khz) }} {{ unitOf(khz) }}, {{ title
-      }}<template v-if="sample">, {{ level }}, {{ Math.round(sample.prediction.score) }}</template>
+      }}<template v-if="slot && !onAir">, off air</template
+      ><template v-if="sample">, {{ level }}, {{ Math.round(sample.prediction.score) }}</template>
+      <template v-if="signal?.outcome"
+        >. {{ signal.outcome.label }}. {{ signal.outcome.why }}</template
+      >
     </p>
   </div>
 </template>
@@ -688,6 +692,19 @@ const lines = computed(() =>
   flex-direction: column;
   gap: 16px;
   padding: 14px 18px 18px;
+}
+/* Put the globe in sight beside the map, including on short screens. */
+.mapped > header,
+.mapped > .off {
+  order: -2;
+}
+.mapped > .tp {
+  order: -1;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 .big {
   display: flex;

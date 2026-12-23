@@ -1,7 +1,7 @@
 // Pure helpers shared by the planner's views: who is on a frequency at a
 // moment, and lanes for a shared frequency.
 import type { Level, PredictionSample, Slot } from "../domain/types.ts";
-import { LEVEL_RANK } from "./helpers.ts";
+import { LEVEL_RANK, slotKey } from "./helpers.ts";
 
 /**
  * The top two candidates on a frequency are within this many score points: the
@@ -32,22 +32,26 @@ export interface Candidate {
 
 /**
  * The broadcasts among `slots` that are on air at `t`, strongest first.
- * One entry per station and language (schedules list some twice).
+ * One entry per station and language (schedules list some twice). For a map
+ * comparison keep separate relay sites and prefer the selected airing.
  */
-export function candidatesAt(slots: readonly Slot[], t: number): Candidate[] {
+export function candidatesAt(slots: readonly Slot[], t: number, compare?: Slot): Candidate[] {
   const out: Candidate[] = [];
   const seen = new Map<string, number>();
+  const selected = compare && slotKey(compare);
   for (const slot of slots) {
     if (slot.from.getTime() > t || t >= slot.to.getTime()) continue;
     const s = sampleAt(slot.samples, t);
     if (!s) continue;
     const c: Candidate = { slot, score: s.prediction.score, level: s.prediction.level };
-    const key = `${slot.broadcast.station}|${slot.broadcast.lang}`;
+    const b = slot.broadcast;
+    const key = `${b.station}|${b.lang}` + (compare ? `|${b.siteKey ?? b.country}` : "");
     const i = seen.get(key);
     if (i === undefined) {
       seen.set(key, out.length);
       out.push(c);
-    } else if (c.score > out[i].score) out[i] = c;
+    } else if (selected && slotKey(slot) === selected) out[i] = c;
+    else if (c.score > out[i].score && (!selected || slotKey(out[i].slot) !== selected)) out[i] = c;
   }
   return out.sort((a, b) => b.score - a.score);
 }

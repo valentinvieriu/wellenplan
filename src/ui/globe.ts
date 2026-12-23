@@ -4,15 +4,9 @@
 // ground are true. Heights are drawn too tall on long paths, or the hops would
 // be flat. Pure, so it can be tested.
 
-import type { Beam } from "../domain/types.ts";
-import {
-  bearingDeg,
-  destinationPoint,
-  distanceKm,
-  intermediatePoint,
-  type LatLon,
-} from "../domain/geo.ts";
-import { HOP_KM } from "../domain/ionosphere.ts";
+import type { LatLon } from "../domain/geo.ts";
+import { n, join, unpack, type XY, type PackedLine } from "./map-geometry.ts";
+import type { Route } from "./signal-path.ts";
 
 const EARTH_KM = 6371;
 /** Where shortwave turns back, and where mediumwave does at night. */
@@ -41,67 +35,15 @@ const vec = ({ lat, lon }: LatLon): Vec => [
   Math.sin(lat * RAD),
 ];
 
-/** What becomes of the signal on its way to the listener. */
-export type Way =
-  | "bounce"
-  /** Comes down beyond the listener, `skipKm` from the transmitter. */
-  | "skip"
-  /** Through the ionosphere into space. */
-  | "escape"
-  | "ground"
-  /** Lost in the D layer by day. */
-  | "absorbed";
-
-export interface GlobeInput {
-  readonly tx: LatLon;
-  readonly rx: LatLon;
-  readonly khz: number;
-  readonly way: Way;
-  readonly skipKm?: number;
-  readonly beam?: Beam;
-  /** Where the sun stands overhead. */
-  readonly sun: LatLon;
-  readonly width: number;
+/** Round the crest where the ionosphere turns the signal back. */
+function arch(t: number) {
+  const s = Math.abs(2 * t - 1);
+  const soft = 0.3;
+  return (s > soft ? 1 - s : 1 - soft / 2 - (s * s) / (2 * soft)) / (1 - soft / 2);
 }
 
-/** A line of world.json: the first point, then steps, in tenths of a degree. */
-export type PackedLine = readonly number[];
-
-export interface XY {
-  readonly x: number;
-  readonly y: number;
-}
-
-/** Hops to the listener; the model's own limit for one is 4000 km. */
-export function hopsFor(km: number, khz: number): number {
-  return Math.max(1, Math.ceil(km / (khz < 1710 ? HOP_KM / 2 : HOP_KM)));
-}
-
-/** Where a beam lands: a leaf along its direction, or two rings for all directions. */
-export function beamOutlines(tx: LatLon, beam: Beam, km: number): LatLon[][] {
-  if (beam === "all")
-    return [0.3, 0.6].map((q) =>
-      Array.from({ length: 36 }, (_, i) => destinationPoint(tx, i * 10, km * q)),
-    );
-  const far = Math.min(16_000, Math.max(km * 1.3, 700));
-  return [
-    Array.from({ length: 61 }, (_, i) => {
-      const t = -90 + 3 * i;
-      return destinationPoint(tx, beam + t, far * Math.cos(t * RAD) ** 7);
-    }),
-  ];
-}
-
-const n = (v: number) => Math.round(v * 10) / 10;
-const join = (points: readonly XY[]) => points.map((p) => `${n(p.x)} ${n(p.y)}`).join("L");
-
-export function globe(o: GlobeInput) {
-  const km = distanceKm(o.tx.lat, o.tx.lon, o.rx.lat, o.rx.lon);
-  const toYou = bearingDeg(o.tx.lat, o.tx.lon, o.rx.lat, o.rx.lon);
-  /** A point on the great circle through both ends, `d` km from the transmitter. */
-  const along = (d: number) => destinationPoint(o.tx, toYou, d);
-  const reach = Math.max(km, o.way === "skip" ? (o.skipKm ?? 0) : 0);
-
+export function globe(o: Route, sunPosition: LatLon, width: number) {
+  const { km, hops, reach, along } = o;
   // -------------------------------------------------------------- the camera
   const up = vec(along(reach / 2));
   const ahead = vec(along(reach / 2 + 1));
@@ -110,7 +52,7 @@ export function globe(o: GlobeInput) {
   const away: Vec = across[2] >= 0 ? across : mix(across, -1, across, 0);
   const right = cross(away, up);
   const span = 2 * EARTH_KM * Math.sin(Math.min(Math.PI, reach / EARTH_KM) / 2);
-  const scale = Math.min((o.width - 84) / Math.max(span, 1), 0.3);
+  const scale = Math.min((width - 84) / Math.max(span, 1), 0.3);
   const R = EARTH_KM * scale;
   // The horizon stands this far above the middle of the path, in pixels.
   const tilt = Math.min(45 * RAD, Math.max(15 * RAD, Math.acos(Math.max(0, 1 - 62 / R))));
@@ -132,7 +74,7 @@ export function globe(o: GlobeInput) {
   const top = Math.min(-R, flat(up, crest * (o.way === "escape" ? 1.45 : 1)).y) - 14;
   const bottom = Math.max(...ends.map((p) => p.y)) + 34;
   const frameHeight = Math.min(230, Math.max(150, bottom - top));
-  const shift = { x: o.width / 2, y: frameHeight - bottom };
+  const shift = { x: width / 2, y: frameHeight - bottom };
   const place = (p: XY): XY => ({ x: p.x + shift.x, y: p.y + shift.y });
   const on = (p: LatLon, h = 0) => place(flat(vec(p), h));
   const centre = place({ x: 0, y: 0 });
@@ -145,21 +87,12 @@ export function globe(o: GlobeInput) {
     const r = Math.hypot(p.x, p.y) || 1;
     return { x: (p.x / r) * R, y: (p.y / r) * R };
   };
-  const near = (p: XY) => p.x > -60 && p.x < o.width + 60 && p.y > -60 && p.y < frameHeight + 60;
-  function unpack(line: PackedLine): Vec[] {
-    const out: Vec[] = [];
-    let [lon, lat] = [0, 0];
-    for (let i = 0; i < line.length; i += 2) {
-      lon += line[i];
-      lat += line[i + 1];
-      out.push(vec({ lat: lat / 10, lon: lon / 10 }));
-    }
-    return out;
-  }
+  const near = (p: XY) => p.x > -60 && p.x < width + 60 && p.y > -60 && p.y < frameHeight + 60;
+  const vectors = (line: PackedLine) => unpack(line, 10).map(vec);
   /** Filled shapes: what lies behind the planet runs along its edge. */
   const land = (lines: readonly PackedLine[]) =>
     lines
-      .map(unpack)
+      .map(vectors)
       .filter((l) => l.some((v) => dot(v, view) > 0))
       .map((l) => l.map((v) => place(edge(v))))
       .filter((l) => l.some(near))
@@ -170,7 +103,7 @@ export function globe(o: GlobeInput) {
     let d = "";
     for (const line of lines) {
       let pen = false;
-      for (const v of unpack(line)) {
+      for (const v of vectors(line)) {
         const p = place(flat(v));
         const seen = dot(v, view) > 0 && near(p);
         if (seen) d += `${pen ? "L" : "M"}${n(p.x)} ${n(p.y)}`;
@@ -182,7 +115,7 @@ export function globe(o: GlobeInput) {
 
   /** The dark half: half the day-night line, then back along the edge of the planet. */
   function night(): string {
-    const sun = vec(o.sun);
+    const sun = vec(sunPosition);
     const a = unit(cross(sun, view));
     const b0 = cross(sun, a);
     const b = dot(b0, view) >= 0 ? b0 : mix(b0, -1, b0, 0);
@@ -194,42 +127,16 @@ export function globe(o: GlobeInput) {
     return `M${join([...line, ...back].map((v) => place(flat(v))))}Z`;
   }
 
-  const beam = () =>
-    o.beam === undefined
-      ? ""
-      : beamOutlines(o.tx, o.beam, km)
-          .map((line) => `M${join(line.map((p) => place(edge(vec(p)))))}Z`)
-          .join("");
+  const beam = o.outlines.map((line) => `M${join(line.map((p) => place(edge(vec(p)))))}Z`).join("");
 
-  // --------------------------------------------------------------- the signal
-  /** Straight up, turned around by the layer, straight down: 0 at the ends, 1 at the crest. */
-  const arch = (t: number) => {
-    const s = Math.abs(2 * t - 1);
-    const soft = 0.3;
-    return (s > soft ? 1 - s : 1 - soft / 2 - (s * s) / (2 * soft)) / (1 - soft / 2);
-  };
-  const hops = o.way === "bounce" ? hopsFor(km, o.khz) : 1;
-  function ray(): XY[] {
-    const steps = 28;
-    const over = (length: number, count: number, until = 1) =>
-      Array.from({ length: steps * count + 1 }, (_, i) => {
-        const t = (i / steps) * until;
-        return on(along((t * length) / count), crest * arch(t % 1 || (t ? 1 : 0)));
-      });
-    if (o.way === "ground") return over(km, 1).map((_, i) => on(along((i / steps) * km), 2));
-    if (o.way === "skip") return over(reach, 1);
-    if (o.way === "absorbed")
-      return [on(o.tx), on(along(Math.min(km / 2, 250) * 0.8), height(D_KM) * 0.9)];
-    if (o.way === "escape") {
-      const lean = Math.min(km * 0.42, 1500);
-      return [on(o.tx), on(along(lean), crest * 1.42)];
-    }
-    return over(km, hops);
-  }
-  const points = ray();
-  const tip = points[points.length - 1];
-  const before = points[points.length - 2];
-
+  // The trace is indexed by ground distance, with height only added here.
+  const points = o.track.map((pt, i) => {
+    if (o.way === "ground" || o.way === "direct") return on(pt, 2);
+    const t = (i * hops) / (o.track.length - 1);
+    if (o.way === "absorbed") return on(pt, height(D_KM) * t);
+    if (o.way === "escape") return on(pt, crest * 1.42 * t);
+    return on(pt, crest * arch(t % 1));
+  });
   /** The layer that turns the signal, a little longer than the path. */
   const overhang = Math.max(200, reach * 0.12);
   const layer = Array.from({ length: 41 }, (_, i) =>
@@ -249,24 +156,13 @@ export function globe(o: GlobeInput) {
     planet: { x: n(centre.x), y: n(centre.y), r: n(R) },
     you: on(o.rx),
     tx: on(o.tx),
-    /** On the ground, from the transmitter to you. */
-    path: (steps: number) =>
-      Array.from({ length: steps + 1 }, (_, i) =>
-        on(intermediatePoint(o.tx.lat, o.tx.lon, o.rx.lat, o.rx.lon, i / steps)),
-      ),
-    ray: `M${join(points)}`,
-    /** Where the signal touches the ground on its way, or lands beyond you. */
-    touches:
-      o.way === "skip"
-        ? [tip]
-        : Array.from({ length: hops - 1 }, (_, i) => on(along(((i + 1) * km) / hops))),
-    tip,
-    tipDeg: n(Math.atan2(tip.y - before.y, tip.x - before.x) / RAD),
+    ground: (p: LatLon) => on(p),
+    points,
     layer: `M${join(layer)}`,
     /** Just above the layer at the left edge, for its name. */
     layerName: { x: 10, y: n(Math.max(16, leftOfLayer.y - 8)) },
     northDeg: n(northDeg),
-    beam: beam(),
+    beam,
     night: night(),
     land,
     borders,

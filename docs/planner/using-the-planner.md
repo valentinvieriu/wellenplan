@@ -59,13 +59,22 @@ _What to set, then every reason with its points, largest first._
 
 ### Where the transmitter is {#transmitter}
 
-The globe shows the way of the signal, from the transmitter (the mast) to you, with today's day and night on the ground. You look across the path towards the north; the arrow in the corner shows where north is.
+The globe shows the predicted path from the mast to your radio at the time you chose. The arrow shows north. Choose **Trace signal** to follow the ray. On the [map](#views) the same dot moves in both pictures. Small circles mark where a long path touches the ground between hops. With reduced motion on, the dots appear together.
 
-- **The high line** is the signal, in the colour of its level: green for likely, amber for possible, red for unlikely. It bounces off the ionosphere, lands beyond you in the [skip zone](/learn/day-night-and-the-sun#propagation), or escapes into space. On long paths the bounces are drawn too high, or you would not see them.
+- **The high line** shows the ray in green, amber or blue-grey, matching the forecast. On long paths the drawing stretches the height to make the bounces visible.
 - **The line on the ground** is yellow in daylight, brown in twilight and grey in the dark.
 - **The leaf** is the beam. Green covers you, grey passes beside you or points away. Rings mean a station that sends in all directions. Its width is a drawing.
 - **Power** and **Beam** come from the [HFCC register](./sources.md#hfcc). Many small stations and some large ones are not in it. Both count in the [score](./how-we-calculate.md#beam).
-- **Map** opens the site on OpenStreetMap.
+- **Show on map** frames the transmitter and your location in the Planner. **OpenStreetMap ↗** opens the site in another tab.
+
+A station can be on air and still be hard to hear. Choose **Show weaker signals** on the map or **Unlikely signals too** in the band panel to explore these paths.
+
+- **Escapes into space** means the frequency is too high for the ionosphere to turn the ray back along this path. Look for an arrow.
+- In the **[skip zone](/learn/day-night-and-the-sun#propagation)**, the ray passes overhead. **First landing** marks where the model expects it to come down beyond you.
+- **Absorbed** means daylight suppresses the longwave or mediumwave sky wave and the ground wave has too far to go. A cross marks the loss.
+- A **weak signal** can follow the whole route and still be too faint to hear. The explanation gives the main reason, such as low power or a beam pointing away from you.
+
+The fading, arrow and cross illustrate the forecast. The Planner cannot measure the signal along the way or pinpoint where it is lost. An **off-air** station keeps its location and has no ray to trace.
 
 **Check** asks other services about this very station:
 
@@ -114,15 +123,17 @@ The Planner covers 12 hours, starting one hour before the current one, and reach
 
 **Timeline** answers "what is on this band, and when?": one row per frequency, hours running across, **6 h** or **12 h** wide. Stations that share a frequency stand one below the other. Grey shading is night at your place.
 
-**Map** answers "where does it come from?": the stations of the list, at their transmitters.
+**Map** starts with the leading station on each frequency in the list. Choose a dot or its name to see the transmitter and the path at the selected time.
 
-![The map of SW2 at 20:00: Munich in the middle, rings every 2,000 km, stations as green and amber dots with their names, and a line from the selected transmitter in Romania.](./img/using-the-planner-map.png)
+![Three transmitters share 6160 kHz. A ray from China bounces twice on the way to Munich, with the ground contact marked on the map and globe.](./img/using-the-planner-map.png)
 
-_SW2 at 20:00 on the map, with 6160 kHz selected._
+_Comparing 6160 kHz from Munich at 20:00. Choose any of the three stations below the map to inspect its path._
 
-You are in the middle, and the Earth is laid flat around you. Every place keeps its true distance and direction from you, so a straight line to you is the way the signal takes, and the rings are distances. Far away the shapes of the land are stretched.
+The map keeps distances and directions true from **You**. The rings show distance. Land far away looks stretched.
 
-- **Click a dot or its name** for the details. The line shows the way to you, the leaf shows [where the antenna points](#transmitter).
+- **Compare** shows the stations on the selected frequency at this hour, even the ones hidden by filters. The selected path is solid. Dashed paths come from other transmitters. Choose **Band map** to return.
+- **Focus path** frames one path. **Back to map** or **Back to comparison** restores your earlier view. Switching to **Timeline** or **List** also keeps your pan and zoom.
+- **Trace signal** follows the [predicted route](#transmitter). On smaller screens the globe sits below the map. Try changing the hour to see whether the ray returns.
 - **+3** beside a name means three more stations at the same place, or too close to tell apart. Click it for all of them, or zoom in.
 - **A dashed dot** is a place that is not certain. The schedule names only the country, or no transmitter at all.
 - **The dark side** is night. Drag the time above the map and watch it move: below about 10 MHz, long paths open where it is dark all the way.

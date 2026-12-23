@@ -104,6 +104,9 @@ describe("the marks", () => {
     const sites = [0, 100, 3000].map((x) => ({ pos: { x, y: 0 } }));
     expect(gather(sites, 0.1).map((m) => m.items.length)).toEqual([2, 1]);
     expect(gather(sites, 1)).toHaveLength(3);
+    const first = gather(sites, 0.1, (s) => s === sites[1])[0];
+    expect(first.items).toEqual(sites.slice(0, 2));
+    expect(first.top).toBe(sites[1]);
   });
 
   it("names a mark on a free side, or not at all", () => {

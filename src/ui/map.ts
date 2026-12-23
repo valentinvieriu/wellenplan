@@ -5,7 +5,7 @@
 // x to the east and y to the south. Pure, so it can be tested.
 
 import { bearingDeg, distanceKm, wrapLon, type LatLon } from "../domain/geo.ts";
-import type { PackedLine, XY } from "./globe.ts";
+import { n, join, unpack, type PackedLine, type XY } from "./map-geometry.ts";
 
 const RAD = Math.PI / 180;
 /** The far side of the Earth, all around the edge. */
@@ -13,21 +13,7 @@ export const RIM_KM = Math.PI * 6371;
 
 // ---------------------------------------------------------------- the ground
 
-const n = (v: number) => Math.round(v * 10) / 10;
-const join = (points: readonly XY[]) => points.map((p) => `${n(p.x)} ${n(p.y)}`).join("L");
 const RIM = `M${-n(RIM_KM)} 0a${n(RIM_KM)} ${n(RIM_KM)} 0 1 0 ${n(2 * RIM_KM)} 0a${n(RIM_KM)} ${n(RIM_KM)} 0 1 0 ${-n(2 * RIM_KM)} 0Z`;
-
-/** A line of map.json: the first point, then steps, in hundredths of a degree. */
-function unpack(line: PackedLine): LatLon[] {
-  const out: LatLon[] = [];
-  let [lon, lat] = [0, 0];
-  for (let i = 0; i < line.length; i += 2) {
-    lon += line[i];
-    lat += line[i + 1];
-    out.push({ lat: lat / 100, lon: lon / 100 });
-  }
-  return out;
-}
 
 /** Whether a closed line on the usual flat map goes around a point. */
 function holds(ring: readonly LatLon[], p: LatLon): boolean {
@@ -78,11 +64,11 @@ export function flatMap(centre: LatLon) {
     /** Filled shapes. One that covers the far side reaches the edge all around. */
     areas: (lines: readonly PackedLine[]) =>
       lines
-        .map(unpack)
+        .map((l) => unpack(l, 100))
         .map((l) => `M${join(trace(l))}Z${holds(l, farSide) ? RIM : ""}`)
         .join(""),
     lines: (lines: readonly PackedLine[]) =>
-      lines.map((l) => `M${join(trace(unpack(l)))}`).join(""),
+      lines.map((l) => `M${join(trace(unpack(l, 100)))}`).join(""),
     outline: (points: readonly LatLon[]) => `M${join(points.map(at))}Z`,
 
     /** The dark half of the Earth; `sun` is where the sun stands overhead. */
@@ -138,7 +124,7 @@ export function zoomed(v: MapView, s: Size, by: number, p: XY): MapView {
 }
 
 /** You and all the points, with room for the names around them. */
-export function fitted(points: readonly XY[], s: Size): MapView {
+export function fitted(points: readonly XY[], s: Size, span = 80): MapView {
   const xs = [0, ...points.map((p) => p.x)];
   const ys = [0, ...points.map((p) => p.y)];
   const [left, right, top, bottom] = [
@@ -148,8 +134,8 @@ export function fitted(points: readonly XY[], s: Size): MapView {
     Math.max(...ys),
   ];
   const k = Math.min(
-    Math.max(80, s.width - 160) / Math.max(right - left, 80),
-    Math.max(80, s.height - 88) / Math.max(bottom - top, 80),
+    Math.max(80, s.width - 160) / Math.max(right - left, span),
+    Math.max(80, s.height - 88) / Math.max(bottom - top, span),
   );
   return bounded({ x: (left + right) / 2, y: (top + bottom) / 2, k }, s);
 }
@@ -182,11 +168,13 @@ export function atEdge(v: MapView, s: Size, deg: number, pad: number): XY | unde
 /** Neighbours closer than this on the screen share a mark, in pixels. */
 const TOGETHER = 15;
 
-/** One mark for places that would cover each other; the first (best) one gives the position. */
+/** Group by the strongest station. Once grouped, the selected one gives
+ * the dot its position and appearance without changing cluster membership. */
 export function gather<T extends { readonly pos: XY }>(
   best: readonly T[],
   k: number,
-): { readonly pos: XY; readonly items: readonly T[] }[] {
+  selected?: (item: T) => boolean,
+): { readonly top: T; readonly items: readonly T[] }[] {
   const out: { pos: XY; items: T[] }[] = [];
   for (const item of best) {
     const near = out.find(
@@ -195,7 +183,7 @@ export function gather<T extends { readonly pos: XY }>(
     if (near) near.items.push(item);
     else out.push({ pos: item.pos, items: [item] });
   }
-  return out;
+  return out.map(({ items }) => ({ items, top: (selected && items.find(selected)) ?? items[0] }));
 }
 
 export interface MapLabel {

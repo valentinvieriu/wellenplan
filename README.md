@@ -14,7 +14,7 @@
 It opens on the current time and the next 12 hours, by day or by night:
 
 - the bands on the left, by your radio's names or by meters, with how many stations are likely on each,
-- a list with the best signal first, one row per frequency, a timeline of the same band, and a map with you in the middle,
+- a list with the best signal first, one row per frequency, a timeline of the same band, and a map where you can compare transmitters and trace a signal to see why it might reach you or miss you,
 - a find box: type a station, a language or the number on your radio's display and see what should be there,
 - details with what to set on the radio and why a station is likely, possible or unlikely,
 - your own list, exported in your radio's file format,

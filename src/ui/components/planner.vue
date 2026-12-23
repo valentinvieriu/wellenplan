@@ -28,6 +28,7 @@ import { usePlan } from "../composables/use-plan.ts";
 import { useList } from "../composables/use-list.ts";
 import { useImported } from "../composables/use-imported.ts";
 import { useSettings } from "../composables/use-settings.ts";
+import { provideSignalMap } from "../composables/use-signal-map.ts";
 import { useRadio } from "../composables/use-radio.ts";
 import { sampleAt } from "../dial.ts";
 import { buildLanes, matchingLane, type GroupBy, type Lane } from "../lanes.ts";
@@ -245,6 +246,9 @@ watch([slots, bestLane], () => {
 function pickLane(l: Lane) {
   laneId.value = l.id;
   if (searching.value) filters.value = { ...filters.value, text: "" };
+  const s = mapSession.station.value;
+  if (s && !inLane(l, s.khz, s.sel.kind === "slot" ? s.sel.slot : undefined))
+    selection.value = undefined;
 }
 /** The other band list: stay at the same place on the dial. */
 function setBands(by: GroupBy) {
@@ -348,6 +352,16 @@ const where = computed(() => {
   if (searching.value) return `for “${filters.value.text.trim()}”`;
   return `on ${lane.value?.catchAll ? "every band" : (lane.value?.label ?? "this band")}`;
 });
+const mapSession = provideSignalMap({
+  selection,
+  schedule,
+  place,
+  at,
+  view,
+  byKhz: allByKhz,
+  fm,
+  band: where,
+});
 const bandOf = computed(() =>
   !viewLane.value || viewLane.value.catchAll ? (khz: number) => lanes.value.laneOf(khz) : undefined,
 );
@@ -360,6 +374,7 @@ const empty = computed(
   () =>
     !!schedule.value &&
     !computing.value &&
+    !(view.value === "map" && (mapSession.signal.value || mapSession.comparing.value)) &&
     !shownFm.value.length &&
     !shownActivities.value.length &&
     (view.value !== "timeline"
@@ -372,7 +387,13 @@ const empty = computed(
 const weaker = computed(() => rows.value.length + later.value.length);
 
 // -------------------------------------------------------------- selection
+const detailsPane = ref<HTMLElement>();
 const tab = ref<"details" | "list" | "assistant">("details");
+watch([view, mapSession.playing], ([v, playing], [previous]) => {
+  if (v !== "map" || (!playing && v === previous)) return;
+  if (playing) tab.value = "details";
+  if (detailsPane.value) detailsPane.value.scrollTop = 0;
+});
 const assistantEver = ref(false);
 const assistantFocus = shallowRef<Slot>();
 const assistant = ref<{ focusInput?(): void; openSettings?(): void }>();
@@ -380,6 +401,7 @@ const assistant = ref<{ focusInput?(): void; openSettings?(): void }>();
 let pending: { khz: number; station: string; lang: string } | undefined;
 
 function select(sel: Selection) {
+  if (view.value === "map" && detailsPane.value) detailsPane.value.scrollTop = 0;
   selection.value = sel;
   tab.value = "details";
   reveal(sel);
@@ -426,7 +448,16 @@ watch([slots, activities], ([ss, acts]) => {
   if (sel?.kind === "slot") {
     const same = like(sel.slot.broadcast);
     const next =
-      same.find((s) => s.from < sel.slot.to && s.to > sel.slot.from) ??
+      same.find(
+        (s) =>
+          s.broadcast.id === sel.slot.broadcast.id && s.from < sel.slot.to && s.to > sel.slot.from,
+      ) ??
+      same.find(
+        (s) =>
+          s.broadcast.siteKey === sel.slot.broadcast.siteKey &&
+          s.from < sel.slot.to &&
+          s.to > sel.slot.from,
+      ) ??
       currentOrNext(same, at.value);
     if (next) selection.value = { kind: "slot", slot: next };
   } else if (sel?.kind === "activity") {
@@ -685,7 +716,9 @@ const typingIn = (e: KeyboardEvent) =>
 function onKey(e: KeyboardEvent) {
   if (elsewhere(e)) return;
   if (e.key === "Escape") {
-    if (selection.value && tab.value === "details") selection.value = undefined;
+    if (mapSession.playing.value) mapSession.stop();
+    else if (view.value === "map" && mapSession.mode.value !== "band") mapSession.back();
+    else if (selection.value && tab.value === "details") selection.value = undefined;
     else if (full.value) full.value = false;
   } else if (typingIn(e)) return;
   else if (e.key === "f" || e.key === "F") full.value = !full.value;
@@ -735,7 +768,7 @@ watch(full, (v) => store.set("full", v));
 </script>
 
 <template>
-  <div class="planner" :class="{ full }">
+  <div class="planner" :class="{ full, mapping: view === 'map' }">
     <!-- top bar -->
     <div class="bar">
       <PopButton v-model:open="placeOpen" label="Place" btn-class="pl-btn">
@@ -1094,13 +1127,13 @@ watch(full, (v) => store.set("full", v));
           :fm="onlyPicks ? [] : shownFm"
           :activities="onlyPicks ? 0 : shownActivities.length"
           :where="onlyPicks && picks.length ? 'among the picks' : where"
-          :selected="selection"
           :picks="pickKeys"
           :on-radio="marked"
           :lang-name="langName"
           @select="select"
           @update:at="setAt"
           @list="view = 'list'"
+          @unlikely="filters = { ...filters, level: 'all' }"
         />
         <template v-else>
           <div v-if="lane?.fm && !searching" class="state">
@@ -1151,6 +1184,7 @@ watch(full, (v) => store.set("full", v));
         </div>
         <div
           v-show="tab === 'details'"
+          ref="detailsPane"
           id="pl-pane-details"
           class="pane"
           role="tabpanel"
@@ -1609,6 +1643,10 @@ kbd {
     display: grid;
     grid-template: "left mid" minmax(0, 1fr) "left right" minmax(0, 42%) / 224px minmax(0, 1fr);
   }
+  .mapping .panes {
+    grid-template-rows: minmax(560px, 1fr) minmax(300px, 38%);
+    overflow: auto;
+  }
   .left {
     grid-area: left;
   }
@@ -1625,6 +1663,18 @@ kbd {
 @media (max-width: 700px) {
   .planner:not(.full) {
     height: auto;
+    margin-inline: -8px;
+  }
+  .bar :deep(.tc),
+  .bar :deep(.jumps) {
+    flex-wrap: wrap;
+    margin-left: 0;
+  }
+  .mapping .panes {
+    overflow: visible;
+  }
+  .mapping .mid {
+    min-height: 530px;
   }
   .planner.full {
     overflow: auto;
