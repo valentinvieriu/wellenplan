@@ -7,5 +7,5 @@ export const tips: Readonly<Record<string, string>> = {
   USB: "USB: normal above 10 MHz (also utility and aero). Bandwidth 2.2 to 3 kHz, fine step 0.1 or 0.01 kHz, AGC on. Standard ETM in SSB only loads predefined reference frequencies; Backlight 34/35 + ETM gives a preview scanner. Keep stored BFO values in mem.txt.",
   LSB: "LSB: normal below 10 MHz (80 m, 40 m ham). Bandwidth 2.2 to 3 kHz, fine step 0.1 or 0.01 kHz, AGC on. user.txt labels recall as AM; switch to LSB manually or use a mem.txt memory.",
   files:
-    "user.txt: first line 9998, then `kHz,Label` ascending (integer kHz, short ASCII label); replaces the whole AM directory. mem.txt: first line 9999, then `slot,freq,band,mode,bfo` (slot 01 to 64, mode 0 FM 1 LSB 2 USB 3 AM, band 19 ALL, FM freq in 10 kHz units, 09550 = 95.5 MHz); overwrites only the listed slots. Back up memo.txt and stations.txt first.",
+    "user.txt: first line 9998, then `kHz,Label` ascending (integer kHz, short ASCII label); replaces the whole AM directory. mem.txt: first line 9999, then `slot,freq,band,mode,bfo` (slot 01 to 64, mode 0 FM 1 LSB 2 USB 3 AM, band 19 ALL, FM freq in 10 kHz units, 09550 = 95.5 MHz); overwrites only the listed slots. Back up memo.txt and your old user.txt first.",
 };

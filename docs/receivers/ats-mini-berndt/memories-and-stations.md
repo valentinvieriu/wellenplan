@@ -1,124 +1,115 @@
-# Memories and stations
+# Memories and Stations
 
-This page is the how-to for the two lists you are most likely to change: the **station directory** (`user.txt`, the yellow markers and names on the AM scale) and the **memories** (`mem.txt`, saved tuning states). It shows how to edit and check them, gives examples, and lists what can change or remove a memory and the typical mistakes. The formats, record fields and band codes are on [Files and formats](./files.md).
+Keep a station you like, give AM frequencies a name, and move whole lists between the radio and a computer.
 
-## In short {#short}
+| You want to                                    | Use                                              | Where                         |
+| ---------------------------------------------- | ------------------------------------------------ | ----------------------------- |
+| Keep the station you hear now                  | A memory, saved with [**Store**](#store)         | On the radio                  |
+| See names on the shortwave and mediumwave dial | The [station directory](#user-howto), `user.txt` | A file on the drive           |
+| Load, sort or restore many memories            | [`mem.txt`](#mem-howto)                          | A file on the drive           |
+| Edit either list in a table                    | [Radio Control](#radio-control)                  | A computer with the USB cable |
 
-- Both lists have a file going in and a file coming out: `user.txt` / `stations.txt` for the directory, `mem.txt` / `memo.txt` for the memories ([which file belongs to which list](./files.md#which-file)).
-- `user.txt` **replaces** the whole AM directory; `mem.txt` **overwrites** only the slots it lists. Both are applied at every normal start while they are on the drive.
-- Export first (Backlight 52 or 51 + Freeze, SoftMute not 0), keep that copy as your backup, edit a copy, then rename it to the import name.
-- Verify after the restart: Station for the directory, Recall or `TUNE MEM` for memories, and export again to compare.
-- A memory can change or vanish for a few reasons: see [what can change or remove a memory](#mem-change).
+## Keep a station: Store {#store}
 
-::: tip Radio Control
-On a local copy of this site, [Radio Control](/radio-control/using) reads the memories and the station directory over USB, shows the difference to your draft and syncs it back with a read-back check. It replaces the file steps below. It does not run on the published site.
+The radio has 64 memories. Each keeps the frequency, the band, the mode and the BFO (the fine tuning in SSB). They survive power-off, but not a firmware update.
+
+1. Look for a free slot first: click, turn to **Recall**, click, and turn through the list. A free slot shows only its number. Click to leave.
+2. Tune to the station.
+3. Click, turn to **Store** and click.
+4. Turn to the free slot and click. The station is saved at once.
+
+<RadioScreen
+  src="/receivers/ats-mini-berndt/screens/store.png"
+  alt="The Store list in the red box: slots 63, 64, 1, 2 and 3 with their frequencies. Slot 1, 94.5, is highlighted"
+  caption="Store shows the slot number and what is in it. All five slots here are taken: a click would replace 94.5."
+/>
+
+::: warning Store does not ask
+A click replaces whatever is in the slot. The list opens on the slot you used last, not on a free one. If you are not sure, do not touch the knob: after 5 seconds the list closes and nothing is saved.
 :::
 
-## The station directory: user.txt {#user-howto}
+To free a slot, choose the band **SW** and the mode AM, type `9999` on the [NumPad](./controls.md#numpad) and store that in the slot. In FM, `99.99` does the same.
 
-### Example: short listening directory {#user-example}
+## Listen to it again: Recall {#recall}
 
-```text
-9998
-540,Kossuth
-3955,Ch292
-3975,SWRadioGold
-3995,HCJB
-5920,HCJB
-6070,Ch292
-6100,CHINA CRI
-6125,TURKEY
-6160,SWRadioGold
-7255,CHINA CRI
-7415,CHINA CRI
-9500,ROMANIA RRI
-9585,CHINA CRI
-11895,CHINA CRI
-```
+**Recall** tunes to each memory as you turn. It is the quick way to one station. On a free slot it shows only the number, and the radio stays on the station before it.
 
-This is an illustrative frequency-label directory, not a complete, live or reception-verified schedule. A frequency may carry different stations at different times; consult current EiBi and the actual audio for identification.
+<RadioSteps
+  :steps="[
+    { src: '/receivers/ats-mini-berndt/screens/menu-18.png', alt: 'The menu with number 18, Recall, highlighted. Store stands above it and TUNE below it', do: 'Click, turn to Recall', text: 'It is number 18, just below Store.' },
+    { src: '/receivers/ats-mini-berndt/screens/recall.png', alt: 'The Recall list: slots 63, 64, 1, 2 and 3 with their frequencies. Slot 1, 94.5, is highlighted', do: 'Click, then turn', text: 'The list goes round: slot 1 follows slot 64. Click to stay on a station.' },
+  ]"
+/>
 
-### Editing and verifying {#user-edit}
+To walk through your memories for longer, put them on the knob: choose **TUNE** until the box reads **TUNE M01** ([how TUNE works](./concepts.md#tune)). Free slots are skipped.
 
-Export `stations.txt` (Backlight 52 + Freeze), save a backup, edit a copy and rename it `user.txt`; at the next restart the radio uses that list. If a large import fails, try the exact two-line Ankara example, then a small sorted list without leading spaces before the frequency. Leading spaces do appear in some exports, so they are not proven to be the cause of a failure; the simplified format avoids unnecessary uncertainty. On a serial connection the `user` command reports the number of active user entries and `5` exports the AM directory (see [Remote control](./remote-control.md#serial-files)). Verify via Station, not Recall or ETM. See [Station](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#station) and [drive](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#drive).
+<RadioScreen
+  src="/receivers/ats-mini-berndt/screens/tune-mem.png"
+  alt="The status box at the top left reads TUNE M01, volume 30"
+  caption="TUNE M01: every step of the knob is now the next memory."
+/>
 
-The rules the firmware applies when it reads the file (header, range, length, order) are in [How the firmware reads it](./files.md#user-firmware).
+A memory does not keep the step or the bandwidth. It probably uses the ones you last set for that band.
 
-### Typical mistakes {#user-mistakes}
+## Names on the AM dial: user.txt {#user-howto}
 
-- **File ignored.** Check the exact name `user.txt` in the drive root, first line exactly `9998` (otherwise the radio prints `No 9998 found` on serial), integer frequencies from 147 to 30000 kHz in ascending order, plain text with no blank first line, and a normal restart (not drive mode). If a large file still fails, test the exact Ankara example above.
-- **Expecting an addition.** The file replaces the built-in list. Your list contains only what is in the file.
-- **FM labels.** The directory is AM only. `9550,Charivari` is read as 9550 kHz. Use [`mem.txt`](./files.md#mem-txt) and RDS for FM.
-- **Expecting a mode.** Picking a label through Station tunes AM, even if the label says USB or LSB. Use a memory for SSB.
-- **Frequency out of range, label too long.** A line below 147 or above 30000 kHz is skipped, and a label is cut to 18 characters (read, see [how the firmware reads it](./files.md#user-firmware)). A file in which no line was taken leaves the built-in directory in use.
-- **Comma in a label.** The comma separates frequency and label, so a comma inside a label is likely to break the line (inferred from the format; the devlog does not say).
-- **Forgetting the file is there.** It stays in force at every start. Delete it and restart to get the built-in list back.
+The radio has 529 names for shortwave and mediumwave built in. Your own list replaces them, so the dial and the **Station** menu show only what you want. FM needs no list: the names come from RDS.
 
-## The memories: mem.txt {#mem-howto}
+1. Write a text file. The first line is `9998`; then one line per frequency, in ascending order:
 
-The format (five fields per line, the band codes and the author's sample export) is in [Files and formats](./files.md#mem-txt).
+   ```text
+   9998
+   3955,Ch292
+   6070,Ch292
+   6160,SWRadioGold
+   ```
 
-### FM example: preserve existing memories {#mem-fm-example}
+2. Save it as `user.txt`, [open the drive](./quick-start.md#usb-drive) and copy the file onto it.
+3. Eject the drive and start the radio normally.
+4. Open **Station** in the menu. Turning shows your names, a click tunes to the station. If they are missing, [check the file](./files.md#drive-check).
 
-Exported FM memories look like this:
+<RadioScreen
+  src="/receivers/ats-mini-berndt/screens/station.png"
+  alt="The Station menu in the red box: 147 kHz at the top, below it five station names, with Pinneberg highlighted"
+  caption="The Station menu. The frequency of the highlighted name stands at the top."
+/>
 
-```text
-9999
-01,09450,0,0,59
-02,08900,0,0,78
-03,09680,0,0,57
-04,10170,0,0,81
-```
+Leave `user.txt` on the drive. Without it the built-in names are back at the next start. **Station** always tunes in AM, so use a memory for a station in LSB or USB. The exact rules are under [user.txt](./files.md#user-txt).
 
-To add two further FM tuning points without replacing slots 01-04, use **unused** slots (check your latest `memo.txt` first):
+To start from the built-in list, [export](./quick-start.md#export) it with Backlight 52 and shorten `stations.txt`. The [Planner](/planner/from-plan-to-radio) can also write `user.txt` from your list.
 
-```text
-9999
-05,09550,0,0,0
-06,09630,0,0,0
-```
+## Many memories at once: mem.txt {#mem-howto}
 
-These are example memories for 95.5 and 96.3 MHz (`09550` and `09630` are in units of 10 kHz). BFO 0 is a proposed value for new FM memories, not a value exported from those particular stations. Verify on the receiver. The `mem.txt` format contains no station name field; FM identification remains RDS-dependent.
+`mem.txt` fills the slots it lists and leaves the others alone.
 
-The International Beacon Project example in the [scanning page](./scanning.md) uses the same record format: five slots (51 to 55) with band 19, mode 2 (USB) and an individual BFO per slot.
+1. [Export](./quick-start.md#export) the memories with Backlight 51 and copy `memo.txt` to the computer. This is your backup, and it shows which slots are taken.
+2. Write a text file with the first line `9999` and one line per memory. These two put 95.5 MHz in slot 5 and 6000 kHz in slot 22:
 
-### Installation and recall {#mem-install}
+   ```text
+   9999
+   05,09550,0,0,0
+   22,06000,19,3,0
+   ```
 
-1. Use Store to save a known station if needed; choose a free memory slot and click. How to see which slots are free: export `memo.txt` and read it; whether Recall shows empty slots is not documented ([check it on your radio](./check-on-your-radio.md#check-recall)).
-2. Export `memo.txt` with Backlight 51 + Freeze, SoftMute nonzero.
-3. Prepare `mem.txt` with the `9999` header and only the memory lines to be changed.
-4. Back up the old file and copy the new one to the drive. Eject and reboot normally.
-5. Inspect via Recall or `TUNE MEM`. Export again to verify that the desired slots changed and others stayed intact.
-6. Once the import is correct, remove the import file if you do not want it reapplied on every boot. The permanent memories themselves remain stored.
+3. Save it as `mem.txt` on the drive, eject and start the radio normally.
+4. Check the slots with **Recall**.
+5. Open the drive again and **delete `mem.txt`**. If it stays, it overwrites these slots at every start.
 
-::: warning Import files win at every boot
-A `mem.txt` on the drive at start-up overwrites the memories stored the classic way. The same applies to `setting.txt` and the stored settings ([devlog #logfile](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#logfile)). Preserve existing personal memories unless you intend to replace them.
-:::
+What the five numbers mean is under [mem.txt](./files.md#mem-txt). To restore all memories, rename a copy of `memo.txt` instead of writing a new file. The Planner writes `mem.txt` too; by default it fills slots from 50 upwards.
 
-Wellenplan's `mem.txt` export (from My list) writes AM, SSB and FM entries sorted by frequency, with BFO `0` in every line, starting at slot 50 unless you choose another first slot (1 to 64). Entries that do not fit before slot 64 are left out with a warning. Check which slots are free before you copy it: the [IBP example](./scanning.md#ibp) uses slots 51 to 55, which the default start slot would overwrite.
+## Without files: Radio Control {#radio-control}
 
-### What can change or remove a memory {#mem-change}
+On a local copy of this site, [Radio Control](/radio-control/using) reads the memories and the station directory over the USB cable. You edit them in a table, see what will change, and send them back. It needs Chrome, Edge or Opera and leaves no `mem.txt` behind. Use it when you change lists often; use the files when you have no local copy, or only a phone.
 
-- **Store** writes the current tuning into the slot you chose. Whether it warns before it overwrites an occupied slot is not documented ([check it on your radio](./check-on-your-radio.md#check-store)). To confirm a Store worked, open Recall (menu 18) and turn to the slot.
-- **Storing 9999 kHz** frees the slot; it then shows as unoccupied ([devlog #store](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#store)). The export code agrees (read, November 2026 build): a record is the frequency, the band, the mode and the BFO value, and `memo.txt` and the serial command `4` leave out every slot whose frequency is 9999, whatever its band and mode. So 9999 kHz, and in FM units 99.99 MHz, cannot be kept as a memory.
-- **A `mem.txt` on the drive** overwrites the slots it lists at every normal start, so a Store into one of those slots is undone at the next start.
-- **Installing a [checked firmware image](./firmware-image.md#flash-layout)** resets the slots even with **Erase all** off. A surviving `mem.txt` can reload some or all of them at the first normal start.
-- **Formatting the drive** deletes your export files. The slots are stored separately and should survive formatting ([why](./files.md#drive-memories)).
+## If a memory is wrong or gone {#mem-change}
 
-**The rule:** export `memo.txt` (Backlight 51 + Freeze, SoftMute not 0) before any flash or format, and copy it to your computer ([Quick start](./quick-start.md#export)). To put the memories back afterwards, rename a copy to `mem.txt`.
-
-### Typical mistakes {#mem-mistakes}
-
-- **Import not applied.** Check the first line `9999`, five fields per line, the import name `mem.txt` (not the export name `memo.txt`), a slot between 01 and 64, and a normal restart. Compare with a fresh `memo.txt` export.
-- **Memories keep reverting.** The file is read at every start and overwrites the listed slots each time. Remove `mem.txt` once the import is correct. Removing it does not bring old memories back; import a backed-up `memo.txt` (renamed to `mem.txt`) for that.
-- **Overwriting a slot you wanted.** Only the listed slots change, but they change without asking. Export `memo.txt` first and pick unused slots.
-- **FM frequency off by a factor of ten.** `09550` on an FM line is 95.50 MHz, on an AM line 9550 kHz. The band code decides: `0` is FM.
-- **Guessing the band code.** Use the [table above](./files.md#band-codes), or the safe value 19 (ALL), which accepts 145 to 30000 kHz.
-- **Editing an exported text for a later re-upload.** The author says exported text should not be edited if you plan to upload it again, for example after a firmware update.
-- **Expecting a name.** There is no name field. FM names come from RDS.
+- **It comes back after every start:** a `mem.txt` is still on the drive. Delete it.
+- **All are gone after an update:** the firmware update cleared them. [Restore](./quick-start.md#restore) your last `memo.txt`.
+- **An FM memory plays on shortwave:** the band code or the mode is wrong. FM has 0 in both.
+- **An SSB memory is off pitch:** the last number, the BFO, is missing. Copy it from the export.
+- **`mem.txt` or `user.txt` does nothing:** check the name, the first line and that you started without holding the knob ([more](./troubleshooting.md#import-ignored)).
 
 ## Sources {#sources}
 
-- [Store](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#store), [Recall](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#recall), [serial memory examples](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#serial), [drive](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#drive).
-- [Station](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#station) and [drive](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#drive) for the station directory.
-- Firmware readings: [Inside the firmware image](./firmware-image.md).
+- H. J. Berndt, firmware log: [Store](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#store), [Recall](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#recall), [Station](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#station), [drive](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#drive).
+- [Inside the firmware image](./firmware-image.md): slots, limits and what Store does.

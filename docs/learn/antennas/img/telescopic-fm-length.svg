@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="drawing" viewBox="0 0 680 266.0" role="img">
+<style>
+.drawing{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.f-ink{fill:#1f2937}.f-muted{fill:#5b6675}.f-line{fill:#cbd2db}.f-panel{fill:#f3f5f7}.f-bg{fill:#fff}
+.f-accent{fill:#0f766e}.f-accent-soft{fill:#cfeae6}.f-warm{fill:#b45309}.f-warm-soft{fill:#fbe3c0}
+.f-bad{fill:#c0322b}.f-bad-soft{fill:#f8d5d2}.f-cool{fill:#2563a8}.f-cool-soft{fill:#d3e3f5}.f-good{fill:#15803d}.f-good-soft{fill:#cdebd6}
+.s-ink{stroke:#1f2937}.s-muted{stroke:#5b6675}.s-line{stroke:#cbd2db}.s-panel{stroke:#f3f5f7}.s-bg{stroke:#fff}
+.s-accent{stroke:#0f766e}.s-accent-soft{stroke:#cfeae6}.s-warm{stroke:#b45309}.s-warm-soft{stroke:#fbe3c0}
+.s-bad{stroke:#c0322b}.s-bad-soft{stroke:#f8d5d2}.s-cool{stroke:#2563a8}.s-cool-soft{stroke:#d3e3f5}.s-good{stroke:#15803d}.s-good-soft{stroke:#cdebd6}
+.t,.t-b,.t-n{font-size:14px;fill:#1f2937;stroke:none}.t-s{font-size:12.5px;fill:#5b6675;stroke:none}.t-b{font-weight:650}.t-n{font-variant-numeric:tabular-nums}
+.mid{text-anchor:middle}.end{text-anchor:end}.dash{stroke-dasharray:5 5}.thin{stroke-width:1}.bold{stroke-width:3}
+text.f-ink{fill:#1f2937}text.f-muted{fill:#5b6675}text.f-accent{fill:#0f766e}text.f-warm{fill:#b45309}text.f-bad{fill:#c0322b}text.f-cool{fill:#2563a8}text.f-good{fill:#15803d}text.f-bg{fill:#fff}
+</style>
+<rect x="56" y="28" width="156" height="210" class="f-good-soft"/>
+<text x="134" y="19" class="t f-good mid">longer is better</text>
+<text x="434" y="19" class="t mid">depends on the set-up</text>
+<path d="M56 28L656 28" class="s-line thin"/>
+<text x="48" y="32" class="t-s t-n end">0 dB</text>
+<path d="M56 112L656 112" class="s-line thin"/>
+<text x="48" y="116" class="t-s t-n end">−10</text>
+<path d="M56 196L656 196" class="s-line thin"/>
+<text x="48" y="200" class="t-s t-n end">−20</text>
+<path d="M56 238L656 238" class="s-muted"/>
+<path d="M106 238L106 243" class="s-muted"/>
+<text x="106" y="258" class="t-s t-n mid">40</text>
+<path d="M206 238L206 243" class="s-muted"/>
+<text x="206" y="258" class="t-s t-n mid">60</text>
+<path d="M306 238L306 243" class="s-muted"/>
+<text x="306" y="258" class="t-s t-n mid">80</text>
+<path d="M406 238L406 243" class="s-muted"/>
+<text x="406" y="258" class="t-s t-n mid">100</text>
+<path d="M506 238L506 243" class="s-muted"/>
+<text x="506" y="258" class="t-s t-n mid">120</text>
+<path d="M606 238L606 243" class="s-muted"/>
+<text x="606" y="258" class="t-s t-n mid">140 cm</text>
+<path d="M56.0 103.5L68.5 92.4L81.0 81.5L93.5 70.8L106.0 60.3L118.5 50.4L131.0 41.7L143.5 34.7L156.0 30.0L168.5 28.0L181.0 28.5L193.5 30.9L206.0 34.6L218.5 39.1L231.0 43.8L243.5 48.5L256.0 53.1L268.5 57.5L281.0 61.6L293.5 65.5L306.0 69.2L318.5 72.7L331.0 75.9L343.5 79.0L356.0 81.8L368.5 84.6L381.0 87.2L393.5 89.7L406.0 92.1L418.5 94.4L431.0 96.5L443.5 98.6L456.0 100.7L468.5 102.7L481.0 104.5L493.5 106.4L506.0 108.2L518.5 110.0L531.0 111.7L543.5 113.4L556.0 115.1L568.5 116.7L581.0 118.4L593.5 120.1L606.0 121.7L618.5 123.3L631.0 124.9L643.5 126.6L656.0 128.3" class="s-warm bold"/>
+<path d="M56.0 199.2L68.5 187.8L81.0 176.8L93.5 166.4L106.0 156.4L118.5 146.5L131.0 137.0L143.5 127.7L156.0 118.5L168.5 109.5L181.0 100.6L193.5 91.8L206.0 83.2L218.5 74.8L231.0 66.6L243.5 58.9L256.0 51.7L268.5 45.1L281.0 39.5L293.5 35.0L306.0 31.5L318.5 29.3L331.0 28.2L343.5 28.0L356.0 28.6L368.5 29.8L381.0 31.4L393.5 33.3L406.0 35.3L418.5 37.4L431.0 39.4L443.5 41.4L456.0 43.4L468.5 45.2L481.0 47.0L493.5 48.7L506.0 50.2L518.5 51.6L531.0 52.9L543.5 54.2L556.0 55.4L568.5 56.4L581.0 57.4L593.5 58.3L606.0 59.1L618.5 59.8L631.0 60.5L643.5 61.1L656.0 61.6" class="s-accent bold"/>
+<path d="M93.5 234.9L106.0 229.9L118.5 225.1L131.0 220.4L143.5 215.9L156.0 211.5L168.5 207.2L181.0 202.9L193.5 198.7L206.0 194.5L218.5 190.4L231.0 186.3L243.5 182.1L256.0 178.0L268.5 173.8L281.0 169.7L293.5 165.4L306.0 161.1L318.5 156.8L331.0 152.3L343.5 147.7L356.0 143.0L368.5 138.2L381.0 133.2L393.5 128.0L406.0 122.5L418.5 116.9L431.0 110.9L443.5 104.6L456.0 98.0L468.5 90.9L481.0 83.4L493.5 75.5L506.0 67.1L518.5 58.2L531.0 49.3L543.5 40.8L556.0 33.5L568.5 28.9L581.0 28.0L593.5 31.0L606.0 37.1L618.5 44.9L631.0 53.4L643.5 61.9L656.0 70.0" class="s-cool bold"/>
+<text x="656" y="148.12" class="t f-warm end">1 m cable plugged in</text>
+<text x="371" y="56.56" class="t f-accent mid">held in the hand</text>
+<text x="346" y="175.84" class="t f-cool">alone on a table</text>
+</svg>

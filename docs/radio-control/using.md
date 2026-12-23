@@ -1,86 +1,113 @@
 # Using Radio Control
 
-Radio Control talks to your receiver over the USB cable, straight from the browser, with no extra program. It reads and sets up the radio's lists (settings, memories and station directory) and shows its state. This page is the manual. What it offers comes from the [receiver profile](/project/receiver-profiles); the examples are for the ATS Mini V4 with Berndt firmware.
+[Radio Control](/radio-control/) reads and changes the settings, memories and station names on your ATS Mini over the USB cable, from the browser.
 
-## In short {#short}
+## Before you start {#needs}
 
-- It needs a computer with **Chrome, Edge or Opera**, a USB cable and a **local copy** of the site (`vp run dev`). On the published site the page only explains itself, because it writes to a radio: the connect card, the baud rate choice and the gap between commands appear only on a local copy.
-- You choose the **baud rate**, press Connect and pick the radio's port. The page holds the port from Connect to Disconnect, so no other program can use it in between.
-- Five tabs on the ATS Mini: **Overview**, **Settings**, **Memories**, **Station directory** and **Files** (the drive and a file viewer). A tab appears only when the receiver profile offers that part.
-- The three lists share one flow: read, change a draft, see the difference, sync, read back and compare. Drafts stay in your browser.
-- **Back up first** ([Backups](/project/maintenance#backups)). The command set was verified on one unit only ([what was tested](#tested)).
+- A computer with **Chrome, Edge or Opera**. Other browsers cannot reach a USB serial port.
+- A USB data cable.
+- A **local copy** of this site, started with `vp run dev` ([how to get one](/project/fork-and-adapt)).
+- A [backup](/project/maintenance#backups) of the radio.
 
-## What it needs {#needs}
+## Connect {#connect}
 
-- A computer with Chrome, Edge or Opera. Other browsers cannot reach serial devices.
-- A USB cable between the computer and the radio.
-- A local copy of the site, started with `vp run dev` ([Fork and adapt](/project/fork-and-adapt)). The page is switched off on the published site ([why](#local-only)).
-- The baud rate (the port speed). The page starts with the speed in the receiver profile (9600 Bd for the ATS Mini) and remembers the one you choose. If the port opens but the radio does not answer, press Disconnect and try another speed: the reference unit answered at 9600 Bd in every test, while the guide of another browser app, [ATS Mini Controller](https://atsminiradio.com/en/guides/alternative-firmware), reports a radio with this firmware that answered at 115200 Bd and not at 9600 (read 1 December 2026).
+1. Plug the radio in and switch it on in the normal way, not in drive mode.
+2. Close other programs that use the radio's port.
+3. Open Radio Control on your local copy. Leave **Baud rate** at 9600.
+4. Click **Connect** and choose the radio's port. The browser asks only the first time.
 
-::: tip The USB connection can add noise
-The cable that connects the radio to the computer can also bring noise into the radio. In one measurement on FM, swapping the cable changed the SNR from 4 to 15 and the radio from mono to stereo. If reception is poor while Radio Control is connected, try another cable or disconnect and check again on battery: [The USB cable](/receivers/ats-mini-berndt/signal#usb-cable).
+![The Connect card with three hints, the baud rate 9600 and the button Connect.](./img/using-connect.png)
+
+The bar at the top now shows **Connected** and the speed. The radio takes one command about every 7 seconds, so every button needs a moment.
+
+If the radio does not answer, click **Disconnect** and try another baud rate. Some radios answer at 115200. Click **Disconnect** too before you open a terminal program or flash firmware, because only one program can use the port.
+
+::: tip Bad reception while connected?
+The USB cable can bring noise from the computer into the radio. Try another cable, or unplug it and compare on battery ([signal and noise](/receivers/ats-mini-berndt/signal)).
 :::
 
-Press "Connect" and choose the radio's port in the browser's dialog; the browser asks only the first time. The bar at the top shows whether the radio is connected and at which speed. The page holds the port from "Connect" to "Disconnect": disconnect before you open a terminal program or flash firmware. A radio that is unplugged or switched off shows as disconnected. The radio takes one command about every 7 seconds, so every button needs a moment, and the bar shows the wait.
+## Change a list {#flow}
 
-## The tabs {#tabs}
+Settings, memories and stations all work the same way:
 
-The page shows a tab only when the receiver profile has the matching part. On the ATS Mini there are five. Each tab has a short "About ... on the ATS Mini" link to the handbook above its panel, and the page footer links the receiver's command reference ([Remote control](/receivers/ats-mini-berndt/remote-control)).
+1. Open the tab and click **Read from radio**.
+2. Make your changes. They are a draft in your browser and survive a reload. You can also edit without the radio.
+3. Check the marked rows. The bar shows the number of changes.
+4. Click **Sync to radio**. The page writes the changes, reads the list back and compares.
 
-### Overview {#overview}
+![The Memories tab with two changes: slot 04 is marked as changed, slot 06 as removed. My list stands beside it with buttons to add its stations.](./img/using-memories.png)
 
-Live status from the last reading: frequency, band, RSSI and SNR, and battery. Refresh reads it again; the page does not follow the radio's knob. Controls: Tune (FM and AM only; the mode stays as it is on the radio), Volume (the label shows "(now N)" from the last reading), Clock and Screenshot (with a save link). Below them are the list tiles, where the three lists stand, with "Read all from the radio" (each tile opens its tab). Then the Scan section, whose result you can import into the Planner for your place ([sending a scan to the Planner](#scan)).
+_Two changes that are not on the radio yet. The entries are examples._
 
-### Settings {#settings}
+**Discard changes** goes back to what the radio holds. **Restore the list from before the last sync** brings the earlier list back as a draft, and a new sync writes it. **Download** saves the list as the file it would be on the drive: `setting.txt`, `mem.txt` or `user.txt`.
 
-Every key of `setting.txt` that the firmware reads, in groups. Each has an explanation, its accepted values (as names where the firmware has option names) and where the knowledge comes from: the author's notes, read from the firmware, or inferred. A setting is either "not set" (no line, so the radio keeps its own value) or set to a value (a line). The file should list only what you want forced at every start. If the radio has written its own export (`settings.txt`), the page shows the radio's value beside each setting. Keys the page does not know are carried along unchanged. Sync writes `setting.txt`, and it takes effect when you switch the radio off and on. The keys are described in [Files on the radio](/receivers/ats-mini-berndt/files#setting-values).
+If a sync is interrupted, connect again, read the list and sync once more. The radio deletes the old file before it writes the new one, so do not unplug it during a sync.
 
-### Memories {#memories}
+## Memories {#memories}
 
-The 64 slots. Each occupied slot shows the frequency and mode the radio stores, and what Wellenplan knows about that frequency: the name from My list, the stations the schedule lists there (language, time, transmitter site, and whether one is on air now) and, for FM, the station and transmitter. You can give a slot a name of your own. **Names stay in the browser:** the radio stores only frequency, band code, mode and BFO. Reorder by dragging or with the up and down buttons (what lies between shifts by one), remove slots, compact the list or sort it by frequency. A memory keeps the radio's own band code and BFO value when it moves. Sync sends only the slots that differ and reads the memories back; a removed slot is freed. **The `mem.txt` trap:** if `mem.txt` is on the radio's drive, the radio writes its slots again at every start, so your sync would be undone. The page reads that file too, warns, and offers to remove it. Formats: [Files on the radio](/receivers/ats-mini-berndt/files#mem-txt).
+The radio has 64 slots. Each row shows the frequency, the band, and who the schedule or FM list knows there.
 
-### Station directory {#stations}
+- Drag a row or use the arrows to move it. The rows between shift by one.
+- **Close gaps** and **Sort by frequency** tidy up the whole list.
+- Open a row to move it to a certain slot or give it your own name. The name stays in the browser, because the radio does not store names for memories.
+- Remove a row to free its slot at the next sync.
 
-Your own station directory, the file `user.txt`. Add entries from My list (AM, mediumwave and shortwave only: FM names come from RDS) or by frequency. Edit the labels (ASCII, at most 17 characters; why, see [Files on the radio](/receivers/ats-mini-berndt/files#user-txt)). Each row shows what the schedule knows about the frequency. The list sorts itself by frequency. "Start from the radio's directory" copies the directory the radio uses now into the draft. Sync writes `user.txt`; the radio loads it at once and reports the count, which the page checks. Syncing an empty list brings the built-in directory back. The radio accepts 147 to 30000 kHz and 1000 entries. Format: [Files on the radio](/receivers/ats-mini-berndt/files#user-txt).
+Only slots that differ are sent. A memory keeps its band code and BFO value when it moves.
 
-### Files {#files}
+::: warning A mem.txt on the drive undoes your sync
+The radio loads `mem.txt` again at every start. If the page finds one, it warns you. Click **Remove mem.txt from the radio**.
+:::
 
-Reads the drive: the free space and the file list. Text files open in a read-only viewer at full width. Use it to see what is on the radio before you change anything, for example whether a `mem.txt` is still there. The drive and its formats: [Files on the radio](/receivers/ats-mini-berndt/files).
+## Station directory {#stations}
 
-## One flow for the three lists {#flow}
+These are the names the radio shows beside AM frequencies, stored in `user.txt`. Your list replaces the built-in one.
 
-Settings, memories and stations follow the same steps:
+- Click **Start from the radio's directory** to begin with the names it has now.
+- Names can have 17 plain ASCII characters. The radio takes up to 1000 entries from 147 to 30000 kHz.
+- The radio loads the list at once and reports the number of entries, which the page checks.
+- Sync an empty list to get the built-in directory back.
 
-1. Read the list from the radio.
-2. Change it in the browser. This is a draft. It is kept in the browser's storage together with what the radio held when you last read it, so it survives a reload and you can edit it without the radio connected.
-3. Look at what differs. Each tab shows the number of changes and marks the changed rows.
-4. Sync it to the radio. Afterwards the page reads the list back and compares it with what it sent. What still differs stays marked. The page also keeps a copy of the list from before the last sync in the browser, which you can restore.
+FM stations do not belong here: the radio gets their names from RDS. The format is described under [user.txt](/receivers/ats-mini-berndt/files#user-txt).
 
-The page accepts the reply to a read only if it starts with the header of the list, and checks the size of each file it reads against `dir`, because the radio can cut a reply short without saying so. When the radio refuses a record, the page says which and keeps the port open.
+## Settings {#settings}
 
-If you read again while the draft has changes, your own changes stay and everything else takes the radio's state. "Discard changes" returns to what the radio held. Each list can also be downloaded as the file it would be on the drive (`setting.txt`, `mem.txt`, `user.txt`).
+This tab edits `setting.txt`, the settings the radio applies at every start. Each one has an explanation, its allowed values and a note on how well it is known.
 
-**How files are written.** The radio works through a file slowly and its input buffer is small, so the page sends `copy <file>` and then the content one line at a time, with a pause after each line (0.35 s, and 0.45 s for a memory record). Before it writes a file it asks for `dir` and stops if the drive does not have room, because a full drive stores an empty file without an error ([a full drive](/receivers/ats-mini-berndt/files#drive-full)). Back up first ([Backups](/project/maintenance#backups)).
+- Set only what you want to force at every start. **Not set** leaves the choice to the radio.
+- **Use this** copies the value from the radio's own export, if there is one.
+- After the sync, switch the radio off and on.
 
-## My list beside the lists {#my-list}
+All keys are in [Setting values](/receivers/ats-mini-berndt/files#setting-values).
 
-Radio Control shows [My list](/planner/using-the-planner#my-list) beside the radio's memories and its station directory. Add a favourite to a row with its button, or drag it onto a row. This closes the loop with the Planner ([From plan to radio and back](/planner/from-plan-to-radio)): you pick broadcasts in the Planner, and here you put them on the radio without copying files by hand.
+## Add stations from the Planner {#my-list}
 
-## Sending a scan to the Planner {#scan}
+[My list](/planner/using-the-planner#my-list) from the Planner stands beside the memories and the station directory. Click **Add**, or drag a station onto a row. Then sync.
 
-The Overview can run a scan on the radio. Its result can be imported for your place, in the same way as a scan file ([Importing from the radio](/planner/using-the-planner#import)). The Planner then marks the frequencies your radio measured, which also shows how well the model fits your location ([calibrating the model](/planner/how-we-calculate#how-to-calibrate-it-yourself)).
+## Overview: tune, look, scan {#overview}
 
-## What was tested on a radio {#tested}
+- **Now on the radio** shows frequency, signal, SNR and battery from the last reading. It does not follow the knob; click **Refresh**.
+- **Tune to** works in FM and AM.
+- **Volume** also switches AutoMute off and unmutes the radio.
+- **Clock** sets the time from your computer, without the offset to UTC. The EiBi names can be wrong until the radio gets the time by RDS.
+- **Take a screenshot** fetches the radio's screen, and you can save the picture.
+- **Read all from the radio** reads all three lists in one go.
 
-On the reference unit these worked: reading the status, the lists and files, `dir`, the memory import and freeing a slot, `remove`, and `copy` with a short file sent as one block (including writing `setting.txt` and reading it back). **Not yet tried on a radio:** the page's own writing, that is sending a `copy` or a memory block line by line with pauses, writing `user.txt` with `copy`, an empty `user.txt`, and long lists. The editor was tested in a browser against a stand-in for the radio only. Start with a backup and small changes.
+### Send a scan to the Planner {#scan}
 
-## Why it runs on a local copy only {#local-only}
+1. Click **Start a scan**, or **Fetch the last scan** for one you made on the radio.
+2. Wait for the list of stations.
+3. Click **Import n stations for** your place.
 
-Radio Control writes to a radio, and its command set was verified on one unit. The published site therefore shows only an explanation; the live tool works on `vp run dev`. Nothing goes through a server: the browser talks to the port itself, and drafts stay in the browser's storage. The details of the commands are in the handbook: [Remote control](/receivers/ats-mini-berndt/remote-control#observed) and [Files on the radio](/receivers/ats-mini-berndt/files). A receiver profile lists only commands that were verified on a device ([Fork and adapt](/project/fork-and-adapt#write-a-receiver-adapter)).
+The Planner treats them like an [imported scan file](/planner/using-the-planner#import). No result arrives if the radio's serial output is switched off, by command `3` or by a file named `noserial` on the drive.
 
-## Sources {#sources}
+## Files {#files}
 
-- `src/app/web-serial.ts`, `src/app/radio-link.ts`, `src/app/radio-edit.ts`, `src/app/station-info.ts`: the port, the commands and the editing.
-- `src/ui/components/radio-page.vue` and `src/ui/components/radio/`: the screen.
-- `src/adapters/receivers/ats-mini-berndt/` (`serial.ts`, `settings.ts`): the ATS Mini's commands and settings table.
-- [Remote control](/receivers/ats-mini-berndt/remote-control) and [Files on the radio](/receivers/ats-mini-berndt/files).
+This tab shows the files on the radio's drive and the free space, and opens text files for reading. Use it to check for a forgotten `mem.txt`. The page checks the free space before it writes, because a [full drive](/receivers/ats-mini-berndt/files#drive) stores an empty file without an error.
+
+## What was tested {#tested}
+
+All tests were made on one ATS Mini V4. Reading works. The write commands stored 27 stations, 19 memories and a `setting.txt` correctly when a test program sent them. A sync from the browser itself, long lists and an empty `user.txt` have not been tried on a radio yet. Start with a backup and small changes.
+
+## Why only on a local copy {#local-only}
+
+Radio Control writes to a radio and was tested on one unit only, so the published site shows just an explanation. On a local copy nothing goes through a server: the browser talks to the port itself, and drafts stay in the browser. The commands behind the buttons are in [Remote control](/receivers/ats-mini-berndt/remote-control).

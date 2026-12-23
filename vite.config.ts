@@ -12,6 +12,7 @@ export default defineConfig({
       "src/**/*.test.ts",
       "regions/**/*.test.ts",
       "scripts/**/*.test.ts",
+      ".vitepress/*.test.ts",
       ".vitepress/chatgpt/*.test.ts",
     ],
   },

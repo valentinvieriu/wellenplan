@@ -1,0 +1,258 @@
+/*
+ * The docs' drawings: SVG files with class="drawing", put inline by
+ * ../drawings.ts. The files carry the light colours themselves for viewing on
+ * their own; on the site only these count. Text on any soft fill keeps at
+ * least 4.5:1 in both modes, which is why light has darker tones for text.
+ */
+:root {
+  --dw-ink: #1f2937;
+  --dw-muted: #5b6675;
+  --dw-line: #cbd2db;
+  --dw-panel: #f3f5f7;
+  --dw-bg: var(--vp-c-bg);
+  --dw-accent: #0f766e;
+  --dw-accent-soft: #cfeae6;
+  --dw-warm: #b45309;
+  --dw-warm-soft: #fbe3c0;
+  --dw-bad: #c0322b;
+  --dw-bad-soft: #f8d5d2;
+  --dw-cool: #2563a8;
+  --dw-cool-soft: #d3e3f5;
+  --dw-good: #15803d;
+  --dw-good-soft: #cdebd6;
+
+  --dw-text-muted: #535d6b;
+  --dw-text-accent: #0c645d;
+  --dw-text-warm: #8a3f06;
+  --dw-text-bad: #a02720;
+  --dw-text-cool: #225c9c;
+  --dw-text-good: #0f622e;
+}
+.dark {
+  --dw-ink: #e6e8ec;
+  --dw-muted: #a9b2bf;
+  --dw-line: #474d58;
+  --dw-panel: #26282e;
+  --dw-accent: #2dd4bf;
+  --dw-accent-soft: #134540;
+  --dw-warm: #f7b84b;
+  --dw-warm-soft: #4b3515;
+  --dw-bad: #ff9a92;
+  --dw-bad-soft: #54292a;
+  --dw-cool: #8bbdf5;
+  --dw-cool-soft: #20395a;
+  --dw-good: #63d68d;
+  --dw-good-soft: #1c4630;
+
+  --dw-text-muted: var(--dw-muted);
+  --dw-text-accent: var(--dw-accent);
+  --dw-text-warm: var(--dw-warm);
+  --dw-text-bad: var(--dw-bad);
+  --dw-text-cool: var(--dw-cool);
+  --dw-text-good: var(--dw-good);
+}
+
+/* The order of these rules is the order in the files' own style block. */
+.drawing {
+  font-family: var(--vp-font-family-base);
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.drawing .f-ink {
+  fill: var(--dw-ink);
+}
+.drawing .f-muted {
+  fill: var(--dw-muted);
+}
+.drawing .f-line {
+  fill: var(--dw-line);
+}
+.drawing .f-panel {
+  fill: var(--dw-panel);
+}
+.drawing .f-bg {
+  fill: var(--dw-bg);
+}
+.drawing .f-accent {
+  fill: var(--dw-accent);
+}
+.drawing .f-accent-soft {
+  fill: var(--dw-accent-soft);
+}
+.drawing .f-warm {
+  fill: var(--dw-warm);
+}
+.drawing .f-warm-soft {
+  fill: var(--dw-warm-soft);
+}
+.drawing .f-bad {
+  fill: var(--dw-bad);
+}
+.drawing .f-bad-soft {
+  fill: var(--dw-bad-soft);
+}
+.drawing .f-cool {
+  fill: var(--dw-cool);
+}
+.drawing .f-cool-soft {
+  fill: var(--dw-cool-soft);
+}
+.drawing .f-good {
+  fill: var(--dw-good);
+}
+.drawing .f-good-soft {
+  fill: var(--dw-good-soft);
+}
+.drawing .s-ink {
+  stroke: var(--dw-ink);
+}
+.drawing .s-muted {
+  stroke: var(--dw-muted);
+}
+.drawing .s-line {
+  stroke: var(--dw-line);
+}
+.drawing .s-panel {
+  stroke: var(--dw-panel);
+}
+.drawing .s-bg {
+  stroke: var(--dw-bg);
+}
+.drawing .s-accent {
+  stroke: var(--dw-accent);
+}
+.drawing .s-accent-soft {
+  stroke: var(--dw-accent-soft);
+}
+.drawing .s-warm {
+  stroke: var(--dw-warm);
+}
+.drawing .s-warm-soft {
+  stroke: var(--dw-warm-soft);
+}
+.drawing .s-bad {
+  stroke: var(--dw-bad);
+}
+.drawing .s-bad-soft {
+  stroke: var(--dw-bad-soft);
+}
+.drawing .s-cool {
+  stroke: var(--dw-cool);
+}
+.drawing .s-cool-soft {
+  stroke: var(--dw-cool-soft);
+}
+.drawing .s-good {
+  stroke: var(--dw-good);
+}
+.drawing .s-good-soft {
+  stroke: var(--dw-good-soft);
+}
+.drawing .t,
+.drawing .t-b,
+.drawing .t-n {
+  font-size: 14px;
+  fill: var(--dw-ink);
+  stroke: none;
+}
+.drawing .t-s {
+  font-size: 12.5px;
+  fill: var(--dw-text-muted);
+  stroke: none;
+}
+.drawing .t-b {
+  font-weight: 650;
+}
+.drawing .t-n {
+  font-variant-numeric: tabular-nums;
+}
+.drawing .mid {
+  text-anchor: middle;
+}
+.drawing .end {
+  text-anchor: end;
+}
+.drawing .dash {
+  stroke-dasharray: 5 5;
+}
+.drawing .thin {
+  stroke-width: 1;
+}
+.drawing .bold {
+  stroke-width: 3;
+}
+.drawing text.f-ink,
+.drawing tspan.f-ink {
+  fill: var(--dw-ink);
+}
+.drawing text.f-muted,
+.drawing tspan.f-muted {
+  fill: var(--dw-text-muted);
+}
+.drawing text.f-accent,
+.drawing tspan.f-accent {
+  fill: var(--dw-text-accent);
+}
+.drawing text.f-warm,
+.drawing tspan.f-warm {
+  fill: var(--dw-text-warm);
+}
+.drawing text.f-bad,
+.drawing tspan.f-bad {
+  fill: var(--dw-text-bad);
+}
+.drawing text.f-cool,
+.drawing tspan.f-cool {
+  fill: var(--dw-text-cool);
+}
+.drawing text.f-good,
+.drawing tspan.f-good {
+  fill: var(--dw-text-good);
+}
+.drawing text.f-bg,
+.drawing tspan.f-bg {
+  fill: var(--dw-bg);
+}
+
+/* A drawing fills the text column (680 units on 688 px, so text is about its
+   nominal size). In a sentence or a table cell the wrapper is a <span>. */
+.drawing-figure {
+  display: block;
+  margin: 24px 0;
+}
+.drawing-figure > .drawing {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+/* On a phone it keeps a readable size and scrolls sideways, out to the edge of
+   the screen so that the cut shows there is more. */
+@media (max-width: 519px) {
+  .drawing-figure {
+    overflow-x: auto;
+  }
+  .drawing-figure > .drawing {
+    min-width: 560px;
+  }
+  .vp-doc > div > .drawing-figure {
+    margin-inline: -24px;
+    padding-inline: 24px;
+  }
+}
+
+/* The italic paragraph after a drawing or an image, marked by ../drawings.ts:
+   the same look as the caption of a radio screenshot. */
+.vp-doc p.caption {
+  margin-top: -6px;
+  font-size: 14px;
+  line-height: 22px;
+  color: var(--vp-c-text-2);
+}
+.vp-doc .drawing-figure + p.caption {
+  margin-top: -14px;
+}
+.vp-doc p.caption > em {
+  font-style: normal;
+}

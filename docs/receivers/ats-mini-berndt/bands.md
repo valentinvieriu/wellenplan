@@ -1,178 +1,101 @@
-# Bands and presets
+# Bands and Presets
 
-The BAND menu (menu 10) offers 20 presets: FM, three mediumwave ranges, amateur and shortwave slices up to 30 MHz, CB and one all-band preset. This page is the reference for their limits, which broadcast bands fall into which preset, and a second table of band labels by frequency range. The index of a preset is the band code stored in [`mem.txt` and `memo.txt` records](./files.md#band-codes). For the idea of a band on the radio see [Concepts](./concepts.md#bands); for what a broadcast band is see [Radio basics](/learn/radio-basics#bands).
+Which entry of the **BAND** menu holds the station you want, and what the coloured line under the scale means.
 
-## In short {#short}
+## Choose a preset {#choose}
 
-- A **preset** is a tuning range of this radio: it decides which frequencies the knob can reach and where the scale starts and ends. It is not the same as a broadcast "metre band" such as 49 m (5900 to 6200 kHz), which is an international convention. The 49 m band lies inside preset SW2.
-- **ALL** (145 to 30000 kHz) covers every AM frequency of the other presets, so it reaches everything except FM. It is the safe choice when you are unsure, and it tunes normally like any other preset. The scale on screen stays a window of about 400 kHz around the tuned frequency in AM ([devlog #etl](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#etl): "im eingestellten Skalenbereich von 400 kHz bzw. 4 MHz"), so ALL does not make the scale span the whole range. On the November 2026 build its entry reads `SW`, not to be confused with SW1 to SW9 ([note under the table](#presets)).
-- **Which preset for which band:** 49 m is in SW2, 31 m in SW4, 41 m in SW3 (40M stops at 7300 kHz, SW3 holds the whole band), 25 m in SW5, 22 m in SW6, 19 m in SW7, 16 m in SW8, 13 m in SW9. The full list is in [Broadcast bands by preset](#broadcast).
-- **Which preset for an evening session:** choose SW2 (49 m), SW3 (41 m, the whole band, which 40M does not cover) or SW4 (31 m), or ALL if you are unsure. A preset is one tuning range, so you pick one at a time and switch in menu 10 when you want another; start with SW2 (49 m). The evening bands are 49 m and 41 m (31 m works at both ends of the day), see [Radio basics](/learn/day-night-and-the-sun#evening-bands); the [Planner](/planner/) shows what is likely at your time. ALL changes only how ETM (the radio's automatic search for stations) scans, with a wider rule, see [Concepts](./concepts.md#bands); no other cost is documented.
-- **Three gaps:** 11000 to 11100, 18000 to 20000 and 22800 to 26000 kHz belong to no preset except ALL. Two broadcast bands sit in them: 15 m (18900 to 19020 kHz) and most of 11 m (25670 to 26000 kHz). The rest of 11 m, 26000 to 26100 kHz, is in CB.
-- Presets **overlap** in a few places, so one frequency can be stored under more than one band code.
+A **preset** is a tuning range of this radio. It sets how far the knob can turn, and the [NumPad](./controls.md#numpad) accepts only frequencies inside it.
 
-![Two panels with a frequency axis in MHz. Panel A, 0.15 to 7.5 MHz: ALL across the top, then MW1, MW2, MW3, 80M, SW1, SW2, 40M and the start of SW3 as blue brackets, with MW2 inside MW1, and the broadcast bands 120 m, 90 m, 75 m, 60 m, 49 m and 41 m as green blocks. Panel B, 7 to 30 MHz: ALL across the top, then 40M, SW3 to SW9, 20M, 15M, CB and 10M as blue brackets, the broadcast bands 41 m to 11 m as green blocks, and three red shaded gaps at 11000 to 11100, 18000 to 20000 and 22800 to 26000 kHz.](./img/bands-presets.svg)
+1. Click the knob, turn to **BAND** (item 10) and click.
+2. Turn to a preset and click.
 
-_Each blue bracket is one BAND preset, each green block one broadcast band, each red stripe a stretch that only ALL reaches. The two panels have different scales, given in their titles. Drawn from the tables on this page. Illustration._
+<RadioSteps
+  gallery
+  :steps="[
+    { src: '/receivers/ats-mini-berndt/screens/fm-band.png', alt: 'The BAND list with SW, 292, FM, MW1 and MW2. FM is highlighted.', do: 'SW is everything below 30 MHz', text: 'The list is a ring: from FM turn left past 292.' },
+    { src: '/receivers/ats-mini-berndt/screens/sw2-band.png', alt: 'The BAND list with 80M, SW1, Europa, 40M and SW3. Europa is highlighted, and the top of the screen reads SW2.', do: 'Europa is SW2', text: 'The list says Europa, the top of the screen SW2. It holds the 49 m band.' },
+  ]"
+/>
 
-The device does not document these tables. They were read from the firmware images themselves, see [How the tables were read](#method). Treat the numbers as read from two builds, not as confirmed by the author: they were found by matching known limit pairs in the image, and nothing was run or measured on a radio ([how](#method)). To see which build your radio runs, see [check it on your radio](./check-on-your-radio.md#check-build).
+| You want                         | Take                                        |
+| -------------------------------- | ------------------------------------------- |
+| FM                               | **FM**                                      |
+| Longwave or mediumwave           | **MW1**                                     |
+| An evening on shortwave          | **Europa** (SW2, 49 m), then **SW3** (41 m) |
+| Around sunrise and sunset        | **SW4** (31 m)                              |
+| The middle of the day            | **SW5** (25 m), then **SW7** (19 m)         |
+| Any frequency, or you are unsure | **SW**, beside 292                          |
 
-## BAND menu presets {#presets}
+::: tip The entry SW is called ALL here
+It covers 145 to 30000 kHz. The November 2026 firmware shows it as **SW**, older builds as **ALL**. This site and the Planner say ALL, so that nobody confuses it with SW1 to SW9.
+:::
 
-| Index | Name     | Lower kHz | Upper kHz | Default kHz | Type |
-| ----: | -------- | --------: | --------: | ----------: | ---: |
-|     0 | FM       |     64000 |    108000 |       88800 |    0 |
-|     1 | MW1      |       150 |      1720 |         648 |    1 |
-|     2 | MW2      |       486 |      1701 |         518 |    1 |
-|     3 | MW3      |      1700 |      3500 |        2500 |    1 |
-|     4 | 80M      |      3500 |      4000 |        3700 |    1 |
-|     5 | SW1      |      4000 |      5510 |        5505 |    2 |
-|     6 | SW2      |      5500 |      6500 |        6085 |    2 |
-|     7 | 40M      |      6500 |      7300 |        7100 |    2 |
-|     8 | SW3      |      7200 |      9010 |        7200 |    2 |
-|     9 | SW4      |      9000 |     11000 |        9500 |    2 |
-|    10 | SW5      |     11100 |     13000 |       11900 |    2 |
-|    11 | SW6      |     13000 |     14000 |       13500 |    2 |
-|    12 | 20M      |     14000 |     15000 |       14230 |    2 |
-|    13 | SW7      |     15000 |     17000 |       15300 |    2 |
-|    14 | SW8      |     17000 |     18000 |       17500 |    2 |
-|    15 | 15M      |     20000 |     21400 |       21100 |    2 |
-|    16 | SW9      |     21400 |     22800 |       21500 |    2 |
-|    17 | CB       |     26000 |     28000 |       27500 |    2 |
-|    18 | 10M      |     28000 |     30000 |       28400 |    2 |
-|    19 | SW / ALL |       145 |     30000 |       15000 |    2 |
+ALL tunes like any other preset. Only the scan differs: it goes by [kind of band](./scanning.md#etm-range) and not from end to end. Picking a station from the **Station** menu also puts you into ALL.
 
-Notes on the table:
+Each preset remembers its own frequency, step and bandwidth.
 
-- Index 19 is the all-band preset. Its name differs by build: `SW` in the November 2026 image and `ALL` in the February 2026 image. The limits are the same. This page and every other page call it ALL, as the author's devlog does. This is also how to tell the builds apart on a radio: the last BAND entry reads `SW` or `ALL` ([check it on your radio](./check-on-your-radio.md#check-build)).
-- FM is stored in 10 kHz units in the image (6400, 10800, 8880); the table shows kHz.
-- Type is the band-type field of the firmware record: 0 on FM, 1 on MW1 to 80M, 2 on everything else. Its exact meaning in these builds is not verified.
-- One more record follows index 19 (9600 to 9700 kHz, default 9670). Its name pointer lands in the tail of the string `Channel292` (November build) or `Channel 292` (February build), and 9670 kHz is listed in the built-in station directory as Channel 292. That the record is a band entry for that channel is inferred. Its name is `292` (read, 2 December 2026), and the `B` / `b` command, the `band` key of `setting.txt` (20) and the band list cycle through 21 records, not 20 (read). Whether it shows in the BAND menu on a radio was not checked. This page documents the 20 presets of the menu table and leaves this record out of it.
+## Find a broadcast band {#broadcast}
 
-## What the presets leave out {#coverage}
+Schedules name a **metre band**, such as 49 m. That is an international range for broadcasters and not a setting of the radio ([what a band is](/learn/radio-basics#bands)). The chart shows which preset it lies in.
 
-Three stretches below 30 MHz belong to no preset except the all-band one:
+![Two strips of a frequency axis from 0 to 30 MHz. Blue boxes are the presets, green blocks below them the broadcast bands. 49 m lies in SW2, 41 m in 40M and SW3, 31 m in SW4, 25 m in SW5, 22 m in SW6, 19 m in SW7, 16 m in SW8 and 13 m in SW9. Two dashed boxes at 18 to 20 and 22.8 to 26 MHz are marked only ALL. They hold 15 m and most of 11 m.](./img/bands-presets.svg)
 
-- 11000 to 11100 kHz
-- 18000 to 20000 kHz
-- 22800 to 26000 kHz
+_Blue: presets. Green: broadcast bands. Dashed: no preset but ALL._
 
-The 15 m broadcast band (18900 to 19020 kHz) lies inside these stretches, so it can only be reached through the all-band preset. So can the 11 m broadcast band (25670 to 26100 kHz) up to 26000 kHz; the top 100 kHz of it, 26000 to 26100 kHz, lies in the CB preset (26000 to 28000 kHz). The same holds for anything else in the gaps, such as the 12 m amateur band (24890 to 24990 kHz).
+**Only ALL reaches** 11000 to 11100, 18000 to 20000 and 22800 to 26000 kHz. That includes the whole 15 m broadcast band and most of 11 m.
 
-The presets also overlap:
+**For 41 m take SW3.** The preset 40M ends at 7300 kHz, in the middle of the band.
 
-- MW1 contains all of MW2.
-- 40M and SW3 share 7200 to 7300 kHz.
-- Small overlaps: 1700 to 1720 kHz (MW1 and MW3), 5500 to 5510 kHz (SW1 and SW2), 9000 to 9010 kHz (SW3 and SW4).
+## All presets {#presets}
 
-A frequency in an overlap can therefore be stored under more than one band code. When you enter a frequency with the [NumPad](./controls.md#numpad), it is only accepted if it lies inside the current preset.
+The number is the band code in [`mem.txt`](./files.md#mem-txt) and in the serial command [`B<nn>`](./remote-control.md#commands).
 
-## Broadcast bands by preset {#broadcast}
+| No. | Name                    |     Range, kHz | Broadcast bands and other uses    |
+| --: | ----------------------- | -------------: | --------------------------------- |
+|   0 | FM                      |  64 to 108 MHz | FM broadcasting                   |
+|   1 | MW1                     |    150 to 1720 | Longwave and mediumwave           |
+|   2 | MW2                     |    486 to 1701 | Mediumwave                        |
+|   3 | MW3                     |   1700 to 3500 | 120 m, 90 m; amateurs on 160 m    |
+|   4 | 80M                     |   3500 to 4000 | 75 m; amateurs on 80 m            |
+|   5 | SW1                     |   4000 to 5510 | 60 m                              |
+|   6 | SW2, in the list Europa |   5500 to 6500 | 49 m                              |
+|   7 | 40M                     |   6500 to 7300 | Amateurs on 40 m; 41 m up to 7300 |
+|   8 | SW3                     |   7200 to 9010 | 41 m                              |
+|   9 | SW4                     |  9000 to 11000 | 31 m; amateurs on 30 m            |
+|  10 | SW5                     | 11100 to 13000 | 25 m                              |
+|  11 | SW6                     | 13000 to 14000 | 22 m                              |
+|  12 | 20M                     | 14000 to 15000 | Amateurs on 20 m                  |
+|  13 | SW7                     | 15000 to 17000 | 19 m                              |
+|  14 | SW8                     | 17000 to 18000 | 16 m                              |
+|  15 | 15M                     | 20000 to 21400 | Amateurs on 15 m, up to 21400     |
+|  16 | SW9                     | 21400 to 22800 | 13 m                              |
+|  17 | CB                      | 26000 to 28000 | CB radio; 11 m from 26000         |
+|  18 | 10M                     | 28000 to 30000 | Amateurs on 10 m                  |
+|  19 | SW, here ALL            |   145 to 30000 | Everything below 30 MHz           |
+|  20 | 292                     |   9600 to 9700 | Around Channel 292 on 9670 kHz    |
 
-A preset holds more than the broadcast band inside it: SW2 runs from 5500 to 6500 kHz, while the 49 m band is only 5900 to 6200 kHz. Which preset holds which broadcast band, using the band limits of the second table below:
+Where two presets overlap, such as 7200 to 7300 kHz in 40M and SW3, the same frequency can be stored under either number.
 
-| Broadcast band | Range kHz   | Preset                                   |
-| -------------- | ----------- | ---------------------------------------- |
-| 120 m          | 2300-2495   | MW3                                      |
-| 90 m           | 3200-3400   | MW3                                      |
-| 75 m           | 3900-4000   | 80M                                      |
-| 60 m           | 4750-5060   | SW1                                      |
-| 49 m           | 5900-6200   | SW2                                      |
-| 41 m           | 7200-7450   | 40M (to 7300) and SW3                    |
-| 31 m           | 9400-9900   | SW4                                      |
-| 25 m           | 11600-12100 | SW5                                      |
-| 22 m           | 13570-13870 | SW6                                      |
-| 19 m           | 15100-15800 | SW7                                      |
-| 16 m           | 17480-17900 | SW8                                      |
-| 15 m           | 18900-19020 | all-band only                            |
-| 13 m           | 21450-21850 | SW9                                      |
-| 11 m           | 25670-26100 | all-band only up to 26000; CB from 26000 |
+## The coloured line under the scale {#labels}
 
-The 60 m range (4750 to 5060 kHz) is the tropical broadcast band. It is not in the second table, which labels a different "60m" (see below).
+In AM the lowest line of the screen shows who uses the stretch you see:
 
-## Band labels by frequency range {#labels}
+| Colour    | Who              | Where, kHz                                                |
+| --------- | ---------------- | --------------------------------------------------------- |
+| Green     | Broadcasters     | Longwave, mediumwave and the metre bands from 120 to 11 m |
+| Pink      | Radio amateurs   | The amateur bands from 160 to 10 m                        |
+| Blue      | CB radio         | 26965 to 27405                                            |
+| Cyan      | Air traffic      | 3400 to 3500, 5450 to 5730, 6525 to 6765                  |
+| Red       | Military         | 4000 to 4063                                              |
+| Dark blue | Ships and coasts | 4063 to 4438, 6200 to 6525, 8195 to 8815, 12330 to 13200  |
 
-The images contain a second table of 12-byte records: a name, a lower and an upper limit and a category number. How the radio uses it on screen is not verified. It presumably supplies the band name shown for the tuned frequency. Category values as read: 0 on broadcast bands, 1 on amateur bands, 2 on CB. These meanings are inferred from the entries.
+No colour means that the firmware has no entry there. The **60 m** broadcast band (4750 to 5060 kHz) is one of these gaps.
 
-| Label | Lower kHz | Upper kHz | Category |
-| ----- | --------: | --------: | -------: |
-| LW    |       150 |       283 |        0 |
-| MW    |       522 |      1606 |        0 |
-| 160m  |      1810 |      1880 |        1 |
-| 120m  |      2300 |      2495 |        0 |
-| 90m   |      3200 |      3400 |        0 |
-| 80m   |      3500 |      3800 |        1 |
-| 75m   |      3900 |      4000 |        0 |
-| 60m   |      5352 |      5367 |        1 |
-| 49m   |      5900 |      6200 |        0 |
-| 40m   |      7000 |      7199 |        1 |
-| 41m   |      7200 |      7450 |        0 |
-| 31m   |      9400 |      9900 |        0 |
-| 30m   |     10100 |     10150 |        1 |
-| 25m   |     11600 |     12100 |        0 |
-| 22m   |     13570 |     13870 |        0 |
-| 20m   |     14000 |     14350 |        1 |
-| 19m   |     15100 |     15800 |        0 |
-| 16m   |     17480 |     17900 |        0 |
-| 17m   |     18070 |     18170 |        1 |
-| 15m   |     18900 |     19020 |        0 |
-| 10m   |     21000 |     21449 |        1 |
-| 13m   |     21450 |     21850 |        0 |
-| 12m   |     24890 |     24990 |        1 |
-| 11m   |     25670 |     26100 |        0 |
-| CB    |     26965 |     27405 |        2 |
-| 10m   |     28000 |     30000 |        1 |
+A [scan in ALL](./scanning.md#etm-range) follows the same list, so it skips 60 m. It also leaves out longwave and mediumwave, although they are green. Scan 60 m in **SW1**, and mediumwave in **MW1** or **MW2**.
 
-Two things to watch:
-
-- The label `10m` at 21000 to 21449 kHz is read as it stands in the image. That range is the 15 m amateur band, so the string looks like a slip in the firmware. It is reported here unchanged.
-- `60m` at 5352 to 5367 kHz is the amateur allocation. The 60 m broadcast band (4750 to 5060 kHz) has no label of its own in this table.
-
-Directly after this table the images hold utility ranges with categories 3, 4 and 5. The list may be incomplete:
-
-| Label | Lower kHz | Upper kHz |
-| ----- | --------: | --------: |
-| AIR   |      3400 |      3500 |
-| MIL   |      4000 |      4063 |
-| SEA   |      4063 |      4438 |
-| AIR   |      5450 |      5730 |
-| SEA   |      6200 |      6525 |
-| AIR   |      6525 |      6765 |
-| SEA   |      8195 |      8815 |
-| SEA   |     12330 |     13200 |
-
-## Differences from the open-source ATS Mini firmware {#upstream}
-
-The record layout matches the open-source ATS Mini firmware this build descends from. Compared with its `band.ino` ([zhang-chong/4732mini](https://github.com/zhang-chong/4732mini)), these limits differ; the other presets are the same:
-
-| Preset   | Berndt builds | Upstream   |
-| -------- | ------------- | ---------- |
-| MW1      | 150-1720      | 153-1719   |
-| MW2      | 486-1701      | 531-1701   |
-| MW3      | 1700-3500     | 1701-3501  |
-| SW1      | upper 5510    | upper 5500 |
-| SW3      | upper 9010    | upper 8000 |
-| All-band | lower 145     | lower 150  |
-
-The official ATS Mini firmware is a different project, see [Sources](./sources.md#primary). Do not carry band codes between the two without checking.
-
-## How the tables were read {#method}
-
-The tables are constant data in the firmware image. They can be reproduced with the script described on [Inside the firmware image](./firmware-image.md#about) (`vp run firmware path/to/targetX.zip`), which also reads the other tables listed there. The band table is a run of 16-byte records: a 4-byte pointer to the name string, the band type, the lower limit, the upper limit, the default frequency, a step index and a bandwidth index, with the numbers as 16-bit little-endian values. It was found by searching for known limit pairs and reading the records in order. No code was disassembled or run.
-
-Two builds were read, both from the zips linked in the [devlog download section](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#download), downloaded on 28 November 2026:
-
-| Build    | Archive            | File                    | Size in bytes | File date   | SHA-256 of the `.bin`                                              |
-| -------- | ------------------ | ----------------------- | ------------: | ----------- | ------------------------------------------------------------------ |
-| Current  | `targetTinySA.zip` | `targetRemoteNoBLE.bin` |        834352 | 19 Nov 2026 | `7c030d59130c7e09107bb736eb5756b038799a1bd453173ca62c8dc5c8d18906` |
-| Previous | `targetSEEK.zip`   | `targetSEEK.bin`        |        772064 | 21 Feb 2026 | `dac10c695ccc073979264ceca45a6ca14ad566781069f639bd43a8871f808593` |
-
-All numbers on this page are identical in both builds. The only difference is the name of preset 19 (see the [note under the table](#presets)).
-
-Not verified: the author has not confirmed the tables, nothing was checked on a physical radio, and other builds may differ. Which build a radio runs has to be checked on the radio, for example by the name of the last BAND entry ([check it on your radio](./check-on-your-radio.md#check-build)).
+The yellow marks above the line are stations of the radio's directory in AM, and hits of the [last scan](./scanning.md#etm-walk) in FM.
 
 ## Sources {#sources}
 
-- Firmware zips from the [devlog download section](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#download), see [Sources](./sources.md#firmware-images).
-- The [open-source ATS Mini firmware table](https://github.com/zhang-chong/4732mini), for comparison.
-- [Inside the firmware image](./firmware-image.md#about), for the reading method.
+- The tables come from the firmware of 19 November 2026, read with the script described in [Inside the firmware image](./firmware-image.md#builds).
+- H. J. Berndt: [devlog of the firmware](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html), sections `#band` and `#etmam`.

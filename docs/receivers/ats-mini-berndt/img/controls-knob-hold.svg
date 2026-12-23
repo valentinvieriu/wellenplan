@@ -1,53 +1,48 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 320" width="600" height="320" font-family="ui-monospace, Menlo, Consolas, monospace">
-<rect width="600" height="320" rx="10" fill="#111"/>
-<text x="300" y="28" fill="#fff" font-size="14" text-anchor="middle">Holding the knob (Info mode, normal listening)</text>
-<!-- time axis: 130 px per second, 0 s at x=40 -->
-<rect x="40" y="86" width="65" height="10" fill="#666"/>
-<rect x="105" y="86" width="130" height="10" fill="#2a8fd6"/>
-<rect x="235" y="86" width="130" height="10" fill="#ff3"/>
-<rect x="365" y="86" width="130" height="10" fill="#4f4"/>
-<rect x="495" y="86" width="65" height="10" fill="#f66"/>
-<g stroke="#ccc" stroke-width="2">
-<line x1="105" y1="78" x2="105" y2="104"/>
-<line x1="235" y1="78" x2="235" y2="104"/>
-<line x1="365" y1="78" x2="365" y2="104"/>
-<line x1="495" y1="78" x2="495" y2="104"/>
-</g>
-<g font-size="12" fill="#fff" text-anchor="middle">
-<text x="105" y="70">0.5 s</text>
-<text x="235" y="70">1.5 s</text>
-<text x="365" y="70">2.5 s</text>
-<text x="495" y="70">3.5 s</text>
-</g>
-<text x="40" y="70" fill="#ccc" font-size="11">click</text>
-<text x="40" y="120" fill="#999" font-size="11">short press: open the menu</text>
-<g font-size="12" text-anchor="middle">
-<rect x="45" y="132" width="120" height="84" rx="6" fill="none" stroke="#2a8fd6" stroke-width="2"/>
-<text x="105" y="152" fill="#2a8fd6" font-weight="bold">VOLUME</text>
-<text x="105" y="172" fill="#fff">level appears</text>
-<text x="105" y="188" fill="#fff">without menu;</text>
-<text x="105" y="204" fill="#fff">cancels mute</text>
-<rect x="175" y="132" width="120" height="84" rx="6" fill="none" stroke="#ff3" stroke-width="2"/>
-<text x="235" y="152" fill="#ff3" font-weight="bold">TUNELOCK</text>
-<text x="235" y="172" fill="#fff">knob stops</text>
-<text x="235" y="188" fill="#fff">tuning; menu</text>
-<text x="235" y="204" fill="#fff">still works</text>
-<rect x="305" y="132" width="120" height="84" rx="6" fill="none" stroke="#4f4" stroke-width="2"/>
-<text x="365" y="152" fill="#4f4" font-weight="bold">TUNEFAST</text>
-<text x="365" y="172" fill="#fff">Fast Tune on</text>
-<text x="365" y="188" fill="#fff">or off (old</text>
-<text x="365" y="204" fill="#fff">tuning)</text>
-<rect x="435" y="132" width="120" height="84" rx="6" fill="none" stroke="#f66" stroke-width="2"/>
-<text x="495" y="152" fill="#f66" font-weight="bold">FREEZE</text>
-<text x="495" y="172" fill="#fff">runs the action</text>
-<text x="495" y="188" fill="#fff">of the Backlight</text>
-<text x="495" y="204" fill="#fff">number</text>
-</g>
-<g font-size="11" fill="#ccc">
-<text x="30" y="242" fill="#fff" font-size="12">Where the hold means something else:</text>
-<text x="30" y="262">NumPad: a long press deletes the last character</text>
-<text x="30" y="278">Locked decoder: a long press sets the volume (Instant Level)</text>
-<text x="30" y="294">ETM waterfalls: a long press sets the volume; in the FM waterfall</text>
-<text x="30" y="310">a long press and release leaves it</text>
-</g>
+<svg xmlns="http://www.w3.org/2000/svg" class="drawing" viewBox="0 0 680 142" role="img">
+<style>
+.drawing{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.f-ink{fill:#1f2937}.f-muted{fill:#5b6675}.f-line{fill:#cbd2db}.f-panel{fill:#f3f5f7}.f-bg{fill:#fff}
+.f-accent{fill:#0f766e}.f-accent-soft{fill:#cfeae6}.f-warm{fill:#b45309}.f-warm-soft{fill:#fbe3c0}
+.f-bad{fill:#c0322b}.f-bad-soft{fill:#f8d5d2}.f-cool{fill:#2563a8}.f-cool-soft{fill:#d3e3f5}.f-good{fill:#15803d}.f-good-soft{fill:#cdebd6}
+.s-ink{stroke:#1f2937}.s-muted{stroke:#5b6675}.s-line{stroke:#cbd2db}.s-panel{stroke:#f3f5f7}.s-bg{stroke:#fff}
+.s-accent{stroke:#0f766e}.s-accent-soft{stroke:#cfeae6}.s-warm{stroke:#b45309}.s-warm-soft{stroke:#fbe3c0}
+.s-bad{stroke:#c0322b}.s-bad-soft{stroke:#f8d5d2}.s-cool{stroke:#2563a8}.s-cool-soft{stroke:#d3e3f5}.s-good{stroke:#15803d}.s-good-soft{stroke:#cdebd6}
+.t,.t-b,.t-n{font-size:14px;fill:#1f2937;stroke:none}.t-s{font-size:12.5px;fill:#5b6675;stroke:none}.t-b{font-weight:650}.t-n{font-variant-numeric:tabular-nums}
+.mid{text-anchor:middle}.end{text-anchor:end}.dash{stroke-dasharray:5 5}.thin{stroke-width:1}.bold{stroke-width:3}
+text.f-ink{fill:#1f2937}text.f-muted{fill:#5b6675}text.f-accent{fill:#0f766e}text.f-warm{fill:#b45309}text.f-bad{fill:#c0322b}text.f-cool{fill:#2563a8}text.f-good{fill:#15803d}text.f-bg{fill:#fff}
+</style>
+<rect x="31.5" y="44" width="49.5" height="52" rx="5" class="f-panel"/>
+<text x="56.25" y="75" class="t-s mid">click</text>
+<rect x="84" y="44" width="94.5" height="52" rx="5" class="f-cool-soft"/>
+<text x="131.25" y="75" class="t-b mid f-cool">Volume</text>
+<rect x="181.5" y="44" width="147" height="52" rx="5" class="f-accent-soft"/>
+<text x="255" y="75" class="t-b mid f-accent">TuneLock</text>
+<rect x="331.5" y="44" width="147" height="52" rx="5" class="f-good-soft"/>
+<text x="405" y="75" class="t-b mid f-good">TuneFast</text>
+<rect x="481.5" y="44" width="72" height="52" rx="5" class="f-warm-soft"/>
+<text x="517.5" y="75" class="t-b mid f-warm">Freeze</text>
+<rect x="556.5" y="44" width="102" height="52" rx="5" class="f-panel"/>
+<text x="607.5" y="75" class="t-s mid">cancelled</text>
+<path d="M30 110H660" class="s-muted"/>
+<path d="M30 105v10" class="s-muted"/>
+<text x="30" y="134" class="t mid t-n">0</text>
+<path d="M82.5 105v10" class="s-muted"/>
+<text x="82.5" y="134" class="t mid t-n">0.35</text>
+<path d="M180 105v10" class="s-muted"/>
+<text x="180" y="134" class="t mid t-n">1</text>
+<path d="M330 105v10" class="s-muted"/>
+<text x="330" y="134" class="t mid t-n">2</text>
+<path d="M480 105v10" class="s-muted"/>
+<text x="480" y="134" class="t mid t-n">3</text>
+<path d="M555 105v10" class="s-muted"/>
+<text x="555" y="134" class="t mid t-n">3.5 s</text>
+<path d="M135 30v9m-4 -5l4 5l4 -5" class="s-ink"/>
+<text x="135" y="23" class="t-b mid t-n">0.7</text>
+<path d="M255 30v9m-4 -5l4 5l4 -5" class="s-ink"/>
+<text x="255" y="23" class="t-b mid t-n">1.5</text>
+<path d="M405 30v9m-4 -5l4 5l4 -5" class="s-ink"/>
+<text x="405" y="23" class="t-b mid t-n">2.5</text>
+<path d="M510 30v9m-4 -5l4 5l4 -5" class="s-ink"/>
+<text x="510" y="23" class="t-b mid t-n">3.2</text>
+<text x="31" y="23" class="t-s">let go at</text>
 </svg>

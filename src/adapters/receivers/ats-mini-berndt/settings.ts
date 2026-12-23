@@ -98,7 +98,7 @@ export function berndtSettingFields(presets: readonly ReceiverPreset[]): readonl
       help: "What the battery field at the top of the screen shows: the symbol, percent, the voltage, the chip's temperature, or nothing.",
       input: choice(["Symbol", "Percent", "Voltage", "Chip temperature", "Off"]),
       basis: "read",
-      docs: `${DOCS}controls#menu-notes`,
+      docs: `${DOCS}controls#battery`,
     },
     {
       key: "greyscale",
@@ -107,7 +107,7 @@ export function berndtSettingFields(presets: readonly ReceiverPreset[]): readonl
       help: "Shows the screen in grey tones instead of colours.",
       input: { kind: "switch", on: "Grey tones", off: "Colours" },
       basis: "documented",
-      docs: `${DOCS}controls#display`,
+      docs: `${DOCS}hidden-functions#display`,
     },
     {
       key: "tint",
@@ -116,7 +116,7 @@ export function berndtSettingFields(presets: readonly ReceiverPreset[]): readonl
       help: "The tone of the greyscale screen, as a 16-bit colour value. It only shows with greyscale on. The author's example is 55000.",
       input: number(0, 65535),
       basis: "documented",
-      docs: `${DOCS}controls#display`,
+      docs: `${DOCS}hidden-functions#display`,
     },
     {
       key: "inverse",
@@ -125,7 +125,7 @@ export function berndtSettingFields(presets: readonly ReceiverPreset[]): readonl
       help: "Swaps light and dark on the screen.",
       input: { kind: "switch", on: "Inverted", off: "Normal" },
       basis: "documented",
-      docs: `${DOCS}controls#display`,
+      docs: `${DOCS}hidden-functions#display`,
     },
     {
       key: "backlight",
@@ -145,7 +145,7 @@ export function berndtSettingFields(presets: readonly ReceiverPreset[]): readonl
       help: "Starts the radio at the lower processor speed. That saves power and switches the decoders off.",
       input: { kind: "switch", on: "Slow", off: "Fast" },
       basis: "documented",
-      docs: `${DOCS}controls#slow-fast`,
+      docs: `${DOCS}hidden-functions#slow-fast`,
     },
     {
       key: "volume",

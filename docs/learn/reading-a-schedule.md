@@ -1,51 +1,46 @@
 # Reading a schedule
 
-A broadcast schedule is a list of plans: which station transmits on which frequency, at which time, in which language and aimed at which region. This page shows how to read one line of it, and why the line does not tell you whether you will hear the station.
-
-New to radio? [Radio basics](./radio-basics.md) explains frequency, bands, modes and time zones in ten minutes.
-
-## In short {#short}
-
-- One schedule line gives frequency, time (UTC), days, country, station, language and target area ([one schedule line](#schedule-line)).
-- A schedule says when a station transmits, not whether you can hear it ([the schedule is not a reception forecast](#the-schedule-is-not-a-reception-forecast)).
-- Power, antenna direction, the sun, noise and your own antenna decide the rest: see [Day, night and the sun](./day-night-and-the-sun.md) and [What decides what you hear](./what-decides-what-you-hear.md).
+A broadcast schedule tells you who transmits on which frequency, and when. Here is how to read one line and turn it into something to tune to. The [Planner](/planner/) does the same for you, for every line at once.
 
 ## One schedule line {#schedule-line}
 
-One line of the [EiBi schedule](/planner/sources) looks like this. It is an invented example, not a real broadcast:
+The [EiBi schedule](/planner/sources#eibi) lists the world's shortwave and mediumwave broadcasts, one per line. This line is invented:
 
 ```text
 6150;1900-2000;1245;D;Example Radio Intl.;E;WEu;
 ```
 
-| Part      | Value                 | Meaning                                                                   |
-| --------- | --------------------- | ------------------------------------------------------------------------- |
-| Frequency | `6150`                | kHz. In the 49 m band.                                                    |
-| Time      | `1900-2000`           | 19:00 to 20:00 UTC, so 20:00 to 21:00 in winter.                          |
-| Days      | `1245`                | Monday, Tuesday, Thursday and Friday (1 = Monday). Empty means every day. |
-| Country   | `D`                   | Home country of the broadcaster, by ITU code.                             |
-| Station   | `Example Radio Intl.` | Name of the broadcaster.                                                  |
-| Language  | `E`                   | English.                                                                  |
-| Target    | `WEu`                 | Aimed at Western Europe.                                                  |
+| Part                  | Is           | Here                                            |
+| --------------------- | ------------ | ----------------------------------------------- |
+| `6150`                | Frequency    | 6150 kHz, in the 49 m band                      |
+| `1900-2000`           | Time in UTC  | 20:00 to 21:00 in a central European winter     |
+| `1245`                | Days         | Monday, Tuesday, Thursday, Friday (1 is Monday) |
+| `D`                   | Home country | Germany                                         |
+| `Example Radio Intl.` | Station      | The broadcaster's name                          |
+| `E`                   | Language     | English                                         |
+| `WEu`                 | Target area  | Western Europe                                  |
 
-What the line **does not** say: whether you can hear it. It does not give the transmitter power, the antenna direction or the weather in the ionosphere, and the station may have changed its plan since the file was written. A line is a plan. Whether you hear it is what [Propagation](./day-night-and-the-sun.md#propagation) and the [Planner](/planner/) estimate, and what your own listening decides. The field list is on [Sources](/planner/sources). For the clock the times use, see [Time](./radio-basics.md#time).
+If the days are empty, the broadcast is daily. The country is the broadcaster's home. The transmitter can stand somewhere else.
 
-## The schedule is not a reception forecast {#the-schedule-is-not-a-reception-forecast}
+## From the line to the station {#use-it}
 
-The EiBi schedule lists about 9,000 lines per season: frequency, time, station, language, target area. That is the _plan_ of the broadcasters. Whether you hear it depends on physics between the transmitter and your antenna, on the sun, and on your own room.
+1. Convert your local time to **UTC**: in central Europe, take off one hour in winter and two in summer ([Time](./radio-basics.md#time)).
+2. Look for lines that are on the air now, on today's weekday. The weekday follows UTC too.
+3. Prefer a **target area** that includes you. The transmitter's beam points there.
+4. Check that the band suits the hour: low bands after dark, high bands by day ([which band at which hour](./day-night-and-the-sun.md#evening-bands)).
+5. Set the radio to AM and tune to the frequency.
+6. Compare the language you hear with the line. Another station may be using the same frequency.
 
-Schedules change during the season; EiBi is updated often, and so is the data in the Planner. A transmitter can also be down for repair without the schedule saying so.
+## A schedule is not a reception forecast {#the-schedule-is-not-a-reception-forecast}
 
-::: tip Try it in the Planner
-Open the [Planner](/planner/) and pick one broadcast marked likely and one marked unlikely at the same hour. The detail view shows the schedule line and, next to it, the reasons for the score.
-:::
+A line is the broadcaster's plan. It does not say how strong the transmitter is or whether the signal reaches you, and a transmitter can be off the air without notice. Plans also change during the season, so use a recent file.
 
-::: info On your ATS Mini
-How to turn a schedule line into a tuned station on the radio: [Everyday use](/receivers/ats-mini-berndt/everyday-use).
+Hearing nothing does not mean that the schedule is wrong. Try another frequency of the same station, or come back an hour later. The reasons are on [What decides what you hear](./what-decides-what-you-hear.md).
+
+::: tip Try it
+In the [Planner](/planner/), open one broadcast marked likely and one marked unlikely at the same hour. The detail view gives the reasons. To tune one on the ATS Mini, see [Everyday use](/receivers/ats-mini-berndt/everyday-use).
 :::
 
 ## Sources {#sources}
 
-- [EiBi schedules](http://www.eibispace.de/): field layout and the A and B seasons.
-- [Coordinated Universal Time](https://en.wikipedia.org/wiki/Coordinated_Universal_Time) and [Central European Time](https://en.wikipedia.org/wiki/Central_European_Time): the clock the times use.
-- The schedule and the live data: [Sources](/planner/sources).
+- Eike Bierwirth: [EiBi schedules](http://www.eibispace.de/), with the codes for languages, countries and target areas in its README.

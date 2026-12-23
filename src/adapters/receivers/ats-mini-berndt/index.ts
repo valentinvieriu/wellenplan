@@ -48,7 +48,7 @@ export function atsMiniBerndt(
       if (mode === "USB" || mode === "LSB") {
         const notes = [bandNote(presets, khz), "AGC on", "Fine-tune with BFO"];
         if (khz >= 4580 && khz <= 4585)
-          notes.push("DWD RTTY: the firmware's own reference is 4581.82 kHz USB");
+          notes.push("DWD RTTY: the firmware's own reference is 4581.85 kHz USB");
         return { stepKhz: 0.1, mode, bandwidth: "2.2 to 3 kHz", notes };
       }
       return {
@@ -75,7 +75,7 @@ export function atsMiniBerndt(
       caption: "The owner's radio, 3 December 2026, 08:09, Munich. Screenshot taken over USB.",
       tuned: { khz: 94500, mode: "FM" },
       note: "Earlier that morning, through another USB cable, the same station read SIGNAL 28/04 and mono.",
-      docs: "/receivers/ats-mini-berndt/controls#reading-the-screen",
+      docs: "/receivers/ats-mini-berndt/screen",
       callouts: [
         {
           x: 0.31,

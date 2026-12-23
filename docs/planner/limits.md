@@ -1,33 +1,24 @@
 # What the Planner can and cannot do
 
-The Planner turns a schedule and a simple physical model into a short list of broadcasts worth trying. This page says what it tries to do and where it stops.
+The Planner gives you a short list of broadcasts worth trying. It does not tell you what you will hear.
 
-## In short {#short}
+## What it does {#what-the-tool-tries-to-do}
 
-- It keeps what is on the air in your window, estimates how likely each broadcast is to reach you, and says why.
-- It is a rule of thumb, not a ray-tracing program. The model is explained in [How the score is calculated](/planner/how-we-calculate).
-- It does not know your noise floor, your antenna, or whether a transmitter is down.
+- It takes the current EiBi schedule and keeps what is on the air in the 12 hours you look at.
+- It estimates how likely each broadcast is to reach your place, and shows the reasons.
+- It uses today's solar flux and Kp, and the thunderstorm forecast for your place.
+- It gives you the settings for your radio.
 
-## What the tool tries to do {#what-the-tool-tries-to-do}
+## What it does not know {#what-it-cannot-do}
 
-- Take the current EiBi season and keep what is on the air in your window.
-- Estimate, from a simple physical model, how likely each broadcast is to reach you, and say _why_.
-- Pull in live conditions: solar flux, Kp, thunderstorm risk at your place.
-- Show it as a calendar and hand you tuning information for your radio. See [Using the Planner](./using-the-planner.md) for what each part of the screen does.
-
-## What it cannot do {#what-it-cannot-do}
-
-- It is a rule of thumb, not a ray-tracing program. See [how we calculate](./how-we-calculate.md) for the full list of limits.
-- It does not know your noise floor (see [Measuring antennas](/learn/antennas/measuring) for how to judge it, and [Signal and noise](/learn/signal-and-noise#noise-floor)), your antenna, or whether a transmitter is down for repair.
-- Schedules change during the season; EiBi is updated often, and so is this data. See [sources](./sources.md).
+- **Your noise.** A switching power supply next to the radio can hide a station with a score of 80. [Signal and noise](/learn/signal-and-noise#noise-hunt) shows how to find such sources.
+- **Your antenna.** The score assumes that you can hear a signal once it arrives.
+- **Transmitter power and faults.** The schedule does not list the power, and a station can be off the air for repair.
+- **Last-minute changes.** Schedules change during the season. The site fetches new data once a week.
+- **The ionosphere of the moment.** The model is a rule of thumb, not a ray-tracing program. [How we calculate](./how-we-calculate.md#limits) lists its limits.
 
 ::: tip
-Use the result as a short list of things worth trying, then listen. Your radio is the final judge. If you log what you hear, you can [calibrate the model](./how-we-calculate.md#how-to-calibrate-it-yourself).
+Try the green ones first, then listen. If you note what you hear, you can [calibrate the model](./how-we-calculate.md#how-to-calibrate-it-yourself) for your place.
 :::
 
-The reasons behind the limits are in the Learn section: [What decides what you hear](/learn/what-decides-what-you-hear), [Day, night and the sun](/learn/day-night-and-the-sun) and [Signal and noise](/learn/signal-and-noise).
-
-## Sources {#sources}
-
-- The model and its limits: [How we calculate](./how-we-calculate.md), built on `src/domain/propagation.ts`.
-- The schedule and the live data: [Sources](./sources.md).
+[What decides what you hear](/learn/what-decides-what-you-hear) explains the reasons behind these limits.

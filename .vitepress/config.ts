@@ -2,6 +2,7 @@ import { resolve } from "node:path";
 import { defineConfig } from "vitepress";
 import { CHATGPT_PATH } from "../src/adapters/llm/chatgpt-plan.ts";
 import wellenplan from "../wellenplan.config.ts";
+import { drawings } from "./drawings.ts";
 import { learn, planner, project, radioControl, receivers } from "./sidebars.ts";
 
 // GitHub Pages serves a project site under /<repo>/; the workflow sets BASE_PATH
@@ -21,6 +22,10 @@ export default defineConfig({
   title: wellenplan.site.title,
   description: wellenplan.site.description,
   cleanUrls: true,
+  markdown: {
+    // SVG drawings go into the page inline, in the site's colours.
+    config: (md) => drawings(md, resolve(import.meta.dirname, "../docs")),
+  },
   vite: {
     server: {
       fs: {

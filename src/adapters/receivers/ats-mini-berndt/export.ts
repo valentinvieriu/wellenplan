@@ -100,7 +100,7 @@ export const userTxt: Exporter = {
     });
     if (lines.length)
       warnings.push(
-        "user.txt replaces the whole station directory on the radio: back up stations.txt first.",
+        "user.txt replaces the whole station directory on the radio: back up your old user.txt first.",
       );
     return { text: ["9998", ...lines].join("\n"), warnings };
   },

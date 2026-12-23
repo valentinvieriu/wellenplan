@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="drawing" viewBox="0 0 680 228" role="img">
+<style>
+.drawing{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.f-ink{fill:#1f2937}.f-muted{fill:#5b6675}.f-line{fill:#cbd2db}.f-panel{fill:#f3f5f7}.f-bg{fill:#fff}
+.f-accent{fill:#0f766e}.f-accent-soft{fill:#cfeae6}.f-warm{fill:#b45309}.f-warm-soft{fill:#fbe3c0}
+.f-bad{fill:#c0322b}.f-bad-soft{fill:#f8d5d2}.f-cool{fill:#2563a8}.f-cool-soft{fill:#d3e3f5}.f-good{fill:#15803d}.f-good-soft{fill:#cdebd6}
+.s-ink{stroke:#1f2937}.s-muted{stroke:#5b6675}.s-line{stroke:#cbd2db}.s-panel{stroke:#f3f5f7}.s-bg{stroke:#fff}
+.s-accent{stroke:#0f766e}.s-accent-soft{stroke:#cfeae6}.s-warm{stroke:#b45309}.s-warm-soft{stroke:#fbe3c0}
+.s-bad{stroke:#c0322b}.s-bad-soft{stroke:#f8d5d2}.s-cool{stroke:#2563a8}.s-cool-soft{stroke:#d3e3f5}.s-good{stroke:#15803d}.s-good-soft{stroke:#cdebd6}
+.t,.t-b,.t-n{font-size:14px;fill:#1f2937;stroke:none}.t-s{font-size:12.5px;fill:#5b6675;stroke:none}.t-b{font-weight:650}.t-n{font-variant-numeric:tabular-nums}
+.mid{text-anchor:middle}.end{text-anchor:end}.dash{stroke-dasharray:5 5}.thin{stroke-width:1}.bold{stroke-width:3}
+text.f-ink{fill:#1f2937}text.f-muted{fill:#5b6675}text.f-accent{fill:#0f766e}text.f-warm{fill:#b45309}text.f-bad{fill:#c0322b}text.f-cool{fill:#2563a8}text.f-good{fill:#15803d}text.f-bg{fill:#fff}
+</style>
+<path class="s-muted" d="M16 178L664 178"/>
+<rect class="f-accent" x="22" y="66" width="54" height="112" rx="2"/>
+<rect class="f-warm-soft" x="80" y="94" width="54" height="84" rx="2"/>
+<text class="t-s f-bg mid" x="49" y="168">station</text>
+<text class="t-s f-ink mid" x="107" y="168">noise</text>
+<path class="s-muted thin dash" d="M76 66L119 66"/>
+<path class="s-ink" d="M107 69L107 91"/>
+<path class="s-ink" d="M103 69L111 69"/>
+<path class="s-ink" d="M103 91L111 91"/>
+<text class="t-b t-n" x="123" y="86">10 dB</text>
+<text class="t mid" x="78" y="200">At the desk</text>
+<text class="t mid f-muted" x="78" y="219">as it was</text>
+<rect class="f-accent" x="246" y="26.8" width="54" height="151.2" rx="2"/>
+<rect class="f-warm-soft" x="304" y="54.8" width="54" height="123.2" rx="2"/>
+<text class="t-s f-bg mid" x="273" y="168">station</text>
+<text class="t-s f-ink mid" x="331" y="168">noise</text>
+<path class="s-muted thin dash" d="M300 26.8L343 26.8"/>
+<path class="s-ink" d="M331 29.8L331 51.8"/>
+<path class="s-ink" d="M327 29.8L335 29.8"/>
+<path class="s-ink" d="M327 51.8L335 51.8"/>
+<text class="t-b t-n" x="347" y="46.8">10 dB</text>
+<text class="t mid" x="302" y="200">Longer wire</text>
+<text class="t mid f-bad" x="302" y="219">louder, not clearer</text>
+<rect class="f-accent" x="472" y="66" width="54" height="112" rx="2"/>
+<rect class="f-warm-soft" x="530" y="133.2" width="54" height="44.8" rx="2"/>
+<text class="t-s f-bg mid" x="499" y="168">station</text>
+<text class="t-s f-ink mid" x="557" y="168">noise</text>
+<path class="s-muted thin dash" d="M526 66L569 66"/>
+<path class="s-ink" d="M557 69L557 130.2"/>
+<path class="s-ink" d="M553 69L561 69"/>
+<path class="s-ink" d="M553 130.2L561 130.2"/>
+<text class="t-b t-n" x="573" y="105.6">24 dB</text>
+<text class="t mid" x="528" y="200">At the window</text>
+<text class="t mid f-good" x="528" y="219">clearer</text>
+</svg>

@@ -1,58 +1,37 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 290" width="600" height="290" font-family="ui-monospace, Menlo, Consolas, monospace">
-<rect width="600" height="290" rx="10" fill="#111"/>
-<g font-size="14" fill="#fff" text-anchor="middle">
-<text x="105" y="28">alone on a table</text>
-<text x="300" y="28">in your hand</text>
-<text x="495" y="28">cable to a charger</text>
-</g>
-<!-- ground lines -->
-<g stroke="#999" stroke-width="2">
-<line x1="20" y1="215" x2="190" y2="215"/>
-<line x1="215" y1="215" x2="385" y2="215"/>
-<line x1="410" y1="215" x2="580" y2="215"/>
-</g>
-<g stroke="#999" stroke-width="1.5">
-<path d="M30 215 l-8 9 M55 215 l-8 9 M80 215 l-8 9 M105 215 l-8 9 M130 215 l-8 9 M155 215 l-8 9 M180 215 l-8 9"/>
-<path d="M225 215 l-8 9 M250 215 l-8 9 M275 215 l-8 9 M300 215 l-8 9 M325 215 l-8 9 M350 215 l-8 9 M375 215 l-8 9"/>
-<path d="M420 215 l-8 9 M445 215 l-8 9 M470 215 l-8 9 M495 215 l-8 9 M520 215 l-8 9 M545 215 l-8 9 M570 215 l-8 9"/>
-</g>
-<g font-size="11" fill="#999">
-<text x="24" y="238">ground</text>
-<text x="219" y="238">ground</text>
-<text x="414" y="238">ground</text>
-</g>
-<!-- panel 1 -->
-<line x1="88" y1="130" x2="88" y2="48" stroke="#fff" stroke-width="3"/>
-<rect x="80" y="130" width="50" height="30" rx="3" fill="#111" stroke="#fff" stroke-width="2"/>
-<text x="105" y="150" fill="#fff" font-size="11" text-anchor="middle">radio</text>
-<text x="96" y="60" fill="#fff" font-size="11">whip</text>
-<line x1="105" y1="160" x2="105" y2="215" stroke="#ff3" stroke-width="2" stroke-dasharray="3 6"/>
-<text x="113" y="186" fill="#ff3" font-size="11">weak</text>
-<text x="113" y="200" fill="#ff3" font-size="11">link</text>
-<!-- panel 2 -->
-<line x1="283" y1="130" x2="283" y2="48" stroke="#fff" stroke-width="3"/>
-<rect x="275" y="130" width="50" height="30" rx="3" fill="#111" stroke="#fff" stroke-width="2"/>
-<text x="300" y="150" fill="#fff" font-size="11" text-anchor="middle">radio</text>
-<g stroke="#4f4" stroke-width="3" fill="none" stroke-linecap="round">
-<circle cx="352" cy="112" r="9"/>
-<path d="M352 121 L352 178 M352 178 L341 215 M352 178 L363 215 M352 140 L325 146"/>
-</g>
-<text x="366" y="150" fill="#4f4" font-size="11">you</text>
-<!-- panel 3 -->
-<line x1="508" y1="130" x2="508" y2="48" stroke="#fff" stroke-width="3"/>
-<rect x="500" y="130" width="50" height="30" rx="3" fill="#111" stroke="#fff" stroke-width="2"/>
-<text x="525" y="150" fill="#fff" font-size="11" text-anchor="middle">radio</text>
-<path d="M500 150 C470 150 470 196 452 196" fill="none" stroke="#f66" stroke-width="3"/>
-<rect x="422" y="182" width="30" height="33" rx="3" fill="#111" stroke="#f66" stroke-width="2"/>
-<path d="M427 172 l5 -8 l5 8 l5 -8 l5 8" fill="none" stroke="#f66" stroke-width="2"/>
-<text x="437" y="158" fill="#f66" font-size="11" text-anchor="middle">noise</text>
-<!-- captions -->
-<g font-size="12" fill="#ccc" text-anchor="middle">
-<text x="105" y="258">ground side floats:</text>
-<text x="105" y="274">weak signal</text>
-<text x="300" y="258">ground through you:</text>
-<text x="300" y="274">full signal</text>
-<text x="495" y="258">ground, but the charger's</text>
-<text x="495" y="274">noise comes with it</text>
-</g>
+<svg xmlns="http://www.w3.org/2000/svg" class="drawing" viewBox="0 0 680 240" role="img">
+<style>
+.drawing{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.f-ink{fill:#1f2937}.f-muted{fill:#5b6675}.f-line{fill:#cbd2db}.f-panel{fill:#f3f5f7}.f-bg{fill:#fff}
+.f-accent{fill:#0f766e}.f-accent-soft{fill:#cfeae6}.f-warm{fill:#b45309}.f-warm-soft{fill:#fbe3c0}
+.f-bad{fill:#c0322b}.f-bad-soft{fill:#f8d5d2}.f-cool{fill:#2563a8}.f-cool-soft{fill:#d3e3f5}.f-good{fill:#15803d}.f-good-soft{fill:#cdebd6}
+.s-ink{stroke:#1f2937}.s-muted{stroke:#5b6675}.s-line{stroke:#cbd2db}.s-panel{stroke:#f3f5f7}.s-bg{stroke:#fff}
+.s-accent{stroke:#0f766e}.s-accent-soft{stroke:#cfeae6}.s-warm{stroke:#b45309}.s-warm-soft{stroke:#fbe3c0}
+.s-bad{stroke:#c0322b}.s-bad-soft{stroke:#f8d5d2}.s-cool{stroke:#2563a8}.s-cool-soft{stroke:#d3e3f5}.s-good{stroke:#15803d}.s-good-soft{stroke:#cdebd6}
+.t,.t-b,.t-n{font-size:14px;fill:#1f2937;stroke:none}.t-s{font-size:12.5px;fill:#5b6675;stroke:none}.t-b{font-weight:650}.t-n{font-variant-numeric:tabular-nums}
+.mid{text-anchor:middle}.end{text-anchor:end}.dash{stroke-dasharray:5 5}.thin{stroke-width:1}.bold{stroke-width:3}
+text.f-ink{fill:#1f2937}text.f-muted{fill:#5b6675}text.f-accent{fill:#0f766e}text.f-warm{fill:#b45309}text.f-bad{fill:#c0322b}text.f-cool{fill:#2563a8}text.f-good{fill:#15803d}text.f-bg{fill:#fff}
+</style>
+<rect x="250" y="112" width="180" height="92" rx="10" class="f-panel s-cool bold"/>
+<rect x="272" y="132" width="136" height="52" rx="4" class="f-bg s-line thin"/>
+<text x="340" y="163" class="t mid">ATS Mini</text>
+<rect x="277" y="98" width="18" height="13" rx="2" class="f-cool-soft s-cool"/>
+<path d="M286 96L286 14" class="s-accent bold"/>
+<text x="270" y="38" class="t-b end f-accent">Antenna side</text>
+<text x="270" y="57" class="t-s end">rod or wire on the centre pin</text>
+<text x="462" y="38" class="t-b f-cool">Ground side</text>
+<text x="462" y="57" class="t-s">touch it, or clip a loose wire to it</text>
+<path d="M295 104L456 88" class="s-cool thin"/>
+<circle cx="295" cy="104" r="3.5" class="f-cool"/>
+<text x="462" y="92" class="t">Ring of the antenna socket</text>
+<path d="M430 142L456 128" class="s-cool thin"/>
+<circle cx="430" cy="142" r="3.5" class="f-cool"/>
+<text x="462" y="132" class="t">Metal case</text>
+<text x="462" y="149" class="t-s">aluminium version only</text>
+<path d="M430 174L456 176" class="s-cool thin"/>
+<circle cx="430" cy="174" r="3.5" class="f-cool"/>
+<text x="462" y="180" class="t">Shell of the USB-C socket</text>
+<path d="M400 204L456 208" class="s-cool thin"/>
+<circle cx="400" cy="204" r="3.5" class="f-cool"/>
+<text x="462" y="212" class="t">Sleeve of the headphone plug</text>
+<text x="462" y="229" class="t-s">not on a V4 or V4a</text>
 </svg>

@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="drawing" viewBox="0 0 680 280" role="img">
+<style>
+.drawing{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.f-ink{fill:#1f2937}.f-muted{fill:#5b6675}.f-line{fill:#cbd2db}.f-panel{fill:#f3f5f7}.f-bg{fill:#fff}
+.f-accent{fill:#0f766e}.f-accent-soft{fill:#cfeae6}.f-warm{fill:#b45309}.f-warm-soft{fill:#fbe3c0}
+.f-bad{fill:#c0322b}.f-bad-soft{fill:#f8d5d2}.f-cool{fill:#2563a8}.f-cool-soft{fill:#d3e3f5}.f-good{fill:#15803d}.f-good-soft{fill:#cdebd6}
+.s-ink{stroke:#1f2937}.s-muted{stroke:#5b6675}.s-line{stroke:#cbd2db}.s-panel{stroke:#f3f5f7}.s-bg{stroke:#fff}
+.s-accent{stroke:#0f766e}.s-accent-soft{stroke:#cfeae6}.s-warm{stroke:#b45309}.s-warm-soft{stroke:#fbe3c0}
+.s-bad{stroke:#c0322b}.s-bad-soft{stroke:#f8d5d2}.s-cool{stroke:#2563a8}.s-cool-soft{stroke:#d3e3f5}.s-good{stroke:#15803d}.s-good-soft{stroke:#cdebd6}
+.t,.t-b,.t-n{font-size:14px;fill:#1f2937;stroke:none}.t-s{font-size:12.5px;fill:#5b6675;stroke:none}.t-b{font-weight:650}.t-n{font-variant-numeric:tabular-nums}
+.mid{text-anchor:middle}.end{text-anchor:end}.dash{stroke-dasharray:5 5}.thin{stroke-width:1}.bold{stroke-width:3}
+text.f-ink{fill:#1f2937}text.f-muted{fill:#5b6675}text.f-accent{fill:#0f766e}text.f-warm{fill:#b45309}text.f-bad{fill:#c0322b}text.f-cool{fill:#2563a8}text.f-good{fill:#15803d}text.f-bg{fill:#fff}
+</style>
+<rect x="70" y="36" width="190" height="190" rx="0" class="s-accent bold"/>
+<path d="M74.9 248L255.1 248" class="s-muted thin"/><path d="M260 248L253.7 245L253.7 251Z" class="f-muted"/><path d="M70 248L76.3 251L76.3 245Z" class="f-muted"/>
+<text x="165" y="267" class="t mid">4.6 m</text>
+<path d="M54 40.9L54 221.1" class="s-muted thin"/><path d="M54 226L57 219.7L51 219.7Z" class="f-muted"/><path d="M54 36L51 42.3L57 42.3Z" class="f-muted"/>
+<text x="46" y="136" class="t end">4.6 m</text>
+<text x="165" y="127" class="t mid">insulated wire,</text>
+<text x="165" y="146" class="t mid">18.3 m, on the grass</text>
+<rect x="247" y="213" width="26" height="26" rx="4" class="f-bg s-ink"/>
+<path d="M273 226L560 226" class="s-ink"/>
+<text x="430" y="216" class="t mid">75 ohm coax</text>
+<rect x="560" y="120" width="100" height="140" rx="0" class="f-panel s-line"/>
+<text x="610" y="146" class="t-s mid">house</text>
+<rect x="582" y="209" width="56" height="34" rx="6" class="f-bg s-ink"/>
+<text x="610" y="230.5" class="t-s mid">radio</text>
+<path d="M560 226L582 226" class="s-ink"/>
+<path d="M540 226L540 254" class="s-ink bold"/>
+<text x="532" y="258" class="t-s end">shield to ground</text>
+<path d="M272 214L326 136" class="s-muted thin"/>
+<rect x="330" y="44" width="170" height="96" rx="6" class="f-bg s-ink"/>
+<path d="M406 66a5.2 5.2 0 0 1 0 10.4a5.2 5.2 0 0 1 0 10.4a5.2 5.2 0 0 1 0 10.4a5.2 5.2 0 0 1 0 10.4a5.2 5.2 0 0 1 0 10.4" class="s-accent"/>
+<path d="M430 66a13 13 0 0 0 0 26a13 13 0 0 0 0 26" class="s-ink"/>
+<path d="M418 64L418 120" class="s-line thin"/>
+<path d="M406 66L388 66" class="s-accent"/>
+<path d="M406 118L388 118" class="s-accent"/>
+<path d="M430 66L448 66" class="s-ink"/>
+<path d="M430 118L448 118" class="s-ink"/>
+<text x="392" y="96" class="t-s end">5 turns</text>
+<text x="446" y="96" class="t-s">2 turns</text>
+<text x="334" y="34" class="t">in the box: loop side, coax side</text>
+</svg>

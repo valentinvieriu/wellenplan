@@ -1,77 +1,76 @@
 # Day, night and the sun
 
-Shortwave travels far because the upper atmosphere bends it back to Earth. That reflection depends on the sun, so which bands work depends on the time of day, the season and the solar cycle. This page explains the physics behind the rule "low bands need the night, high bands need daylight".
+Shortwave reaches you by way of the upper atmosphere, and the sun decides which frequencies it sends back. So the first question on shortwave is not "which station?" but "which band, at this hour?"
 
-New to radio? [Radio basics](./radio-basics.md) explains frequency, bands, modes and time zones in ten minutes.
+## Which band at which hour {#evening-bands}
 
-## In short {#short}
+The rule: **low bands after dark, high bands by day, 31 m in between.** The evening bands are 49 m and 41 m.
 
-- A signal reaches you by ground wave (near, steady) or sky wave (far, bent back by the ionosphere). Between the two lies the skip zone ([propagation](#propagation)).
-- Low bands such as 49 m need the night, high bands need daylight ([the ionosphere and the sun](#the-ionosphere-and-the-sun)).
-- The season, the solar cycle and geomagnetic storms shift this further ([season](#season-and-solar-cycle), [storms](#geomagnetic-storms)).
-- The pattern is general. Use it as a starting point, then listen.
+![Two charts of the shortwave bands from 13 m to 75 m over 24 hours, for late December and late June. The bands from 75 m to 49 m are likely all night and only possible around noon. The bands from 25 m to 19 m are likely in daylight and closed at night. 31 m is likely around sunrise and sunset. In June the daytime bands stay open much longer.](./img/day-night-band-hours.svg)
 
-## Propagation {#propagation}
+_Hours in local time, night shaded. Calculated with the Planner's model for Munich, for stations 1,000 to 3,000 km away that aim at you, under a moderately active sun._
 
-**Propagation** is how a signal gets from transmitter to antenna.
+In winter 41 m is only "possible" at night here, because stations nearer than about 1,500 km drop out. Farther ones come in well.
 
-- **Ground wave.** The signal follows the curve of the Earth near the surface. It works best on low frequencies (longwave, mediumwave) and reaches from tens to a few hundred kilometres. It is steady day and night.
-- **Sky wave.** Part of the signal goes up. Shortwave signals meet the **ionosphere**, electrically charged layers of the upper atmosphere, and are bent back to Earth, like a mirror. One hop can cover 2,000 km or more, several hops cross the world.
+**What to do:**
 
-![Side view of a curved Earth. A short green ground wave leaves a transmitter. A yellow dashed sky wave goes up to a blue band, the ionosphere, and comes down far away at a listener. The stretch between the end of the ground wave and the landing point is marked as the skip zone.](./img/radio-basics-propagation.svg)
+- **After dark:** start with 49 m, then 41 m.
+- **Around sunrise and sunset:** try 31 m as well, and 25 m as long as part of the path is still in daylight.
+- **By day:** try 25 m, 22 m and 19 m.
+- **On a summer evening:** stay on the high bands longer than the chart says. In reality they close later than in the model.
 
-_The ground wave dies out; the sky wave lands far away. In between lies the skip zone. Illustration._
+For your place, tonight's stations and today's sun, use the [Planner](/planner/).
 
-The **skip zone** is the ring where neither wave arrives. Skywaves come down far from the transmitter, and between the groundwave range and the point where the sky signal lands you hear nothing. A station 300 km away can be silent on a frequency while one 1,500 km away is loud. Because the layers move with the sun, the best band changes during the day.
+## How a signal reaches you {#propagation}
 
-**Fading** is the other everyday effect. A sky wave often arrives over several paths that add up and cancel as the layer moves, so strength rises and falls over seconds to minutes. A brief dip is normal.
+![Side view of the curved Earth, to scale. A transmitter's ground wave ends after 80 km. A steep ray passes through the ionosphere 300 km up and escapes. Flatter rays come back down 800 km and 1,500 km away. Between the ground wave and 800 km lies the skip zone, where nothing arrives.](./img/radio-basics-propagation.svg)
 
-## The ionosphere and the sun {#the-ionosphere-and-the-sun}
+_A station on 6 MHz at night, to scale. The first place its sky wave comes down is about 800 km away._
 
-The sun's UV radiation makes the lowest layer (D) absorb low frequencies by day, while the high layer (F2) reflects higher frequencies better. At night the D layer disappears and the F2 layer thins.
+- **Ground wave.** The signal follows the surface of the Earth. It is steady day and night. It carries about 600 km on longwave, 150 to 300 km on mediumwave and only some tens of kilometres on shortwave.
+- **Sky wave.** The signal goes up, and the **ionosphere**, electrically charged layers of the upper atmosphere, bends it back down. One hop covers 2,000 km or more, and several hops cross the world.
+- **Skip zone.** A ray that goes up too steeply is not bent back. So there is a ring around the transmitter where the ground wave has ended and the sky wave has not come down yet. A station 300 km away can be silent while one 1,500 km away is loud.
+- **Line of sight.** FM frequencies normally pass through the ionosphere and never come back, so FM ends near the horizon. Now and then, mostly in summer, dense patches called **sporadic E** return them, and FM stations from more than 1,000 km away appear for minutes or hours.
 
-![Two side views, day and night. By day the D layer absorbs a low-band signal while a high-band signal bounces off the dense F2 layer. At night the D layer is gone: the low-band signal bounces off the F2 layer and the high-band signal escapes through the thin layer.](./img/radio-basics-daynight.svg)
+**Fading** is normal on a sky wave. The signal arrives over several paths that shift against each other, so it rises and falls within seconds to minutes. Wait a minute before you retune or change a setting.
 
-_Low bands need the night, high bands need daylight. Illustration._
+**What to do:** if a nearby shortwave station is silent, try its lower frequencies. The skip zone is smaller there, and by day it can vanish.
 
-- **Day and night.** In daylight the D layer (about 60 to 90 km up) soaks up low shortwave frequencies. Signals below roughly 10 MHz die by day and come alive after sunset, when the D layer fades. This is why 49 m and 41 m are the evening bands (see [which bands are evening bands](#evening-bands)).
-- **The F2 layer.** High up (about 250 to 400 km) it does the real reflecting. Higher frequencies pass through it unless it is dense enough. By day it is dense, at night it thins out.
-- **MUF, the maximum usable frequency.** The highest frequency the layer will still bend back on a given path. Above it, the signal escapes into space. Longer paths allow a higher MUF than short ones.
-- **The grey line.** At dawn and dusk the boundary between day and night can carry signals unusually well. Paths along that line are worth a try.
+## What the sun does {#the-ionosphere-and-the-sun}
 
-In central Europe in winter, as a general rule of thumb:
+Two layers matter. The lower one absorbs, the higher one reflects.
 
-| Time of day (local)    | Usually open                                                            | Mostly closed                     |
-| ---------------------- | ----------------------------------------------------------------------- | --------------------------------- |
-| Morning, after sunrise | 31, 25, 22 m, and 19 m as the sun climbs; 49 and 41 m fade out          | 120 to 75 m                       |
-| Midday                 | 25, 22, 19, 16 m (higher ones only with an active sun)                  | 90 to 41 m except nearby stations |
-| Evening, around sunset | 31 m, 25 m while the path is still lit, and 49 and 41 m as it gets dark | 16 m and higher                   |
-| Night                  | 75, 60, 49, 41 m, sometimes 31 m                                        | 25 m and higher                   |
+![Two side views. Day: the 49 m signal is absorbed in the D layer, while the 19 m signal passes it, bounces off the dense F2 layer and arrives. Night: the D layer is gone, so the 49 m signal bounces off the F2 layer and arrives, while the 19 m signal passes through the thin F2 layer and escapes.](./img/radio-basics-daynight.svg)
 
-It is a general pattern. The sun's 11-year cycle, the season, space weather, transmitter power and the direction of the beam all change it. [How we calculate](/planner/how-we-calculate) turns it into a score; use the [Planner](/planner/) for an estimate at your place and time ([how to use it](/planner/using-the-planner)).
+_By day the low bands are absorbed. At night the high bands escape._
 
-### Which bands are evening bands? {#evening-bands}
+- **The D layer**, 60 to 90 km up, exists only in daylight. It absorbs low frequencies most, and more the higher the sun stands. That is why 49 m still carries some stations at a winter noon and few at a summer noon.
+- **The F2 layer**, about 250 to 400 km up, sends signals back. Sunlight makes it denser, and a denser layer returns higher frequencies. After dark it thins out, and the high bands go quiet one after the other, starting at the top.
+- **The MUF**, the maximum usable frequency, is the highest frequency the F2 layer still returns on a given path. Above it the signal escapes into space. Long paths have a higher MUF than short ones, because the signal meets the layer at a flatter angle.
 
-The evening bands are 49 m and 41 m: they open as the path goes dark and stay open at night. 31 m works at both ends of the day. 25 m and the bands above it are daytime bands; around sunset one may stay open for a while on a path that is still partly in daylight, until it goes dark. This follows the model: it penalises a frequency above the MUF, which falls after dark, and the D layer absorbs the lower bands by day ([How we calculate](/planner/how-we-calculate#step-3-shortwave-1-710-to-30-000-khz)).
+So the best frequency is usually a little below the MUF. Absorption is lowest there, and the signal still comes back.
+
+At dawn and dusk, paths along the line between day and night, the **grey line**, can carry unusually well.
+
+**What to do:** if a station is weak and noisy by day, try its higher frequency. If it vanishes after sunset, try its lower one.
 
 ## Season and solar cycle {#season-and-solar-cycle}
 
-Winter nights are long, so high-latitude paths stay dark for hours. The sun's activity swings over about 11 years. More activity (higher solar flux) makes the F2 layer denser, so higher bands open. At a low point of the cycle, 25 m and 22 m can stay empty in the evening while 49 m is crowded.
+In winter the night is long, so the low bands are good from late afternoon to the morning. In summer the high bands are open for most of the day.
+
+The sun's activity also rises and falls over about 11 years. It is measured as the **solar flux**: about 70 is a quiet sun, and well above 150 a very active one. An active sun opens 16 m and 13 m by day and keeps 31 m going at night. Under a quiet sun, expect little above 19 m.
 
 ## Geomagnetic storms {#geomagnetic-storms}
 
-When the sun throws charged particles at Earth, the planetary K index (Kp) rises. At Kp 5 and above the ionosphere gets disturbed, especially on paths through the far north. Signals fade, flutter, or vanish for hours.
+When the sun throws charged particles at the Earth, the ionosphere is disturbed. The **Kp index** measures this from 0 to 9, and a storm starts at 5. Signals then fade, flutter or vanish for hours, most of all on paths across the far north.
 
-::: tip Try it in the Planner
-Look at the same broadcaster at 1900 UTC and at 1200 UTC: the low-band frequencies should gain and the high-band ones lose between the two. Check the live Kp in the conditions panel; at 5 or above expect the north paths to suffer.
-:::
+**What to do:** if the bands seem dead, check Kp in the Planner's conditions panel before you blame the radio. At 5 or above, try stations to the south, or wait a day.
 
-::: info On your ATS Mini
-Which bands the radio covers, and the presets for them: [Bands and presets](/receivers/ats-mini-berndt/bands).
+::: tip Try it
+In the [Planner](/planner/), compare the same broadcaster at 12:00 and at 19:00 UTC. How the sun becomes a score is on [How we calculate](/planner/how-we-calculate).
 :::
 
 ## Sources {#sources}
 
-- [Skywave](https://en.wikipedia.org/wiki/Skywave) and [Ionosphere](https://en.wikipedia.org/wiki/Ionosphere): D layer absorption by day, F2 reflection, skip zone.
-- The model and its limits: [How we calculate](/planner/how-we-calculate), built on `src/domain/propagation.ts`.
-- The live data (solar flux, Kp): [Sources](/planner/sources).
+- Wikipedia: [Skywave](https://en.wikipedia.org/wiki/Skywave), [Ionosphere](https://en.wikipedia.org/wiki/Ionosphere), [Sporadic E propagation](https://en.wikipedia.org/wiki/Sporadic_E_propagation), [Solar cycle](https://en.wikipedia.org/wiki/Solar_cycle).
+- The chart, the ground-wave distances and the skip zone: the [Planner's model](/planner/how-we-calculate), with a solar flux of 100.

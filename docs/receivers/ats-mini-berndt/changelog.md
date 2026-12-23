@@ -1,138 +1,98 @@
 # Changelog
 
-## In short {#short}
+What changed in H. J. Berndt's firmware, newest first. To see which build you have, [look for its date on the screen](./troubleshooting.md#build).
 
-Berndt [paused development in December 2026](#dec-2026). The [November 2026 release](#nov-2026) added the tinySA link.
-
-Dates follow [Berndt's development log](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html). To check which features your radio has, [identify your build](./firmware-image.md#builds) or compare the [available downloads](./flashing.md#builds).
+::: info Development is paused
+Since December 2026 the firmware rests. Berndt says it now does most of what he needs. The latest build is from 19 November 2026.
+:::
 
 ## 2026 {#y2026}
 
-### December 2026 — Firmware development on hold {#dec-2026}
+### November {#nov-2026}
 
-In his [December update](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#latest), H. J. Berndt says he has paused development because the firmware now meets most of his needs. He gives no date for resuming work.
+- **tinySA link:** the radio and a tinySA analyser [tune each other](./tinysa.md) over three wires.
 
-**This may be the end of regular firmware updates.** Berndt uses the German word _ruht_ (on hold) and leaves open the possibility of testing new ideas in his own extended [RadioScript](./mini-radio-script.md) and adding them to the firmware as needed.
+### October {#oct-2026}
 
-The latest builds we verified are [dated 19 November 2026](./firmware-image.md#flash-layout). The December post also introduces readers to the independent [ATS Mini Berndt Web Flasher](./flashing.md#berndt-flasher).
+- **Remote control:** [short commands over USB](./remote-control.md#commands) work the radio without the knob. They appear at the top right of the screen.
+- **Bluetooth build:** a separate firmware accepts the same commands by radio. It has no picture decoders.
+- **MemScan for scan hits:** with Backlight 36 the radio now also [plays through the hits](./scanning.md#etm) of the last scan, not only the memories.
 
-### November 2026: Modification III, TinySA meets Mini Radio {#nov-2026}
+### July {#jul-2026}
 
-- The radio can send serial commands that make a connected TinySA take the radio's current frequency, scan that spectrum on its own and show it on its own screen.
-- In the other direction the radio takes the frequency selected on the TinySA by touching marker 1. A TinySA without ULTRA mode can then "listen" through the radio and its loudspeaker.
-- Both devices use 3.3 V levels and have compatible serial interfaces. The firmware supports this as a test of the concept; the serial link is required.
-- See [TinySA link](./tinysa.md). Devlog: [#Start](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#Start) and the separate [TinaSA_MiniRadio page](http://www.hjberndt.de/dvb/TinaSA_MiniRadio.html).
+- **EiBi lookup** is now a matter of milliseconds. It needs a drive without errors.
+- **SSTV:** the radio recognises the picture format by itself. Scottie 1 and 2 are new, Martin 2 has better colours, and a black-and-white mode shows many other formats.
+- **Distances** to transmitters are right south of the equator too.
 
-### October 2026: serial remote control and BLE build {#oct-2026}
+### June {#jun-2026}
 
-- [USB serial commands](./remote-control.md) let you operate the radio without turning the knob. Incoming commands appear at the top right of the display. [Devlog](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#remote).
-- A separate BLE build (Bluetooth Low Energy) offers wireless control over BLE serial. The October variants differ only in that the BLE build has no I2S (the digital audio link to the microphone extension, used by SSTV and similar decoders) and the main firmware has no BLE. Devlog: [#ble](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#ble), download notes [#downloadble](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#downloadble).
-- [ETM memory scan](./scanning.md#etm-memory-scan) completed (the devlog calls it "ETM-Memory-Scan"): with Backlight 36 the firmware also scans the temporary slots of an ETM search. TUNE must be in the `Enn` state, which only exists once an ETM list exists. After power-on the ETM list is empty, so an ordinary ETM search runs first and switches to TUNE `Enn` by itself when it finds something. See [Scanning](./scanning.md). Devlog: [#etlmem](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#etlmem).
-- Serial data section updated (dated September 2025 / March 2026 / October 2026): [#serial](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#serial).
+- **Pictures on the radio's own screen:** [SSTV and weather fax](./image-decoders.md), with an added microphone.
+- **PeakWater:** a fast audio waterfall with Backlight 22, 52 or 92. It needs the same microphone.
+- **Gain/AGC** replaces AGC/Att in the menu, and its scale runs the other way.
 
-### September 2026: BLE build trimmed {#sep-2026}
+### April {#apr-2026}
 
-- For the BLE build, I2S (SSTV and related functions) was removed completely. That saved a further 20 kB of RAM.
-- Memory optimisations keep a single binary without an OPI/SPI distinction (the two ways the extra RAM chip can be wired).
-- BLE and possible future extensions may exclude each other, so the BLE build will probably not be developed further. It serves as an emergency program for radios with weak encoders. Devlog: [#ble](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#ble).
+- **Easier Morse and RTTY:** in a locked [decoder](./decoders.md) the knob tunes in 10 Hz steps, and a hold lets it change the volume.
+- **Noise threshold** for the decoders: Backlight 68 and Freeze.
 
-### August 2026: first BLE memory saving {#aug-2026}
+### March {#mar-2026}
 
-- The [BLE build](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#ble) used about 3 kB less RAM but remained unstable.
+- **Recall** stays open until you click.
+- **Files on the screen:** with SoftMute 0, Backlight 51 to 54 shows a file instead of writing it.
+- **Save mark:** a colon after **SIGNAL** means your settings are saved.
+- **Log:** stations found in the EiBi schedule are recorded and can be replayed.
+- **Beacons:** the radio names the [IBP beacon](./scanning.md#ibp) on the air now.
+- **Playlist:** `playlist.txt` switches to memories at set times.
+- **File commands** over USB: copy, type, remove and rename.
 
-### July 2026: SSTV update and changed EiBi support {#jul-2026}
+### February {#feb-2026}
 
-- SSTV Detect: with a clean signal at the start of a picture, the format is recognised and the matching decoder is switched on. The knob switches between this automatic mode and the individual decoders at any time. Devlog: [#detect](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#detect).
-- SSTV Raw B/W: converts SSTV tones into black-and-white pictures, so many unsupported formats still give recognisable images.
-- SSTV Scottie 1 and 2 with good colour decoding; Martin 2 with improved colour.
-- EiBi lookup returns a result within milliseconds across the whole spectrum (the old linear search was slow). This requires a completely error-free file system on the USB drive. The earlier EiBi-Fast cache (February 2026, experimental) was removed. Devlog: [#eibi](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#eibi), [#eibifast](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#eibifast).
-- Coordinates on the southern hemisphere are interpreted correctly now, so distances to transmitter sites are right south of the equator too. Devlog: [#transmitter](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#transmitter), [#km](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#km).
+- **Time and date** can be typed on the NumPad.
+- **Transmitter site and distance** appear with the EiBi entry.
+- **Slow mode** for longer battery life: Backlight 44 and Freeze. In Berndt's one short test the battery voltage took 62 % longer to fall. The decoders do not work in it.
+- **Seek Up** and **Seek Dn** find the next station with the scanner's own method.
 
-### June 2026 {#jun-2026}
+### January {#jan-2026}
 
-- **Spectral audio analysis** (experimental): waterfall at 24 px/s and a peak diagram, started with Backlight 22, 52 or 92. It needs the I2S microphone extension and can also use external audio sources. The microphone gain preset 1.0 can be changed temporarily through SoftMute (gain = SoftMute / 15). I2S is now switched off whenever no I2S function is active. See [Image decoders](./image-decoders.md). Devlog: [#peakwater](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#peakwater).
-- **Weather maps and more over the rod antenna**: SSTV and WeFax pictures on the radio's own screen, using the I2S microphone extension (see May 2026). Devlog: [#sstv](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#sstv), [#wefax](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#wefax), [#i2s](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#i2s).
-- **Gain/AGC** (menu 6, formerly AGC/Att): renamed and turned around for shortwave listeners; a hint on editing `eibi.txt` was added. Devlog: [#agc](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#agc). See [Controls](./controls.md).
-
-### May 2026: I2S microphone {#may-2026}
-
-- Berndt tested an INMP441 I2S microphone behind the loudspeaker for faster audio processing. This is the basis of the SSTV and WeFax decoders and the fast spectrum waterfall. See [Image decoders](./image-decoders.md). Devlog: [#i2s](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#i2s).
-
-### April 2026: decoder update {#apr-2026}
-
-- After almost a year of the custom firmware, the tone detector and especially the Morse decoder were changed in operation and noise handling. Tuning is much simpler, so the Tone/BL menu item is rarely needed.
-- **Instant Tuning** ("new tuning while decoding"): in LOCKED mode a rotation changes frequency in 10 Hz steps to match the detector tone (1000 or 880 Hz); a click leaves the decoder. Devlog: [#decoder2](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#decoder2).
-- **Instant Level** ("volume change in locked mode"): a long press in Locked/terminal mode adjusts the volume without leaving the mode; a colour bar at the top of the screen shows it. Devlog: [#instantlevel](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#instantlevel).
-- **Second noise threshold** ("Advanced Noise Level"): Backlight 68 switches it; usually the volume must be raised by about ten steps (37 to 47). Devlog: [#noise](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#noise).
-- Terminal and ring buffer also marked March / April 2026: [#term](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#term), [#buffer](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#buffer). See [Decoders](./decoders.md).
-
-### March 2026 {#mar-2026}
-
-- **Recall menu** (menu 18) changed: [#recall](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#recall).
-- **IBP support** (schedule and website of the 18 NCDXF/IARU beacons, experimental): [#ibp](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#ibp). See [Scanning](./scanning.md).
-- **EiBi/RDS logger** (experimental): the ring buffer now also records EiBi hits found in AM mode, like the RTTY replay: [#logger](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#logger), [#log](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#log).
-- **File view in the terminal** (experimental): exported files on the USB drive can be shown in the terminal like replay data (Backlight with SoftMute 0): [#tyfile](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#tyfile). See [Files](./files.md).
-- **Save-status indicator** (experimental): a colon after "Signal" means the current state is saved: [#status](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#status).
-- **PlayList** (`playlist.txt` on the drive): switches to stored memories at set clock times, for example `09:00 21 60` plays memory 21 for an hour from 9:00 local time, then mutes. The devlog section [#playlist](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#playlist) has no date of its own. The author's list of changes puts it between the serial extension and the April decoder update, so March or April 2026 is inferred. See [Files](./files.md#playlist-txt).
-- **Serial extension** (when the radio cannot be used as a USB drive): Copy, Remove, Type and Rename for files on the flash: [#serial2](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#serial2), [#copy](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#copy), [#type](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#type), [#remove](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#remove), [#rename](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#rename). See [Remote control](./remote-control.md).
-
-### February 2026 {#feb-2026}
-
-- **Date and time in the NumPad** (experimental): manual entry of time and/or date when RDS cannot synchronise, so EiBi data and the monitor are usable: [#time](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#time).
-- **Transmitter site and distance** (experimental; updated July 2026): from the EiBi `README.txt` site codes: [#transmitter](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#transmitter), [#km](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#km).
-- **EiBi-Fast** (experimental): short-term memory of recent lookups. Removed in July 2026: [#eibifast](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#eibifast).
-- **SLOW/FAST CPU mode** (experimental): lower ESP32-S3 clock speeds for lower current draw (Backlight 44 + Freeze switches). In the author's one test (6000 kHz AM, no antenna) the battery lasted about 62% longer in SLOW: [#slowfast](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#slowfast).
-- **SEEK Up/Down** (experimental): menu items 8 and 9, using the ETM scanner's own algorithm, not limited to the visible scale: [#seek](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#seek), [#tuneseek](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#tuneseek).
-
-### January 2026 {#jan-2026}
-
-- **NumPad** (experimental): direct frequency entry: [#numpad](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#numpad), [#tunepad](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#tunepad).
-- The experimental [band monitor](./scanning.md#band-monitor) tracks 400 kHz for up to five hours. Select Backlight 38 or 39 and start ETM in AM or SSB. [Devlog](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#monitor).
+- **NumPad:** type a frequency directly.
+- **Band monitor:** Backlight 38 and a scan record [400 kHz over up to five hours](./scanning.md#band-monitor).
 
 ## 2025 {#y2025}
 
-### December 2025 {#dec-2025}
+### December {#dec-2025}
 
-- **USB flash drive mode**: the radio's flash appears as a drive over USB: [#drive](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#drive); known problems under [#format](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#format). The ETM and Sporadic-E list can be read this way.
-- **EiBi support** through `eibi.txt` on the drive (about 10000 entries, automatic search on frequency change); updated July 2026: [#eibi](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#eibi), [#eibi2](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#eibi2).
-- **Greyscale, inverse and rotate** display modes: [#greyscale](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#greyscale).
-- **Tint** (experimental): colour tint for greyscale or inverse display: [#tint](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#tint).
-- **Replay** of the ring buffer (also marked March 2026): [#replay](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#replay).
-- **ETM memory scan** (first version; completed October 2026): with Backlight 36 or 37 and TUNE in MEM, the ETM menu item listens through the stored memories one after another, and an `S` replaces the `M` in front of the slot number during the scan. Started from any slot except MEM01 it visits only the memories of the current mode; from MEM01 it visits all occupied memories. [#etlmem](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#etlmem).
+- **USB drive:** the radio shows its [files](./quick-start.md#usb-drive) to a computer.
+- **EiBi schedule** on the radio, from `eibi.txt`.
+- **MemScan:** Backlight 36 plays through the memories one after another.
+- **Greyscale, inverse, rotated** and tinted display.
+- **Replay** of decoded text.
 
-### October 2025 {#oct-2025}
+### October {#oct-2025}
 
-- **FM, AM and SSB waterfalls**: [#fmwater](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#fmwater), [#amwater](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#amwater), [#ssbwater](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#ssbwater). The FM section names Backlight 32/33 plus ETM; the AM and SSB sections give no keys.
-- **ETM scanner** with time to listen, for FM, AM, USB or LSB (experimental; marked October/November/December 2025; Backlight 34/35 scan only the visible scale range of 400 kHz or 4 MHz): [#etl](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#etl).
+- **Waterfalls** for FM, AM and SSB: Backlight 32 and a scan.
+- **Scanner:** with Backlight 34 a scan stops at each station so that you can listen.
 
-### September 2025 {#sep-2025}
+### September {#sep-2025}
 
-- **Serial export and import** of data (stations, memories, ETM lists), so personalised station directories can be uploaded: [#serial](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#serial), [#serialstation](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#serialstation).
-- **RTTY and Morse decoders with terminal display** (devlog notes "09/25"): [#term](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#term).
+- **Stations, memories and scan lists** can be sent and received over USB.
+- **Decoded text** has its own screen in three sizes.
 
-### August 2025 {#aug-2025}
+### August {#aug-2025}
 
-- **Separate stereo channels**: Backlight 49 mutes the right channel, 48 the left. [#stereo](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#stereo)
-- **Stereo blend indicator**: the word STEREO appears only above 95% channel separation; red only shows the pilot tone. [#blend](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#blend)
-- **Fine tuning and AFC** arrows below the signal bar. [#afc](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#afc)
-- **Forced mono**: Backlight 47 and 46 give a temporary 0% stereo setting. [#mono](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#mono)
+- **Stereo:** the box shows how much stereo is left. Backlight 46 or 47 forces mono, and 48 or 49 mutes one channel, so two radios make a stereo pair.
+- **Fine tuning arrows** under the signal bar.
 
-### June 2025 {#jun-2025}
+### May: the first public build {#may-2025}
 
-- 29 June: Morse from the NDB beacon LJ read almost without errors in AM (the devlog prints no year; 2025 is inferred from its place among the May 2025 notes). See [Decoders](./decoders.md).
-- 21 June 2025: table of 85 FM stations received in the Dusseldorf area, logged as a Sporadic-E example. The 23:00 CEST time earlier notes gave is not in the devlog text and may come from the author's table image. See [Scanning](./scanning.md).
-- 13 June 2025 (inferred): RadioText with correct umlauts, the first display goal. The devlog says only "on Friday the 13th"; June has the only Friday the 13th of 2025, the year the work began. See [Overview](./index.md#about).
+This build is still [on Berndt's old page](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoderOld.html). If your radio runs it, expect these differences:
 
-### May 2025 {#may-2025}
+- It has no USB drive, no EiBi schedule, no NumPad and no picture decoders.
+- You choose **Info** in the menu to see numbers for the signal, RadioText and RDS time.
+- Backlight 0 switches the screen off, and you may have to switch the radio off and on to get it back.
+- A scan of the whole AM range in 5 kHz steps takes about three and a half minutes.
 
-- Legacy build, the first public version (about 264 kB). First RTTY decode on 20 May 2025, on 7646 kHz USB with a V3 and a 76 cm rod. See [Legacy May 2025 build](./legacy-2025.md).
-
-### March 2025 {#mar-2025}
-
-- Source of the original firmware (March 2025 version) compiled with the Arduino IDE; this started the custom firmware. See [Overview](./index.md#about).
+To replace it, [install the current build](./flashing.md).
 
 ## Sources {#sources}
 
-- The [devlog](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html): every entry above links to its own section.
-- [TinaSA_MiniRadio](http://www.hjberndt.de/dvb/TinaSA_MiniRadio.html), the author's page for the November 2026 entry.
-- The other pages of this guide, linked in the entries, for what each feature does.
+- H. J. Berndt, [firmware development log](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html), and the [page of the May 2025 build](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoderOld.html).

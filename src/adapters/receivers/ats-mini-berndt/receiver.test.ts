@@ -108,7 +108,7 @@ describe("tuningHint", () => {
   it("mw step 9, fm 100, ssb 0.1", () => {
     expect(r.tuningHint({ khz: 900, mode: "AM", band }).stepKhz).toBe(9);
     expect(r.tuningHint({ khz: 95500, mode: "FM", band }).stepKhz).toBe(100);
-    expect(r.tuningHint({ khz: 4583, mode: "USB", band }).notes.join()).toMatch(/4581\.82/);
+    expect(r.tuningHint({ khz: 4583, mode: "USB", band }).notes.join()).toMatch(/4581\.85/);
   });
 });
 

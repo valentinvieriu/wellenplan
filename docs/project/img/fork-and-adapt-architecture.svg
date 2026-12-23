@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="drawing" viewBox="0 0 680 284" role="img">
+<style>
+.drawing{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.f-ink{fill:#1f2937}.f-muted{fill:#5b6675}.f-line{fill:#cbd2db}.f-panel{fill:#f3f5f7}.f-bg{fill:#fff}
+.f-accent{fill:#0f766e}.f-accent-soft{fill:#cfeae6}.f-warm{fill:#b45309}.f-warm-soft{fill:#fbe3c0}
+.f-bad{fill:#c0322b}.f-bad-soft{fill:#f8d5d2}.f-cool{fill:#2563a8}.f-cool-soft{fill:#d3e3f5}.f-good{fill:#15803d}.f-good-soft{fill:#cdebd6}
+.s-ink{stroke:#1f2937}.s-muted{stroke:#5b6675}.s-line{stroke:#cbd2db}.s-panel{stroke:#f3f5f7}.s-bg{stroke:#fff}
+.s-accent{stroke:#0f766e}.s-accent-soft{stroke:#cfeae6}.s-warm{stroke:#b45309}.s-warm-soft{stroke:#fbe3c0}
+.s-bad{stroke:#c0322b}.s-bad-soft{stroke:#f8d5d2}.s-cool{stroke:#2563a8}.s-cool-soft{stroke:#d3e3f5}.s-good{stroke:#15803d}.s-good-soft{stroke:#cdebd6}
+.t,.t-b,.t-n{font-size:14px;fill:#1f2937;stroke:none}.t-s{font-size:12.5px;fill:#5b6675;stroke:none}.t-b{font-weight:650}.t-n{font-variant-numeric:tabular-nums}
+.mid{text-anchor:middle}.end{text-anchor:end}.dash{stroke-dasharray:5 5}.thin{stroke-width:1}.bold{stroke-width:3}
+text.f-ink{fill:#1f2937}text.f-muted{fill:#5b6675}text.f-accent{fill:#0f766e}text.f-warm{fill:#b45309}text.f-bad{fill:#c0322b}text.f-cool{fill:#2563a8}text.f-good{fill:#15803d}text.f-bg{fill:#fff}
+</style>
+<text x="0" y="16" class="t-b f-cool">Once a week, in Node</text>
+<rect x="1" y="28" width="178" height="58" rx="8" class="f-panel s-line"/>
+<text x="90" y="53" class="t-b mid">wellenplan.ingest.ts</text>
+<text x="90" y="71" class="t-s mid">schedule, FM sources</text>
+<rect x="231" y="28" width="178" height="58" rx="8" class="f-cool-soft s-cool"/>
+<text x="320" y="53" class="t-b mid">adapters/ingest</text>
+<text x="320" y="71" class="t-s mid">fetch and normalise</text>
+<rect x="461" y="28" width="218" height="58" rx="8" class="f-panel s-line"/>
+<text x="570" y="53" class="t-b mid">docs/public/data</text>
+<text x="570" y="71" class="t-s mid">static JSON</text>
+<line x1="180" y1="57" x2="222" y2="57" class="s-muted"/>
+<path d="M222 52L230 57L222 62Z" class="f-muted"/>
+<line x1="410" y1="57" x2="452" y2="57" class="s-muted"/>
+<path d="M452 52L460 57L452 62Z" class="f-muted"/>
+<text x="0" y="134" class="t-b f-accent">In the browser</text>
+<rect x="1" y="146" width="178" height="58" rx="8" class="f-panel s-line"/>
+<text x="90" y="171" class="t-b mid">wellenplan.config.ts</text>
+<text x="90" y="189" class="t-s mid">region, radio, services</text>
+<rect x="231" y="146" width="178" height="58" rx="8" class="f-accent-soft s-accent"/>
+<text x="320" y="171" class="t-b mid">adapters</text>
+<text x="320" y="189" class="t-s mid">live, receivers, llm</text>
+<rect x="461" y="146" width="218" height="58" rx="8" class="f-panel s-line"/>
+<text x="570" y="171" class="t-b mid">ui and app</text>
+<text x="570" y="189" class="t-s mid">Planner, Radio Control</text>
+<line x1="180" y1="175" x2="222" y2="175" class="s-muted"/>
+<path d="M222 170L230 175L222 180Z" class="f-muted"/>
+<line x1="410" y1="175" x2="452" y2="175" class="s-muted"/>
+<path d="M452 170L460 175L452 180Z" class="f-muted"/>
+<line x1="570" y1="86" x2="570" y2="138" class="s-muted"/>
+<path d="M565 138L570 146L575 138Z" class="f-muted"/>
+<rect x="231" y="236" width="448" height="44" rx="8" class="f-bg s-ink"/>
+<text x="455" y="263" class="t-b mid">ports and domain: the contract and the model</text>
+<line x1="320" y1="204" x2="320" y2="228" class="s-muted"/>
+<path d="M315 228L320 236L325 228Z" class="f-muted"/>
+<line x1="570" y1="204" x2="570" y2="228" class="s-muted"/>
+<path d="M565 228L570 236L575 228Z" class="f-muted"/>
+</svg>

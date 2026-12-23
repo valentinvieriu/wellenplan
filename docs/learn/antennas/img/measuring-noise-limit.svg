@@ -1,45 +1,34 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 300" width="600" height="300" font-family="ui-monospace, Menlo, Consolas, monospace">
-<rect width="600" height="300" rx="10" fill="#111"/>
-<g font-size="14" fill="#fff" text-anchor="middle">
-<text x="150" y="28">the receiver is the limit</text>
-<text x="450" y="28">outside noise is the limit</text>
-</g>
-<text x="300" y="48" fill="#ccc" font-size="11" text-anchor="middle">noise level on an empty channel</text>
-<!-- baselines -->
-<g stroke="#999" stroke-width="2">
-<line x1="50" y1="220" x2="250" y2="220"/>
-<line x1="350" y1="220" x2="550" y2="220"/>
-</g>
-<!-- panel A bars -->
-<rect x="85" y="180" width="50" height="40" fill="#777"/>
-<rect x="165" y="172" width="50" height="48" fill="#f66"/>
-<!-- panel B bars -->
-<rect x="385" y="180" width="50" height="40" fill="#777"/>
-<rect x="465" y="92" width="50" height="128" fill="#f66"/>
-<!-- receiver noise line -->
-<g stroke="#fff" stroke-width="1.5" stroke-dasharray="5 4">
-<line x1="50" y1="180" x2="250" y2="180"/>
-<line x1="350" y1="180" x2="550" y2="180"/>
-</g>
-<g font-size="11" fill="#fff">
-<text x="50" y="160">receiver's own noise</text>
-<text x="455" y="160" text-anchor="end">receiver's own noise</text>
-</g>
-<g font-size="11" fill="#ccc" text-anchor="middle">
-<text x="110" y="236">antenna</text>
-<text x="110" y="250">off</text>
-<text x="190" y="236">antenna</text>
-<text x="190" y="250">on</text>
-<text x="410" y="236">antenna</text>
-<text x="410" y="250">off</text>
-<text x="490" y="236">antenna</text>
-<text x="490" y="250">on</text>
-</g>
-<text x="490" y="84" fill="#f66" font-size="11" text-anchor="middle">noise from outside</text>
-<g font-size="12" text-anchor="middle">
-<text x="150" y="274" fill="#4f4">noise hardly rises:</text>
-<text x="150" y="290" fill="#4f4">more antenna helps</text>
-<text x="450" y="274" fill="#ff3">noise rises clearly:</text>
-<text x="450" y="290" fill="#ff3">improve the place instead</text>
-</g>
+<svg xmlns="http://www.w3.org/2000/svg" class="drawing" viewBox="0 0 680 218" role="img">
+<style>
+.drawing{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.f-ink{fill:#1f2937}.f-muted{fill:#5b6675}.f-line{fill:#cbd2db}.f-panel{fill:#f3f5f7}.f-bg{fill:#fff}
+.f-accent{fill:#0f766e}.f-accent-soft{fill:#cfeae6}.f-warm{fill:#b45309}.f-warm-soft{fill:#fbe3c0}
+.f-bad{fill:#c0322b}.f-bad-soft{fill:#f8d5d2}.f-cool{fill:#2563a8}.f-cool-soft{fill:#d3e3f5}.f-good{fill:#15803d}.f-good-soft{fill:#cdebd6}
+.s-ink{stroke:#1f2937}.s-muted{stroke:#5b6675}.s-line{stroke:#cbd2db}.s-panel{stroke:#f3f5f7}.s-bg{stroke:#fff}
+.s-accent{stroke:#0f766e}.s-accent-soft{stroke:#cfeae6}.s-warm{stroke:#b45309}.s-warm-soft{stroke:#fbe3c0}
+.s-bad{stroke:#c0322b}.s-bad-soft{stroke:#f8d5d2}.s-cool{stroke:#2563a8}.s-cool-soft{stroke:#d3e3f5}.s-good{stroke:#15803d}.s-good-soft{stroke:#cdebd6}
+.t,.t-b,.t-n{font-size:14px;fill:#1f2937;stroke:none}.t-s{font-size:12.5px;fill:#5b6675;stroke:none}.t-b{font-weight:650}.t-n{font-variant-numeric:tabular-nums}
+.mid{text-anchor:middle}.end{text-anchor:end}.dash{stroke-dasharray:5 5}.thin{stroke-width:1}.bold{stroke-width:3}
+text.f-ink{fill:#1f2937}text.f-muted{fill:#5b6675}text.f-accent{fill:#0f766e}text.f-warm{fill:#b45309}text.f-bad{fill:#c0322b}text.f-cool{fill:#2563a8}text.f-good{fill:#15803d}text.f-bg{fill:#fff}
+</style>
+<line x1="20" y1="190" x2="320" y2="190" class="s-line"/>
+<rect x="50" y="140" width="70" height="50" rx="4" class="f-line"/>
+<rect x="150" y="134" width="70" height="56" rx="4" class="f-warm"/>
+<line x1="30" y1="140" x2="235" y2="140" class="s-muted thin dash"/>
+<text x="85" y="208" class="t-s mid">antenna off</text>
+<text x="185" y="208" class="t-s mid">antenna on</text>
+<text x="232" y="131" class="t-b">1 dB</text>
+<text x="50" y="34" class="t-b">More antenna helps</text>
+<text x="50" y="54" class="t-s">The radio hears mostly itself.</text>
+<line x1="360" y1="190" x2="660" y2="190" class="s-line"/>
+<rect x="390" y="140" width="70" height="50" rx="4" class="f-line"/>
+<rect x="490" y="80" width="70" height="110" rx="4" class="f-warm"/>
+<line x1="370" y1="140" x2="575" y2="140" class="s-muted thin dash"/>
+<text x="425" y="208" class="t-s mid">antenna off</text>
+<text x="525" y="208" class="t-s mid">antenna on</text>
+<line x1="580" y1="138" x2="580" y2="89" class="s-ink"/>
+<polygon points="580,80 573.7,89 586.3,89" class="f-ink"/>
+<text x="592" y="115" class="t-b">10 dB</text>
+<text x="390" y="34" class="t-b">Improve the place instead</text>
+<text x="390" y="54" class="t-s">The radio already hears the noise outside.</text>
 </svg>

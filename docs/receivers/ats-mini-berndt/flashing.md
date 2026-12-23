@@ -1,178 +1,98 @@
-# Flashing the firmware
+# Install the Firmware
 
-This page covers installing Berndt's firmware on the ATS Mini from a computer or an Android phone, saving the original firmware and restoring your data.
+You install Berndt's firmware from a web page, over the USB cable. It takes about two minutes, fits every ATS Mini, and the same steps update an older build.
 
-## In short {#short}
+::: tip Open the Web Flasher
+**[ats-mini-berndt-web-flasher.netlify.app](https://ats-mini-berndt-web-flasher.netlify.app/)** gets the right file, checks it and writes it to the radio. Berndt links to it.
 
-A new ATS Mini ships with different firmware. Flashing writes a binary image (`.bin`) to the radio's flash chip over USB. Once Berndt's firmware is installed, you can change settings, memories and station labels through the [USB drive](./quick-start.md#usb-drive) alone.
-
-::: warning Even a standard install resets settings and memories
-Before your first install, [back up the whole flash chip](#backup-original) so you can go back. If you already run Berndt's firmware, also [export your current lists and copy the files off the radio](./quick-start.md#backup). A copy of the drive alone can miss your latest changes.
+You need Chrome or Edge on a computer, or [Chrome on an Android phone](#android), and a USB cable that carries **data**.
 :::
 
-1. Choose a [build](#builds). The version without Bluetooth suits most listeners.
-2. Follow the [PC browser steps](#browser) or [Android steps](#android). The [Berndt Web Flasher](#berndt-flasher) handles file selection and the address for you. In [Espressif's ESP Tool](#esptool-js), set the address to **`0x0`** yourself.
-3. Switch off and on, [check the build](./troubleshooting.md#firmware) and [restore the lists you want](./quick-start.md#restore).
+## Step by step {#berndt-flasher}
 
-## What changes on the radio {#what-changes}
+::: warning Every install resets your memories and settings
+**First install:** make the copy in step 4, so that you can go back. **Update of a Berndt build:** first [export your lists and copy them off the radio](./quick-start.md#backup).
+:::
 
-When updating between the [builds checked here](./firmware-image.md#flash-layout), the stored memories and settings occupy a different part of the chip from the files you see on the computer.
+1. Open the [Web Flasher](https://ats-mini-berndt-web-flasher.netlify.app/). The normal build is selected. Wait for **File verified** and click **Continue**.
+2. Connect the radio and switch it on, without touching the knob.
+3. Click **Connect** and choose the radio's port, often called **USB JTAG/serial debug unit**. The radio's screen goes dark. That is normal.
+4. Click **Keep a copy of your radio first** and wait for both downloads. [What to do with them](#backup-original).
+5. Click **Install**, tick the box and click **Install now**. Leave **Clean install** off. Do not touch the cable until you see **Done!**
+6. Switch the radio off and on again.
 
-| Action                                                          | Stored memories and settings                             | USB drive files                                                                |
-| --------------------------------------------------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| Standard install at `0x0`                                       | Reset                                                    | Normally kept. The Web Flasher may add [two Bluetooth flags](#berndt-flasher). |
-| Clean install or **Erase all** before programming               | Reset                                                    | Deleted                                                                        |
-| [Format the USB drive](./files.md#drive-format) on the computer | Expected to survive, based on the separate storage areas | Deleted. The firmware stays installed.                                         |
+No port in the list? Close [Radio Control](/radio-control/using) and any terminal program, because only one program can use the radio. Then see [If the install fails](#no-buttons).
 
-Use a standard install first. A [clean install](https://ats-mini-berndt-web-flasher.netlify.app/documentation/#standard-vs-clean) is a recovery option if a previous layout causes problems. When switching from other firmware, the layout may be different, so assume you could lose all files.
+## Check the result {#check}
 
-**Why old settings can reappear.** At the first normal start, the radio reads any remaining `mem.txt`, `setting.txt` and `user.txt` again. Check these files before deciding that an update failed. See [restore your lists](./quick-start.md#restore).
+Tune FM above 107.00 MHz. In the empty corner where the scale ends, the radio prints the date of the build: **Nov 19 2026**. The same happens at the low end of the AM range:
 
-## Builds {#builds}
+<RadioScreen
+  src="/receivers/ats-mini-berndt/screens/ssb-etm.png"
+  alt="The radio on 146.220 kHz. At the bottom left, beside the start of the scale, stands hjberndt.de, Nov 19 2026"
+  caption="At 146 kHz the date stands at the bottom left."
+/>
 
-Berndt developed this firmware for his own shortwave listening on the [original V1 receiver](https://xtronic.org/circuit/rf/radio-receiver/esp32-s3-si4732-pocket-multiband-receiver/). He publishes compiled binaries in ZIP archives. For manual downloads use his [main build](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#download) or [Bluetooth build](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#downloadble) page links. The archive addresses can change. Wellenplan hosts no binaries.
+Then set up the radio with [Your First Hour](./everyday-use.md), or [restore your lists](./quick-start.md#restore).
 
-| Build                                  | What it is                                                                                                                           | Notes                                                |
-| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------- |
-| Current firmware, without BLE          | Zip of about 417 kB with one `.bin` (file name `targetTinySA.zip` at snapshot time)                                                  | The default choice                                   |
-| Previous firmware                      | An earlier build (`targetSEEK.zip`), offered as a fallback                                                                           | Use if the current build misbehaves                  |
-| Legacy firmware (May 2025)             | Documented on the author's old page [pocketSI4735DualCoreDecoderOld](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoderOld.html) | Historic                                             |
-| BLE test build                         | Experimental `targetBLEtest.zip`, about 525 kB, tested by Berndt on V1/V3. [One V4 report](./remote-control.md#ble)                  | No I2S, small ring buffer                            |
-| Drive repair build (`targetDRIVE.bin`) | Used only in the drive recovery sequence                                                                                             | See [Troubleshooting](./troubleshooting.md#firmware) |
+Old memories or settings are back by themselves? Then a `mem.txt`, `user.txt` or `setting.txt` is still on the drive. The radio reads them at every start.
 
-File names are those on the devlog at snapshot time and may change. The name "TinySA" is an internal target name; it does not mean the TinySA hardware link is required. Note which build you run before and after flashing (see [Troubleshooting](./troubleshooting.md#firmware)).
+## From an Android phone {#android}
 
-## Flashing in the browser (PC) {#browser}
+Connect the radio to the phone with a USB-C cable or an OTG adapter and switch it on. Open the [Web Flasher](https://ats-mini-berndt-web-flasher.netlify.app/) in Chrome and follow [the same steps](#berndt-flasher). When you tap **Connect**, choose the radio and allow access. An iPhone or iPad cannot do this.
 
-Use desktop Chrome or Edge with a USB data cable. Eject the drive if mounted, switch the radio on without holding the knob and disconnect [Radio Control](/radio-control/using) or any terminal using the port. The browser needs the serial port to itself.
+For places without internet, the makers of the Web Flasher also offer an [Android app](https://ats-mini-berndt-web-flasher.netlify.app/documentation/#android-app) that contains the firmware.
 
-For a guided install, follow the [Berndt Web Flasher steps](#berndt-flasher). For a `.bin` you have already downloaded, the two general-purpose tools below use Web Serial, the browser's connection to the radio's serial port.
+## Which build? {#builds}
 
-|                          | [ESP Tool](https://espressif.github.io/esptool-js/) (esptool-js) | [WebSerial ESP Tool](https://adafruit.github.io/Adafruit_WebSerial_ESPTool/)  |
-| ------------------------ | ---------------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| Made by                  | Espressif, the maker of the radio's ESP32-S3 chip                | Adafruit; jason2866 publishes a variant                                       |
-| Used by                  | This guide, as the first choice                                  | The firmware author in the devlog                                             |
-| Where the address is set | One row, preset to `0x1000`. **You must change it to `0x0`**     | Several rows with fixed offsets. You pick the row with `0x0`                  |
-| Erasing the whole flash  | **Erase Flash**, or tick **Erase all** before **Program**        | **Erase**                                                                     |
-| Reading the firmware out | No such function on the page                                     | The jason2866 page can, see [Back up the original firmware](#backup-original) |
+| Build                 | Choose it when                                                                                                                                                                | In the Web Flasher                                   |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| **Without Bluetooth** | Normally. November 2026, the build this handbook describes                                                                                                                    | Already selected                                     |
+| With Bluetooth        | You want [wireless control](./remote-control.md#ble). Experimental, without the picture decoders                                                                              | Flip the switch                                      |
+| Previous              | The current one misbehaves on your radio. February 2026, `targetSEEK.zip` from Berndt's [download page](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#download) | Click **Use my own file instead** and choose the ZIP |
 
-Berndt gives the address `0x0` in his [download instructions](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#download). The Espressif steps below come from its page (1 December 2026) and a V4 installation.
+With the Bluetooth build the flasher also puts two empty files, `ble` and `noserial`, on the radio's drive. If it reports that it could not, [create them yourself](./files.md#flag-files).
 
-### With the ATS Mini Berndt Web Flasher {#berndt-flasher}
+## What an install deletes {#what-changes}
 
-Berndt links to this independent tool in his [December update](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#latest). These steps come from the [flasher manual](https://ats-mini-berndt-web-flasher.netlify.app/documentation/#install).
+| Action                                          | Memories and settings | Files on the drive |
+| ----------------------------------------------- | --------------------- | ------------------ |
+| Normal install                                  | Reset                 | Normally kept      |
+| **Clean install**                               | Reset                 | Deleted            |
+| [Formatting the drive](./files.md#drive-format) | Should survive        | Deleted            |
 
-1. Open the [Web Flasher](https://ats-mini-berndt-web-flasher.netlify.app/), choose the build and continue. It downloads the archive, checks it against its catalogue and sets the write address to `0x0`. Wait for **File verified**, then choose **Continue**.
-2. Choose **Connect** and select the radio's port, often labelled **USB JTAG/serial debug unit** (`303a:1001`). The screen goes dark in download mode. Check the detected flash size and [save a full backup](#backup-original) before writing.
-3. Leave **Clean install** off for a standard update. Choose **Install**, confirm the reset and choose **Install now**. Keep the cable connected through verification.
-4. Read the result before switching the radio off and on. For a Bluetooth build in its catalogue, the tool tries to add empty `ble` and `noserial` files to the drive. If it reports that it could not, for example after a clean install, [create the files yourself](./files.md#flag-files).
+Coming from another firmware, expect to lose the files too. Choose **Clean install**, under **Advanced** in step 3 of the flasher, only if the radio behaves strangely after a normal one, and [copy your files](./quick-start.md#backup) first.
 
-### With Espressif's ESP Tool (first choice) {#esptool-js}
+## If the install fails {#no-buttons}
 
-1. Download the current firmware Zip from the devlog page and unpack it into any folder.
-2. Open the [ESP Tool](https://espressif.github.io/esptool-js/) in Chrome or Edge. The page has two parts, **Program** and **Console**. Leave **WebUSB (CH340)** unticked: that option is for CH340 USB adapters, and the radio connects through the chip's own USB port (inferred from the vendor ID 0x303a, Espressif's, that the author's tool reports).
-3. Switch the radio **on** and connect it with a USB data cable.
-4. Under **Program**, leave **Baudrate** at the preset 921600 and click **Connect**. Select the radio's serial port in the browser's list.
-5. When the connection stands, the page shows **Connected to device** with the chip type, and the buttons **Disconnect** and **Erase Flash** appear, with a table that has the columns **Flash Address** and **File**. The radio's screen goes black at this point, as it does with the author's tool. That is normal. On a V4 unit **Connect** worked straight away: the radio did not have to be put into download mode first (observed).
-6. **Set Flash Address to `0x0`.** The field is preset to `0x1000`, which is wrong for this firmware: the devlog gives offset `0x0` for the `.bin`. This is the one step where this tool needs more care than the author's.
-7. Under **File**, choose the unpacked `.bin`. Leave **Flash Mode** and **Flash Frequency** on `keep`, **Flash Size** on `detect`, and **Erase all** unticked. These are the presets.
-8. Click **Program** and wait until the log on the page stops. It usually ends with a line that tells you to restart the device (observed; the exact wording was not recorded).
-9. Click **Disconnect**, then switch the radio **off and on once**. The radio does not restart by itself after **Program** (observed), so this step is needed. Then check which build is running ([Troubleshooting](./troubleshooting.md#firmware)).
+- **The radio is not in the list.** Switch it on after you plug in the cable. Try another cable: many only charge. Try another USB port, directly on the computer.
+- **It stops half way, or the radio stays dark.** Unplug it, plug it in, switch it on and install again. A broken install is almost always repaired by a complete one.
+- **The radio behaves strangely afterwards.** Do a [clean install](#what-changes).
+- **Anything else:** the flasher's own [troubleshooting](https://ats-mini-berndt-web-flasher.netlify.app/documentation/#troubleshooting) and [recovery](https://ats-mini-berndt-web-flasher.netlify.app/documentation/#recovery) pages.
 
-If something goes wrong:
+## Save the original firmware {#backup-original}
 
-- **Connect finds no chip.** Normally no preparation is needed (see step 5). If it happens anyway, check that the radio is on and the cable is a data cable, then put the radio into download mode by hand: see [DTR and RTS without Boot/Reset buttons](#no-buttons).
-- **The write stops part way.** Choose a lower **Baudrate**, for example 115200, connect again and repeat. This is general advice for Espressif's flashers, not from the devlog.
-- **The firmware behaves strangely afterwards.** The usual cause is leftover memory layout from an earlier firmware (devlog). Click **Erase Flash** to wipe the whole flash, then program again at `0x0`; or tick **Erase all** and click **Program**, which does both in one go. Erasing removes memories and user data, so back up first ([Quick start](./quick-start.md#backup)).
+Save the **whole chip**, from your own radio. Some radios have trouble with their display under another firmware, and then this file is the way back.
 
-The **Console** part of the page is a serial monitor with **Start**, **Stop** and **Reset**. It is not needed for flashing.
+**Keep a copy of your radio first** in the Web Flasher gives you a `.bin` and a small `.sha256` file. Keep the two together, and a second copy somewhere else. They also contain your files, so do not share them. The `.bin` must be as large as the chip: 4, 8 or 16 MB.
 
-The statements marked "observed" come from flashing a V4 unit with this tool; the firmware author does not use it, so the devlog says nothing about them.
+The flasher still marks this function as experimental. The more reliable way is a [copy on the command line](https://ats-mini-berndt-web-flasher.netlify.app/documentation/#cli-backup), explained there for Windows, macOS and Linux.
 
-### With the WebSerial ESP Tool, as the author does {#webserial}
+## Go back {#going-back}
 
-1. Download the current firmware Zip from the devlog page and unpack it into any folder.
-2. Open the [WebSerial ESP Tool](https://adafruit.github.io/Adafruit_WebSerial_ESPTool/) (Adafruit) in a WebSerial-capable browser such as Chrome or Edge.
-3. Click **Connect**. Switch the radio **on** and connect it with a USB data cable. Select the radio's serial port in the browser's list. (The tool works through WebSerial, a browser feature that lets a web page talk to a serial port; a serial port is the data link the radio presents over USB.)
-4. When connected, the tool prints details about the chip. This confirms the connection and the chip type. The author's unit reported (abridged, MAC omitted):
+1. In the Web Flasher click **Restore a backup**, connect the radio, and choose the `.bin` and its `.sha256` together. Use only a backup from this same radio.
+2. Confirm, click **Restore now** and wait for **Backup restored**.
+3. Switch the radio off and on.
 
-   ```text
-   Serial port WebSerial VendorID 0x303a ProductID 0x1001
-   Connecting... Detecting chip type... ESP32-S3
-   Chip is ESP32-S3 (QFN56) (revision v0.1)
-   Features: Wi-Fi,BLE,Embedded PSRAM 8MB (AP_3v3)
-   Crystal is 40MHz
-   Uploading stub...
-   Running stub...
-   Stub running...
-   ```
+This brings back the firmware, settings, memories and files as they were on that day. Everything newer is lost.
 
-5. The radio switches itself off at this point. That is normal.
-6. Under **Choose a file**, pick the unpacked `.bin` in the row with offset **`0x0`**. The devlog says one of four options has offset 0x0; the tool lists several rows with different offsets.
-7. Click **Program**. The short upload starts.
-8. When it finishes, switch the radio **off and on once**.
+## Other tools {#esptool-js}
 
-If the firmware behaves strangely, the usual cause is leftover memory layout from an earlier firmware. Use the tool's **Erase** to wipe the whole flash **before** programming, then flash again. Erase removes memories and user data, so back up first ([Quick start](./quick-start.md#backup)).
+You need these only for a firmware file that the Web Flasher refuses. In Espressif's [ESP Tool](https://espressif.github.io/esptool-js/) or the [WebSerial ESP Tool](https://adafruit.github.io/Adafruit_WebSerial_ESPTool/), which Berndt uses himself, connect, choose the unpacked `.bin`, set the address to **`0x0`** and click **Program**. The ESP Tool suggests `0x1000`, which is wrong for this firmware. Switch the radio off and on at the end.
 
-The 1c3d guide describes the same flasher as a Chrome/WebSerial page taking a single `.bin` and says no address needs configuring. The devlog gives offset `0x0`; the devlog is the authority. The same guide says a failed or seemingly bricked flash is usually fixed by simply rerunning it.
-
-## Flashing from Android {#android}
-
-With Chrome on Android and a USB OTG adapter or USB-C data cable, the [Web Flasher](#berndt-flasher) can use WebUSB directly. Choose the radio when Chrome asks for a USB device. See the [Android instructions](https://ats-mini-berndt-web-flasher.netlify.app/documentation/#android) for reported tests and the offline option.
-
-Berndt's own method uses two Play Store apps:
-
-- [Serial USB Terminal](https://play.google.com/store/apps/details?id=de.kai_morich.serial_usb_terminal) (Kai Morich)
-- [ESP32_Flash](https://play.google.com/store/apps/details?id=com.esp_flash.esp_flash_app&hl=en-US)
-
-1. With a file manager (the author prefers Total Commander), copy the downloaded Zip into the Serial USB Terminal's folder (it creates a Serial folder under Downloads) and unpack it there.
-2. In Serial USB Terminal, open Settings and select flow control **DTR/DSR** or **RTS/CTS** (while not connected).
-3. Connect to the radio. Use the **RTS** and **DTR** buttons (two control wires of the serial link) to toggle the lines until the radio waits in **download mode** (the state in which the chip's built-in loader, the bootloader, accepts a new firmware). The terminal then shows lines such as `rst:0x15 (USB_UART_CHIP_RESET),boot:0x0 (DOWNLOAD(USB/UART0))` and `waiting for download`. The alternative is to open the radio and press the boot button.
-
-   ![Serial USB Terminal on Android with the RTS and DTR buttons and the boot message waiting for download highlighted by an arrow](./img/miniV3serial.png)
-
-   _The radio waits in download mode after toggling RTS/DTR. Image: H. J. Berndt._
-
-4. Disconnect in the terminal app and switch to **ESP32_Flash**.
-5. Choose chip **ESP32-S3** (the radio's controller chip), set **Bootloader Auto** to **OFF** (the devlog gives no reason for this setting), select the file `targetxxxx.bin` and enter **`0x0000`** as the address.
-6. Press **Flash** and read the progress messages patiently.
-
-   ![ESP32_Flash app (window title "Flutter ESP Flash Home") with chip ESP32-S3, Bootloader Auto off, targetTERM.bin at 0x0000 and progress at 25 percent](./img/miniV3flash.png)
-
-   _Flashing in progress (the screenshot shows an earlier build file name). Image: H. J. Berndt._
-
-## DTR and RTS without Boot/Reset buttons {#no-buttons}
-
-The ESP32-S3 here has no separate hardware UART (a dedicated serial-port circuit), so a connection sometimes fails because the system does not boot. If the Boot and Reset buttons are missing or unreachable, use a serial terminal program to toggle the **DTR** and **RTS** lines. That creates a reset or puts the ESP into download mode without opening the device. The same lines cause unwanted resets if a terminal enables handshaking while you only want to monitor ([Remote control](./remote-control.md#serial)).
-
-## Back up the original firmware {#backup-original}
-
-Keep a backup from your own radio, especially if a replacement firmware has trouble with its display. For a complete rollback, read the **whole chip**. Check the detected size on your unit. The Web Flasher guide reports 4, 8 and 16 MB radios. Keep the backup private and save a second copy elsewhere.
-
-- **In the [Web Flasher](#berndt-flasher)**, connect at step 3 and choose **Advanced → Back up the whole flash**. Allow both downloads and keep the `.bin` and its matching `.sha256` checksum file together. The [browser backup](https://ats-mini-berndt-web-flasher.netlify.app/documentation/#web-backup) is marked experimental. The maintainers recommend the command line for a reference copy.
-- **With [Espressif's esptool](https://docs.espressif.com/projects/esptool/en/latest/esp32s3/esptool/basic-commands.html)**, use `flash-id` to check capacity and `read-flash 0 ALL` to read that full size. The [command-line walkthrough](https://ats-mini-berndt-web-flasher.netlify.app/documentation/#cli-backup) includes port selection, file size and verification for Windows, macOS and Linux. Check the saved size against the detected capacity and verify it before installing.
-
-### Berndt's 2 MB example on Windows {#partial-backup}
-
-The [devlog example](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#hinweis) reads only the first 2 MiB. On the [Berndt builds checked here](./firmware-image.md#flash-layout), this stops before the USB drive even begins. On a larger chip it is a partial backup.
-
-In Espressif's **Flash Download Tool V3.9.8**:
-
-1. Start the tool, choose **ESP32-S3** and mode **Developer**.
-2. Open the new tab **chipInfoDump**.
-3. Choose the right serial **port**. **Chip Info** shows details of the connected ESP.
-4. The example uses **Read Flash** with address `0x0` and size `0x200000`. The tool saves that range as a `.bin` in a folder `flash_dump`.
-
-The [ESPTool page by jason2866](https://jason2866.github.io/) can also read firmware from the radio. Espressif's [ESP Tool](#esptool-js) browser page has no read function.
-
-## Going back {#going-back}
-
-To keep the new firmware and recover your settings or memories, [restore the exported files](./quick-start.md#restore).
-
-To roll back **everything**, use only a full backup from this same radio. A [full restore](https://ats-mini-berndt-web-flasher.netlify.app/documentation/#restore) replaces the firmware, settings, memories and files, including changes made since the backup. In the Web Flasher choose **Restore a backup** and select the `.bin` and matching `.sha256` together. Check the radio and the file before confirming. Wait for verification to finish before cycling power.
-
-The devlog also offers the previous build and the May 2025 legacy build as fallbacks. Installing an older release does not recover your personal data.
+Not sure that this is the firmware you want? [Compare it with five others](./other-firmware.md).
 
 ## Sources {#sources}
 
-Devlog sections: [#download](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#download), [#android](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#android), [#hinweis](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#hinweis), [#format](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#format). Pages here: [Quick start](./quick-start.md#backup), [Troubleshooting](./troubleshooting.md#firmware), [Remote control](./remote-control.md). The 1c3d guide is cited under [the author's tool](#webserial). Espressif's [ESP Tool](https://espressif.github.io/esptool-js/) (esptool-js): the labels, presets and options in [its section](#esptool-js) were read from the page on 1 December 2026, and the statements marked "observed" come from flashing a V4 unit with it. Nothing else in that section comes from the devlog except the offset `0x0` and the advice to erase.
+- [ATS Mini Berndt Web Flasher, documentation](https://ats-mini-berndt-web-flasher.netlify.app/documentation/)
+- H. J. Berndt, development log: [download](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#download) and [notes](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html#hinweis)

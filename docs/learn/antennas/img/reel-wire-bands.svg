@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="drawing" viewBox="0 0 680 276" role="img">
+<style>
+.drawing{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.f-ink{fill:#1f2937}.f-muted{fill:#5b6675}.f-line{fill:#cbd2db}.f-panel{fill:#f3f5f7}.f-bg{fill:#fff}
+.f-accent{fill:#0f766e}.f-accent-soft{fill:#cfeae6}.f-warm{fill:#b45309}.f-warm-soft{fill:#fbe3c0}
+.f-bad{fill:#c0322b}.f-bad-soft{fill:#f8d5d2}.f-cool{fill:#2563a8}.f-cool-soft{fill:#d3e3f5}.f-good{fill:#15803d}.f-good-soft{fill:#cdebd6}
+.s-ink{stroke:#1f2937}.s-muted{stroke:#5b6675}.s-line{stroke:#cbd2db}.s-panel{stroke:#f3f5f7}.s-bg{stroke:#fff}
+.s-accent{stroke:#0f766e}.s-accent-soft{stroke:#cfeae6}.s-warm{stroke:#b45309}.s-warm-soft{stroke:#fbe3c0}
+.s-bad{stroke:#c0322b}.s-bad-soft{stroke:#f8d5d2}.s-cool{stroke:#2563a8}.s-cool-soft{stroke:#d3e3f5}.s-good{stroke:#15803d}.s-good-soft{stroke:#cdebd6}
+.t,.t-b,.t-n{font-size:14px;fill:#1f2937;stroke:none}.t-s{font-size:12.5px;fill:#5b6675;stroke:none}.t-b{font-weight:650}.t-n{font-variant-numeric:tabular-nums}
+.mid{text-anchor:middle}.end{text-anchor:end}.dash{stroke-dasharray:5 5}.thin{stroke-width:1}.bold{stroke-width:3}
+text.f-ink{fill:#1f2937}text.f-muted{fill:#5b6675}text.f-accent{fill:#0f766e}text.f-warm{fill:#b45309}text.f-bad{fill:#c0322b}text.f-cool{fill:#2563a8}text.f-good{fill:#15803d}text.f-bg{fill:#fff}
+</style>
+<rect x="56" y="28" width="154.979" height="218" class="f-good-soft"/>
+<text x="133.489" y="19" class="t f-good mid">longer is better</text>
+<text x="433.489" y="19" class="t mid">depends on the set-up</text>
+<path d="M56 246L656 246" class="s-muted"/>
+<text x="48" y="250" class="t-s t-n end">0 dB</text>
+<path d="M56 158.8L656 158.8" class="s-line thin"/>
+<text x="48" y="162.8" class="t-s t-n end">+20 dB</text>
+<path d="M56 71.6L656 71.6" class="s-line thin"/>
+<text x="48" y="75.6" class="t-s t-n end">+40 dB</text>
+<path d="M145.362 246L145.362 251" class="s-muted"/>
+<text x="145.362" y="266" class="t-s t-n mid">49 m</text>
+<path d="M238.553 246L238.553 251" class="s-muted"/>
+<text x="238.553" y="266" class="t-s t-n mid">31 m</text>
+<path d="M294.723 246L294.723 251" class="s-muted"/>
+<text x="294.723" y="266" class="t-s t-n mid">25 m</text>
+<path d="M385.362 246L385.362 251" class="s-muted"/>
+<text x="385.362" y="266" class="t-s t-n mid">19 m</text>
+<path d="M444.085 246L444.085 251" class="s-muted"/>
+<text x="444.085" y="266" class="t-s t-n mid">16 m</text>
+<path d="M543.66 246L543.66 251" class="s-muted"/>
+<text x="543.66" y="266" class="t-s t-n mid">13 m</text>
+<path d="M56.0 153.9L62.4 153.7L68.8 153.6L75.1 153.4L81.5 153.2L87.9 153.0L94.3 152.8L100.7 152.6L107.1 152.3L113.4 152.1L119.8 151.8L126.2 151.5L132.6 151.2L139.0 150.9L145.4 150.5L151.7 150.2L158.1 149.8L164.5 149.3L170.9 148.9L177.3 148.5L183.7 148.0L190.0 147.5L196.4 147.0L202.8 146.5L209.2 145.9L215.6 145.3L222.0 144.7L228.3 144.0L234.7 143.3L241.1 142.6L247.5 141.8L253.9 141.1L260.3 140.2L266.6 139.3L273.0 138.4L279.4 137.4L285.8 136.4L292.2 135.3L298.6 134.2L304.9 133.0L311.3 131.8L317.7 130.4L324.1 129.0L330.5 127.5L336.9 125.9L343.2 124.2L349.6 122.4L356.0 120.4L362.4 118.3L368.8 116.0L375.1 113.5L381.5 110.9L387.9 108.0L394.3 104.8L400.7 101.2L407.1 97.4L413.4 93.1L419.8 88.4L426.2 83.3L432.6 78.0L439.0 73.1L445.4 69.6L451.7 68.9L458.1 71.4L464.5 76.4L470.9 82.3L477.3 88.4L483.7 94.2L490.0 99.6L496.4 104.6L502.8 109.2L509.2 113.5L515.6 117.4L522.0 121.1L528.3 124.6L534.7 127.8L541.1 130.9L547.5 133.9L553.9 136.7L560.3 139.3L566.6 141.9L573.0 144.3L579.4 146.7L585.8 149.0L592.2 151.2L598.6 153.4L604.9 155.5L611.3 157.5L617.7 159.5L624.1 161.5L630.5 163.4L636.9 165.3L643.2 167.1L649.6 168.9L656.0 170.7" class="s-cool"/>
+<path d="M56.0 126.2L62.4 125.9L68.8 125.7L75.1 125.4L81.5 125.1L87.9 124.7L94.3 124.3L100.7 123.9L107.1 123.5L113.4 123.0L119.8 122.5L126.2 122.0L132.6 121.4L139.0 120.9L145.4 120.2L151.7 119.6L158.1 118.9L164.5 118.1L170.9 117.3L177.3 116.5L183.7 115.6L190.0 114.7L196.4 113.7L202.8 112.7L209.2 111.6L215.6 110.4L222.0 109.2L228.3 107.9L234.7 106.5L241.1 105.1L247.5 103.5L253.9 101.9L260.3 100.1L266.6 98.2L273.0 96.2L279.4 94.0L285.8 91.7L292.2 89.1L298.6 86.3L304.9 83.4L311.3 80.1L317.7 76.5L324.1 72.6L330.5 68.2L336.9 63.5L343.2 58.5L349.6 53.4L356.0 48.8L362.4 45.5L368.8 44.9L375.1 47.2L381.5 51.7L387.9 57.1L394.3 62.7L400.7 68.2L407.1 73.3L413.4 77.9L419.8 82.2L426.2 86.2L432.6 89.9L439.0 93.3L445.4 96.5L451.7 99.4L458.1 102.2L464.5 104.8L470.9 107.3L477.3 109.7L483.7 111.9L490.0 114.1L496.4 116.1L502.8 118.0L509.2 119.9L515.6 121.7L522.0 123.4L528.3 125.0L534.7 126.6L541.1 128.1L547.5 129.5L553.9 131.0L560.3 132.3L566.6 133.6L573.0 134.9L579.4 136.1L585.8 137.3L592.2 138.4L598.6 139.5L604.9 140.6L611.3 141.6L617.7 142.6L624.1 143.5L630.5 144.5L636.9 145.3L643.2 146.1L649.6 146.9L656.0 147.7" class="s-accent bold"/>
+<text x="329.191" y="54.16" class="t f-accent end">good ground</text>
+<text x="477.277" y="67.24" class="t f-cool">only 1.5 m of ground wire</text>
+<text x="652" y="238" class="t-s end">the 76 cm rod</text>
+</svg>

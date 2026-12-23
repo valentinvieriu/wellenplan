@@ -98,3 +98,20 @@
   text-transform: uppercase;
   color: var(--vp-c-text-3);
 }
+
+/* A table that compares several products (<div class="compare">): narrow cells,
+   so that six columns fit the text column, and a first column that stays in
+   view when the table scrolls sideways on a phone. */
+.vp-doc .compare th,
+.vp-doc .compare td {
+  padding: 6px 8px;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.vp-doc .compare th:first-child,
+.vp-doc .compare td:first-child {
+  position: sticky;
+  left: 0;
+  background-color: var(--vp-c-bg-soft);
+  font-weight: 500;
+}

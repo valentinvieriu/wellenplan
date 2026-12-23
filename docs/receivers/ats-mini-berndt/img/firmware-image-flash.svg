@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="drawing" viewBox="0 0 680 240" role="img">
+<style>
+.drawing{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.f-ink{fill:#1f2937}.f-muted{fill:#5b6675}.f-line{fill:#cbd2db}.f-panel{fill:#f3f5f7}.f-bg{fill:#fff}
+.f-accent{fill:#0f766e}.f-accent-soft{fill:#cfeae6}.f-warm{fill:#b45309}.f-warm-soft{fill:#fbe3c0}
+.f-bad{fill:#c0322b}.f-bad-soft{fill:#f8d5d2}.f-cool{fill:#2563a8}.f-cool-soft{fill:#d3e3f5}.f-good{fill:#15803d}.f-good-soft{fill:#cdebd6}
+.s-ink{stroke:#1f2937}.s-muted{stroke:#5b6675}.s-line{stroke:#cbd2db}.s-panel{stroke:#f3f5f7}.s-bg{stroke:#fff}
+.s-accent{stroke:#0f766e}.s-accent-soft{stroke:#cfeae6}.s-warm{stroke:#b45309}.s-warm-soft{stroke:#fbe3c0}
+.s-bad{stroke:#c0322b}.s-bad-soft{stroke:#f8d5d2}.s-cool{stroke:#2563a8}.s-cool-soft{stroke:#d3e3f5}.s-good{stroke:#15803d}.s-good-soft{stroke:#cdebd6}
+.t,.t-b,.t-n{font-size:14px;fill:#1f2937;stroke:none}.t-s{font-size:12.5px;fill:#5b6675;stroke:none}.t-b{font-weight:650}.t-n{font-variant-numeric:tabular-nums}
+.mid{text-anchor:middle}.end{text-anchor:end}.dash{stroke-dasharray:5 5}.thin{stroke-width:1}.bold{stroke-width:3}
+text.f-ink{fill:#1f2937}text.f-muted{fill:#5b6675}text.f-accent{fill:#0f766e}text.f-warm{fill:#b45309}text.f-bad{fill:#c0322b}text.f-cool{fill:#2563a8}text.f-good{fill:#15803d}text.f-bg{fill:#fff}
+</style>
+<rect class="f-accent-soft s-accent" x="30.0" y="70" width="203.4" height="56"/>
+<rect class="f-panel s-line" x="233.4" y="70" width="193.8" height="56"/>
+<rect class="f-cool-soft s-cool" x="427.2" y="70" width="213.1" height="56"/>
+<rect class="f-panel s-line" x="640.3" y="70" width="9.7" height="56"/>
+<rect class="f-warm" x="35.4" y="70" width="7" height="56"/>
+<path class="s-warm thin" fill="none" d="M38.9 70V44"/>
+<text class="t-b" x="30" y="22">Settings and memories</text><text class="t-s" x="30" y="39">0x9000, 20 KB</text>
+<text class="t-b mid" x="136.6" y="95">Firmware</text><text class="t-s mid" x="136.6" y="113">from 0x10000</text>
+<text class="t-b mid" x="330.3" y="95">Unused</text><text class="t-s mid" x="330.3" y="113">from 0x150000</text>
+<text class="t-b mid" x="533.8" y="95">USB drive</text><text class="t-s mid" x="533.8" y="113">from 0x290000</text>
+<path class="s-accent" fill="none" d="M30.0 150V156H153.3V150"/><text class="t" x="165.3" y="158">written by an installation</text>
+<path class="s-muted" fill="none" d="M30.0 180V186H340.0V180"/><text class="t" x="352.0" y="188">read by a 2 MB backup</text>
+<path class="s-muted" fill="none" d="M30.0 210V216H650.0V210"/><text class="t mid" x="340.0" y="233">read by a full backup</text>
+</svg>

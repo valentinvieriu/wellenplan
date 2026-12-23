@@ -96,27 +96,30 @@ export const receivers: Record<string, Sidebar> = {
       text: "Getting Started",
       items: [
         { text: "Overview", link: ats },
-        { text: "How It Is Organised", link: `${ats}concepts` },
         { text: "Install the Firmware", link: `${ats}flashing` },
         { text: "First Start and Backup", link: `${ats}quick-start` },
-        { text: "Everyday Use", link: `${ats}everyday-use` },
+        { text: "Your First Hour", link: `${ats}everyday-use` },
+        { text: "Other Firmware", link: `${ats}other-firmware` },
       ],
     },
     {
-      text: "Listening",
+      text: "Using the Radio",
       items: [
-        { text: "Controls", link: `${ats}controls` },
+        { text: "Reading the Screen", link: `${ats}screen` },
+        { text: "Knob and Menu", link: `${ats}controls` },
+        { text: "TUNE and the Four Lists", link: `${ats}concepts` },
         { text: "Bands and Presets", link: `${ats}bands` },
         { text: "Scanning", link: `${ats}scanning` },
         { text: "Signal and Noise on the Display", link: `${ats}signal` },
         { text: "Antennas on the ATS Mini", link: `${ats}antennas` },
+        { text: "Backlight and SoftMute Numbers", link: `${ats}hidden-functions` },
       ],
     },
     {
       text: "Decoding",
       items: [
-        { text: "Decoders", link: `${ats}decoders` },
-        { text: "Image Decoders", link: `${ats}image-decoders` },
+        { text: "Text: RTTY and Morse", link: `${ats}decoders` },
+        { text: "Pictures: SSTV and WeFax", link: `${ats}image-decoders` },
       ],
     },
     {
@@ -130,10 +133,7 @@ export const receivers: Record<string, Sidebar> = {
     },
     {
       text: "Help",
-      items: [
-        { text: "Troubleshooting", link: `${ats}troubleshooting` },
-        { text: "Confirm It on Your Radio", link: `${ats}check-on-your-radio` },
-      ],
+      items: [{ text: "Troubleshooting", link: `${ats}troubleshooting` }],
     },
     {
       text: "Background",
@@ -142,7 +142,6 @@ export const receivers: Record<string, Sidebar> = {
         { text: "Inside the Firmware Image", link: `${ats}firmware-image` },
         { text: "Mini Radio Script", link: `${ats}mini-radio-script` },
         { text: "Changelog", link: `${ats}changelog` },
-        { text: "Legacy (2025)", link: `${ats}legacy-2025` },
         { text: "Sources", link: `${ats}sources` },
       ],
     },
