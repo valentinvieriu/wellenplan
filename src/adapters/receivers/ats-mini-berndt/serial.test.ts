@@ -32,16 +32,38 @@ describe("serial link", () => {
     expect(() => parseStatus("Userdata found")).toThrow();
   });
 
-  it("tunes with a band switch only when the radio is in the other band", () => {
+  it("tunes inside the band the radio is in, and changes the band only when it must", () => {
     const fm = parseStatus("400,6400,84,FM ,FM ,5,10,16,6,4.70");
-    const sw = parseStatus("400,6070,84,SW ,AM ,5,0,0,0,4.84");
-    const narrow = { ...sw, band: "SW2" };
-    expect(sends(link.tune!({ khz: 102800, mode: "FM" }, fm))).toEqual(["F10280"]);
-    expect(sends(link.tune!({ khz: 102800, mode: "FM" }, sw))).toEqual(["B0", "F10280"]);
-    expect(sends(link.tune!({ khz: 6070, mode: "AM" }, fm))).toEqual(["B19", "F6070"]);
-    expect(sends(link.tune!({ khz: 9500, mode: "AM" }, sw))).toEqual(["F9500"]);
-    expect(sends(link.tune!({ khz: 9500, mode: "AM" }, narrow))).toEqual(["B19", "F9500"]);
+    const all = parseStatus("400,6070,84,SW ,LSB,5,0,0,0,4.84");
+    const sw2 = { ...all, band: "SW2" };
+    const tune = (khz: number, mode: "AM" | "FM" | "USB", now?: typeof fm) => {
+      const { commands, expect: then } = link.tune!({ khz, mode }, now);
+      return [...sends(commands), then.khz, then.mode, then.band];
+    };
+    expect(tune(102800, "FM", fm)).toEqual(["F10280\n", 102800, "FM", "FM"]);
+    expect(tune(102800, "FM", all)).toEqual(["B0\n", "F10280\n", 102800, "FM", "FM"]);
+    expect(tune(6160, "AM", fm)).toEqual(["B6\n", "F6160\n", 6160, "AM", "SW2"]);
+    // The all-band entry takes every frequency. `m` goes back one mode, `M` on to the next.
+    expect(tune(9500, "AM", all)).toEqual(["m\n", "F9500\n", 9500, "AM", "SW"]);
+    expect(tune(9500, "USB", all)).toEqual(["M\n", "F9500\n", 9500, "USB", "SW"]);
+    expect(tune(9500, "USB", fm)).toEqual(["B9\n", "m\n", "F9500\n", 9500, "USB", "SW4"]);
+    expect(tune(9500, "AM", { ...sw2, mode: "AM" })).toEqual([
+      "B9\n",
+      "F9500\n",
+      9500,
+      "AM",
+      "SW4",
+    ]);
+    // From anywhere: always name the band.
+    expect(tune(6160, "AM")).toEqual(["B6\n", "F6160\n", 6160, "AM", "SW2"]);
     expect(() => link.tune!({ khz: 40000, mode: "AM" }, fm)).toThrow(RangeError);
+    // Such a step leaves the radio ready for the next one.
+    expect(link.tune!({ khz: 6160, mode: "AM" }).commands[0].nextMs).toBeLessThan(1000);
+  });
+
+  it("reads the signal the radio sends on its own", () => {
+    expect(link.signal!("13\t0")).toEqual({ rssi: 13, snr: 0 });
+    expect(link.signal!("400,6070,84,SW ,AM ,5,0,0,0,4.84")).toBeUndefined();
   });
 
   it("builds clock, volume and file commands without a line ending", () => {
@@ -136,7 +158,6 @@ describe("serial link", () => {
       expect(textFrom(`Title\n${header}\nrest`, end.starts)).toBe(`${header}\nrest`);
       expect(textFrom("Title\n", end.starts)).toBe("");
     }
-    expect(link.tuneModes).toEqual(["FM", "AM"]);
   });
 });
 

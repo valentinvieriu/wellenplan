@@ -24,6 +24,8 @@ export function heuristicIonosphere(): IonospherePort {
           targetTags: q.targetTags,
           status: q.status,
           lastHeard: q.lastHeard,
+          powerKw: q.powerKw,
+          beam: q.beam,
         });
     },
   };

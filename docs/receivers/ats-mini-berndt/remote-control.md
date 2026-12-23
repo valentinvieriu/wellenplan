@@ -217,12 +217,16 @@ In order: the fixed text `400`, frequency (units of 10 kHz in FM), BFO, band, mo
 - **`9999`** takes 5 seconds plus about 0.4 seconds per memory. A slot outside 1 to 64 gives `Error in line:`. A record with the frequency `09999` frees its slot.
 - **`copy`** handles about four lines per second. Afterwards the radio also loads `user.txt` again and says so.
 - **Ask for the scan list** with a character that is no command. Use `!`, never a digit.
+- **Modes:** `M` goes from AM to LSB to USB, and `m` goes back. The mode is kept when you change between AM bands. Coming from FM, the radio starts in AM.
+- **After `F`,** the first signal line in AM, up to about half a second later, can still belong to the frequency before.
 
 ### Wellenplan's Radio Control {#radio-page}
 
-[Radio Control](/radio-control/using) runs on a local copy of this site and uses these commands from the browser, so you need no terminal. It shows the status, tunes in FM and AM, sets volume and clock, takes screenshots, runs a scan and edits the settings, memories and station directory.
+[Radio Control](/radio-control/using) runs on a local copy of this site and uses these commands from the browser, so you need no terminal. It shows the status, tunes in FM, AM, LSB and USB, sets volume and clock, takes screenshots, runs a scan and edits the settings, memories and station directory.
 
-It is slower than it has to be: it waits 6.5 seconds after every command, also after letters. Memories go out as a `9999` block with only the changed slots, one every 0.45 seconds. The other two lists go out with `copy`, one line every 0.35 seconds, after a look at the free space. Then it reads the list back and compares. Close it before you open a terminal: only one program can use the port.
+The [Planner](/planner/using-the-planner#radio) tunes the radio with them too.
+
+Band, frequency and mode steps follow each other 0.55 seconds apart. After `?` it waits 5.5 seconds, and 6.5 seconds after the rest. Memories go out as a `9999` block with only the changed slots, one every 0.45 seconds. The other two lists go out with `copy`, one line every 0.35 seconds, after a look at the free space. Then it reads the list back and compares. Close it before you open a terminal: only one program can use the port.
 
 ## Sources {#sources}
 

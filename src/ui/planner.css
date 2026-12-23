@@ -42,7 +42,8 @@
 .pl-btn:hover {
   border-color: var(--vp-c-text-3);
 }
-.pl-btn:disabled {
+.pl-btn:disabled,
+.pl-btn[aria-disabled="true"] {
   opacity: 0.55;
   cursor: default;
 }

@@ -97,6 +97,57 @@ describe("propagation sanity", () => {
     const none = predictPath({ khz: 6000, rx, at: at(20), conditions: cond });
     expect(none.reasons[0].code).toBe("site-unknown");
   });
+  it("a small or unregistered shortwave transmitter is possible at best", () => {
+    const run = (powerKw?: number | "unlisted", khz = 6000) =>
+      predictPath({
+        khz,
+        tx: ROU,
+        rx,
+        at: at(20),
+        conditions: cond,
+        targetTags: ["Eu"],
+        lastHeard: "2026-11",
+        powerKw,
+      });
+    expect(run(300).score).toBe(run().score);
+    expect(run(300).level).toBe("likely");
+    expect(run(50).score).toBe(run().score - 10);
+    for (const kw of [1, 15, "unlisted"] as const) expect(run(kw).level).toBe("possible");
+    // Not on medium wave: the register is shortwave only.
+    expect(run("unlisted", 1000).score).toBe(run(undefined, 1000).score);
+  });
+  it("the beam counts where it is known, else the target area", () => {
+    const run = (beam?: number | "all", khz = 6000) =>
+      predictPath({
+        khz,
+        tx: ROU,
+        rx,
+        at: at(20),
+        conditions: cond,
+        targetTags: ["SAm"],
+        beam,
+      }).score;
+    const none = run() + 8;
+    // Munich lies at about 292 degrees from Tiganesti.
+    expect(run(290)).toBe(none + 15);
+    expect(run(250)).toBe(none - 8);
+    expect(run(110)).toBe(none - 20);
+    expect(run("all")).toBe(run());
+    expect(run(290, 1000)).toBe(run(undefined, 1000));
+  });
+  it("a frequency over the MUF skips you or escapes", () => {
+    const codes = (khz: number, km: number) =>
+      predictPath({
+        khz,
+        tx: destinationPoint(rx, 90, km),
+        rx,
+        at: at(20),
+        conditions: cond,
+      }).reasons.map((r) => r.code);
+    expect(codes(6000, 400)).toContain("skip-zone");
+    expect(codes(6000, 1500)).toContain("below-muf");
+    expect(codes(21500, 1500)).toContain("above-muf");
+  });
   it("bands, sun and activities", () => {
     expect(bandFor(6000)?.id).toBe("49m");
     expect(bandFor(7150)?.id).toBe("sw-other");

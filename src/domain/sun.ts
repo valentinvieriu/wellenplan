@@ -3,8 +3,8 @@
 
 const RAD = Math.PI / 180;
 
-/** Sun's elevation above the horizon in degrees (no refraction), at a place and time. */
-export function solarElevationDeg(lat: number, lon: number, at: Date): number {
+/** Where the sun stands straight overhead. */
+export function sunOverhead(at: Date): { lat: number; lon: number } {
   const jd = at.getTime() / 86400000 + 2440587.5;
   const n = jd - 2451545.0;
   const L = 280.46 + 0.9856474 * n;
@@ -14,7 +14,14 @@ export function solarElevationDeg(lat: number, lon: number, at: Date): number {
   const dec = Math.asin(Math.sin(eps) * Math.sin(lambda));
   const ra = Math.atan2(Math.cos(eps) * Math.sin(lambda), Math.cos(lambda));
   const gmst = (280.46061837 + 360.98564736629 * n) * RAD;
-  const lha = gmst + lon * RAD - ra;
+  return { lat: dec / RAD, lon: (((((ra - gmst) / RAD + 180) % 360) + 360) % 360) - 180 };
+}
+
+/** Sun's elevation above the horizon in degrees (no refraction), at a place and time. */
+export function solarElevationDeg(lat: number, lon: number, at: Date): number {
+  const sun = sunOverhead(at);
+  const dec = sun.lat * RAD;
+  const lha = (lon - sun.lon) * RAD;
   const s =
     Math.sin(lat * RAD) * Math.sin(dec) + Math.cos(lat * RAD) * Math.cos(dec) * Math.cos(lha);
   return Math.asin(Math.max(-1, Math.min(1, s))) / RAD;

@@ -51,12 +51,28 @@ _What to set, then every reason with its points, largest first._
 
 - At the top is what to set on the radio. **Nearest audible** jumps to the next frequency below or above.
 - **Why likely** lists the reasons behind the score.
+- **Transmitter** shows [where the station is and where it points](#transmitter).
 - **On 6160 in these hours** lists everyone on the frequency. "expect interference" marks a clash.
-- **Full schedule** has the times in UTC, the language, the target, the transmitter site and every other frequency of the station. It says so when the site is a guess.
+- **Full schedule** has the times in UTC, the language, the target and every other frequency of the station.
 - **Antenna** gives [the size to set](#antenna).
 - **Export lines** has the lines for `user.txt` and `mem.txt` with **Copy**.
 
-An FM station shows its transmitter instead: site, distance, power, position and polarization, with a drawing of how to hold the whip. **Where this comes from** lists the evidence, and **Same programme on other frequencies** starts with the nearest mast.
+### Where the transmitter is {#transmitter}
+
+The globe shows the way of the signal, from the transmitter (the mast) to you, with today's day and night on the ground. You look across the path towards the north; the arrow in the corner shows where north is.
+
+- **The high line** is the signal, in the colour of its level: green for likely, amber for possible, red for unlikely. It bounces off the ionosphere, lands beyond you in the [skip zone](/learn/day-night-and-the-sun#propagation), or escapes into space. On long paths the bounces are drawn too high, or you would not see them.
+- **The line on the ground** is yellow in daylight, brown in twilight and grey in the dark.
+- **The leaf** is the beam. Green covers you, grey passes beside you or points away. Rings mean a station that sends in all directions. Its width is a drawing.
+- **Power** and **Beam** come from the [HFCC register](./sources.md#hfcc). Many small stations and some large ones are not in it. Both count in the [score](./how-we-calculate.md#beam).
+- **Map** opens the site on OpenStreetMap.
+
+**Check** asks two other services about this very station:
+
+- **Usable frequencies on this path** opens [KC2G](./sources.md#links), which works with measured data. Read the chart at the current hour, in UTC: a frequency between the two lines can reach you. Close to the upper line is best, above it is too high.
+- **Listen in Twente** tunes a public receiver in the Netherlands to the frequency. Silent there too? Then the station is probably off the air, or the band is closed. Loud there and silent here points to your antenna or your noise.
+
+An FM station shows its own transmitter: site, distance, power, position and polarization, with a drawing of how to hold the whip. **Where this comes from** lists the evidence, and **Same programme on other frequencies** starts with the nearest mast.
 
 ## Find one station or frequency {#find}
 
@@ -105,6 +121,8 @@ The Planner covers 12 hours, starting one hour before the current one, and reach
 | **/**   | go to the find box                  |
 | **↑ ↓** | walk through the list or the bands  |
 | **F**   | fill the window with the Planner    |
+| **T**   | [tune the radio](#radio)            |
+| **W**   | what is this? (radio connected)     |
 | **Esc** | close what is open, leave full view |
 
 ## Set your antenna {#antenna}
@@ -123,6 +141,35 @@ The answer for one station is under **Antenna** in its details, where you can ch
 _A dipole for 94.5 MHz: 76 cm on each side._
 
 For a rod below FM the answer is "fully out". For a rod or wire longer than a fifth of the wave the best length cannot be calculated: start fully out and try shorter. The rules are in [The antenna's size](./how-we-calculate.md#antenna-size), and [Antenna types](/learn/antennas/types) explains the kinds.
+
+## Connect your radio {#radio}
+
+With the USB cable, the Planner tunes your ATS Mini for you. This needs a [local copy](/radio-control/using#local-only) of the site (`vp run dev`) in Chrome, Edge or Opera. Elsewhere, or without a radio, the Planner is as described above.
+
+Click **Connect radio** in the top bar. A green dot on the button means the radio is plugged in and the browser already knows it; then a station's details also offer **Connect and tune**. Choose the baud rate on the [Radio Control page](/radio-control/using#connect), which shares the connection. It stays open until you click **Disconnect**, reload, or pull the cable, and no other program can use the port meanwhile.
+
+A bar now shows the radio's frequency, mode and band, and the station the plan has there (click it to show it). It also shows the signal, live in AM and from the last reading in FM and sideband (LSB, USB), and when the frequency was read. The page does not follow the knob.
+
+### Tune {#radio-tune}
+
+Click **Tune radio** in the details, or press **T**. In **My list** each row has a small tune button.
+
+- The Planner sets band, frequency and mode (AM, LSB, USB or FM). A band that already holds the frequency is left as it is. Step and bandwidth stay as they are on the radio. The volume never changes, and nothing is written to the radio's lists or files.
+- The radio moves about half a second after the click and is read back about 4 seconds later. For 5 seconds after that it takes nothing, so the button counts down (**Tuning in 3 s**). If you pick another station meanwhile, the last one counts. Just after a reload the radio may miss the first try; the Planner then tries once more, which takes about 17 seconds.
+- If the plan shows another time, you can still tune; a remark says when the station is on air.
+- Tick **Follow my selection** and the radio goes to every station you pick that is on air now. With the arrow keys it tunes when you stop. It is off until you tick it, and off again after a disconnect.
+
+### What is this? {#radio-what}
+
+Turn the knob until you hear something, then click **What is this?** or press **W**. The Planner reads the frequency, goes to now and shows who is there, within 2 kHz in AM or 50 kHz in FM.
+
+### Check a band {#radio-check}
+
+Choose a shortwave or mediumwave band at **Now** and click the button with its name, such as **Check SW7**. The radio goes through up to 15 of the best likely and possible stations, about 5 seconds each, notes the signal and returns to where it was. You hear it, so leave the knob alone. **Stop** ends the check, and so does **Stop the check** in Radio Control. Only AM broadcasts are checked, because the radio reports its signal by itself only in AM.
+
+A **Radio** column in the list then shows the measured SNR in dB beside the forecast, and a dot marks where the radio is. 0 dB means nothing above the noise. A signal does not prove which station it is. Readings count for an hour and are gone after a reload.
+
+The [USB cable adds noise](/receivers/ats-mini-berndt/signal#usb-cable), so these values are lower than on battery. To listen without it, pull the cable after tuning: the radio stays on its frequency and the Planner goes on working.
 
 ## Take favourites to the radio {#my-list}
 
@@ -152,7 +199,7 @@ A scan from your radio adds the stations you really receive.
 
 ![The import window with a preview of five stations and the button Import 5 stations.](./img/using-the-planner-import.png){width=520}
 
-FM stations join the FM band, with their RDS name if the scan has one. Other frequencies get the mark **on your radio** in the list. A station from `memo.txt` only shows that you stored it, not that you heard it.
+FM stations join the FM band, with their RDS name if the scan has one. Other frequencies get the mark **imported** in the list. A station from `memo.txt` only shows that you stored it, not that you heard it.
 
 Imports belong to the place you scanned from and appear only there. **Clear imported** removes them for the current place. The file stays in your browser.
 

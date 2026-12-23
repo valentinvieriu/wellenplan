@@ -4,7 +4,7 @@ import { describe, it, expect } from "vite-plus/test";
 import type { IngestIO } from "../../../ports/index.ts";
 import { eibi } from "./index.ts";
 import { parseReadme, parseSkedCsv, resolveSites } from "./parse.ts";
-import { seasonRange } from "./season.ts";
+import { seasonRange } from "../season.ts";
 
 const dir = new URL("./fixtures/", import.meta.url);
 const csv = await readFile(new URL("sked-b26.csv", dir));

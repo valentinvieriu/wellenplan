@@ -30,6 +30,7 @@ To write one, start with [Write a receiver adapter](/project/fork-and-adapt#writ
 | Part                                          | Gives                                                          |
 | --------------------------------------------- | -------------------------------------------------------------- |
 | `tune`, `setVolume`, `setClock`, `screenshot` | The controls on **Overview**. `tuneModes` limits the modes.    |
+| `signal`                                      | The live signal, and the Planner's band check                  |
 | `scan`, `lastScan`                            | The scan section, with import into the Planner                 |
 | `settings`                                    | A table of `SettingField`s with explanation, range and `basis` |
 | `memories`                                    | Numbered slots. `write(to, from)` sends only what differs.     |
@@ -37,7 +38,9 @@ To write one, start with [Write a receiver adapter](/project/fork-and-adapt#writ
 | `drive`, `readFile`                           | The **Files** tab, and size checks for every file that is read |
 | `notes`                                       | Side effects, shown beside volume, clock and scan              |
 
-- **A command** (`LinkCommand`) says what to send, how to recognise the end of the reply (`end`) and how to read it (`parse`). `lineMs`, `firstLineMs` and `maxGapMs` set the pauses when it sends a file line by line.
+- **`tune`** returns the commands and where the radio should end up (`LinkTune`). [Tuning from the Planner](/planner/using-the-planner#radio) needs only `status` and `tune`; its band check also needs `signal`.
+- **`signal`** reads the lines the radio sends on its own. `signalModes` names the modes it sends them in, if not all.
+- **A command** (`LinkCommand`) says what to send, how to recognise the end of the reply (`end`) and how to read it (`parse`). `lineMs`, `firstLineMs` and `maxGapMs` set the pauses when it sends a file line by line. `nextMs` shortens the rest after it.
 - **An `idle` reply** ends with silence. Its `starts` function names the first valid line, and everything before it is dropped.
 - **`unsolicited`** marks lines the radio sends without being asked.
 - **A write** (`LinkWrite`) holds the file text, warnings, problems that stop it, and the commands. The page runs them, reads the list back and compares.

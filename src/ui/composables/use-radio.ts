@@ -1,17 +1,39 @@
-// The Radio page's connection to the receiver: the port (Web Serial), its
-// speed, connect and disconnect, and `ask`, which runs one piece of work at a
-// time. The page's tabs share one session.
+// The site's connection to the receiver: the port (Web Serial), its speed,
+// connect and disconnect, `ask`, which runs one piece of work at a time, and
+// on top of it tuning and the signal readings. The Planner and Radio Control
+// share one session, so moving between the two pages keeps the port open.
 
-import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from "vue";
+import {
+  computed,
+  effectScope,
+  onMounted,
+  reactive,
+  ref,
+  shallowReactive,
+  shallowRef,
+  watch,
+} from "vue";
 import type {
   LinkCommand,
   LinkDrive,
+  LinkSignal,
   LinkStatus,
   LinkWrite,
   ReceiverProfile,
 } from "../../ports/index.ts";
 import type { Store } from "../../app/storage.ts";
 import { createRadioLink, type LinkProgress, type RadioLink } from "../../app/radio-link.ts";
+import {
+  dialKey,
+  middle,
+  setsMode,
+  SETTLE_MS,
+  surveyRadio,
+  tuneRadio,
+  type Reading,
+  type TuneIO,
+  type TuneTarget,
+} from "../../app/radio-tune.ts";
 import {
   BAUD_RATES,
   radioGranted,
@@ -25,13 +47,43 @@ import {
 export type Run = <T>(command: LinkCommand<T>) => Promise<T>;
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
+/** "94.50 MHz", "6070 kHz". */
+export const dialText = ({ khz, mode }: TuneTarget): string =>
+  mode === "FM" ? `${(khz / 1000).toFixed(2)} MHz` : `${Math.round(khz)} kHz`;
+/** A status older than this says little: the knob may have been turned since. */
+const LATELY_MS = 60_000;
+/** Readings noted after tuning, and for how long; later ones may belong to wherever the knob went. */
+const KEEP_READINGS = 5;
+const COLLECT_MS = 8000;
+/** The radio sends a reading about every second; after this long without one it has stopped. */
+const SIGNAL_MS = 4000;
 const megabytes = (bytes: number) => `${(bytes / 1024 / 1024).toFixed(3)} MB`;
 
+/** Where the radio is: read from it, or only sent there. */
+export interface RadioPlace {
+  readonly status: LinkStatus;
+  readonly read: boolean;
+  /** Since when, as a timestamp. */
+  readonly at: number;
+}
+
+let shared: RadioSession | undefined;
+
 /**
+ * The site's one session. It outlives the page that asks for it: the port stays
+ * open until Disconnect, a reload, or the cable is pulled.
  * @param enabled false where the page must not talk to a radio (the published
  *   site): the session then never opens a port.
  */
-export function useRadio(receiver: ReceiverProfile, store: Store, enabled: boolean) {
+export function useRadio(receiver: ReceiverProfile, store: Store, enabled: boolean): RadioSession {
+  const session = (shared ??= effectScope(true).run(() =>
+    createSession(receiver, store, enabled),
+  )!);
+  onMounted(session.start);
+  return session;
+}
+
+function createSession(receiver: ReceiverProfile, store: Store, enabled: boolean) {
   const link = receiver.link;
 
   const supported = ref(false);
@@ -51,9 +103,27 @@ export function useRadio(receiver: ReceiverProfile, store: Store, enabled: boole
   const statusAt = ref(0);
   /** The drive as last listed, if the radio can list it. */
   const drive = ref<LinkDrive>();
+  /** The port ended by itself: the cable was pulled, or the radio switched off. */
+  const lost = ref(false);
+  const here = shallowRef<RadioPlace>();
+  /** Where the radio is being tuned to. */
+  const tuning = shallowRef<TuneTarget>();
+  /** The last reading the radio sent on its own, wherever it is tuned. */
+  const signal = shallowRef<Reading>();
+  /** What was measured on each frequency (`dialKey`), shortly after tuning there. */
+  const readings = shallowReactive(new Map<string, Reading>());
+  /** A survey under way: which of its stations it is on. */
+  const surveying = ref<{ index: number; total: number }>();
   let radio: RadioLink | undefined;
   let ticker: ReturnType<typeof setInterval> | undefined;
-  let unwatch: (() => void) | undefined;
+  let started = false;
+  let stopSurvey = false;
+  /** The readings since the radio arrived where it is, and from when to when they count. */
+  let heard: LinkSignal[] = [];
+  let settledAt = 0;
+  let collectUntil = 0;
+  /** Ends the rest a tuning step takes. */
+  let wake: (() => void) | undefined;
 
   const rates = computed(() =>
     [...new Set([...BAUD_RATES, link?.baudRate ?? 9600])].toSorted((a, b) => a - b),
@@ -80,33 +150,37 @@ export function useRadio(receiver: ReceiverProfile, store: Store, enabled: boole
     return `${busy.value}…`;
   });
 
-  onMounted(async () => {
+  /** Looks for the radio's port. Called when a page that uses the session is shown. */
+  async function start() {
+    note.value = "";
+    if (started) return;
+    started = true;
     supported.value = serialSupported();
     if (!link || !supported.value || !enabled) return;
     const saved = store.get<number>("radio-baud");
     if (saved && rates.value.includes(saved)) baud.value = saved;
     granted.value = await radioGranted(link);
-    unwatch = watchRadio(async () => (granted.value = await radioGranted(link)));
+    watchRadio(async () => (granted.value = await radioGranted(link)));
     radio = createRadioLink(
       link,
       webSerial(link, () => baud.value),
       {
         onProgress: (p) => (progress.value = p),
-        onClose(lost) {
+        onSignal: hear,
+        onClose(gone) {
           connected.value = false;
+          lost.value = gone;
           progress.value = { phase: "idle", pending: 0 };
-          if (lost)
+          signal.value = undefined;
+          moved();
+          clearInterval(ticker);
+          wake?.();
+          if (gone)
             error.value = "The connection to the radio was lost. Was it unplugged or switched off?";
         },
       },
     );
-    ticker = setInterval(() => (clock.value = Date.now()), 250);
-  });
-  onBeforeUnmount(() => {
-    clearInterval(ticker);
-    unwatch?.();
-    void radio?.close();
-  });
+  }
   watch(baud, (value) => store.set("radio-baud", value));
 
   /** Runs one piece of work on the radio; one at a time. False when it failed: the reason is in `error`. */
@@ -134,11 +208,17 @@ export function useRadio(receiver: ReceiverProfile, store: Store, enabled: boole
   /** A message for the banner, from a tab. */
   const fail = (text: string) => void (error.value = text);
   const tell = (text: string) => void (note.value = text);
+  /** The listener has read the message. */
+  function dismiss() {
+    error.value = "";
+    note.value = "";
+    lost.value = false;
+  }
 
   const readStatus = async (run: Run) => {
-    status.value = await run(link!.status());
-    statusAt.value = Date.now();
-    return status.value;
+    const now = await run(link!.status());
+    arrive(now, true);
+    return now;
   };
   const refresh = () => ask("Reading the status", async (run) => void (await readStatus(run)));
   /** Lists the drive, for the file reads that check sizes against it. */
@@ -146,15 +226,173 @@ export function useRadio(receiver: ReceiverProfile, store: Store, enabled: boole
     link?.drive ? (drive.value = await run(link.drive())) : undefined;
   const readDrive = () => ask("Reading the drive", async (run) => void (await listDrive(run)));
 
-  /** Opens the port at the chosen speed and reads the status once. `choose` shows the browser's port list again. */
-  async function connect(choose = false) {
-    if (!link || !radio || connecting.value || connected.value) return;
+  // --------------------------------------------------- tuning and signal
+
+  /** The radio is on another frequency now, or has confirmed the one it was sent to. */
+  function arrive(now: LinkStatus, read: boolean) {
+    const before = here.value;
+    here.value = { status: now, read, at: Date.now() };
+    if (read) {
+      status.value = now;
+      statusAt.value = Date.now();
+    }
+    const confirms = read && !!before && !before.read && dialKey(before.status) === dialKey(now);
+    if (!confirms) {
+      // It never got there: what was noted for that frequency belongs elsewhere.
+      if (read && before && !before.read) readings.delete(dialKey(before.status));
+      heard = [];
+      settledAt = read ? 0 : Date.now() + SETTLE_MS;
+      collectUntil = Date.now() + COLLECT_MS;
+      signal.value = undefined;
+    }
+    // A radio (or a mode) without readings of its own still reports one with its status.
+    if (read && !heard.length && now.rssi !== undefined && now.snr !== undefined) {
+      readings.set(dialKey(now), { rssi: now.rssi, snr: now.snr, at: Date.now() });
+    }
+  }
+  /** Commands that take the radio elsewhere go out now: what it reports meanwhile belongs to neither place. */
+  function leave() {
+    const before = here.value;
+    // Given up before it was confirmed: the radio may never have been there.
+    if (tuning.value && before && !before.read) readings.delete(dialKey(before.status));
+    settledAt = Infinity;
+    signal.value = undefined;
+  }
+  /** Something else has moved the radio, a scan for example: where it is now is not known. */
+  function moved() {
+    here.value = undefined;
+    heard = [];
+    settledAt = 0;
+  }
+  function hear(reading: LinkSignal) {
+    const at = Date.now();
+    if (at < settledAt) return;
+    // A reading in a mode that sends none: the knob has moved the radio.
+    const mode = here.value?.status.mode;
+    if (mode && link?.signalModes && !link.signalModes.includes(mode)) return;
+    signal.value = { ...reading, at };
+    if (!here.value || heard.length >= KEEP_READINGS || at > collectUntil) return;
+    heard.push(reading);
+    readings.set(dialKey(here.value.status), middle(heard, at)!);
+  }
+
+  const rest = (ms: number) =>
+    new Promise<void>((resolve) => {
+      const end = () => {
+        clearTimeout(timer);
+        wake = undefined;
+        resolve();
+      };
+      const timer = setTimeout(end, ms);
+      wake = end;
+    });
+  /** Resolves when the radio takes the next command, or when that no longer matters. */
+  async function ready(over = () => false) {
+    for (;;) {
+      const until = radio!.readyAt();
+      if (!connected.value || until <= Date.now() || over()) return;
+      progress.value = { phase: "waiting", pending: 1, until };
+      await rest(until - Date.now());
+    }
+  }
+  const tuneIO = (run: Run): TuneIO => ({ run, rest, leave, at: arrive, ready: () => ready() });
+  /** Where the radio is, if it said so lately. */
+  const lately = () =>
+    here.value?.read && Date.now() - here.value.at < LATELY_MS ? here.value.status : undefined;
+  /** The radio was on that target when it was last asked, and that was not long ago. */
+  function isOn(target: TuneTarget): boolean {
+    const now = tuning.value ? undefined : lately();
+    if (!now || !link || dialKey(now) !== dialKey(target)) return false;
+    return now.mode === target.mode || !setsMode(link, target.mode);
+  }
+
+  /**
+   * Tunes the radio, connecting first if need be (the browser may then ask for
+   * the port, so call it from a click). While one target is under way a new one
+   * takes over. False when it did not work: the reason is in `error`.
+   */
+  async function tune(target: TuneTarget): Promise<boolean> {
+    if (!link?.tune) return false;
+    if (tuning.value) {
+      if (tuning.value.khz !== target.khz || tuning.value.mode !== target.mode) {
+        tuning.value = target;
+        busy.value = `Tuning to ${dialText(target)}`;
+        wake?.();
+      }
+      return true;
+    }
+    if (busy.value || (!connected.value && !(await connect(false, false)))) return false;
+    tuning.value = target;
+    let there = false;
+    const ok = await ask(`Tuning to ${dialText(target)}`, async (run) => {
+      const end = await tuneRadio(link, tuneIO(run), () => tuning.value!, lately());
+      there = end.there;
+      if (!there) {
+        fail(
+          `The radio is on ${dialText(end.status)}, not ${dialText(end.target)}. It did not take the command; try again.`,
+        );
+      } else if (end.status.mode !== end.target.mode) {
+        tell(
+          `The radio is in ${end.status.mode}. ${setsMode(link, end.target.mode) ? "It did not change to" : "Set"} ${end.target.mode}${setsMode(link, end.target.mode) ? "; try again" : " on the radio: the mode cannot be changed from here"}.`,
+        );
+      }
+    });
+    tuning.value = undefined;
+    return ok && there;
+  }
+
+  /**
+   * Measures the signal on each of the targets, then goes back to where the
+   * radio was. True when it went through, false when it failed or was stopped.
+   */
+  async function survey(targets: readonly TuneTarget[]): Promise<boolean> {
+    if (!link?.tune || !link.signal || !connected.value || busy.value || !targets.length) {
+      return false;
+    }
+    stopSurvey = false;
+    surveying.value = { index: 0, total: targets.length };
+    let measured = 0;
+    const ok = await ask("Checking the signals", async (run) => {
+      const from = await readStatus(run);
+      const io = tuneIO(run);
+      const stopped = () => stopSurvey;
+      measured = await surveyRadio(
+        link,
+        { ...io, ready: () => ready(stopped), heard: () => heard, stopped },
+        targets,
+        from,
+        (index) => (surveying.value = { index, total: targets.length }),
+      );
+      surveying.value = undefined;
+      // Stopped before the first step: the radio is still where it was.
+      if (here.value?.read) progress.value = { phase: "idle", pending: 0 };
+      else await tuneRadio(link, io, () => from, here.value?.status);
+      if (!measured && !stopSurvey) {
+        fail(["The radio sent no signal readings.", link.notes?.signal].filter(Boolean).join(" "));
+      }
+    });
+    surveying.value = undefined;
+    return ok && measured > 0 && !stopSurvey;
+  }
+  function endSurvey() {
+    stopSurvey = true;
+    wake?.();
+  }
+
+  /**
+   * Opens the port at the chosen speed. `choose` shows the browser's port list
+   * again; `read` asks the radio where it is. True when the port is open.
+   */
+  async function connect(choose = false, read = true): Promise<boolean> {
+    if (connected.value) return true;
+    if (!link || !radio || connecting.value) return false;
     error.value = "";
     note.value = "";
+    lost.value = false;
     if (choose || !granted.value) {
       const picked = await requestRadio(link);
       granted.value = await radioGranted(link);
-      if (!picked) return;
+      if (!picked) return false;
     }
     connecting.value = true;
     answered.value = false;
@@ -164,16 +402,27 @@ export function useRadio(receiver: ReceiverProfile, store: Store, enabled: boole
     } catch (e) {
       error.value = message(e);
       granted.value = await radioGranted(link);
-      return;
+      return false;
     } finally {
       connecting.value = false;
     }
-    await refresh();
+    ticker = setInterval(() => {
+      clock.value = Date.now();
+      if (signal.value && clock.value - signal.value.at > SIGNAL_MS) signal.value = undefined;
+    }, 250);
+    // The radio ignores a question that comes too soon after another program's last one: ask twice.
+    if (read) {
+      await ask("Reading the status", async (run) => {
+        await readStatus(run).catch(() => readStatus(run));
+      });
+    }
+    return true;
   }
 
   /** Closes the port, so other programs can use it. A running command ends there. */
   async function disconnect() {
     await radio?.close();
+    lost.value = false;
     error.value = "";
     note.value = "Disconnected. The radio's port is free for other programs.";
   }
@@ -223,9 +472,22 @@ export function useRadio(receiver: ReceiverProfile, store: Store, enabled: boole
     status,
     statusAt,
     drive,
+    lost,
+    here,
+    tuning,
+    signal,
+    readings,
+    surveying,
+    start,
+    tune,
+    survey,
+    endSurvey,
+    isOn,
+    moved,
     ask,
     fail,
     tell,
+    dismiss,
     readDrive,
     listDrive,
     send,
@@ -236,5 +498,5 @@ export function useRadio(receiver: ReceiverProfile, store: Store, enabled: boole
   });
 }
 
-/** One connection to the radio, shared by the page and its tabs. Refs are unwrapped: `radio.connected`. */
-export type RadioSession = ReturnType<typeof useRadio>;
+/** One connection to the radio, shared by the pages that use it. Refs are unwrapped: `radio.connected`. */
+export type RadioSession = ReturnType<typeof createSession>;

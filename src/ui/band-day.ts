@@ -63,8 +63,9 @@ export function bandPosition(khz: number, bands: readonly Band[] = DAY_BANDS): n
   return i - 1 + (khz - centres[i - 1]) / (centres[i] - centres[i - 1]);
 }
 
-/** Just below the MUF, where the F2 layer may or may not return it. */
-export const isAtLimit = (p: Prediction) => p.reasons.some((r) => r.code === "near-muf");
+const LIMIT = new Set<string | undefined>(["near-muf", "above-muf", "skip-zone"]);
+/** Around the MUF, where the F2 layer may or may not return it. */
+export const isAtLimit = (p: Prediction) => p.reasons.some((r) => LIMIT.has(r.code));
 
 /** The bands of one row, as text, by what happens to them and why. */
 export function dayWords(row: DayRow) {
@@ -80,7 +81,7 @@ export function dayWords(row: DayRow) {
     likely: bandsWith("likely", DAY_BANDS, row.cells),
     /** Under the MUF, but the D layer takes a good part. */
     weakened: possible(false),
-    /** Just below the MUF. */
+    /** Around the MUF. */
     atLimit: possible(true),
     escapes: bandsWith("escapes", DAY_BANDS, row.cells),
   };

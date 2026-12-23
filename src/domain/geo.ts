@@ -14,6 +14,14 @@ export function wrapLon(lon: number): number {
   return ((((lon + 180) % 360) + 360) % 360) - 180;
 }
 
+/** The Maidenhead grid square, as radio amateurs write a place: "JN58", 1 by 2 degrees. */
+export function gridSquare({ lat, lon }: LatLon): string {
+  const x = Math.min(359.999, wrapLon(lon) + 180);
+  const y = Math.min(179.999, Math.max(0, lat + 90));
+  const letter = (i: number) => String.fromCharCode(65 + Math.floor(i));
+  return `${letter(x / 20)}${letter(y / 10)}${Math.floor((x % 20) / 2)}${Math.floor(y % 10)}`;
+}
+
 /** Shortest distance over the Earth's surface, in km (haversine). */
 export function distanceKm(aLat: number, aLon: number, bLat: number, bLon: number): number {
   const p1 = aLat * RAD;

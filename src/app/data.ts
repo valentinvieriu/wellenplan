@@ -8,7 +8,11 @@ import { loadSchedule, mergeSchedules } from "../domain/schedule.ts";
 
 type UrlFn = (path: string) => string;
 
-const isStations = (k?: string) => k === "stations";
+type Entry = DataManifest["sources"][number];
+
+/** The entries of one kind; an entry without a kind is a schedule (older manifests). */
+const ofKind = (m: DataManifest, kind: Entry["kind"]) =>
+  m.sources.filter((src) => (src.kind ?? "schedule") === kind && src.file);
 
 export async function loadManifest(url: UrlFn): Promise<DataManifest> {
   const res = await fetch(url("/data/manifest.json"));
@@ -20,14 +24,12 @@ export async function loadManifest(url: UrlFn): Promise<DataManifest> {
 /** The FM lists of all station sources. A list that does not load counts as empty; a thrown fetch rejects. */
 export async function loadFmLists(manifest: DataManifest, url: UrlFn): Promise<FmEntry[]> {
   const lists = await Promise.all(
-    manifest.sources
-      .filter((src) => isStations(src.kind))
-      .map(async (src) => {
-        const r = await fetch(url(`/data/${src.file}`));
-        if (!r.ok) return [];
-        const list: FmEntry[] = await r.json();
-        return list;
-      }),
+    ofKind(manifest, "stations").map(async (src) => {
+      const r = await fetch(url(`/data/${src.file}`));
+      if (!r.ok) return [];
+      const list: FmEntry[] = await r.json();
+      return list;
+    }),
   );
   return lists.flat();
 }
@@ -35,9 +37,7 @@ export async function loadFmLists(manifest: DataManifest, url: UrlFn): Promise<F
 /** All schedule sources, merged into one. */
 export async function loadSchedules(manifest: DataManifest, url: UrlFn): Promise<RuntimeSchedule> {
   const loaded = await Promise.all(
-    manifest.sources
-      .filter((src) => !isStations(src.kind))
-      .map((src) => loadSchedule(url(`/data/${src.file}`))),
+    ofKind(manifest, "schedule").map((src) => loadSchedule(url(`/data/${src.file}`))),
   );
   if (!loaded.length) throw new Error("No schedule sources in the data manifest");
   return mergeSchedules(loaded);

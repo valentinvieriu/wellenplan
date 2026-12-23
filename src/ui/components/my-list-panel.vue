@@ -10,6 +10,8 @@ import { downloadText, fmtKhz, fmtLocal, plural, unitOf, type Selection } from "
 import type { Lanes } from "../lanes.ts";
 import { currentOrNext, isOnAir, slotsOfItem, untilText } from "../rows.ts";
 import { useExports } from "../composables/use-exports.ts";
+import type { RadioSession } from "../composables/use-radio.ts";
+import TuneButton from "./tune-button.vue";
 
 const props = defineProps<{
   items: readonly ListItem[];
@@ -18,6 +20,8 @@ const props = defineProps<{
   lanes: Lanes;
   at: Date;
   receiver: ReceiverProfile;
+  /** The radio's connection; absent where there can be none. */
+  radio?: RadioSession;
   canUndo: boolean;
   langName: (code: string) => string;
 }>();
@@ -105,6 +109,13 @@ const control = !!props.receiver.link && import.meta.env.DEV;
               </span>
               <b v-if="l.score !== undefined" class="s" :class="l.level">{{ l.score }}</b>
             </button>
+            <TuneButton
+              v-if="radio"
+              small
+              :radio="radio"
+              :target="l.item"
+              :name="`${fmtKhz(l.item.khz)} ${unitOf(l.item.khz)} ${l.item.label}`"
+            />
             <button
               type="button"
               class="pl-btn quiet square"

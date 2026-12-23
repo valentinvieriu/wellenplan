@@ -3,10 +3,10 @@
 // the three lists stand, and the tools (a scan, the drive and its files).
 import { computed, onBeforeUnmount, ref, watch } from "vue";
 import type { ImportedStation, Mode } from "../../../domain/types.ts";
-import type { LinkCommand, LinkStations } from "../../../ports/index.ts";
+import type { LinkCommand } from "../../../ports/index.ts";
 import { changeText } from "../../../app/radio-edit.ts";
 import type { RadioDocs } from "../../composables/use-radio-docs.ts";
-import type { RadioSession, Run } from "../../composables/use-radio.ts";
+import { dialText, type RadioSession, type Run } from "../../composables/use-radio.ts";
 import { readTime } from "./when.ts";
 
 const props = defineProps<{ radio: RadioSession; docs: RadioDocs; placeLabel: string }>();
@@ -16,7 +16,7 @@ const link = computed(() => props.radio.link!);
 const receiver = computed(() => props.radio.receiver);
 
 const shot = ref("");
-const scan = ref<LinkStations>();
+const scan = computed(() => props.docs.scan);
 const shotType = ref("");
 const shotAt = ref(0);
 const tuneValue = ref("");
@@ -84,8 +84,6 @@ const countText = (id: string, list: RadioDocs["settings"]) => {
       : "Built-in directory in use";
   return `${n} ${n === 1 ? "setting" : "settings"}`;
 };
-const fmtKhz = (s: { khz: number; mode: Mode }) =>
-  s.mode === "FM" ? `${(s.khz / 1000).toFixed(2)} MHz` : `${s.khz} kHz ${s.mode}`;
 const each = async (run: Run, commands: readonly LinkCommand<void>[]) => {
   for (const command of commands) await run(command);
 };
@@ -121,27 +119,9 @@ function tune() {
     props.radio.fail("Enter a frequency: MHz for FM, kHz for everything else.");
     return;
   }
-  const target = { khz: tuneMode.value === "FM" ? value * 1000 : value, mode: tuneMode.value };
-  void props.radio.ask(`Tuning to ${fmtKhz(target)}`, async (run) => {
-    // The commands depend on the band the radio is in; a knob may have moved it.
-    const now =
-      props.radio.status && Date.now() - props.radio.statusAt < 60_000
-        ? props.radio.status
-        : await props.radio.readStatus(run);
-    await each(run, link.value.tune!(target, now));
-    const after = await props.radio.readStatus(run);
-    if (!after) return;
-    // Both in kHz: 95.50 MHz and 9550 kHz are the same number in the radio's own units.
-    const wanted = target.mode === "FM" ? Math.round(target.khz / 10) * 10 : Math.round(target.khz);
-    if (Math.round(after.khz) !== wanted) {
-      props.radio.fail(
-        `The radio is on ${fmtKhz(after)}, not ${fmtKhz(target)}. It did not take the command; try again.`,
-      );
-    } else if (after.mode !== target.mode) {
-      props.radio.tell(
-        `The radio is in ${after.mode} mode. The mode is changed on the radio, not from here.`,
-      );
-    }
+  void props.radio.tune({
+    khz: tuneMode.value === "FM" ? value * 1000 : value,
+    mode: tuneMode.value,
   });
 }
 
@@ -177,25 +157,6 @@ const shotExt = computed(() =>
   shotType.value === "image/bmp" ? "bmp" : shotType.value.split("/")[1] || "bin",
 );
 
-const noScan = () =>
-  props.radio.tell(
-    ["The radio found no stations.", link.value.notes?.scan].filter(Boolean).join(" "),
-  );
-const startScan = () =>
-  props.radio.ask("Scanning (this can take a minute)", async (run) => {
-    scan.value = await run(link.value.scan!());
-    if (!scan.value.stations.length) noScan();
-  });
-const lastScan = () =>
-  props.radio.ask("Fetching the last scan", async (run) => {
-    scan.value = await run(link.value.lastScan!());
-    if (!scan.value.stations.length)
-      props.radio.tell(
-        ["The radio holds no scan result. Start a scan first.", link.value.notes?.scan]
-          .filter(Boolean)
-          .join(" "),
-      );
-  });
 function importScan() {
   if (!scan.value?.stations.length) return;
   emit("importScan", scan.value.stations);
@@ -223,7 +184,8 @@ function importScan() {
           <dl class="stats">
             <div v-if="radio.status.rssi !== undefined">
               <dt>Signal (RSSI / SNR)</dt>
-              <dd>{{ radio.status.rssi }} / {{ radio.status.snr ?? "?" }}</dd>
+              <dd v-if="radio.signal">{{ radio.signal.rssi }} / {{ radio.signal.snr }}</dd>
+              <dd v-else>{{ radio.status.rssi }} / {{ radio.status.snr ?? "?" }}</dd>
             </div>
             <div v-if="radio.status.batteryV !== undefined">
               <dt>Battery</dt>
@@ -231,7 +193,8 @@ function importScan() {
             </div>
           </dl>
           <p class="hint">
-            A snapshot: the page does not follow the radio's knob. Refresh after you turn it.
+            The frequency is a snapshot: the page does not follow the radio's knob. Refresh after
+            you turn it.<template v-if="radio.signal"> The signal is live.</template>
           </p>
         </template>
         <p v-else class="hint">
@@ -352,7 +315,9 @@ function importScan() {
           while it does.<template v-if="radio.status"> It is on {{ band }} now.</template>
         </p>
         <div class="row">
-          <button v-if="link.scan" :disabled="radio.locked" @click="startScan">Start a scan</button>
+          <button v-if="link.scan" :disabled="radio.locked" @click="docs.startScan">
+            Start a scan
+          </button>
           <button v-if="link.lastScan" :disabled="radio.locked" @click="lastScan">
             Fetch the last scan
           </button>
@@ -364,7 +329,7 @@ function importScan() {
           </p>
           <ul class="results">
             <li v-for="(s, i) in scan.stations" :key="i">
-              <span class="freq">{{ fmtKhz(s) }}</span>
+              <span class="freq">{{ dialText(s) }}</span>
               <span class="sname">{{ s.label }}</span>
               <span v-if="s.level !== undefined" class="lvl">level {{ s.level }}</span>
             </li>

@@ -11,24 +11,22 @@
 .mid{text-anchor:middle}.end{text-anchor:end}.dash{stroke-dasharray:5 5}.thin{stroke-width:1}.bold{stroke-width:3}
 text.f-ink{fill:#1f2937}text.f-muted{fill:#5b6675}text.f-accent{fill:#0f766e}text.f-warm{fill:#b45309}text.f-bad{fill:#c0322b}text.f-cool{fill:#2563a8}text.f-good{fill:#15803d}text.f-bg{fill:#fff}
 </style>
-<rect x="120" y="42" width="154.913" height="38" class="f-good-soft"/>
-<text x="197.456" y="66" class="t-b mid f-good">+15</text>
-<rect x="274.913" y="42" width="27.3375" height="38" class="f-warm-soft"/>
-<text x="288.581" y="66" class="t-b mid f-warm">−5</text>
-<rect x="302.25" y="42" width="357.75" height="38" class="f-bad-soft"/>
-<text x="481.125" y="66" class="t-b mid f-bad">−45</text>
-<line x1="302.25" y1="37" x2="302.25" y2="85" class="s-ink"/>
-<text x="302.25" y="31" class="t-s t-n mid">MUF 8.1</text>
+<rect x="120" y="42" width="151.1" height="38" class="f-good-soft"/>
+<text x="180" y="66" class="t-b mid f-good">+15</text>
+<rect x="271.1" y="42" width="62.2" height="38" class="f-warm-soft"/>
+<rect x="333.3" y="42" width="326.7" height="38" class="f-bad-soft"/>
+<text x="496.6" y="66" class="t-b mid f-bad">−45</text>
+<line x1="297.8" y1="37" x2="297.8" y2="85" class="s-ink"/>
+<text x="297.8" y="31" class="t-s t-n mid">MUF 7.9</text>
 <text x="0" y="59" class="t-b">20:00 UTC</text>
 <text x="0" y="76" class="t-s">dark</text>
-<rect x="120" y="122" width="388.237" height="38" class="f-good-soft"/>
-<text x="314.119" y="146" class="t-b mid f-good">+15</text>
-<rect x="508.237" y="122" width="68.5125" height="38" class="f-warm-soft"/>
-<text x="542.494" y="146" class="t-b mid f-warm">−5</text>
-<rect x="576.75" y="122" width="83.25" height="38" class="f-bad-soft"/>
-<text x="618.375" y="146" class="t-b mid f-bad">−45</text>
-<line x1="576.75" y1="117" x2="576.75" y2="165" class="s-ink"/>
-<text x="576.75" y="111" class="t-s t-n mid">MUF 20.3</text>
+<rect x="120" y="122" width="353.8" height="38" class="f-good-soft"/>
+<text x="296.9" y="146" class="t-b mid f-good">+15</text>
+<rect x="473.8" y="122" width="145.7" height="38" class="f-warm-soft"/>
+<rect x="619.5" y="122" width="40.5" height="38" class="f-bad-soft"/>
+<text x="639.8" y="146" class="t-b mid f-bad">−45</text>
+<line x1="536.2" y1="117" x2="536.2" y2="165" class="s-ink"/>
+<text x="536.2" y="111" class="t-s t-n mid">MUF 18.5</text>
 <text x="0" y="139" class="t-b">12:00 UTC</text>
 <text x="0" y="156" class="t-s">daylight</text>
 <line x1="255" y1="26" x2="255" y2="178" class="s-accent bold"/>

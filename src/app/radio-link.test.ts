@@ -93,6 +93,49 @@ describe("radio link", () => {
     expect(radio.closed()).toBe(0);
   });
 
+  it("lets the next command follow at once after one that leaves the radio ready", async () => {
+    const radio = fakeRadio({ "?": ["one\n"] });
+    const run = await connected(radio, { settleMs: 1000 });
+    const step = { ...text("B6", { kind: "none" }), nextMs: 5 };
+    await Promise.all([
+      run.run(step),
+      run.run({ ...step, send: "F6070" }),
+      run.run(text("?", { kind: "line" })),
+    ]);
+    const [b, f, q] = radio.sent;
+    expect(radio.sent.map((s) => s.text)).toEqual(["B6", "F6070", "?"]);
+    expect(f.at - b.at).toBeGreaterThanOrEqual(5);
+    expect(q.at - b.at).toBeLessThan(500);
+    // The question has the link's own quiet time after it.
+    expect(run.readyAt() - q.at).toBeGreaterThanOrEqual(link.quietMs);
+  });
+
+  it("passes on the radio's signal readings, also between commands and in pieces", async () => {
+    let send: ((chunk: Uint8Array) => void) | undefined;
+    const signals: unknown[] = [];
+    const run = createRadioLink(
+      {
+        ...link,
+        signal(line) {
+          const m = /^(\d+)\t(\d+)$/.exec(line);
+          return m ? { rssi: +m[1], snr: +m[2] } : undefined;
+        },
+      },
+      async (onData) => {
+        send = onData;
+        return { write: async () => {}, close: async () => {} };
+      },
+      { openMs: 0, onSignal: (signal) => signals.push(signal) },
+    );
+    await run.open();
+    for (const piece of ["13\t", "0\r\nArtist - Title\r\n2", "4\t11\r\n", "9\t9"])
+      send!(bytes(piece));
+    expect(signals).toEqual([
+      { rssi: 13, snr: 0 },
+      { rssi: 24, snr: 11 },
+    ]);
+  });
+
   it("takes commands only while the port is open, and ends a running one on close", async () => {
     const radio = fakeRadio({});
     const closes: boolean[] = [];
@@ -115,6 +158,17 @@ describe("radio link", () => {
     radio.unplug();
     await expect(run.run(text("?", { kind: "line" }))).rejects.toMatchObject({ status: 503 });
     expect(closes).toEqual([false, true]);
+  });
+
+  it("does not call a port open that was lost while it opened", async () => {
+    const radio = fakeRadio({});
+    const run = createRadioLink(link, radio.open, { ...radio.fast, openMs: 20 });
+    const opening = run.open();
+    setTimeout(radio.unplug, 5);
+    await expect(opening).rejects.toMatchObject({ status: 503 });
+    // Plugged in again, it opens as usual.
+    await run.open();
+    expect(radio.opened()).toBe(2);
   });
 
   it("reads to a marker, to silence, and reads nothing as an empty list", async () => {

@@ -9,6 +9,8 @@ Take what you found in the [Planner](/planner/) to the ATS Mini, and bring a sca
 3. On the radio, set those four in the [menu](/receivers/ats-mini-berndt/controls#menu).
 4. Turn the knob to the frequency.
 
+With the USB cable, [the Planner does this for you](./using-the-planner.md#radio).
+
 With **Radio** above its band list, the Planner uses the names of the radio's **BAND** menu, with two exceptions: `SW2` is called **Europa** there, and `ALL` is called **SW**. The grey name beside it is the meter band, so 6090 kHz is both `SW2` and 49 m. The radio's bands overlap: 7200 to 7300 kHz appears under `40M`, `SW3` and `ALL`. The full table is in [Bands](/receivers/ats-mini-berndt/bands).
 
 ## Take a list to the radio {#plan-to-radio-my-list}

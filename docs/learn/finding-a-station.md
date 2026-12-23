@@ -53,7 +53,7 @@ Shortwave broadcasters send most of their power in one direction, towards the **
 
 <StationBeam />
 
-On the way to the target area, or beyond it, your chances are good too. Beside the beam they are lower. Power counts as well, and the schedule does not list it: with all else equal, 500 kW arrives 17 dB stronger than 10 kW.
+On the way to the target area, or beyond it, your chances are good too. Beside the beam they are lower. Power counts as well: with all else equal, 500 kW arrives 17 dB stronger than 10 kW. The schedule does not list it, but the Planner knows the [registered power](/planner/sources#hfcc) of many stations and shows it in their details.
 
 **What to do:** take the stations that are on now, keep the bands that are open at this hour, and start with a station aimed at your region.
 

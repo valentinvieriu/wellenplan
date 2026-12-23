@@ -7,6 +7,7 @@
 
 import type { LanguageModel } from "ai";
 import type {
+  Beam,
   ActivityDef,
   Band,
   Box,
@@ -20,6 +21,7 @@ import type {
   Prediction,
   ReceiverPreset,
   SourceMeta,
+  TransmitterRecord,
   WeatherHour,
   Window,
 } from "../domain/types.ts";
@@ -46,6 +48,20 @@ export interface ScheduleSource {
   /** Bump when the parser changes, so outputs rebuild even if the raw files didn't. */
   readonly version: number;
   ingest(io: IngestIO): Promise<{ schedule: NormalizedSchedule; rawHash: string; label?: string }>;
+}
+
+/**
+ * A register of shortwave transmitters. The runner joins its powers to the
+ * broadcasts of every ScheduleSource (src/domain/transmitters.ts).
+ */
+export interface TransmitterSource {
+  readonly id: string;
+  readonly meta: SourceMeta;
+  /** Bump when the parser changes. */
+  readonly version: number;
+  ingest(
+    io: IngestIO,
+  ): Promise<{ transmitters: TransmitterRecord[]; rawHash: string; label?: string }>;
 }
 
 /** A remote list of FM transmitters, fetched and normalized at build time. */
@@ -83,6 +99,10 @@ export interface PathQuery {
   readonly status?: "irregular" | "test" | "tentative";
   /** YYYY-MM */
   readonly lastHeard?: string;
+  /** Registered power; "unlisted" when a register was read and does not have the broadcast. */
+  readonly powerKw?: number | "unlisted";
+  /** Registered direction of the antenna; it replaces the target tags in the score. */
+  readonly beam?: Beam;
 }
 
 export type PathPredictor = (q: PathQuery) => Prediction;
@@ -256,6 +276,11 @@ export interface LinkCommand<T> {
    * block that was held up longer (the computer slept) is not continued.
    */
   readonly maxGapMs?: number;
+  /**
+   * Quiet time after this command, when it is not the link's `quietMs`: some
+   * commands leave the radio ready, so the next one may follow almost at once.
+   */
+  readonly nextMs?: number;
   readonly end: LinkReplyEnd;
   /** How long to wait for the reply to start, or to go on (for a bitmap: to finish). Default 5 s. */
   readonly timeoutMs?: number;
@@ -275,6 +300,19 @@ export interface LinkStatus {
   readonly snr?: number;
   readonly batteryV?: number;
   readonly firmware?: string;
+}
+
+/** The strength of what the radio is tuned to, as it reports it. Not calibrated. */
+export interface LinkSignal {
+  readonly rssi: number;
+  readonly snr: number;
+}
+
+/** How to get the radio to a frequency. */
+export interface LinkTune {
+  readonly commands: readonly LinkCommand<void>[];
+  /** Where the radio should be afterwards. A guess until its status is read. */
+  readonly expect: LinkStatus;
 }
 
 /** A list read from the radio: the text as sent, and what it holds. */
@@ -441,8 +479,15 @@ export interface ReceiverLink {
   /** True for a line the radio sends on its own (e.g. a signal reading every second). */
   unsolicited?(line: string): boolean;
   status(): LinkCommand<LinkStatus>;
-  /** The commands that tune to a frequency, given where the radio is now. Throws a RangeError outside its ranges. */
-  tune?(target: { khz: number; mode: Mode }, now: LinkStatus): readonly LinkCommand<void>[];
+  /** Reads a signal reading the radio sends on its own; `undefined` for any other line. */
+  signal?(line: string): LinkSignal | undefined;
+  /** The modes it sends them in. Absent: in every mode. */
+  readonly signalModes?: readonly Mode[];
+  /**
+   * The commands that tune to a frequency. `now` is where the radio is; without
+   * it they must work from anywhere. Throws a RangeError outside the radio's ranges.
+   */
+  tune?(target: { khz: number; mode: Mode }, now?: LinkStatus): LinkTune;
   /** The modes `tune` can put the radio in. Absent: all of the radio's modes. */
   readonly tuneModes?: readonly Mode[];
   setVolume?(value: number): LinkCommand<void>;
@@ -467,8 +512,16 @@ export interface ReceiverLink {
   readonly files?: LinkPart;
   /** The guide page about the serial commands, linked from the page's foot. */
   readonly commands?: LinkPart;
-  /** Side effects the listener should know, shown next to the control. `scan`: when a scan finds nothing. */
-  readonly notes?: { readonly volume?: string; readonly clock?: string; readonly scan?: string };
+  /**
+   * Side effects the listener should know, shown next to the control. `scan`:
+   * when a scan finds nothing; `signal`: when no signal reading arrives.
+   */
+  readonly notes?: {
+    readonly volume?: string;
+    readonly clock?: string;
+    readonly scan?: string;
+    readonly signal?: string;
+  };
 }
 
 export interface AiSettingsLike {
@@ -563,6 +616,8 @@ export interface RegionConfig {
   readonly bandPlan: readonly Band[];
   readonly activities: readonly ActivityDef[];
   readonly fm: readonly FmEntry[];
+  /** A public receiver near the region, to hear whether a station is on the air. */
+  readonly webReceiver?: { readonly label: string; readonly url: (khz: number) => string };
 }
 
 /** wellenplan.config.ts: runtime config, bundled into the browser and readable from Node. */
@@ -597,6 +652,8 @@ export interface WellenplanConfig {
 /** wellenplan.ingest.ts: build-time config, Node only. */
 export interface IngestConfig {
   readonly sources: readonly ScheduleSource[];
+  /** Registers of transmitter power, joined to the schedules. No output file of their own. */
+  readonly transmitters?: readonly TransmitterSource[];
   /** FM transmitter lists, written as docs/public/data/<id>.json (kind "stations"). */
   readonly stations?: readonly StationSource[];
   /** Relative to the repo root. */
@@ -610,7 +667,7 @@ export interface DataManifest {
   readonly sources: readonly {
     readonly id: string;
     /** Absent in older manifests: "schedule". */
-    readonly kind?: "schedule" | "stations";
+    readonly kind?: "schedule" | "stations" | "transmitters";
     readonly meta: SourceMeta;
     readonly version: number;
     /** E.g. the EiBi season "B26". */
@@ -618,8 +675,8 @@ export interface DataManifest {
     readonly rawHash: string;
     /** When this source's output last changed. */
     readonly fetched: string;
-    /** Output file, relative to the data dir. */
-    readonly file: string;
+    /** Output file, relative to the data dir. Absent for "transmitters": their data is in the schedules. */
+    readonly file?: string;
     readonly count: number;
   }[];
 }

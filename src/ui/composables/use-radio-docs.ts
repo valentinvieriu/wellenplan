@@ -4,8 +4,15 @@
 // was sent, and the draft stays as it is when the two differ. File reads get
 // the drive's listing, so that a reply the radio cut short is not taken.
 
-import { reactive, ref } from "vue";
-import type { LinkDrive, MemoryEntry, SettingLine, StationEntry } from "../../ports/index.ts";
+import { effectScope, reactive, ref, shallowRef } from "vue";
+import type {
+  LinkCommand,
+  LinkDrive,
+  LinkStations,
+  MemoryEntry,
+  SettingLine,
+  StationEntry,
+} from "../../ports/index.ts";
 import type { Store } from "../../app/storage.ts";
 import { changeText, sortMemories, sortStations } from "../../app/radio-edit.ts";
 import { useRadioList, useRadioNames } from "./use-radio-list.ts";
@@ -21,7 +28,17 @@ function sameSlot(a: MemoryEntry, b: MemoryEntry): boolean {
   return Object.keys(ra).every((key) => !(key in rb) || ra[key] === rb[key]);
 }
 
-export function useRadioDocs(radio: RadioSession, store: Store) {
+let shared: RadioDocs | undefined;
+
+/**
+ * One set for the whole site, like the session itself: a read or a sync goes on
+ * when the listener leaves the page, and has to end in the lists they come back to.
+ */
+export function useRadioDocs(radio: RadioSession, store: Store): RadioDocs {
+  return (shared ??= effectScope(true).run(() => createDocs(radio, store))!);
+}
+
+function createDocs(radio: RadioSession, store: Store) {
   const link = radio.link;
   const prefix = `radio:${radio.receiver.id}`;
 
@@ -47,6 +64,8 @@ export function useRadioDocs(radio: RadioSession, store: Store) {
   const exported = ref<readonly SettingLine[]>();
   /** The radio has no station list of the listener's and uses its built-in one. Undefined: not read. */
   const builtIn = ref<boolean>();
+  /** What the last scan found, since the page was loaded. */
+  const scan = shallowRef<LinkStations>();
 
   /** What a read found beside the lists; kept too, so a reload shows the same picture. */
   interface Seen {
@@ -61,7 +80,12 @@ export function useRadioDocs(radio: RadioSession, store: Store) {
       builtIn: builtIn.value,
     });
 
+  let restored = false;
+  /** Takes the lists from the browser's storage, where another tab may have changed them. */
   function restore() {
+    // Work under way writes to the lists as they are here.
+    if (restored && radio.busy) return;
+    restored = true;
     memories.restore();
     stations.restore();
     settings.restore();
@@ -190,6 +214,31 @@ export function useRadioDocs(radio: RadioSession, store: Store) {
       }
     });
 
+  // ------------------------------------------------------------- scanning
+
+  const scanning = (label: string, command: () => LinkCommand<LinkStations>, none: string) =>
+    radio.ask(label, async (run) => {
+      scan.value = await run(command());
+      if (!scan.value.stations.length)
+        radio.tell([none, link?.notes?.scan].filter(Boolean).join(" "));
+    });
+  const startScan = async () => {
+    const ok = await scanning(
+      "Scanning (this can take a minute)",
+      () => link!.scan!(),
+      "The radio found no stations.",
+    );
+    // It is on what it found, or somewhere on the way.
+    radio.moved();
+    return ok;
+  };
+  const lastScan = () =>
+    scanning(
+      "Fetching the last scan",
+      () => link!.lastScan!(),
+      "The radio holds no scan result. Start a scan first.",
+    );
+
   return reactive({
     memories,
     stations,
@@ -198,6 +247,9 @@ export function useRadioDocs(radio: RadioSession, store: Store) {
     startMemories,
     exported,
     builtIn,
+    scan,
+    startScan,
+    lastScan,
     restore,
     readMemories,
     readStations,
@@ -212,4 +264,4 @@ export function useRadioDocs(radio: RadioSession, store: Store) {
 }
 
 /** The lists and their read and sync actions, shared by the page's tabs. Refs are unwrapped: `docs.builtIn`. */
-export type RadioDocs = ReturnType<typeof useRadioDocs>;
+export type RadioDocs = ReturnType<typeof createDocs>;

@@ -85,6 +85,7 @@ const LINES = [
     rx: MUNICH,
     at,
     targetTags: [l.tag],
+    beam: l.deg,
     // No live values: the model takes a solar flux of 100 and applies no Kp rule.
     conditions: { fetched: "", errors: [] },
   }),

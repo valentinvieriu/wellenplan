@@ -175,6 +175,9 @@ const importScan = (stations: readonly ImportedStation[]) =>
           >{{ glance }}</span
         >
         <span class="activity">{{ radio.activity }}</span>
+        <button v-if="radio.surveying" class="leave" @click="radio.endSurvey">
+          Stop the check
+        </button>
         <button v-if="radio.connected" class="leave" @click="radio.disconnect">Disconnect</button>
         <span
           class="gap"
@@ -236,9 +239,9 @@ const importScan = (stations: readonly ImportedStation[]) =>
         </p>
         <p class="hint">
           Start with {{ link.baudRate }} Bd, the speed in the receiver profile. If the radio does
-          not answer after you connect, disconnect and try another. The radio takes one command
-          about every {{ radio.quiet }} seconds, so each button needs a moment; the bar at the top
-          shows the wait.
+          not answer after you connect, disconnect and try another. Tuning is quick; for everything
+          else the radio needs about {{ radio.quiet }} seconds between two commands, and the bar at
+          the top shows the wait. The connection stays open when you go to the Planner.
         </p>
       </section>
 
@@ -399,6 +402,9 @@ const importScan = (stations: readonly ImportedStation[]) =>
 }
 .radio .strip .leave {
   margin-left: auto;
+}
+.radio .strip .leave + .leave {
+  margin-left: 0;
 }
 /* The radio's quiet time between two commands, filling up. */
 .radio .strip .gap {

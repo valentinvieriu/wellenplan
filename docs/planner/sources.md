@@ -13,6 +13,7 @@ Where the Planner's data comes from, under which terms, and how it stays fresh.
 | Data                     | Source                                                                   | Fetched                   |
 | ------------------------ | ------------------------------------------------------------------------ | ------------------------- |
 | Shortwave and mediumwave | [EiBi](#eibi) schedule                                                   | weekly, into static files |
+| Shortwave power, beams   | [HFCC](#hfcc) register                                                   | weekly, into static files |
 | FM transmitters          | [German Wikipedia](#fm-transmitters-in-germany) and Bayerischer Rundfunk | weekly, BR by hand        |
 | Weather, thunderstorms   | [Open-Meteo](#live-sources)                                              | live, in your browser     |
 | Solar flux, Kp           | [NOAA](#live-sources)                                                    | live, in your browser     |
@@ -63,6 +64,44 @@ The score needs a distance, so every broadcast needs a site. The first rule that
 5. **No site.** The broadcast gets a flat score of 40.
 
 Rules 3 and 4 are guesses, and the station's details say so.
+
+## HFCC {#hfcc}
+
+EiBi does not list how strong a transmitter is. Most broadcasters register their transmissions with the [HFCC](https://new.hfcc.org/), the coordination conference for shortwave, and it publishes the register as [public data files](https://new.hfcc.org/data/). Wellenplan downloads the file of the season, for example `b26allx2.zip`, and takes the frequency, hours, site, power and antenna direction from it. The first rule that fits gives a broadcast its power:
+
+1. **Same frequency, overlapping hours, site within 150 km.** If EiBi's site is a guess, the same country is enough.
+2. **Same site, other frequency.** The lowest power registered within 30 km counts.
+3. **Not in the register.** The [score](./how-we-calculate.md#transmitter-power) then treats it like a small station.
+
+The first rule also gives the direction of the antenna, for more than a third of the shortwave broadcasts. It counts in the [score](./how-we-calculate.md#beam), and the details of a station [draw it on a globe](./using-the-planner.md#transmitter).
+
+About half of the shortwave broadcasts get a power. Most of the others are in East Asia. Medium wave is not in the register.
+
+HFCC calls the files public and marks its site "All Rights Reserved"; it states no licence for reuse. Wellenplan publishes only the power and the direction per broadcast, not the file.
+
+## Ionosphere {#ionosphere}
+
+The usual state of the ionosphere comes from the CCIR maps of foF2, which the ITU publishes with [Recommendation P.1239](https://www.itu.int/rec/R-REC-P.1239/en). They do not change, so nothing is downloaded: `src/domain/fof2-table.ts` holds the average around the globe for every 10 degrees of latitude, every second hour, every month, and a quiet and an active sun. That is 4,320 numbers, typically within 10 percent of the full maps. `node scripts/ionosphere-table.ts` makes the table from a copy of the coefficients in the [source code of prop.kc2g.com](https://github.com/arodland/prop). We found no licence terms for the coefficients themselves; the table is our own average.
+
+## Coastlines and borders {#borders}
+
+The globe in a station's details uses the 1:110m outlines of [Natural Earth](https://www.naturalearthdata.com/), which are in the public domain. `node scripts/world-map.ts` writes them to `src/ui/world.json`. The globe needs no map service.
+
+## Links to other services {#links}
+
+**Check** in a station's details opens two free services. Wellenplan takes no data from them, and nothing is sent until you click.
+
+| Service                                                | Why this one                                                                                                                                                                                                 |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [KC2G path page](https://prop.kc2g.com/ptp/)           | Takes both ends from the link and draws the highest and lowest usable frequency for the next 24 hours, from measured ionosondes. Your place goes along as a grid square such as `JN58`, about 110 by 150 km. |
+| [WebSDR in Twente](http://websdr.ewi.utwente.nl:8901/) | A public receiver that opens on the frequency in the link: you hear whether the station is on the air. The region names it (`webReceiver` in `regions/<name>/region.ts`).                                    |
+
+Compared on 23 December 2026 and not linked:
+
+- [VOACAP Online](https://www.voacap.com/hf/) says the most about signal strength, but it opens empty: it ignores a path in the link. To use it, type in the two grid squares that the KC2G page shows. It calculates with monthly averages.
+- [Proppy](https://soundbytes.asia/proppy/) uses the ITU's method and knows shortwave broadcasting. We found no link format for a single path.
+- [DR2W](https://dr2w.de/) shows maps for amateur bands and whole continents only.
+- [short-wave.info](https://www.short-wave.info/) lists who is on a frequency, which the Planner already does.
 
 ## Weather and space weather {#live-sources}
 
@@ -117,20 +156,19 @@ The reach ignores hills and antenna directions, so some stations in the list wil
 
 ## Not used, and why {#not-used-and-why}
 
-| Source                                | Reason                                                                          |
-| ------------------------------------- | ------------------------------------------------------------------------------- |
-| FMLIST, FMSCAN, fmdx.org, bandscan.de | Their terms ask for written permission before reuse.                            |
-| Bundesnetzagentur transmitter data    | Only for a closed user group, and passing it on is forbidden.                   |
-| Wikidata                              | No reliable property for RDS PI codes.                                          |
-| Radio Data Center                     | Licensed data.                                                                  |
-| GFZ Potsdam Kp                        | No CORS header, so a browser cannot read it. NOAA has the same index.           |
-| KC2G and GIRO ionosondes              | Measured foF2 and MUF. No CORS header, so they need a download step or a proxy. |
-| Austria RTR                           | Open FM data, not imported yet. It would help near the Alps.                    |
-| [HFCC](https://new.hfcc.org/)         | Shortwave coordination data with power and antennas, not imported yet.          |
+| Source                                | Reason                                                                                                                                                                                                                     |
+| ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| FMLIST, FMSCAN, fmdx.org, bandscan.de | Their terms ask for written permission before reuse.                                                                                                                                                                       |
+| Bundesnetzagentur transmitter data    | Only for a closed user group, and passing it on is forbidden.                                                                                                                                                              |
+| Wikidata                              | No reliable property for RDS PI codes.                                                                                                                                                                                     |
+| Radio Data Center                     | Licensed data.                                                                                                                                                                                                             |
+| GFZ Potsdam Kp                        | No CORS header, so a browser cannot read it. NOAA has the same index.                                                                                                                                                      |
+| KC2G and GIRO ionosondes              | Measured foF2 and MUF, the next step for the model. KC2G's contour maps can be read from a browser, its station list and path data cannot. No terms of use found; GIRO's data is reported as non-commercial (CC BY-NC-SA). |
+| Austria RTR                           | Open FM data, not imported yet. It would help near the Alps.                                                                                                                                                               |
 
 ## Refreshing the data {#refreshing-the-data}
 
-The published site refreshes itself: every Monday at 05:17 UTC a GitHub workflow downloads the EiBi and Wikipedia sources and redeploys if something changed. If a download fails, the site keeps its last data.
+The published site refreshes itself: every Monday at 05:17 UTC a GitHub workflow downloads the EiBi, HFCC and Wikipedia sources and redeploys if something changed. If a download fails, the site keeps its last data.
 
 On a local copy, run:
 

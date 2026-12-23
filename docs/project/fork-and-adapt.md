@@ -227,11 +227,14 @@ The full type is `NormalizedBroadcast` in `src/domain/types.ts`. Add the source 
 ```ts
 export default defineIngest({
   sources: [eibi({ season: "auto" }), mySchedule()],
+  transmitters: [hfcc({ season: "auto" })], // power for the shortwave score
   stations: [/* see the next section */],
   outDir: "docs/public/data",
   rawDir: "data/raw",
 });
 ```
+
+Leave `powerKw` out unless your source knows it: `vp run ingest` adds it to every schedule from the `transmitters` list. A `TransmitterSource` returns `{ transmitters, rawHash }`; `src/adapters/ingest/hfcc/` is the example. Without one, power plays no part in the score.
 
 ## 5. Add a station source {#add-a-station-source}
 

@@ -18,7 +18,7 @@ const props = defineProps<{
 
 const EARTH_KM = 6371;
 /** The picture from edge to edge, in km along the ground from the transmitter. */
-const [WEST, EAST] = [-90, 1710];
+const [WEST, EAST] = [-90, 2210];
 /** Where the model turns a ray around, and a little sky above the layer. */
 const [MIRROR_KM, TOP_KM] = [300, 440];
 

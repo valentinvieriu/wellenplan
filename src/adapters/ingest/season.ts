@@ -1,4 +1,4 @@
-// EiBi season codes. "A" is the summer season, from the last Sunday of March;
+// Shortwave season codes, shared by EiBi and HFCC. "A" is the summer season, from the last Sunday of March;
 // "B" the winter season, from the last Sunday of October. A27 = summer 2027,
 // B26 = winter 2026/2027 (it runs into March 2027 but keeps the 26).
 

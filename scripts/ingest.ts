@@ -14,6 +14,8 @@ import { fileURLToPath } from "node:url";
 import config from "../wellenplan.ingest.ts";
 import type { DataManifest, IngestIO } from "../src/ports/index.ts";
 import { encodeSchedule, stringifyStored } from "../src/domain/schedule-codec.ts";
+import { addPower } from "../src/domain/transmitters.ts";
+import type { TransmitterRecord } from "../src/domain/types.ts";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const args = process.argv.slice(2);
@@ -63,9 +65,36 @@ const now = new Date().toISOString();
 const entries: DataManifest["sources"][number][] = [];
 let anyChanged = false;
 
+// The transmitter registers come first: their powers go into the schedules.
+const transmitters: TransmitterRecord[] = [];
+for (const source of config.transmitters ?? []) {
+  console.log(`[${source.id}]`);
+  const { transmitters: records, rawHash, label } = await source.ingest(makeIO());
+  transmitters.push(...records);
+  const old = previous.sources?.find((s) => s.id === source.id);
+  const changed = force || !old || old.rawHash !== rawHash || old.version !== source.version;
+  if (changed) anyChanged = true;
+  entries.push({
+    id: source.id,
+    kind: "transmitters",
+    meta: source.meta,
+    version: source.version,
+    ...(label ? { label } : {}),
+    rawHash,
+    fetched: changed || !old ? now : old.fetched,
+    count: records.length,
+  });
+}
+
 for (const source of config.sources) {
   console.log(`[${source.id}]`);
-  const { schedule, rawHash, label } = await source.ingest(makeIO());
+  const { schedule: plain, rawHash, label } = await source.ingest(makeIO());
+  const schedule = transmitters.length ? addPower(plain, transmitters) : plain;
+  if (schedule.powerListed) {
+    const sw = schedule.broadcasts.filter((b) => b.khz >= 1710);
+    const known = sw.filter((b) => b.powerKw !== undefined).length;
+    console.log(`  power known for ${known} of ${sw.length} shortwave broadcasts`);
+  }
   const file = `${source.id}.json`;
   const text = stringifyStored(encodeSchedule(source.id, schedule));
   const old = previous.sources?.find((s) => s.id === source.id);

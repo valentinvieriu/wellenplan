@@ -13,9 +13,9 @@ The Planner gives you a short list of broadcasts worth trying. It does not tell 
 
 - **Your noise.** A switching power supply next to the radio can hide a station with a score of 80. [Signal and noise](/learn/signal-and-noise#noise-hunt) shows how to find such sources.
 - **Your antenna.** The score assumes that you can hear a signal once it arrives.
-- **Transmitter power and faults.** The schedule does not list the power, and a station can be off the air for repair.
+- **The exact transmitter power, and faults.** The power is what the operator [registered](./sources.md#hfcc), in rough classes, and a station can be off the air for repair.
 - **Last-minute changes.** Schedules change during the season. The site fetches new data once a week.
-- **The ionosphere of the moment.** The model is a rule of thumb, not a ray-tracing program. [How we calculate](./how-we-calculate.md#limits) lists its limits.
+- **The ionosphere of the moment.** The model takes the usual values for the month and the solar flux. It is a rule of thumb, not a ray-tracing program. [How we calculate](./how-we-calculate.md#limits) lists its limits.
 
 ::: tip
 Try the green ones first, then listen. If you note what you hear, you can [calibrate the model](./how-we-calculate.md#how-to-calibrate-it-yourself) for your place.

@@ -18,7 +18,9 @@
 
 ![The Connect card with three hints, the baud rate 9600 and the button Connect.](./img/using-connect.png)
 
-The bar at the top now shows **Connected** and the speed. The radio takes one command about every 7 seconds, so every button needs a moment.
+The bar at the top now shows **Connected** and the speed. The [Planner](/planner/using-the-planner#radio) uses the same connection, so it stays open when you change pages, until you click **Disconnect**, reload, or pull the cable.
+
+Tuning is quick. Other commands need about 7 seconds between them, so most buttons take a moment.
 
 If the radio does not answer, click **Disconnect** and try another baud rate. Some radios answer at 115200. Click **Disconnect** too before you open a terminal program or flash firmware, because only one program can use the port.
 
@@ -85,8 +87,8 @@ All keys are in [Setting values](/receivers/ats-mini-berndt/files#setting-values
 
 ## Overview: tune, look, scan {#overview}
 
-- **Now on the radio** shows frequency, signal, SNR and battery from the last reading. It does not follow the knob; click **Refresh**.
-- **Tune to** works in FM and AM.
+- **Now on the radio** shows frequency, signal, SNR and battery from the last reading. The signal is live in AM. The frequency does not follow the knob; click **Refresh**. You can open the Planner while a list is read or synced: the work goes on, and its result is here when you come back.
+- **Tune to** works in FM, AM, LSB and USB.
 - **Volume** also switches AutoMute off and unmutes the radio.
 - **Clock** sets the time from your computer, without the offset to UTC. The EiBi names can be wrong until the radio gets the time by RDS.
 - **Take a screenshot** fetches the radio's screen, and you can save the picture.
@@ -107,6 +109,8 @@ This tab shows the files on the radio's drive and the free space, and opens text
 ## What was tested {#tested}
 
 All tests were made on one ATS Mini V4. Reading works. The write commands stored 27 stations, 19 memories and a `setting.txt` correctly when a test program sent them. A sync from the browser itself, long lists and an empty `user.txt` have not been tried on a radio yet. Start with a backup and small changes.
+
+On 23 December 2026 tuning, band and mode changes, FM, the live signal and reading the frequency were run from the Planner on a real V4.
 
 ## Why only on a local copy {#local-only}
 

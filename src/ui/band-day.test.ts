@@ -10,7 +10,7 @@ describe("bandDay", () => {
     expect(DAY_BANDS.at(-1)?.id).toBe("16m");
   });
   it("opens the low bands at night and the high ones by day", () => {
-    expect(dayWords(winter[40])).toMatchObject({ likely: "49 m, 41 m", escapes: "31 m to 16 m" });
+    expect(dayWords(winter[40])).toMatchObject({ likely: "49 m to 31 m", escapes: "25 m to 16 m" });
     expect(dayWords(winter[24])).toMatchObject({
       likely: "25 m to 16 m",
       weakened: "49 m to 31 m",
@@ -19,7 +19,7 @@ describe("bandDay", () => {
   it("keeps the high bands open longer in June", () => {
     const [winterNight, summerNight] = [winter, bandDay("summer")].map((d) => dayWords(d[38]));
     expect(winterNight.likely).not.toContain("19 m");
-    expect(summerNight.likely).toContain("16 m");
+    expect(summerNight.likely).toContain("19 m");
   });
 });
 

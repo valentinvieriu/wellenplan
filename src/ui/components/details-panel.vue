@@ -12,7 +12,7 @@ import type {
   Slot,
   Window,
 } from "../../domain/types.ts";
-import type { ReceiverProfile } from "../../ports/index.ts";
+import type { ReceiverProfile, RegionConfig } from "../../ports/index.ts";
 import { BANDS, bandFor } from "../../domain/bands.ts";
 import {
   codeName,
@@ -39,9 +39,7 @@ import {
 import { candidatesAt } from "../dial.ts";
 import { nearestAudible, type Near } from "../find.ts";
 import {
-  bearing,
   compass,
-  distKm,
   fmColor,
   fmtKhz,
   fmtLocal,
@@ -55,10 +53,16 @@ import {
 } from "../helpers.ts";
 import type { Lanes } from "../lanes.ts";
 import { currentOrNext, isOnAir, listItemOf, untilText } from "../rows.ts";
+import { dialKey } from "../../app/radio-tune.ts";
 import type { AntennaSetup } from "../composables/use-antenna.ts";
+import type { RadioSession } from "../composables/use-radio.ts";
+import { isFmKhz } from "../find.ts";
+import { isFresh, targetOf } from "../on-radio.ts";
 import { useExports } from "../composables/use-exports.ts";
 import AntennaAdvice from "./antenna-advice.vue";
 import StationOverview from "./station-overview.vue";
+import TransmitterPath from "./transmitter-path.vue";
+import TuneButton from "./tune-button.vue";
 import WhipFigure from "./whip-figure.vue";
 
 const props = defineProps<{
@@ -70,10 +74,16 @@ const props = defineProps<{
   lanes: Lanes;
   window: Window;
   at: Date;
+  /** The clock: a radio can only be tuned to what is on air now. */
+  now: Date;
+  /** The radio's connection; absent where there can be none. */
+  radio?: RadioSession;
   place: Place;
   inList: boolean;
   canAsk: boolean;
   receiver: ReceiverProfile;
+  /** A public receiver to compare with. */
+  webReceiver?: RegionConfig["webReceiver"];
   antenna: AntennaSetup;
   langName: (code: string) => string;
   targetName: (code: string) => string;
@@ -104,7 +114,7 @@ const title = computed(
     slot.value?.broadcast.station ??
     act.value?.label ??
     fm.value?.name ??
-    `Nothing on air at ${fmtLocal(props.at)}`,
+    (isFmKhz(khz.value) ? "No station known here" : `Nothing on air at ${fmtLocal(props.at)}`),
 );
 const onAir = computed(() => !!slot.value && isOnAir(slot.value, props.at));
 const item = computed<ListItem | undefined>(() => listItemOf(props.selection));
@@ -139,6 +149,19 @@ const notes = computed(() => {
   if (b?.service === "utility" && listenMode(b) === "USB")
     out.push("A single-sideband service: use USB; in AM the voice sounds garbled.");
   return [...out, ...hint.value.notes];
+});
+
+// ------------------------------------------------------------- the radio
+const target = computed(() => targetOf(props.selection));
+/** The radio plays what is on air now, whatever time the plan shows. */
+const remark = computed(() => {
+  const s = slot.value;
+  if (!s || isOnAir(s, props.now)) return undefined;
+  return s.from > props.now ? `On air from ${fmtLocal(s.from)}.` : "No longer on air.";
+});
+const reading = computed(() => {
+  const r = props.radio?.readings.get(dialKey(target.value));
+  return r && isFresh(r, props.now.getTime()) ? r : undefined;
 });
 
 // --------------------------------------------------------------- reasons
@@ -206,17 +229,6 @@ const next = computed(() => {
 // ----------------------------------------------------------------- facts
 const labels = computed(() => props.schedule.labels);
 const siteName = (key: string | undefined) => (key ? props.schedule.sites[key]?.name : undefined);
-const site = computed(() => {
-  const key = slot.value?.broadcast.siteKey;
-  const s = key ? props.schedule.sites[key] : undefined;
-  if (!s) return undefined;
-  const { lat, lon } = props.place;
-  const deg = bearing(lat, lon, s.lat, s.lon);
-  return {
-    name: s.name,
-    path: `${Math.round(distKm(lat, lon, s.lat, s.lon)).toLocaleString()} km, ${Math.round(deg)}° ${compass(deg)}`,
-  };
-});
 const unusual = computed(() => (slot.value ? statusText(slot.value.broadcast) : undefined));
 const heard = computed(() => {
   const ym = slot.value?.broadcast.lastHeard;
@@ -374,6 +386,18 @@ const lines = computed(() =>
           <dd>{{ hint.bandwidth }}</dd>
         </div>
       </dl>
+      <TuneButton
+        v-if="radio"
+        :radio="radio"
+        :target="target"
+        :name="`${fmtKhz(khz)} ${unitOf(khz)}`"
+        :remark="remark"
+      />
+      <p v-if="reading" class="meas">
+        Measured on your radio at {{ fmtLocal(new Date(reading.at)) }}:
+        <b>SNR {{ reading.snr }} dB</b
+        ><template v-if="!reading.snr">, nothing above the noise</template>.
+      </p>
       <ul v-if="notes.length" class="notes">
         <li v-for="n in notes" :key="n">{{ n }}</li>
       </ul>
@@ -398,6 +422,16 @@ const lines = computed(() =>
       <p v-if="unusual" class="pl-note">{{ unusual }}</p>
       <p v-if="heard?.old" class="pl-note">{{ heard.text }}: it may have left the air since.</p>
     </section>
+
+    <TransmitterPath
+      v-if="slot"
+      :slot="slot"
+      :prediction="sample?.prediction"
+      :schedule="schedule"
+      :place="place"
+      :at="at"
+      :web-receiver="webReceiver"
+    />
 
     <p v-if="act">{{ act.note }}</p>
 
@@ -429,8 +463,14 @@ const lines = computed(() =>
         </p>
       </section>
       <p v-else>
-        The schedule has nothing on {{ khz }} kHz in these hours. A signal here may be a local
-        noise, a station that is not listed, or one next to it.
+        <template v-if="isFmKhz(khz)">
+          No FM list has a station on {{ fmtKhz(khz) }} MHz near this place. If you hear one, its
+          name is on the radio's display (RDS).
+        </template>
+        <template v-else>
+          The schedule has nothing on {{ khz }} kHz in these hours. A signal here may be a local
+          noise, a station that is not listed, or one next to it.
+        </template>
       </p>
     </template>
 
@@ -574,14 +614,6 @@ const lines = computed(() =>
           <dd>{{ codeName(labels.target, slot.broadcast.target.key) }}</dd>
           <dt>Country</dt>
           <dd>{{ codeName(labels.country, slot.broadcast.country) }}</dd>
-          <dt>Transmitter</dt>
-          <dd>
-            <template v-if="site">{{ site.name }} <small>{{ site.path }}</small></template>
-            <template v-else>not known; the path is a rough estimate</template>
-            <small v-if="slot.broadcast.siteGuessed"
-              >The schedule does not name the site: this is a best guess.</small
-            >
-          </dd>
           <template v-if="heard && !heard.old">
             <dt>Last heard</dt>
             <dd>{{ heard.text }}</dd>
@@ -736,6 +768,9 @@ section {
   font-size: 12px;
   font-weight: 400;
   color: var(--vp-c-text-2);
+}
+.meas b {
+  font-weight: 600;
 }
 .notes {
   padding-left: 17px;

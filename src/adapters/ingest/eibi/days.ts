@@ -4,7 +4,7 @@
 
 import type { NormalizedBroadcast } from "../../../domain/types.ts";
 import type { EibiRow } from "./parse.ts";
-import { seasonHalf } from "./season.ts";
+import { seasonHalf } from "../season.ts";
 
 export type Timing = Pick<NormalizedBroadcast, "utcWeekdays" | "dates" | "valid" | "status">;
 type Range = { readonly from: string; readonly to: string };

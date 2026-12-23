@@ -6,6 +6,7 @@ import { computed, nextTick, ref, watch } from "vue";
 import type { Activity, FmStation, Level, Place, Slot, Window } from "../../domain/types.ts";
 import type { Lane } from "../lanes.ts";
 import { fmSummary, PROXIMITY_HINT, PROXIMITY_LABEL } from "../../app/fm.ts";
+import { dialKey, type Reading } from "../../app/radio-tune.ts";
 import { sampleAt } from "../dial.ts";
 import {
   fmColor,
@@ -46,6 +47,10 @@ const props = defineProps<{
   picks: ReadonlySet<string>;
   /** Frequencies imported from the radio, kHz. */
   measured: readonly number[];
+  /** Where the connected radio is, as a `dialKey`. */
+  onRadio?: string;
+  /** What the radio measured lately, by `dialKey`. */
+  readings: ReadonlyMap<string, Reading>;
   inList: (sel: Selection) => boolean;
   langName: (code: string) => string;
 }>();
@@ -160,6 +165,18 @@ const acts = computed(() =>
   }),
 );
 
+// ------------------------------------------------------------- the radio
+const amKey = (khz: number) => dialKey({ khz, mode: "AM" });
+const readOn = (khz: number) => props.readings.get(amKey(khz));
+const fmKeyOf = (s: FmStation) => dialKey({ khz: s.mhz * 1000, mode: "FM" });
+/** The radio's own column beside the forecast, once it has measured something in this list. A dot marks where it is. */
+const compared = computed(
+  () => props.readings.size > 0 && groups.value.some((g) => g.rows.some((r) => readOn(r.khz))),
+);
+const columns = computed(() => (compared.value ? 7 : 6));
+const readingTitle = (r: Reading) =>
+  `Measured on your radio at ${fmtLocal(new Date(r.at))}: SNR ${r.snr} dB, strength ${r.rssi} dBµV${r.snr ? "" : ". Nothing above the noise"}`;
+
 // --------------------------------------------------------------- selection
 const here = computed(() => selectionKey(props.selected));
 /** The row of the selection: another station on a listed frequency marks the frequency. */
@@ -213,12 +230,23 @@ watch(
 
 <template>
   <div ref="root" class="list" :style="{ '--cur': cur }" @keydown="onKey">
-    <table v-if="groups.length || laterShown.length || acts.length" :class="{ tagged: bandOf }">
+    <table
+      v-if="groups.length || laterShown.length || acts.length"
+      :class="{ tagged: bandOf, compared }"
+    >
       <thead>
         <tr>
           <th class="c-star"><span class="sr">My list</span></th>
           <th scope="col" class="c-khz">kHz</th>
           <th scope="col" class="c-sig">Signal</th>
+          <th
+            v-if="compared"
+            scope="col"
+            class="c-snr"
+            title="The signal-to-noise your radio measured"
+          >
+            Radio
+          </th>
           <th scope="col">Station</th>
           <th scope="col" class="c-until">Until</th>
           <th scope="col" class="c-strip">
@@ -236,7 +264,7 @@ watch(
       </thead>
       <tbody v-for="g in groups" :key="g.id">
         <tr class="grp">
-          <th colspan="6" scope="rowgroup">
+          <th :colspan="columns" scope="rowgroup">
             <span class="g">
               <i v-if="g.level" class="pl-lvl" :class="g.level" aria-hidden="true" />
               <b>{{ g.title }}</b> <span class="pl-muted">{{ g.count }}</span>
@@ -280,6 +308,21 @@ watch(
               {{ Math.round(r.top.score) }}
             </span>
           </td>
+          <td v-if="compared" class="c-snr">
+            <i
+              v-if="onRadio === amKey(r.khz)"
+              class="tuned"
+              role="img"
+              aria-label="On the radio"
+              title="The radio is tuned here"
+            />
+            <span
+              v-if="readOn(r.khz)"
+              :class="{ none: !readOn(r.khz)!.snr }"
+              :title="readingTitle(readOn(r.khz)!)"
+              >{{ readOn(r.khz)!.snr }} dB</span
+            >
+          </td>
           <td>
             <div class="name">
               <b>{{ r.top.slot.broadcast.station }}</b>
@@ -298,7 +341,7 @@ watch(
                 v-if="measured.some((m) => Math.abs(m - r.khz) <= 1)"
                 class="pl-muted pl-small"
                 title="Imported from your radio at this place"
-                >on your radio</span
+                >imported</span
               >
             </div>
           </td>
@@ -319,7 +362,7 @@ watch(
           </td>
         </tr>
         <tr v-if="g.hidden" class="more">
-          <td colspan="6">
+          <td :colspan="columns">
             <button type="button" class="pl-link" @click="showAll(g.id)">
               Show {{ g.hidden }} more
             </button>
@@ -329,7 +372,7 @@ watch(
 
       <tbody v-if="laterShown.length">
         <tr class="grp">
-          <th colspan="6" scope="rowgroup">
+          <th :colspan="columns" scope="rowgroup">
             <span class="g">
               <b>Later {{ where }}</b>
               <span class="pl-muted">{{
@@ -371,6 +414,7 @@ watch(
               {{ Math.round(s.best) }}
             </span>
           </td>
+          <td v-if="compared" class="c-snr" />
           <td>
             <div class="name">
               <b>{{ s.broadcast.station }}</b>
@@ -396,7 +440,7 @@ watch(
 
       <tbody v-if="acts.length">
         <tr class="grp">
-          <th colspan="6" scope="rowgroup">
+          <th :colspan="columns" scope="rowgroup">
             <span class="g">
               <b>Activity, not a schedule</b>
               <span class="pl-muted">you may or may not find someone there</span>
@@ -434,6 +478,7 @@ watch(
               {{ a.score }}
             </span>
           </td>
+          <td v-if="compared" class="c-snr" />
           <td colspan="3">
             <div class="name">
               <b>{{ a.activity.label }}</b>
@@ -494,6 +539,7 @@ watch(
           <td>
             <div class="name">
               <b>{{ s.name }}</b> <span class="pl-muted pl-small">{{ fmSummary(s) }}</span>
+              <span v-if="onRadio === fmKeyOf(s)" class="pl-pill radio">on the radio</span>
             </div>
           </td>
         </tr>
@@ -560,6 +606,28 @@ thead th {
 }
 .c-sig {
   width: 88px;
+}
+.tuned {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin: 0 5px 1px -13px;
+  border-radius: 50%;
+  background: var(--vp-c-brand-1);
+}
+.c-snr {
+  width: 62px;
+  white-space: nowrap;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+td.c-snr .none {
+  font-weight: 400;
+  color: var(--vp-c-text-2);
+}
+.pl-pill.radio {
+  background: var(--vp-c-brand-soft);
+  color: var(--vp-c-brand-1);
 }
 .c-until {
   width: 64px;
@@ -737,6 +805,15 @@ thead th {
 @container (max-width: 760px) {
   .c-strip {
     width: 24%;
+  }
+}
+/* The radio's column takes its room from the score's meter, not from the station's name. */
+@container (max-width: 620px) {
+  .compared .c-sig {
+    width: 48px;
+  }
+  .compared .sig .m {
+    display: none;
   }
 }
 </style>

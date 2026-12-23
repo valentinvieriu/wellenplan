@@ -81,31 +81,58 @@ Kp and solar flux play no part on long and medium wave.
 
 ### The ionosphere estimate {#the-ionosphere-estimate}
 
-**foF2** is the highest frequency the ionosphere returns straight down. It follows the sun's elevation on a smooth curve, from **3.0 MHz** with the sun at −12 degrees or lower to **7.5 MHz** at +15 degrees or higher. The solar flux (SFI) scales it:
+**foF2** is the highest frequency the ionosphere returns straight down. It depends on the month, the hour, the latitude and the solar flux (SFI). The model reads it from the world maps of the ITU (Recommendation P.1239, the CCIR maps), the same ones that VOACAP uses. In Munich, in MHz, with an SFI of 100:
 
-`foF2 = curve × (1 + 0.006 × (SFI − 70))`
+| Month    | 0 UTC | 6 UTC | 12 UTC | 18 UTC |
+| -------- | ----: | ----: | -----: | -----: |
+| January  |   3.0 |   3.5 |    7.5 |    3.9 |
+| April    |   3.9 |   5.1 |    6.9 |    6.3 |
+| July     |   4.3 |   5.0 |    5.7 |    5.7 |
+| October  |   3.5 |   4.9 |    7.9 |    5.3 |
+| December |   3.0 |   3.6 |    7.6 |    3.6 |
 
-The curve is `3.0 + 4.5 × t² × (3 − 2t)` with `t = (elevation + 12) / 27`, kept between 0 and 1.
-
-A signal that arrives at a flat angle is returned up to a higher frequency. This limit is the **MUF**, the maximum usable frequency, with the distance d in km:
-
-`MUF = foF2 × (1 + 2.4 × sqrt(min(d, 4000) / 4000))`
-
-So the MUF is about foF2 on a very short path and 3.4 times foF2 from 4,000 km.
+Winter days are high and winter nights low; in summer the evening stays open for hours. These are the usual values of a month, not today's. Wellenplan carries them as a [small table](./sources.md#ionosphere), and the solar flux moves them between a quiet and an active sun.
 
 foF2 is taken at the middle of the path. Paths longer than 4,000 km use two points instead, 2,000 km from each end, and the lower value counts.
 
+A signal that arrives at a flat angle is returned up to a higher frequency. This limit is the **MUF**, the maximum usable frequency:
+
+`MUF = foF2 × hop × margin`
+
+- **hop** is the geometry of one bounce off a layer 300 km up, on a round Earth: 1 straight up, 1.3 at 500 km, 1.9 at 1,000 km, 2.4 at 1,500 km, 2.8 at 2,000 km and 3.4 from 4,000 km.
+- **margin** is 1.15 by day, 1.25 at night and 1.2 in twilight, at the middle of the path. Signals get through somewhat above the plain MUF; these are the ITU's factors (Recommendation P.1240) between summer and winter.
+
 ### Frequency against MUF {#frequency-against-muf}
 
-| Frequency                   | Points |
-| --------------------------- | ------ |
-| Up to 85 percent of the MUF | +15    |
-| Above that, up to the MUF   | −5     |
-| Above the MUF               | −45    |
+| Frequency                   | Points                            |
+| --------------------------- | --------------------------------- |
+| Up to 85 percent of the MUF | +15                               |
+| From there to 120 percent   | falling in a line, −11 at the MUF |
+| 120 percent and above       | −45                               |
 
-![Two bars from 0 to 24 MHz. At 20:00 UTC the MUF is 8.1 MHz, at 12:00 UTC it is 20.3 MHz. A 6 MHz broadcast lies in the green part, plus 15, in both.](./img/how-we-calculate-muf.svg)
+![Two bars from 0 to 24 MHz. At 20:00 UTC the MUF is 7.9 MHz, at 12:00 UTC it is 18.5 MHz. A 6 MHz broadcast lies in the green part, plus 15, in both.](./img/how-we-calculate-muf.svg)
 
 _6 MHz works day and night on this path of 1,171 km. 15 MHz only works by day._
+
+It is a slope and not a step, because the MUF of a single day lies well above or below the usual one.
+
+Above the MUF there are two cases, with the same points:
+
+- **Skip zone.** A longer hop would return the frequency, so the signal flies over your head and lands beyond you. The reason says how far from the transmitter it first comes down.
+- **Escaped.** Not even a hop of 4,000 km returns it: the signal goes into space.
+
+Example: a 6 MHz transmitter 500 km away, on a November night. The MUF of this short path is 5.0 MHz, so the broadcast loses **45**. The signal first comes down about 750 km from the transmitter.
+
+::: details Checked against measurements, once
+On 23 December 2026 the model was compared with two sources. The old model was a curve that followed only the height of the sun.
+
+| Compared with                                            | Old model, typical error | This model |
+| -------------------------------------------------------- | -----------------------: | ---------: |
+| foF2 at 21 ionosondes around the world, from six months  |               41 percent | 24 percent |
+| MUF on 8 paths to Central Europe for 24 hours, from KC2G |               33 percent | 16 percent |
+
+The old model was 24 percent too high on these paths, and nearly double at 500 km. The second row leaves out the margin. KC2G's own maps were running on data several hours old that day.
+:::
 
 ### Daytime absorption {#daytime-absorption}
 
@@ -123,15 +150,33 @@ By day the D layer absorbs low frequencies most, and more when the sun is high:
 
 `slant = 1 + min(d, 2000) / 2000`, because a long hop crosses the layer at a flat angle: 1.2 at 400 km, 2 from 2,000 km. The result is rounded and subtracted. This is why a 49 m station from the region is often there on a winter day and hard to hear at a summer noon.
 
+### Transmitter power {#transmitter-power}
+
+An open path is not enough: the signal must also be strong enough to stand out of the noise. The power comes from the [HFCC register](./sources.md#hfcc).
+
+| Registered power    | Points |
+| ------------------- | ------ |
+| 100 kW or more      | 0      |
+| 20 to 99 kW         | −10    |
+| Under 20 kW         | −25    |
+| Not in the register | −25    |
+
+These are classes, because small stations register their power loosely: a transmitter of 0.4 kW appears as 4. The step is large on purpose. 1 kW arrives 24 dB weaker than 250 kW, which can be the whole distance between a clear station and an empty channel. So a small station farther than 30 km away is **possible** at best.
+
+A strong station that is missing from the register, such as the Voice of Korea, is rated too low. Its details then say "power not registered".
+
+::: details Checked on a radio, once
+On 23 December 2026, shortly after 14:00 in Munich, an ATS Mini with a 1 m rod at a window measured 24 channels that the model without this rule called likely. Three had an SNR above 0: 9570 kHz from Romania, 15270 and 15350 kHz from Turkey, all with 100 kW or more. The 20 small stations among the rest read the same as empty channels. With the rule, four of the 24 stay likely: those three, and 11640 kHz from Kashgar, which was silent. The [skip zone](#frequency-against-muf) and the [beam](#beam) explain the silent strong stations: 15120, 15170 and 15460 kHz from Romania, 300 kW each, are now unlikely. The radio was connected to a laptop by USB, which adds noise, so on battery some small stations may come through.
+:::
+
 ### Other shortwave rules {#other-shortwave-rules}
 
-| Rule                                          | Points                                              |
-| --------------------------------------------- | --------------------------------------------------- |
-| Skip zone: the sky wave comes down beyond you | −20                                                 |
-| Distance beyond 1,000 km                      | −2.5 per 1,000 km, at most −25                      |
-| Ground wave, under 80 km                      | +20                                                 |
-| Kp 5 or more                                  | −15 if the path passes 55 degrees latitude, else −6 |
-| Kp from 4 to below 5                          | −5                                                  |
+| Rule                     | Points                                              |
+| ------------------------ | --------------------------------------------------- |
+| Distance beyond 1,000 km | −2.5 per 1,000 km, at most −25                      |
+| Ground wave, under 30 km | +20                                                 |
+| Kp 5 or more             | −15 if the path passes 55 degrees latitude, else −6 |
+| Kp from 4 to below 5     | −5                                                  |
 
 The **skip zone** applies when the frequency f is above foF2 at the middle of the path, and the distance is more than 150 km but less than:
 
@@ -142,6 +187,20 @@ The latitude rule looks at the 7 points: one beyond 55 degrees north or south is
 Example: a 6 MHz transmitter 500 km away at night. The skip zone reaches to 820 km, so it loses **20**. The MUF of this shorter path is only 6.5 MHz, so it loses another **5**.
 
 ## Step 4: for every band {#step-4-for-every-band}
+
+### Beam {#beam}
+
+Shortwave broadcasters aim their antennas. Where the [HFCC register](./sources.md#hfcc) gives a direction, the angle between it and the direction to you counts:
+
+| You are                                    | Points |
+| ------------------------------------------ | ------ |
+| Within 25 degrees of the beam's centre     | +15    |
+| 25 to 60 degrees off: it passes beside you | −8     |
+| Farther off: it points away from you       | −20    |
+
+The limits stand for a common curtain antenna; the register does not say how wide a beam is. The beam replaces the target area below. The target area still counts for stations without a registered direction, for those that send in all directions, and on long and medium wave.
+
+Example: the Voice of Turkey sends from Emirler with 250 kW. On 15350 kHz the beam goes to 300 degrees, 7 degrees off Munich: **+15**. On 15390 kHz it goes to 95 degrees, for South Asia: **−20**. On the radio the first read an SNR of 16 to 22, the second 5 to 8.
 
 ### Target area {#target-area}
 
@@ -158,7 +217,7 @@ The schedule says which region a broadcast is aimed at: EiBi target codes such a
 
 Example: the box of `Eu` spans 30 to 72 degrees north and 12 west to 50 east. Munich is inside. A broadcast for `ROU` only is domestic, so in Munich it loses 8.
 
-The filter **Beamed to Bavaria** keeps a broadcast when one of its codes is in the region's `targetTags` (`regions/<name>/region.ts`), or when its best score in the window includes these +15 points.
+The filter **Only beamed here** keeps a broadcast when one of its codes is in the region's `targetTags` (`regions/<name>/region.ts`), or when its best score in the window includes +15 points for the beam or the target area.
 
 ### Local weather and flags {#local-weather-and-flags}
 
@@ -183,15 +242,15 @@ Radio Romania International on 6,000 kHz from Tiganesti to Munich, aimed at `Eu`
 | Step       | 20:00 UTC, path dark              | 12:00 UTC, sun about 19 degrees high |
 | ---------- | --------------------------------- | ------------------------------------ |
 | Start      | 50                                | 50                                   |
-| foF2       | 3.0 × 1.18 = 3.54 MHz             | 7.5 × 1.18 = 8.85 MHz                |
-| MUF        | 3.54 × 2.30 = 8.1 MHz: **+15**    | 8.85 × 2.30 = 20.3 MHz: **+15**      |
+| foF2       | 3.10 MHz                          | 7.87 MHz                             |
+| MUF        | 3.10 × 2.05 × 1.25 = 7.9: **+15** | 7.87 × 2.05 × 1.15 = 18.5: **+15**   |
 | Absorption | no sun on the path: **0**         | 30 × 0.44 × 1.59 = 20.7: **−21**     |
-| Skip zone  | ends at 820 km, before you: **0** | 6 MHz is below foF2: **0**           |
 | Distance   | 0.4, rounds to **0**              | **0**                                |
+| Power      | 300 kW: **0**                     | **0**                                |
 | Target     | Munich is inside `Eu`: **+15**    | **+15**                              |
 | Score      | **80, likely**                    | **59, possible**                     |
 
-The factor 2.30 is `1 + 2.4 × sqrt(1171 / 4000)`, and 1.59 is the slant. On 21 June at 12:00 UTC the sun height is 0.91. Times the slant that is more than 1, so the D layer takes the full 30 and the score is **50**. With a solar flux of 120 the MUF rises to 9.0 and 22.4 MHz, and the levels stay the same.
+The factor 2.05 is the hop of 1,171 km, and 1.59 is the slant. The beam of this example is taken as unknown, so the target area counts. On 21 June at 12:00 UTC the sun height is 0.91. Times the slant that is more than 1, so the D layer takes the full 30 and the score is **50**. With a solar flux of 120 the MUF rises to 8.9 and 21.3 MHz, and the levels stay the same.
 
 ## Reason codes {#reason-codes}
 
@@ -201,19 +260,20 @@ Each reason has a fixed code for filters and tests.
 | ------------------- | ----------------------------------------------------------------------- |
 | `below-muf`         | Frequency at or below 85 percent of the MUF                             |
 | `near-muf`          | Frequency between 85 percent and the MUF                                |
-| `above-muf`         | Frequency above the MUF                                                 |
+| `above-muf`         | Frequency above the MUF, and no longer hop returns it either            |
 | `absorption`        | D-layer absorption, or 0 points when more than half of the path is dark |
-| `skip-zone`         | You are inside the skip zone                                            |
+| `skip-zone`         | Frequency above the MUF; a longer hop returns it beyond you             |
 | `distance`          | Long shortwave path, or too far for a LW/MW sky or ground wave at night |
 | `groundwave`        | The ground wave reaches you, in full or fading                          |
 | `night-skywave`     | LW/MW sky wave in the dark                                              |
 | `day-absorption-mw` | LW/MW by day, beyond the ground wave                                    |
 | `space-weather`     | Kp of 4 or more                                                         |
-| `target-match`      | You are inside the target area                                          |
-| `target-elsewhere`  | The broadcast is aimed somewhere else                                   |
+| `target-match`      | The beam points at you, or you are inside the target area               |
+| `target-elsewhere`  | The beam or the target area lies somewhere else                         |
 | `thunderstorm`      | Thunderstorm, lightning potential or high CAPE                          |
 | `irregular`         | Marked irregular, test or tentative                                     |
 | `heard-recently`    | Reported heard in the last 12 months                                    |
+| `power`             | Transmitter power on shortwave, or 0 points for 100 kW and more         |
 | `site-unknown`      | No transmitter site, flat score of 40                                   |
 
 ## Activities: amateur bands and DWD weather RTTY {#activities-amateur-bands-and-dwd-weather-rtty}
@@ -302,9 +362,10 @@ The constants are `QUARTER_WAVE_CM_KHZ`, `PROBE_CM_KHZ`, `LONGER_BETTER_CM_KHZ` 
 
 ## Limits {#limits}
 
-- The constants are plausible rules of thumb, not fitted to measurements.
-- There is no transmitter power, no antenna gain and no noise in the score.
-- foF2 is a smooth curve, not today's measured ionosphere. It has no season and no evening lag, so on summer evenings it closes the high bands too early.
+- The points are plausible rules of thumb. They were compared with a radio only [on one winter afternoon](#transmitter-power), never at night or in summer.
+- Transmitter power counts in three classes, on shortwave only. There is no antenna gain and no noise in the score.
+- foF2 is the usual value for the month, not today's ionosphere. A single day is often 15 percent higher or lower.
+- Only the F2 layer returns shortwave here. The E layer, which carries short paths by day and suddenly opens the high bands in summer (sporadic E), is missing.
 - Solar flares and polar-cap absorption are missing.
 - Solar flux and Kp are today's values for every hour of the plan.
 - A [guessed transmitter site](./sources.md#how-the-transmitter-site-is-found) can shift the distance by thousands of kilometres.
@@ -318,14 +379,17 @@ The constants are `QUARTER_WAVE_CM_KHZ`, `PROBE_CM_KHZ`, `LONGER_BETTER_CM_KHZ` 
 5. Compare. A strong signal marked unlikely means a rule is too harsh. A silent channel marked likely means the opposite.
 6. Repeat on several days before you change anything. Patterns count, single misses do not.
 
+With a connected radio, the Planner's [band check](./using-the-planner.md#radio-check) does a quick version of this.
+
 The constants are plain numbers in `src/domain/propagation.ts`. Change them there and update this page in the same change.
 
 ## Another ionosphere model {#the-ionosphere-port}
 
-The rules above are the default adapter behind `IonospherePort`. The app calls `prepare()` once per plan with the place, the window and the conditions. It returns a function that scores one path without touching the network. An adapter with measured foF2 values would fit there ([why it is not used yet](./sources.md#not-used-and-why)).
+The rules above are the default adapter behind `IonospherePort`; `src/domain/ionosphere.ts` holds foF2 and the geometry of a hop. The app calls `prepare()` once per plan with the place, the window and the conditions. It returns a function that scores one path without touching the network. An adapter with measured foF2 values would fit there ([why it is not used yet](./sources.md#not-used-and-why)).
 
 ## Sources {#sources}
 
+- ITU-R [P.1239](https://www.itu.int/rec/R-REC-P.1239/en): the maps of foF2. ITU-R [P.1240](https://www.itu.int/rec/R-REC-P.1240/en): the margin above the plain MUF.
 - C. A. Balanis, _Antenna Theory_, chapter 4: the resistance and reactance of a thin dipole.
 - Silicon Labs, [AN383](https://www.skyworksinc.com/-/media/Skyworks/SL/documents/public/application-notes/AN383.pdf), figure 29: the reference input for a whip.
 - ATS Mini project, [hardware discussion 73](https://github.com/esp32-si4732/ats-mini/discussions/73): the FM input of the V1 to V3.

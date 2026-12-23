@@ -4,7 +4,7 @@
 // The transport is injected: Web Serial in the browser (web-serial.ts), a fake
 // in the tests.
 
-import type { LinkCommand, LinkReplyEnd, ReceiverLink } from "../ports/index.ts";
+import type { LinkCommand, LinkReplyEnd, LinkSignal, ReceiverLink } from "../ports/index.ts";
 
 export interface Transport {
   write(data: Uint8Array): Promise<void>;
@@ -38,6 +38,8 @@ export interface RadioLinkOptions {
   readonly maxQueue?: number;
   /** Called whenever the link starts waiting, talking or resting. */
   readonly onProgress?: (progress: LinkProgress) => void;
+  /** Called with every signal reading the radio sends on its own, also between commands. */
+  readonly onSignal?: (signal: LinkSignal) => void;
   /** Called when an open port is closed; `lost` when it ended by itself. */
   readonly onClose?: (lost: boolean) => void;
 }
@@ -60,12 +62,16 @@ export interface RadioLink {
   run<T>(command: LinkCommand<T>): Promise<T>;
   /** Commands waiting or running. */
   readonly pending: () => number;
+  /** When the radio takes the next command, as a timestamp. In the past: now. */
+  readonly readyAt: () => number;
   /** Closes the port. A command that is waiting or running ends with an error. */
   close(): Promise<void>;
 }
 
 const DEFAULT_TIMEOUT_MS = 5000;
 const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
+/** Longer than any signal reading; a longer unfinished line (an image) is not kept. */
+const MAX_SIGNAL_LINE = 80;
 /** The longest a reply may go on (a 632 kB file takes about 30 s). */
 const MAX_REPLY_MS = 120_000;
 
@@ -139,7 +145,9 @@ export function createRadioLink(
   let transport: Transport | undefined;
   let chunks: Uint8Array[] = [];
   let lastByteAt = 0;
-  let lastCommandAt = 0;
+  let readyAt = 0;
+  /** The unfinished last line, for the signal readings. */
+  let tail = "";
   let pending = 0;
   let queue: Promise<unknown> = Promise.resolve();
   let opening: Promise<void> | undefined;
@@ -156,6 +164,15 @@ export function createRadioLink(
     }
     return chunks[0] ?? new Uint8Array(0);
   };
+  const listen = (chunk: Uint8Array): void => {
+    if (!link.signal || !options.onSignal) return;
+    const lines = (tail + latin1(chunk)).split("\n");
+    tail = (lines.pop() ?? "").slice(-MAX_SIGNAL_LINE);
+    for (const line of lines) {
+      const signal = line.length <= MAX_SIGNAL_LINE ? link.signal(line.trim()) : undefined;
+      if (signal) options.onSignal(signal);
+    }
+  };
   const own = (line: string) => link.unsolicited?.(line) ?? false;
   const text = () => keptText(latin1(received()), own);
 
@@ -164,6 +181,7 @@ export function createRadioLink(
     if (!current) return;
     transport = undefined;
     chunks = [];
+    tail = "";
     options.onClose?.(lost);
     await current.close().catch(() => {});
   };
@@ -175,6 +193,7 @@ export function createRadioLink(
         // Between commands the radio's own output (a signal reading every second) is not kept.
         if (pending > 0) chunks.push(chunk);
         lastByteAt = Date.now();
+        listen(chunk);
       },
       () => {
         if (transport === opened) void release(true);
@@ -184,6 +203,7 @@ export function createRadioLink(
     // The radio may have text waiting from before (its boot banner). Each
     // command starts with an empty buffer, so it is dropped.
     await sleep(openMs);
+    if (transport !== opened) throw new LinkError(503, "The connection to the radio was lost.");
   };
 
   /** Throws once `port` is no longer the open one: a waiting command ends there. */
@@ -297,10 +317,9 @@ export function createRadioLink(
   const execute = async <T>(command: LinkCommand<T>): Promise<T> => {
     const port = transport;
     if (!port) throw new LinkError(503, "The radio is not connected.");
-    const ready = lastCommandAt + link.quietMs;
-    if (ready > Date.now()) {
-      options.onProgress?.({ phase: "waiting", pending, until: ready });
-      while (Date.now() < ready) await pause(port);
+    if (readyAt > Date.now()) {
+      options.onProgress?.({ phase: "waiting", pending, until: readyAt });
+      while (Date.now() < readyAt) await pause(port);
     }
     options.onProgress?.({ phase: "talking", pending });
     chunks = [];
@@ -341,10 +360,14 @@ export function createRadioLink(
           while (Date.now() < next) await pause(port);
         }
       }
-      bytes = await collect(port, command.end, command.timeoutMs ?? DEFAULT_TIMEOUT_MS);
+      // Nothing to wait for after a command that leaves the radio ready.
+      bytes =
+        command.end.kind === "none" && command.nextMs !== undefined
+          ? new Uint8Array(0)
+          : await collect(port, command.end, command.timeoutMs ?? DEFAULT_TIMEOUT_MS);
     } finally {
       // An unanswered command restarts the radio's quiet time as well.
-      lastCommandAt = Date.now();
+      readyAt = Date.now() + (command.nextMs ?? link.quietMs);
     }
     return command.parse({
       bytes,
@@ -376,6 +399,7 @@ export function createRadioLink(
       return result;
     },
     pending: () => pending,
+    readyAt: () => readyAt,
     close: () => release(),
   };
 }

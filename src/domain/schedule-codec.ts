@@ -13,6 +13,7 @@ export interface StoredSchedule {
   readonly targets: Readonly<Record<string, readonly string[]>>;
   readonly sites: NormalizedSchedule["sites"];
   readonly labels: NormalizedSchedule["labels"];
+  readonly powerListed?: true;
 }
 
 export function encodeSchedule(id: string, s: NormalizedSchedule): StoredSchedule {
@@ -21,7 +22,14 @@ export function encodeSchedule(id: string, s: NormalizedSchedule): StoredSchedul
     if (b.target.key) targets[b.target.key] ??= b.target.tags;
     return { ...b, target: b.target.key };
   });
-  return { id, broadcasts, targets, sites: s.sites, labels: s.labels };
+  return {
+    id,
+    ...(s.powerListed ? { powerListed: s.powerListed } : {}),
+    broadcasts,
+    targets,
+    sites: s.sites,
+    labels: s.labels,
+  };
 }
 
 /** JSON of a stored schedule without empty strings (restored by decodeSchedule). */
@@ -41,5 +49,11 @@ export function decodeSchedule(raw: StoredSchedule): NormalizedSchedule & { id: 
       target: { key, tags: raw.targets[key] ?? noTags },
     } as unknown as NormalizedBroadcast;
   });
-  return { id: raw.id, broadcasts, sites: raw.sites, labels: raw.labels };
+  return {
+    id: raw.id,
+    ...(raw.powerListed ? { powerListed: raw.powerListed } : {}),
+    broadcasts,
+    sites: raw.sites,
+    labels: raw.labels,
+  };
 }

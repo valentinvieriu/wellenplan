@@ -4,6 +4,7 @@
 import { computed, ref, watch } from "vue";
 import type { Place, Slot, Window } from "../../domain/types.ts";
 import type { Lane } from "../lanes.ts";
+import { dialKey } from "../../app/radio-tune.ts";
 import { layoutLanes } from "../dial.ts";
 import {
   fmtLocal,
@@ -26,6 +27,8 @@ const props = defineProps<{
   bandOf?: (khz: number) => Lane | undefined;
   selected?: Selection;
   picks: ReadonlySet<string>;
+  /** Where the connected radio is, as a `dialKey`. */
+  onRadio?: string;
   langName: (code: string) => string;
 }>();
 const emit = defineEmits<{ select: [Selection]; "update:at": [Date] }>();
@@ -150,6 +153,13 @@ watch(
       >
         <div class="k">
           <span class="pl-mono">{{ r.khz }}</span>
+          <i
+            v-if="onRadio === dialKey({ khz: r.khz, mode: 'AM' })"
+            class="tuned"
+            role="img"
+            aria-label="On the radio"
+            title="On the radio"
+          />
           <small v-if="bandOf">{{ bandOf(r.khz)?.label }}</small>
           <small v-else-if="r.weaker" :title="`${r.weaker} more on this frequency`"
             >+{{ r.weaker }}</small
@@ -208,6 +218,13 @@ watch(
 }
 .k .pl-mono {
   font-size: 15px;
+}
+.tuned {
+  align-self: center;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--vp-c-brand-1);
 }
 .k small {
   font-size: 12px;

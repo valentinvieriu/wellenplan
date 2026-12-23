@@ -16,18 +16,26 @@
 //                          -15 beyond; scaled by the dark fraction; the
 //                          fading ground wave instead when it scores higher
 //  SW (1710..30000 kHz):
-//    foF2 (MHz)  = night 3.0 .. day 7.5 (smooth in sun elevation -12..+15 deg)
-//                  x (1 + 0.006 (SFI - 70)); SFI default 100
+//    foF2 (MHz)  = the monthly median of the CCIR maps (ionosphere.ts), by place,
+//                  month, hour and solar flux; SFI default 100
 //    control pts : midpoint if d <= 4000 km, else 2000 km from each end;
 //                  the lowest foF2 wins
-//    MUF         = foF2 x (1 + 2.4 sqrt(min(d,4000)/4000))   (NVIS ~ foF2, 4000 km ~ 3.4x)
-//    f > MUF -45 | 0.85 MUF < f <= MUF -5 | f <= 0.85 MUF +15
+//    MUF         = foF2 x hop x margin
+//                  hop    = one hop to a layer 300 km up (1 straight up, 2.4 at
+//                           1500 km, 3.4 from 4000 km)
+//                  margin = 1.15 by day, 1.25 at night (1.2 in twilight) at the
+//                           midpoint: signals get through above the plain MUF
+//    f / MUF     : <= 0.85 +15, falling in a line to -45 at 1.2 and above
+//    over the MUF: skip zone when a longer hop would return f, else it escapes
 //    D-layer absorption = -(k x min(1, sun x oblique)), k = 45 (<4 MHz), 30 (<7), 18 (<10), 8 (<15), 3
 //                  sun     = mean over the path of sin(elev)^0.75 (0 when the sun is down)
 //                  oblique = 1 + min(d, 2000)/2000  (longer hops cross the D layer at a slant)
-//    skip zone   : 150 < d < 600 sqrt((f/foF2_mid)^2 - 1) km  -> -20
-//    groundwave  : d < 80 km +20
+//    groundwave  : d < 30 km +20
 //    distance    : beyond 1000 km, -2.5 per 1000 km, max -25
+//    power       : registered 100 kW or more 0, 20 to 99 kW -10, under 20 kW -25,
+//                  not in the register -25; nothing when no register was read
+//  Beam (SW, when the register has a direction; it replaces the target tags):
+//    within 25 deg of you +15, within 60 deg -8, farther off -20
 //  Target tags : receiver inside the box of ANY tag +15; "Glo"/"ALL"/no tags 0;
 //    otherwise -8 (-10 when only countries are named and the path is > 3000 km);
 //    only unknown tags: -10 beyond 3000 km, else 0.
@@ -39,10 +47,12 @@
 //  irr/test/tent -10; heard in the last 12 months +5
 //  No transmitter site: score 40.
 
-import type { Conditions, Level, Prediction, ReasonCode, Reason } from "./types.ts";
+import type { Beam, Conditions, Level, Prediction, ReasonCode, Reason } from "./types.ts";
 import type { LatLon } from "./geo.ts";
 import { bearingDeg, distanceKm, intermediatePoint, pathPoints } from "./geo.ts";
 import { solarElevationDeg } from "./sun.ts";
+import { aimAt } from "./beam.ts";
+import { HOP_KM, foF2At, hopFactor, hopKm, sunspots } from "./ionosphere.ts";
 
 export interface PathInput {
   khz: number;
@@ -55,6 +65,10 @@ export interface PathInput {
   status?: "irregular" | "test" | "tentative";
   /** YYYY-MM */
   lastHeard?: string;
+  /** Registered power, kW; "unlisted" when a register was read and does not have it. */
+  powerKw?: number | "unlisted";
+  /** Registered direction of the antenna. */
+  beam?: Beam;
 }
 
 /** lat/lon boxes [latMin, latMax, lonMin, lonMax] for EiBi target-area codes. */
@@ -148,19 +162,42 @@ const COUNTRIES: Record<string, readonly [number, number, number, number]> = {
 
 const LOCAL_WARNING_KM = 3000;
 
+/** Shortwave ground wave: broadcasters send upwards from flat antennas, little runs along the ground. */
+export const SW_GROUND_KM = 30;
+/** Signals get through this far above the plain MUF (ITU-R P.1240, small stations, spring and autumn). */
+export const NIGHT_MARGIN = 1.25;
+const DAY_MARGIN = 1.15;
+
+/**
+ * What the transmitter's power does to a shortwave score. Classes, not decibels:
+ * small stations register their power loosely (0.4 kW appears as 4). 10 kW
+ * arrives 14 dB below 250 kW, 1 kW 24 dB, and 24 dB is the whole distance
+ * between a clear station and an empty channel.
+ */
+function powerReason(powerKw: number | "unlisted"): Reason {
+  if (powerKw === "unlisted")
+    return {
+      code: "power",
+      effect: -25,
+      text: "No registered power: often a small station, so the signal may be too weak.",
+    };
+  if (powerKw < 20)
+    return {
+      code: "power",
+      effect: -25,
+      text: "Small transmitter (under 20 kW): the signal is weak even on an open path.",
+    };
+  if (powerKw < 100)
+    return { code: "power", effect: -10, text: `Medium transmitter: ${powerKw} kW registered.` };
+  return { code: "power", effect: 0, text: `Strong transmitter: ${powerKw} kW registered.` };
+}
+
 const clamp = (x: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, x));
 const inBox = (b: readonly [number, number, number, number], lat: number, lon: number, m = 5) =>
   lat >= b[0] - m && lat <= b[1] + m && lon >= b[2] - m && lon <= b[3] + m;
 
 function levelOf(score: number): Level {
   return score >= 65 ? "likely" : score >= 40 ? "possible" : "unlikely";
-}
-
-/** F2-layer critical frequency (MHz): follows the Sun, scaled by solar flux. */
-function foF2(elevDeg: number, sfi: number): number {
-  const t = clamp((elevDeg + 12) / 27, 0, 1);
-  const s = t * t * (3 - 2 * t);
-  return (3.0 + 4.5 * s) * (1 + 0.006 * (sfi - 70));
 }
 
 /** How much the D layer (daytime absorber) is present at a point, 0..1. */
@@ -247,6 +284,25 @@ function targetReason(tags: readonly string[], rx: LatLon, d: number): Reason | 
   };
 }
 
+/** What the antenna's direction does to a shortwave score. Same codes as the target: filters use them. */
+function beamReason(beam: number, tx: LatLon, rx: LatLon): Reason {
+  const { offDeg, hits } = aimAt(beam, tx, rx);
+  const off = Math.round(Math.abs(offDeg));
+  if (hits === "at")
+    return { code: "target-match", effect: 15, text: "The transmitter's beam points at you." };
+  return hits === "beside"
+    ? {
+        code: "target-elsewhere",
+        effect: -8,
+        text: `The transmitter's beam passes beside you, ${off}° off.`,
+      }
+    : {
+        code: "target-elsewhere",
+        effect: -20,
+        text: `The transmitter's beam points away from you, ${off}° off: only a small part reaches you.`,
+      };
+}
+
 export function predictPath(input: PathInput): Prediction {
   const { khz, tx, rx, at, conditions: c } = input;
   const f = khz / 1000; // MHz
@@ -282,6 +338,7 @@ export function predictPath(input: PathInput): Prediction {
   const maxLat = Math.max(...pts.map((p) => Math.abs(p.lat)));
   const km = Math.round(d);
   let mufKhz: number | undefined;
+  let skipKm: number | undefined;
   const eff = (code: ReasonCode, n: number, text: string) => {
     score += n;
     add(code, n, text);
@@ -322,38 +379,47 @@ export function predictPath(input: PathInput): Prediction {
     }
   } else {
     // Shortwave: is the frequency below the MUF, and does the D layer eat it?
-    const sfi = c.sfi ?? 100;
-    const ctrl: { lat: number; lon: number }[] = [];
+    const spots = sunspots(c.sfi ?? 100);
     const mid = intermediatePoint(tx.lat, tx.lon, rx.lat, rx.lon, 0.5);
-    if (d <= 4000) ctrl.push(mid);
-    else {
-      ctrl.push(intermediatePoint(tx.lat, tx.lon, rx.lat, rx.lon, 2000 / d));
-      ctrl.push(intermediatePoint(tx.lat, tx.lon, rx.lat, rx.lon, 1 - 2000 / d));
-    }
-    const fos = ctrl.map((p) => foF2(solarElevationDeg(p.lat, p.lon, at), sfi));
-    const fo = Math.min(...fos);
-    const foMid = foF2(solarElevationDeg(mid.lat, mid.lon, at), sfi);
-    const muf = fo * (1 + 2.4 * Math.sqrt(Math.min(d, 4000) / 4000));
+    const ctrl =
+      d <= HOP_KM
+        ? [mid]
+        : [2000 / d, 1 - 2000 / d].map((q) => intermediatePoint(tx.lat, tx.lon, rx.lat, rx.lon, q));
+    const day = daylightAt(solarElevationDeg(mid.lat, mid.lon, at));
+    const margin = NIGHT_MARGIN + (DAY_MARGIN - NIGHT_MARGIN) * day;
+    const vertical = margin * Math.min(...ctrl.map((p) => foF2At(p, at, spots)));
+    const muf = vertical * hopFactor(d);
     mufKhz = Math.round(muf * 1000);
-    const mufTxt = muf.toFixed(1);
-    if (f > muf) {
-      eff(
-        "above-muf",
-        -45,
-        `${f} MHz is above the maximum usable frequency (about ${mufTxt} MHz) on this path: the signal passes through the ionosphere.`,
-      );
-    } else if (f > 0.85 * muf) {
-      eff(
-        "near-muf",
-        -5,
-        `${f} MHz is right at the maximum usable frequency (about ${mufTxt} MHz): marginal.`,
-      );
-    } else {
+    const upTo = `about ${muf.toFixed(1)} MHz`;
+    const ratio = f / muf;
+    const points = Math.round(clamp(15 - (60 * (ratio - 0.85)) / 0.35, -45, 15));
+    if (ratio <= 0.85)
       eff(
         "below-muf",
-        15,
-        `The ionosphere supports ${f} MHz on this path (usable up to about ${mufTxt} MHz).`,
+        points,
+        `The ionosphere supports ${f} MHz on this path (usable up to ${upTo}).`,
       );
+    else if (ratio <= 1)
+      eff(
+        "near-muf",
+        points,
+        `${f} MHz is close to the maximum usable frequency (${upTo}): marginal.`,
+      );
+    else {
+      const skip = hopKm(f / vertical);
+      if (skip <= HOP_KM) {
+        skipKm = Math.round(skip);
+        eff(
+          "skip-zone",
+          points,
+          `You are inside the skip zone: at ${km} km the ionosphere returns only ${upTo}, and ${f} MHz comes down from about ${Math.round(skip / 50) * 50} km.`,
+        );
+      } else
+        eff(
+          "above-muf",
+          points,
+          `${f} MHz is above the maximum usable frequency (${upTo}) on this path: the signal passes through the ionosphere.`,
+        );
     }
 
     const k = f < 4 ? 45 : f < 7 ? 30 : f < 10 ? 18 : f < 15 ? 8 : 3;
@@ -371,20 +437,15 @@ export function predictPath(input: PathInput): Prediction {
       );
     else if (darkness > 0.5) add("absorption", 0, "Path is mostly dark: no daytime absorption.");
 
-    if (d > 150 && f > foMid) {
-      const skip = 600 * Math.sqrt((f / foMid) ** 2 - 1);
-      if (d < skip) {
-        eff(
-          "skip-zone",
-          -20,
-          `You are inside the skip zone (about ${Math.round(skip)} km): the signal jumps over you.`,
-        );
-      }
-    }
-    if (d < 80) eff("groundwave", 20, `Only ${km} km away: the ground wave helps.`);
+    if (d < SW_GROUND_KM) eff("groundwave", 20, `Only ${km} km away: the ground wave helps.`);
     if (d > 1000) {
       const pen = Math.min(25, (2.5 * (d - 1000)) / 1000);
       eff("distance", -Math.round(pen), `${km} km is a long way: more hops, more loss.`);
+    }
+
+    if (input.powerKw !== undefined) {
+      const p = powerReason(input.powerKw);
+      eff(p.code!, p.effect, p.text);
     }
 
     const kp = c.kp;
@@ -404,10 +465,13 @@ export function predictPath(input: PathInput): Prediction {
     }
   }
 
-  if (input.targetTags) {
-    const t = targetReason(input.targetTags, rx, d);
-    if (t) eff(t.code!, t.effect, t.text);
-  }
+  // Where the antenna really points says more than the name of a target area.
+  // "all" does not: a station without a main direction has an audience too.
+  const t =
+    typeof input.beam === "number" && khz >= 1710
+      ? beamReason(input.beam, tx, rx)
+      : input.targetTags && targetReason(input.targetTags, rx, d);
+  if (t) eff(t.code!, t.effect, t.text);
 
   const w = nearestWeather(c, at);
   if (w) {
@@ -433,5 +497,6 @@ export function predictPath(input: PathInput): Prediction {
     bearingDeg: bearing,
     darkness,
     mufKhz,
+    ...(skipKm === undefined ? {} : { skipKm }),
   };
 }

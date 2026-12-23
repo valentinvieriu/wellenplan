@@ -151,6 +151,8 @@ export interface Prediction {
   readonly darkness?: number;
   /** Estimated maximum usable frequency on the path, kHz. */
   readonly mufKhz?: number;
+  /** You are in the skip zone: how far from the transmitter the sky wave first comes down, km. */
+  readonly skipKm?: number;
 }
 
 /** A prediction at one moment inside a broadcast. */
@@ -245,6 +247,7 @@ export type ReasonCode =
   | "thunderstorm"
   | "irregular"
   | "heard-recently"
+  | "power"
   | "site-unknown"
   | (string & {});
 
@@ -280,12 +283,35 @@ export interface NormalizedBroadcast {
   readonly target: { readonly key: string; readonly tags: readonly string[] };
   readonly siteKey?: string;
   readonly siteGuessed?: boolean;
+  /** Registered transmitter power in kW, from a TransmitterSource. Rough for small stations. */
+  readonly powerKw?: number;
+  /** Where the antenna points, from the same source: see `Beam`. */
+  readonly beam?: Beam;
   /** YYYY-MM: last reported heard. */
   readonly lastHeard?: string;
 }
 
+/** The direction of an antenna: degrees clockwise from north, or no main direction. */
+export type Beam = number | "all";
+
+/** One registered transmission: a frequency, a time and a site, with its power. */
+export interface TransmitterRecord {
+  readonly khz: number;
+  /** Minutes after 00:00 UTC, as in NormalizedBroadcast. */
+  readonly startUtc: number;
+  readonly endUtc: number;
+  readonly lat: number;
+  readonly lon: number;
+  /** ITU country code of the site. */
+  readonly country: string;
+  readonly powerKw: number;
+  readonly beam?: Beam;
+}
+
 export interface NormalizedSchedule {
   readonly broadcasts: readonly NormalizedBroadcast[];
+  /** A transmitter register was joined: a shortwave broadcast without `powerKw` is not in it. */
+  readonly powerListed?: true;
   readonly sites: Readonly<Record<string, Site>>;
   readonly labels: {
     readonly lang: Readonly<Record<string, string>>;

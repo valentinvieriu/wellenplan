@@ -99,6 +99,9 @@ One-time setup: **Settings, Pages, Source: GitHub Actions**. The base path (`/<r
 ## Sources and credit
 
 - Schedules: [EiBi](http://www.eibispace.de/) by Eike Bierwirth, free to copy and distribute.
+- Shortwave transmitter power: the public schedule files of the [HFCC](https://new.hfcc.org/data/).
+- Ionosphere: the CCIR maps of foF2 ([ITU-R P.1239](https://www.itu.int/rec/R-REC-P.1239/en)), condensed into a table.
+- Coastlines and borders: [Natural Earth](https://www.naturalearthdata.com/), public domain.
 - Space weather: [NOAA SWPC](https://www.swpc.noaa.gov/) solar flux and planetary K index.
 - Weather: [Open-Meteo](https://open-meteo.com/) with the DWD ICON model (CC BY 4.0).
 - Radio firmware: [H. J. Berndt's ATS Mini firmware](http://www.hjberndt.de/dvb/pocketSI4735DualCoreDecoder.html).

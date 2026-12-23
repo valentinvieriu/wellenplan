@@ -144,7 +144,7 @@ describe("tool shaping", () => {
         { kHz: 9500 },
       ],
     });
-    expect(r).toHaveProperty("notInData");
+    expect(r).toHaveProperty("notInData", expect.arrayContaining(["transmitter power"]));
   });
   it("builds the prompt from the config", () => {
     const p = buildSystemPrompt();

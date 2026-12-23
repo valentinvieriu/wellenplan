@@ -11,7 +11,7 @@ import type { NormalizedBroadcast, NormalizedSchedule, Site } from "../../../dom
 import { lastHeard, skipLanguage, timingFor } from "./days.ts";
 import { parseReadme, parseSkedCsv, resolveSites } from "./parse.ts";
 import { basePersistence, serviceOf } from "./service.ts";
-import { previousSeason, seasonFor, seasonRange } from "./season.ts";
+import { previousSeason, seasonFor, seasonRange } from "../season.ts";
 import { targetName, targetTags } from "./targets.ts";
 
 const BASE = "http://www.eibispace.de/dx";

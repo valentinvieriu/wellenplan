@@ -39,8 +39,8 @@ const km = (v: number) => `${v.toLocaleString("en-US")}\u00A0km`;
 
     <template #caption>
       The ground wave ends after about {{ km(GROUND_WAVE_KM) }}, and the sky wave first comes down
-      {{ km(Math.round(skip / 10) * 10) }} away. Calculated with the Planner's model, solar flux
-      100. Distances and heights are to scale.
+      {{ km(Math.round(skip / 10) * 10) }} away. Calculated with the Planner's model for a December
+      evening in Munich, solar flux 100. Distances and heights are to scale.
     </template>
   </LearnFigure>
 </template>

@@ -17,4 +17,8 @@ export const bavaria: RegionConfig = {
   bandPlan: BANDS,
   activities,
   fm,
+  webReceiver: {
+    label: "Twente, Netherlands",
+    url: (khz) => `http://websdr.ewi.utwente.nl:8901/?tune=${khz}am`,
+  },
 };

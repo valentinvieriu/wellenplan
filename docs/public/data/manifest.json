@@ -1,6 +1,21 @@
 {
-  "generated": "2026-12-23T06:49:19.299Z",
+  "generated": "2026-12-23T13:29:44.230Z",
   "sources": [
+    {
+      "id": "hfcc",
+      "kind": "transmitters",
+      "meta": {
+        "name": "HFCC",
+        "url": "https://new.hfcc.org/data/",
+        "licence": "Public data files, © HFCC",
+        "attribution": "Transmitter power from the public schedule files of the HFCC (hfcc.org)."
+      },
+      "version": 1,
+      "label": "B26",
+      "rawHash": "e9976436f7b3f945f79fbc919d7c5954d607f33d0e665b8f9dd0fbb35ed1bf04",
+      "fetched": "2026-12-23T13:29:44.230Z",
+      "count": 3166
+    },
     {
       "id": "eibi",
       "kind": "schedule",
@@ -13,7 +28,7 @@
       "version": 2,
       "label": "B26",
       "rawHash": "fdb9604862b0ef5ba102bf0fc74dc365b8684142b287ec5c893a11d17f69e3e1",
-      "fetched": "2026-12-23T06:49:19.299Z",
+      "fetched": "2026-12-23T13:29:44.230Z",
       "file": "eibi.json",
       "count": 8135
     },

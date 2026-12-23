@@ -16,7 +16,15 @@ import type {
   WeatherHour,
 } from "../domain/types.ts";
 import { bearingDeg, distanceKm } from "../domain/geo.ts";
-import { codeName, langCodes, reasonText, scheduleText, statusText } from "../domain/schedule.ts";
+import { aimAt, beamText } from "../domain/beam.ts";
+import {
+  codeName,
+  langCodes,
+  powerText,
+  reasonText,
+  scheduleText,
+  statusText,
+} from "../domain/schedule.ts";
 import { sunTimes } from "../domain/sun.ts";
 import { focusSample, langShort } from "../ui/helpers.ts";
 import { BAND_NAMES, bandTest } from "./bands.ts";
@@ -69,8 +77,7 @@ const utcRange = (b: { startUtc: number; endUtc: number }): string =>
 
 /** What no schedule source tells us; the prompt forbids filling these in. */
 export const NOT_IN_DATA = [
-  "transmitter power",
-  "antenna type and beam direction",
+  "antenna type",
   "programme content, titles and presenters",
   "stream or website",
 ] as const;
@@ -102,6 +109,8 @@ export interface CandidateRow {
   readonly scoreNow?: number;
   readonly level: string;
   readonly km?: number;
+  /** Registered transmitter power in words, on shortwave. */
+  readonly power?: string;
   readonly why: string[];
   /** Schedule days/dates/validity, only when not simply daily. */
   readonly schedule?: string;
@@ -141,6 +150,7 @@ export const candidateRow = (slot: Slot, ctx: AssistantContext): CandidateRow =>
   const days = scheduleText(b);
   const status = statusText(b);
   const beamed = (best?.prediction.reasons ?? []).some((r) => r.code === "target-match");
+  const power = powerText(b, ctx.schedule);
   return {
     id: b.id,
     kHz: b.khz,
@@ -155,6 +165,7 @@ export const candidateRow = (slot: Slot, ctx: AssistantContext): CandidateRow =>
     ...(best?.prediction.distanceKm === undefined
       ? {}
       : { km: round(best.prediction.distanceKm, -1) }),
+    ...(power ? { power } : {}),
     why: topReasons(best?.prediction.reasons ?? [], (r) =>
       reasonText(r, b.target, ctx.schedule.labels),
     ),
@@ -345,6 +356,7 @@ export const getBroadcast = (input: { id: string }, ctx: AssistantContext) => {
     .map((s) => `${s.broadcast.khz} kHz ${s.broadcast.station}`);
   const labels = ctx.schedule.labels;
   const site = b.siteKey ? ctx.schedule.sites[b.siteKey] : undefined;
+  const power = powerText(b, ctx.schedule);
   const { place } = ctx;
   const hasPlace = Number.isFinite(place?.lat) && Number.isFinite(place?.lon);
   const transmitterSite = site
@@ -355,6 +367,8 @@ export const getBroadcast = (input: { id: string }, ctx: AssistantContext) => {
         lat: round(site.lat, 2),
         lon: round(site.lon, 2),
         ...(b.siteGuessed ? { guessed: true } : {}),
+        ...(power ? { registeredPower: power } : {}),
+        ...(b.beam !== undefined && hasPlace ? { beam: beamText(aimAt(b.beam, site, place)) } : {}),
         ...(hasPlace
           ? (() => {
               const toSite = bearingDeg(place.lat, place.lon, site.lat, site.lon);
@@ -407,7 +421,11 @@ export const getBroadcast = (input: { id: string }, ctx: AssistantContext) => {
     transmitterSite,
     stationEntriesInSchedule: sameStation.length + 1,
     sameStationOtherEntries: alsoOn,
-    notInData: NOT_IN_DATA,
+    notInData: [
+      ...(b.powerKw === undefined ? ["transmitter power"] : []),
+      ...(b.beam === undefined ? ["beam direction"] : []),
+      ...NOT_IN_DATA,
+    ],
     mufMHz: first?.mufKhz === undefined ? undefined : round(first.mufKhz / 1000, 1),
     mode: slot.band.mode,
     stepKhz: slot.band.stepKhz,
@@ -466,7 +484,7 @@ const placeAndSun = (ctx: AssistantContext) => {
       ? events.map((e) => `${e.k} ${hhmm(e.t)}`)
       : "no sunrise or sunset in this window";
   out.sunNote =
-    "dusk = end of civil twilight. Shortwave from ~7 MHz down opens as the sun sets over the path; by day the bands above ~13 MHz carry and mediumwave is ground wave only.";
+    "dusk = end of civil twilight. Shortwave from ~7 MHz down opens for distant stations as the sun sets over the path; by day it carries only stations from the region, and the bands above ~13 MHz carry the distant ones. Mediumwave is ground wave only by day.";
   return out;
 };
 

@@ -7,6 +7,7 @@ import type {
   Level,
   Mode,
   NormalizedBroadcast,
+  NormalizedSchedule,
   Place,
   PredictionSample,
   Reason,
@@ -35,6 +36,7 @@ export function mergeSchedules(list: readonly RuntimeSchedule[]): RuntimeSchedul
   if (list.length === 1) return list[0];
   return {
     id: list.map((s) => s.id).join("+"),
+    ...(list.some((s) => s.powerListed) ? { powerListed: true as const } : {}),
     broadcasts: list.flatMap((s) => s.broadcasts),
     sites: Object.assign({}, ...list.map((s) => s.sites)),
     labels: {
@@ -63,6 +65,19 @@ export function reasonText(
   return reason.text.replace(/[\w-]+/gu, (word) =>
     codes.has(word) ? shortName(labels.target[word] ?? labels.country[word] ?? word) : word,
   );
+}
+
+/**
+ * The power of a shortwave transmitter in words. Undefined where no register was
+ * read. Under 20 kW no number: small stations register it too loosely.
+ */
+export function powerText(
+  b: Pick<NormalizedBroadcast, "khz" | "powerKw">,
+  schedule: Pick<NormalizedSchedule, "powerListed">,
+): string | undefined {
+  if (b.powerKw !== undefined)
+    return b.powerKw < 20 ? "under 20 kW" : `${b.powerKw.toLocaleString("en")} kW`;
+  return schedule.powerListed && b.khz >= 1710 ? "power not registered" : undefined;
 }
 
 /** The language keys of a schedule entry: "D,E" lists two. */
@@ -297,6 +312,8 @@ export function buildSlots(
         targetTags: b.target.tags,
         status: on.status,
         lastHeard: on.lastHeard,
+        beam: on.beam,
+        powerKw: on.powerKw ?? (schedule.powerListed ? "unlisted" : undefined),
       });
       samples.push({ at, prediction });
       if (prediction.score > best) best = prediction.score;

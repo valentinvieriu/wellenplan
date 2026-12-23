@@ -40,6 +40,13 @@ import {
  * reply, such as a band change.
  */
 const QUIET_MS = 6500;
+/** `?` is over with its reply, so it needs no room beyond the 5 s (measured: answered after 5.3 s). */
+const STATUS_QUIET_MS = 5500;
+/**
+ * Commands of a letter and a value leave the radio ready: the next one may
+ * follow after half a second (read in the code, and measured with `B` and `F`).
+ */
+const STEP_MS = 550;
 /**
  * `copy` handles about one line per 0.25 s and its input buffer is small
  * (measured), so a file goes out one line every 0.35 s.
@@ -86,6 +93,12 @@ const act = (send: string): LinkCommand<void> => ({
   end: { kind: "none" },
   parse: () => undefined,
 });
+
+/**
+ * A tuning step: no reply, and the next command may follow at once. Ends with a
+ * line feed, or the radio would wait a second for more characters.
+ */
+const step = (send: string): LinkCommand<void> => ({ ...act(`${send}\n`), nextMs: STEP_MS });
 
 const plain = (bytes: Uint8Array): string => {
   let out = "";
@@ -351,12 +364,25 @@ function copyFile(
   };
 }
 
+/**
+ * The order `M` steps through (`m` goes back), so two modes are never more than
+ * one step apart. Seen on the radio: `M` goes AM, LSB, USB and round to AM, `m`
+ * goes USB to LSB. Not seen: `m` from LSB to AM.
+ */
+const MODE_ORDER: readonly Mode[] = ["AM", "LSB", "USB"];
+function modeSteps(from: Mode, to: Mode): LinkCommand<void>[] {
+  const ahead = (MODE_ORDER.indexOf(to) - MODE_ORDER.indexOf(from) + 3) % 3;
+  return ahead === 0 ? [] : [step(ahead === 1 ? "M" : "m")];
+}
+
+/** "13<tab>0": RSSI and SNR, which the radio sends about once a second in AM. */
+const SIGNAL = /^(\d+)\t(\d+)$/;
+
 export function berndtLink(rule: MemBandRule): ReceiverLink {
   const allBand = rule.presets.find((p) => p.catchAll);
-  const allIndex = allBand?.index ?? 19;
-  /** The all-band preset is named SW in newer builds and ALL in older ones. */
-  const inAllBand = (band?: string) =>
-    band === "SW" || band === "ALL" || (!!allBand && band === allBand.label);
+  /** The band the radio names in its status. The all-band one is SW in newer builds, ALL in older ones. */
+  const bandNamed = (name?: string) =>
+    name === "SW" || name === "ALL" ? allBand : rule.presets.find((p) => p.label === name);
 
   /**
    * The band code a memory keeps: its own while it still fits the mode and the
@@ -610,23 +636,44 @@ export function berndtLink(rule: MemBandRule): ReceiverLink {
     usb: { vendorId: "303a", productId: "1001" },
     baudRate: 9600,
     quietMs: QUIET_MS,
-    // In AM the radio sends RSSI and SNR about once a second: two numbers and a tab.
-    unsolicited: (line) => /^\d+\t\d+$/.test(line),
+    unsolicited: (line) => SIGNAL.test(line),
 
-    status: () =>
-      query("?", { kind: "line", match: isStatusLine }, ({ text }) => parseStatus(text)),
+    signal(line) {
+      const m = SIGNAL.exec(line);
+      return m ? { rssi: +m[1], snr: +m[2] } : undefined;
+    },
+    signalModes: ["AM"],
 
-    // `F` sets the frequency and `B` the band; nothing here changes between AM, USB and LSB.
-    tuneModes: ["FM", "AM"],
+    status: () => ({
+      ...query("?\n", { kind: "line", match: isStatusLine }, ({ text }) => parseStatus(text), 2500),
+      nextMs: STATUS_QUIET_MS,
+    }),
+
     tune({ khz, mode }, now) {
-      if (mode === "FM") {
-        if (khz < 64_000 || khz > 108_000) throw new RangeError("FM runs from 64 to 108 MHz.");
-        // `F` is read in the units of the current band: FM counts in 10 kHz.
-        return [...(now.mode === "FM" ? [] : [act("B0")]), act(`F${Math.round(khz / 10)}`)];
+      const fm = mode === "FM";
+      if (fm && (khz < 64_000 || khz > 108_000)) {
+        throw new RangeError("FM runs from 64 to 108 MHz.");
       }
-      if (khz < 150 || khz > 30_000) throw new RangeError("AM runs from 150 to 30000 kHz.");
-      // Only the all-band preset takes every frequency. The mode stays as it is on the radio.
-      return [...(inAllBand(now.band) ? [] : [act(`B${allIndex}`)]), act(`F${Math.round(khz)}`)];
+      if (!fm && (khz < 150 || khz > 30_000)) {
+        throw new RangeError("AM runs from 150 to 30000 kHz.");
+      }
+      // `F` is read in the units of the current band (FM counts in 10 kHz) and ignored outside it.
+      const value = Math.round(fm ? khz / 10 : khz);
+      const current = bandNamed(now?.band);
+      const stays = !!current && khz >= current.fromKhz && khz <= current.toKhz;
+      const { band } = memFields("broadcast", khz, mode, rule);
+      // The bands from MW1 up share one mode; coming from FM the radio starts them in AM (measured).
+      // Not knowing where it is, the mode has to wait until its status is read.
+      const modes = fm || !now ? [] : modeSteps(now.mode === "FM" ? "AM" : now.mode, mode);
+      return {
+        // A band that takes the frequency is left as it is.
+        commands: [...(stays ? [] : [step(`B${band}`)]), ...modes, step(`F${value}`)],
+        expect: {
+          khz: fm ? value * 10 : value,
+          mode,
+          band: stays ? now?.band : rule.presets.find((p) => p.index === band)?.label,
+        },
+      };
     },
 
     setVolume: (value) =>
@@ -672,6 +719,8 @@ export function berndtLink(rule: MemBandRule): ReceiverLink {
       volume: "Setting the volume also switches AutoMute off and unmutes the radio.",
       clock:
         "The radio takes the time as local time without a UTC offset, so the EiBi lookup may be off by yours until it gets the time by RDS.",
+      signal:
+        "The radio sends its readings only in AM, and not while its serial output is switched off (by the command 3, or a file named noserial on its drive).",
       scan: "If the radio's serial output is switched off (by the command 3, or a file named noserial on its drive), it sends no scan results.",
     },
 

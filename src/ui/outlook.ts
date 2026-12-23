@@ -83,7 +83,9 @@ export type Fate = "likely" | "possible" | "absorbed" | "escapes";
 /** A lost signal went through the F2 layer when the model says so; otherwise the D layer took it. */
 export function fateOf(p: Prediction): Fate {
   if (p.level !== "unlikely") return p.level;
-  return p.reasons.some((r) => r.code === "above-muf") ? "escapes" : "absorbed";
+  return p.reasons.some((r) => r.code === "above-muf" || r.code === "skip-zone")
+    ? "escapes"
+    : "absorbed";
 }
 
 /**

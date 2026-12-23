@@ -20,7 +20,7 @@ On shortwave the first question is not "which station?" but "which band, at this
 
 This signal came 5,095 km, from Kashgar (**ka**) in the far west of China. At **08:24 UTC** the sun was up there and in Munich, and a frequency as high as 17490 kHz needs that.
 
-At 14:00 UTC it is dark in Kashgar, and by the Planner's reckoning 17490 kHz then hardly gets through.
+At 14:00 UTC it is dark in Kashgar, and by the Planner's reckoning 17490 kHz is then close to the limit of what the sky sends back.
 
 </Spotlight>
 
@@ -33,7 +33,7 @@ At 14:00 UTC it is dark in Kashgar, and by the Planner's reckoning 17490 kHz the
 Two things the chart does not show:
 
 - **The whole path counts, not only your own sky.** High bands open first towards the east in the morning, and last longest towards the west at the end of the day.
-- **Summer evenings last longer.** In reality the high bands close later than in the model.
+- **Today can differ.** The line is the usual value for the month and the solar flux. The real sky moves around it from day to day.
 
 **What to do:** if a station sinks at dusk and does not come back, look for the same broadcaster on a lower band. If it is weak by day, try a higher one.
 
@@ -68,11 +68,11 @@ In winter the low bands are good from late afternoon to the morning. In summer t
 
 The sun's own activity rises and falls over about 11 years. It is measured as the **solar flux**, SFI in the Planner's top line. A higher number lifts the MUF, day and night. For the path of the chart, and higher still on longer ones:
 
-| Solar flux (SFI)         | After dark                              | By day                 |
-| ------------------------ | --------------------------------------- | ---------------------- |
-| About 70, a quiet sun    | 49&nbsp;m, perhaps 41&nbsp;m            | Little above 19&nbsp;m |
-| About 100                | 49&nbsp;m and 41&nbsp;m                 | Up to 16&nbsp;m        |
-| 150 or more, very active | 49&nbsp;m, 41&nbsp;m, perhaps 31&nbsp;m | Up to 13&nbsp;m        |
+| Solar flux (SFI)         | After dark                              | By day          |
+| ------------------------ | --------------------------------------- | --------------- |
+| About 70, a quiet sun    | 49&nbsp;m, perhaps 41&nbsp;m            | Up to 19&nbsp;m |
+| About 100                | 49&nbsp;m, 41&nbsp;m, perhaps 31&nbsp;m | Up to 16&nbsp;m |
+| 150 or more, very active | 49&nbsp;m to 25&nbsp;m                  | Up to 13&nbsp;m |
 
 ## Geomagnetic storms {#geomagnetic-storms}
 

@@ -19,6 +19,8 @@ import { codeName, shortName } from "../../domain/schedule.ts";
 import config from "../../../wellenplan.config.ts";
 import { createStore } from "../../app/storage.ts";
 import { fmSummary } from "../../app/fm.ts";
+import { dialKey, type TuneTarget } from "../../app/radio-tune.ts";
+import { listenMode } from "../../domain/schedule.ts";
 import { usePlace } from "../composables/use-place.ts";
 import { useAntenna } from "../composables/use-antenna.ts";
 import { useConditions } from "../composables/use-conditions.ts";
@@ -26,15 +28,19 @@ import { usePlan } from "../composables/use-plan.ts";
 import { useList } from "../composables/use-list.ts";
 import { useImported } from "../composables/use-imported.ts";
 import { useSettings } from "../composables/use-settings.ts";
+import { useRadio } from "../composables/use-radio.ts";
 import { sampleAt } from "../dial.ts";
 import { buildLanes, matchingLane, type GroupBy, type Lane } from "../lanes.ts";
+import { isFresh, receives, targetOf, whatIsOn } from "../on-radio.ts";
 import {
   activityKind,
   byFrequency,
   currentOrNext,
+  isOnAir,
   languagesOf,
   laterRows,
   listItemOf,
+  noiseTag,
   passes,
   rowsAt,
   showKind,
@@ -64,6 +70,7 @@ import ImportDialog from "./import-dialog.vue";
 import MyListPanel from "./my-list-panel.vue";
 import PlaceForm from "./place-form.vue";
 import PopButton from "./pop-button.vue";
+import RadioBar from "./radio-bar.vue";
 import SettingsDialog from "./settings-dialog.vue";
 import StationList from "./station-list.vue";
 import TimeControls from "./time-controls.vue";
@@ -374,6 +381,7 @@ function select(sel: Selection) {
   selection.value = sel;
   tab.value = "details";
   reveal(sel);
+  if (follow.value) followTo(sel);
 }
 /** The band list follows a selection made elsewhere (find box, panel, assistant). */
 function reveal(sel: Selection) {
@@ -399,6 +407,7 @@ function jumpToAiring(a: { khz: number; station: string; lang: string; at: Date 
 // New slot objects after each calculation: find the same broadcast in the new
 // plan, on air at the selected time if it can be, or keep the old one.
 watch([slots, activities], ([ss, acts]) => {
+  if (asked) return showOnRadio();
   const sel = selection.value;
   const like = (b: { khz: number; station: string; lang: string }) =>
     ss.filter(
@@ -451,6 +460,104 @@ const top = computed(() => {
     })
     .slice(0, 6);
 });
+
+// -------------------------------------------------------------- the radio
+// An extra: without a radio (or a browser that can reach one) nothing here
+// shows, and the planner is the same. Radio Control shares the connection.
+// Local copies only, like Radio Control itself.
+const radio = useRadio(receiver, store, import.meta.env.DEV);
+const canTune = computed(() => radio.enabled && radio.supported && !!radio.link?.tune);
+const onRadio = computed(() =>
+  radio.here && !radio.surveying ? dialKey(radio.here.status) : undefined,
+);
+const freshReadings = computed(
+  () => new Map([...radio.readings].filter(([, r]) => isFresh(r, now.value.getTime()))),
+);
+/** What the plan has where the radio is, while the plan covers the present. */
+const playing = computed(() => {
+  if (!radio.here || !ready.value || !inWin(now.value)) return undefined;
+  const plan = { slots: slots.value, activities: activities.value, fm: fm.value };
+  const sel = whatIsOn(radio.here.status, plan, now.value.getTime());
+  return sel.kind === "khz" ? undefined : sel;
+});
+/** The row to mark: the knob may stop a little beside the station. */
+const marked = computed(() =>
+  onRadio.value && playing.value ? dialKey(targetOf(playing.value)) : onRadio.value,
+);
+
+/** The radio goes where the listener clicks. Off until asked for: every change can be heard. */
+const follow = ref(false);
+let followTimer: ReturnType<typeof setTimeout> | undefined;
+/** Waits a moment, so that walking down the list with the arrow keys tunes once, at the end. */
+function followTo(sel: Selection) {
+  clearTimeout(followTimer);
+  followTimer = setTimeout(() => {
+    const target = targetOf(sel);
+    if (!follow.value || !radio.connected || !receives(receiver, target)) return;
+    if (sel.kind === "slot" && !isOnAir(sel.slot, new Date())) return;
+    if (!radio.isOn(target)) void radio.tune(target);
+  }, 400);
+}
+watch(
+  () => radio.connected,
+  (on) => on || (follow.value = false),
+);
+watch(follow, (on) => on && selection.value && followTo(selection.value));
+
+/** The radio was asked where it is; its answer waits for the plan of the present. */
+let asked = false;
+async function whatIsThis() {
+  if (!radio.connected || radio.busy || !(await radio.refresh())) return;
+  const before = win.value;
+  goLive();
+  if (win.value === before && !computing.value) showOnRadio();
+  else asked = true;
+}
+function showOnRadio() {
+  asked = false;
+  if (!radio.here) return;
+  const sel = playing.value ?? { kind: "khz" as const, khz: radio.here.status.khz };
+  if (searching.value) filters.value = { ...filters.value, text: "" };
+  selection.value = sel;
+  tab.value = "details";
+  reveal(sel);
+}
+
+/** A check of the band stops here: about five seconds for each station. */
+const MAX_CHECK = 15;
+const checkable = computed<TuneTarget[]>(() => {
+  const l = viewLane.value;
+  const { signal, signalModes } = radio.link ?? {};
+  if (!live.value || !signal || !(signalModes?.includes("AM") ?? true)) return [];
+  if (!l || l.fm || l.catchAll) return [];
+  return sortRows(
+    rowsNow.value.filter(({ khz, top: { slot, level } }) => {
+      const b = slot.broadcast;
+      return (
+        level !== "unlikely" &&
+        listenMode(b) === "AM" &&
+        !noiseTag(b.service) &&
+        inLane(l, khz, slot)
+      );
+    }),
+    "best",
+  )
+    .slice(0, MAX_CHECK)
+    .map((r) => ({ khz: r.khz, mode: "AM" as const }))
+    .toSorted((a, b) => a.khz - b.khz);
+});
+async function checkBand() {
+  const targets = checkable.value;
+  const name = viewLane.value?.label;
+  const since = Date.now();
+  if (!(await radio.survey(targets))) return;
+  const done = targets.map((t) => radio.readings.get(dialKey(t))).filter((r) => r && r.at >= since);
+  if (!done.length) return;
+  const heard = done.filter((r) => r!.snr > 0).length;
+  radio.tell(
+    `${name}: a signal on ${heard} of ${plural(done.length, "frequency", "frequencies")}. The Radio column shows each. The USB cable adds noise, so on battery you may hear more.`,
+  );
+}
 
 // -------------------------------------------------------------- assistant
 const picks = shallowRef<readonly Slot[]>([]);
@@ -578,7 +685,14 @@ function onKey(e: KeyboardEvent) {
   if (e.key === "Escape") {
     if (selection.value && tab.value === "details") selection.value = undefined;
     else if (full.value) full.value = false;
-  } else if ((e.key === "f" || e.key === "F") && !typingIn(e)) full.value = !full.value;
+  } else if (typingIn(e)) return;
+  else if (e.key === "f" || e.key === "F") full.value = !full.value;
+  else if (!radio.connected) return;
+  else if (e.key === "w" || e.key === "W") void whatIsThis();
+  else if ((e.key === "t" || e.key === "T") && selection.value) {
+    const target = targetOf(selection.value);
+    if (receives(receiver, target)) void radio.tune(target);
+  }
 }
 /** "/" goes to the find box. The site's own search listens for it too, so this runs first. */
 function onSlash(e: KeyboardEvent) {
@@ -606,6 +720,7 @@ onMounted(() => {
 });
 onBeforeUnmount(() => {
   clearInterval(tick);
+  clearTimeout(followTimer);
   document.removeEventListener("visibilitychange", onVisible);
   window.removeEventListener("keydown", onKey);
   window.removeEventListener("keydown", onSlash, { capture: true });
@@ -648,6 +763,17 @@ watch(full, (v) => store.set("full", v));
         @jump="jumpTo"
       />
       <span class="grow" />
+      <button
+        v-if="canTune && !radio.connected"
+        type="button"
+        class="pl-btn"
+        :disabled="radio.connecting"
+        :title="`Tune your ${receiverName} from here over its USB cable${radio.granted ? '. It is plugged in' : ''}`"
+        @click="radio.connect()"
+      >
+        <i v-if="radio.granted" class="found" aria-hidden="true" />
+        Connect radio
+      </button>
       <PopButton
         v-model:open="condOpen"
         label="Conditions"
@@ -702,7 +828,9 @@ watch(full, (v) => store.set("full", v));
           </p>
           <p class="pl-muted">
             <kbd>/</kbd> find, <kbd>↑</kbd> <kbd>↓</kbd> walk the list, <kbd>F</kbd> full view,
-            <kbd>Esc</kbd> close
+            <kbd>Esc</kbd> close<template v-if="radio.connected"
+              >, <kbd>T</kbd> tune the radio, <kbd>W</kbd> what is this?</template
+            >
           </p>
           <p>
             <a :href="withBase('/planner/using-the-planner')">Manual</a>
@@ -748,6 +876,17 @@ watch(full, (v) => store.set("full", v));
         </svg>
       </button>
     </div>
+
+    <RadioBar
+      v-if="canTune && (radio.connected || radio.connecting || radio.lost || radio.error)"
+      v-model:follow="follow"
+      :radio="radio"
+      :station="playing && listItemOf(playing)?.label"
+      :check="checkable.length ? { label: viewLane!.label, count: checkable.length } : undefined"
+      @show="showOnRadio"
+      @what="whatIsThis"
+      @check="checkBand"
+    />
 
     <div class="panes">
       <BandRail
@@ -928,6 +1067,8 @@ watch(full, (v) => store.set("full", v));
           :selected="selection"
           :picks="pickKeys"
           :measured="measured"
+          :on-radio="marked"
+          :readings="freshReadings"
           :in-list="inList"
           :lang-name="langName"
           @select="select"
@@ -956,6 +1097,7 @@ watch(full, (v) => store.set("full", v));
             :band-of="bandOf"
             :selected="selection"
             :picks="pickKeys"
+            :on-radio="marked"
             :lang-name="langName"
             @select="select"
             @update:at="setAt"
@@ -997,10 +1139,13 @@ watch(full, (v) => store.set("full", v));
             :lanes="lanes"
             :window="win"
             :at="at"
+            :now="now"
+            :radio="canTune ? radio : undefined"
             :place="place"
             :in-list="inList(selection)"
             :can-ask="!!AssistantPanel"
             :receiver="receiver"
+            :web-receiver="config.region.webReceiver"
             :antenna="antenna"
             :lang-name="langName"
             :target-name="targetName"
@@ -1054,6 +1199,7 @@ watch(full, (v) => store.set("full", v));
             :lanes="lanes"
             :at="at"
             :receiver="receiver"
+            :radio="canTune ? radio : undefined"
             :can-undo="!!undoable"
             :lang-name="langName"
             @select="select"
@@ -1194,6 +1340,12 @@ watch(full, (v) => store.set("full", v));
 }
 .bar :deep(.pop-panel) {
   font-size: 13px;
+}
+.found {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ex-likely);
 }
 .ellip {
   min-width: 0;
