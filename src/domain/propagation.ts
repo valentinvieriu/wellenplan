@@ -22,7 +22,7 @@
 //                  the lowest foF2 wins
 //    MUF         = foF2 x hop x margin
 //                  hop    = one hop to a layer 300 km up (1 straight up, 2.4 at
-//                           1500 km, 3.4 from 4000 km)
+//                           1500 km, 3.4 at the horizon, about 3836 km)
 //                  margin = 1.15 by day, 1.25 at night (1.2 in twilight) at the
 //                           midpoint: signals get through above the plain MUF
 //    f / MUF     : <= 0.85 +15, falling in a line to -45 at 1.2 and above
@@ -36,7 +36,7 @@
 //                  not in the register -25; nothing when no register was read
 //  Beam (SW, when the register has a direction; it replaces the target tags):
 //    within 25 deg of you +15, within 60 deg -8, farther off -20
-//  Target tags : receiver inside the box of ANY tag +15; "Glo"/"ALL"/no tags 0;
+//  Target areas: receiver inside ANY intended area +15; "Glo"/"ALL"/no tags 0;
 //    otherwise -8 (-10 when only countries are named and the path is > 3000 km);
 //    only unknown tags: -10 beyond 3000 km, else 0.
 //    Tag vocabulary: EiBi target codes (Eu, CEu, ME, NAm, ...) and ITU country
@@ -45,9 +45,17 @@
 //  Local weather: thunderstorm code or lightning potential > 0:
 //    -15 (< 10 MHz) / -5; CAPE > 1000 -5 (< 7 MHz)
 //  irr/test/tent -10; heard in the last 12 months +5
-//  No transmitter site: score 40.
+//  No transmitter site: start at 40 and apply only schedule/report flags.
 
-import type { Beam, Conditions, Level, Prediction, ReasonCode, Reason } from "./types.ts";
+import type {
+  Beam,
+  Conditions,
+  Level,
+  Prediction,
+  ReasonCode,
+  Reason,
+  WeatherHour,
+} from "./types.ts";
 import type { LatLon } from "./geo.ts";
 import { bearingDeg, distanceKm, intermediatePoint, pathPoints } from "./geo.ts";
 import { solarElevationDeg } from "./sun.ts";
@@ -179,17 +187,21 @@ function powerReason(powerKw: number | "unlisted"): Reason {
     return {
       code: "power",
       effect: -25,
-      text: "No registered power: often a small station, so the signal may be too weak.",
+      text: "Power unknown. The score assumes a small transmitter and may underrate this station.",
     };
   if (powerKw < 20)
     return {
       code: "power",
       effect: -25,
-      text: "Small transmitter (under 20 kW): the signal is weak even on an open path.",
+      text: "Under 20 kW. The signal may be weak even on an open path.",
     };
   if (powerKw < 100)
-    return { code: "power", effect: -10, text: `Medium transmitter: ${powerKw} kW registered.` };
-  return { code: "power", effect: 0, text: `Strong transmitter: ${powerKw} kW registered.` };
+    return {
+      code: "power",
+      effect: -10,
+      text: `${powerKw} kW puts this transmitter in the medium power range.`,
+    };
+  return { code: "power", effect: 0, text: `At ${powerKw} kW there is no low-power penalty.` };
 }
 
 const clamp = (x: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, x));
@@ -220,7 +232,10 @@ export function groundwaveKm(khz: number): number {
   return Math.round(150 + 150 * clamp((1710 - khz) / 1180, 0, 1));
 }
 
-function nearestWeather(c: Conditions, at: Date) {
+export const stormRisk = (w: WeatherHour): boolean =>
+  (w.code >= 95 && w.code <= 99) || (w.lightningPotential ?? 0) > 0;
+
+export function nearestWeather(c: Conditions, at: Date) {
   let best: NonNullable<Conditions["weather"]>[number] | undefined;
   let bestDt = 3 * 3600000;
   for (const w of c.weather ?? []) {
@@ -255,12 +270,16 @@ function targetReason(tags: readonly string[], rx: LatLon, d: number): Reason | 
       return {
         code: "target-match",
         effect: 15,
-        text: `Beamed at ${t}, an area that covers your location.`,
+        text: `Your location falls within the estimated target area for ${t}.`,
       };
     }
     const country = COUNTRIES[t];
     if (country && inBox(country, rx.lat, rx.lon, 2)) {
-      return { code: "target-match", effect: 15, text: `Aimed at ${t}, where you are.` };
+      return {
+        code: "target-match",
+        effect: 15,
+        text: `You are in or near the target country (${t}).`,
+      };
     }
   }
   if (list.some(isGlobal)) return undefined;
@@ -280,7 +299,7 @@ function targetReason(tags: readonly string[], rx: LatLon, d: number): Reason | 
   return {
     code: "target-elsewhere",
     effect: -8,
-    text: `Beamed at ${shown}, which does not include your location.`,
+    text: `You are outside the scheduled target area (${shown}).`,
   };
 }
 
@@ -313,8 +332,9 @@ export function predictPath(input: PathInput): Prediction {
   const irregular = input.status !== undefined;
   const recent = heardRecently(input.lastHeard, at);
 
+  const baseScore = tx ? 50 : 40;
+  let score = baseScore;
   if (!tx) {
-    let score = 40;
     add("site-unknown", 0, "Transmitter site unknown, so the path cannot be judged.");
     if (irregular) {
       score -= 10;
@@ -325,10 +345,9 @@ export function predictPath(input: PathInput): Prediction {
       add("heard-recently", 5, "Reported heard recently.");
     }
     score = clamp(Math.round(score), 0, 100);
-    return { score, level: levelOf(score), reasons };
+    return { baseScore, score, level: levelOf(score), reasons };
   }
 
-  let score = 50;
   const d = distanceKm(tx.lat, tx.lon, rx.lat, rx.lon);
   const bearing = bearingDeg(rx.lat, rx.lon, tx.lat, tx.lon);
   const pts = pathPoints(tx, rx, 7);
@@ -370,11 +389,11 @@ export function predictPath(input: PathInput): Prediction {
       if (ground > scaled && ground > -35) {
         eff(ground >= 0 ? "groundwave" : "distance", ground, groundText);
       } else if (reach > 0) {
-        eff("night-skywave", scaled, `Path is dark: the ionosphere reflects mediumwave ${km} km.`);
+        eff("night-skywave", scaled, `After sunset the ${name} sky wave can travel ${km} km.`);
       } else if (reach < 0) {
-        eff("distance", scaled, `${km} km is too far for a mediumwave sky wave.`);
+        eff("distance", scaled, `${km} km is beyond the usual ${name} sky-wave range.`);
       } else {
-        add("night-skywave", 0, `${km} km is at the edge of mediumwave sky-wave range.`);
+        add("night-skywave", 0, `${km} km is at the edge of ${name} sky-wave range.`);
       }
     }
   } else {
@@ -412,13 +431,13 @@ export function predictPath(input: PathInput): Prediction {
         eff(
           "skip-zone",
           points,
-          `You are inside the skip zone: at ${km} km the ionosphere returns only ${upTo}, and ${f} MHz comes down from about ${Math.round(skip / 50) * 50} km.`,
+          `${f} MHz is above the estimated limit of ${upTo}. The first hop may skip past you, landing around ${skipKm} km from the transmitter.`,
         );
       } else
         eff(
           "above-muf",
           points,
-          `${f} MHz is above the maximum usable frequency (${upTo}) on this path: the signal passes through the ionosphere.`,
+          `${f} MHz exceeds the estimated limit of ${upTo}. The signal may pass through the ionosphere.`,
         );
     }
 
@@ -476,11 +495,15 @@ export function predictPath(input: PathInput): Prediction {
   const w = nearestWeather(c, at);
   if (w) {
     const lightning = (w.lightningPotential ?? 0) > 0;
-    if ((w.code >= 95 && w.code <= 99) || lightning) {
-      const why = lightning ? "lightning potential in the forecast" : "thunderstorm";
-      if (f < 10)
-        eff("thunderstorm", -15, `Thunderstorm near you (${why}): static crashes from lightning.`);
-      else eff("thunderstorm", -5, `Thunderstorm near you (${why}): some static.`);
+    if (stormRisk(w)) {
+      const why = lightning
+        ? "Lightning is possible near you"
+        : "Thunderstorms are forecast near you";
+      eff(
+        "thunderstorm",
+        f < 10 ? -15 : -5,
+        `${why}. Expect ${f < 10 ? "strong" : "some"} static.`,
+      );
     } else if ((w.cape ?? 0) > 1000 && f < 7) {
       eff("thunderstorm", -5, "Thunderstorms possible near you: expect extra static.");
     }
@@ -490,6 +513,7 @@ export function predictPath(input: PathInput): Prediction {
 
   score = clamp(Math.round(score), 0, 100);
   return {
+    baseScore,
     score,
     level: levelOf(score),
     reasons,

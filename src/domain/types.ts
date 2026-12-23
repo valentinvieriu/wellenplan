@@ -143,6 +143,8 @@ export interface Reason {
 export interface Prediction {
   /** 0..100 */
   readonly score: number;
+  /** Starting points, when the model adds up the effects in reasons. */
+  readonly baseScore?: number;
   readonly level: Level;
   readonly reasons: readonly Reason[];
   readonly distanceKm?: number;
@@ -159,6 +161,8 @@ export interface Prediction {
 export interface PredictionSample {
   readonly at: Date;
   readonly prediction: Prediction;
+  /** The entry being scored, which can change during a continuous transmission. */
+  readonly broadcast?: RuntimeBroadcast;
 }
 
 /** The planning window the UI shows (the next hours around the selected time). */
@@ -258,9 +262,8 @@ export type ReasonCode =
  */
 export type ServiceKind = "utility" | "digital" | "jammer";
 
-/** One broadcast in a schedule source's normalized output. No source-specific codes. */
-export interface NormalizedBroadcast {
-  readonly khz: number;
+/** UTC hours and, where given, the days on which the start falls. */
+export interface AirTime {
   /** Minutes after 00:00 UTC, 0..1439. */
   readonly startUtc: number;
   /** Minutes after 00:00 UTC, 1..1440. endUtc <= startUtc means it crosses midnight UTC. */
@@ -271,6 +274,11 @@ export interface NormalizedBroadcast {
   readonly dates?: readonly string[];
   /** Validity range, inclusive, YYYY-MM-DD. */
   readonly valid?: { readonly from: string; readonly to: string };
+}
+
+/** One broadcast in a schedule source's normalized output. No source-specific codes. */
+export interface NormalizedBroadcast extends AirTime {
+  readonly khz: number;
   readonly status?: "irregular" | "test" | "tentative";
   readonly station: string;
   /** Absent for an ordinary broadcast. */
@@ -279,12 +287,23 @@ export interface NormalizedBroadcast {
   readonly lang: string;
   /** Home country key into labels.country. */
   readonly country: string;
-  /** Target key into labels.target, plus region tags it covers (e.g. "Eu", "CEu"). */
-  readonly target: { readonly key: string; readonly tags: readonly string[] };
+  readonly target: {
+    /** Target key into labels.target. */
+    readonly key: string;
+    /** Region tags for grouping, including any parent regions. */
+    readonly tags: readonly string[];
+    /** Actual intended areas if different from the grouping tags. */
+    readonly areas?: readonly string[];
+  };
   readonly siteKey?: string;
   readonly siteGuessed?: boolean;
   /** Registered transmitter power in kW, from a TransmitterSource. Rough for small stations. */
   readonly powerKw?: number;
+  /** Power inferred from other registrations near the mast. */
+  readonly powerFromSite?: true;
+  /** Changes during the broadcast, most specific match first. Outside
+   * these hours only the site estimate, if any, applies. */
+  readonly transmitterHours?: readonly TransmitterHours[];
   /** Where the antenna points, from the same source: see `Beam`. */
   readonly beam?: Beam;
   /** YYYY-MM: last reported heard. */
@@ -294,23 +313,23 @@ export interface NormalizedBroadcast {
 /** The direction of an antenna: degrees clockwise from north, or no main direction. */
 export type Beam = number | "all";
 
-/** One registered transmission: a frequency, a time and a site, with its power. */
-export interface TransmitterRecord {
-  readonly khz: number;
-  /** Minutes after 00:00 UTC, as in NormalizedBroadcast. */
-  readonly startUtc: number;
-  readonly endUtc: number;
-  readonly lat: number;
-  readonly lon: number;
-  /** ITU country code of the site. */
-  readonly country: string;
+export interface TransmitterHours extends AirTime {
   readonly powerKw: number;
   readonly beam?: Beam;
 }
 
+/** One registered transmission: a frequency, a time and a site, with its power. */
+export interface TransmitterRecord extends TransmitterHours {
+  readonly khz: number;
+  readonly lat: number;
+  readonly lon: number;
+  /** ITU country code of the site. */
+  readonly country: string;
+}
+
 export interface NormalizedSchedule {
   readonly broadcasts: readonly NormalizedBroadcast[];
-  /** A transmitter register was joined: a shortwave broadcast without `powerKw` is not in it. */
+  /** A register was joined. Missing shortwave power at a given time counts as unlisted. */
   readonly powerListed?: true;
   readonly sites: Readonly<Record<string, Site>>;
   readonly labels: {

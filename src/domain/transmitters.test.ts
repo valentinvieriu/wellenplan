@@ -68,3 +68,17 @@ test("the stored file keeps the power and that a register was read", () => {
   expect(s.powerListed).toBe(true);
   expect(s.broadcasts[0]).toMatchObject({ powerKw: 300, beam: 310 });
 });
+
+test("keeps conflicting registrations from assigning a beam by file order", () => {
+  const east = rec(6000, 100, { beam: 90 });
+  const west = rec(6000, 100, { beam: 270 });
+  const b = schedule(row(6000, "big"));
+  for (const list of [
+    [east, west],
+    [west, east],
+  ]) {
+    const [match] = addPower(b, list).broadcasts;
+    expect(match.powerKw).toBe(100);
+    expect(match.beam).toBeUndefined();
+  }
+});

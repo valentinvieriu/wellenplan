@@ -49,7 +49,7 @@ The table is made from `docs/public/data/manifest.json`. The date moves only whe
 
 The download happens before the site is built, because eibispace.de does not let other websites read its files from a browser (it sends no CORS headers). The season is the one in force today, UTC. If its file does not exist yet, the previous season is used.
 
-The import turns day rules into weekdays and dates, and drops lines that nobody can hear as a broadcast: harmonics and spurious signals, entries for the other half of the season, and time signals or carriers without a programme. The log of the import prints how many lines were kept and dropped.
+The import turns day rules into weekdays and dates. It skips malformed intervals with identical non-midnight start and end times. It keeps all-day services listed as 0000–2400 and transmissions that cross midnight. It also removes harmonics and spurious signals, entries for the other half of the season, and time signals or carriers without a programme.
 
 What is left is not all broadcasting. EiBi also lists aviation weather, coastal radio, navies, digital signals and jammers. The import marks them, from EiBi's own flag or, where a season leaves it out, from the station's name. The Planner hides them until you tick them under **Show**.
 
@@ -69,15 +69,15 @@ Rules 3 and 4 are guesses, and the station's details say so.
 
 EiBi does not list how strong a transmitter is. Most broadcasters register their transmissions with the [HFCC](https://new.hfcc.org/), the coordination conference for shortwave, and it publishes the register as [public data files](https://new.hfcc.org/data/). Wellenplan downloads the file of the season, for example `b26allx2.zip`, and takes the frequency, hours, site, power and antenna direction from it. The first rule that fits gives a broadcast its power:
 
-1. **Same frequency, overlapping hours, site within 150 km.** If EiBi's site is a guess, the same country is enough.
-2. **Same site, other frequency.** The lowest power registered within 30 km counts.
+1. **Same frequency and time, site within 150 km.** If EiBi's site is a guess, the same country is enough. A registration only applies during its UTC hours, on the weekdays and dates it covers. The start day counts for an interval crossing midnight. The longest overlap in hours wins, then the nearer site.
+2. **Estimate from the site.** For a known site the lowest power registered within 30 km counts, even if it is for another frequency or time.
 3. **Not in the register.** The [score](./how-we-calculate.md#transmitter-power) then treats it like a small station.
 
-The first rule also gives the direction of the antenna, for more than a third of the shortwave broadcasts. It counts in the [score](./how-we-calculate.md#beam), and the details of a station [draw it on a globe](./using-the-planner.md#transmitter).
+Only the first rule supplies an antenna direction. When equally good registrations for the same hours and dates disagree, the lower power counts and a disputed direction is left out. A change in the register updates the [score](./how-we-calculate.md#beam) and [globe](./using-the-planner.md#transmitter) together. The match is an estimate based on location, frequency and timing. It cannot confirm which programme is actually on air.
 
 About half of the shortwave broadcasts get a power. Most of the others are in East Asia. Medium wave is not in the register.
 
-HFCC calls the files public and marks its site "All Rights Reserved"; it states no licence for reuse. Wellenplan publishes only the power and the direction per broadcast, not the file.
+HFCC calls the files public and marks its site "All Rights Reserved". It states no licence for reuse. Wellenplan publishes the matched power, direction and any timing restrictions with the broadcasts. The original file stays in the build cache.
 
 ## Ionosphere {#ionosphere}
 

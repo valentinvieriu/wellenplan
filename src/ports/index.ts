@@ -51,8 +51,8 @@ export interface ScheduleSource {
 }
 
 /**
- * A register of shortwave transmitters. The runner joins its powers to the
- * broadcasts of every ScheduleSource (src/domain/transmitters.ts).
+ * A register of shortwave transmitters. The runner joins its powers and beams
+ * to every ScheduleSource, keeping changes by hour and day (src/domain/transmitters.ts).
  */
 export interface TransmitterSource {
   readonly id: string;
@@ -94,7 +94,7 @@ export interface PathQuery {
   readonly rx: LatLon;
   readonly khz: number;
   readonly at: Date;
-  /** Region tags the broadcast is aimed at (from NormalizedBroadcast.target.tags). */
+  /** Intended areas of the broadcast (target.areas, falling back to target.tags). */
   readonly targetTags?: readonly string[];
   readonly status?: "irregular" | "test" | "tentative";
   /** YYYY-MM */

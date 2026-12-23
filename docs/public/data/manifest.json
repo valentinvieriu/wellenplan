@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-23T13:29:44.230Z",
+  "generated": "2026-12-23T18:21:58.086Z",
   "sources": [
     {
       "id": "hfcc",
@@ -10,10 +10,10 @@
         "licence": "Public data files, © HFCC",
         "attribution": "Transmitter power from the public schedule files of the HFCC (hfcc.org)."
       },
-      "version": 1,
+      "version": 2,
       "label": "B26",
-      "rawHash": "e9976436f7b3f945f79fbc919d7c5954d607f33d0e665b8f9dd0fbb35ed1bf04",
-      "fetched": "2026-12-23T13:29:44.230Z",
+      "rawHash": "c865c6cd347722537444dd78ebcb7d72d920b134ef4867efff802acda5c6f1aa",
+      "fetched": "2026-12-23T18:04:23.818Z",
       "count": 3166
     },
     {
@@ -25,12 +25,12 @@
         "licence": "Free to copy and distribute",
         "attribution": "Shortwave and mediumwave schedule by Eike Bierwirth (eibispace.de)."
       },
-      "version": 2,
+      "version": 3,
       "label": "B26",
       "rawHash": "fdb9604862b0ef5ba102bf0fc74dc365b8684142b287ec5c893a11d17f69e3e1",
-      "fetched": "2026-12-23T13:29:44.230Z",
+      "fetched": "2026-12-23T18:21:58.086Z",
       "file": "eibi.json",
-      "count": 8135
+      "count": 8134
     },
     {
       "id": "wikipedia-fm-de",

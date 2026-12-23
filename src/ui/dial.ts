@@ -57,8 +57,13 @@ export function candidatesAt(slots: readonly Slot[], t: number, compare?: Slot):
 }
 
 /** Two audible candidates whose scores are too close to say which one you will hear. */
-export function isCloseCall(c: readonly Candidate[]): boolean {
-  return c.length > 1 && LEVEL_RANK[c[1].level] >= 1 && c[0].score - c[1].score <= CLOSE_CALL;
+export function isCloseCall(c: readonly Candidate[], selected?: Slot): boolean {
+  return (
+    c.length > 1 &&
+    (!selected || c[0].slot === selected || c[1].slot === selected) &&
+    LEVEL_RANK[c[1].level] >= 1 &&
+    c[0].score - c[1].score <= CLOSE_CALL
+  );
 }
 
 // ----------------------------------------------------------------- lanes

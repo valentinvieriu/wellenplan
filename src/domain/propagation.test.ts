@@ -177,3 +177,48 @@ describe("propagation sanity", () => {
     expect(ms).toBeLessThan(3000);
   });
 });
+
+describe("score accounting", () => {
+  it("uses the right starting points and clamps only the final total", () => {
+    const c = { ...cond, kp: 5, weather: [{ time: at(20).toISOString(), code: 95 }] };
+    for (const tx of [undefined, ROU, destinationPoint(rx, 0, 7000)]) {
+      const p = predictPath({
+        khz: 21500,
+        tx,
+        rx,
+        at: at(20),
+        conditions: c,
+        powerKw: "unlisted",
+        status: "test",
+      });
+      expect(p.baseScore).toBe(tx ? 50 : 40);
+      expect(p.score).toBe(
+        Math.max(
+          0,
+          p.reasons.reduce((sum, r) => sum + r.effect, p.baseScore!),
+        ),
+      );
+      if (!tx) expect(p.score).toBe(30);
+    }
+  });
+  it("counts storm risk once, and only penalizes a polar route on shortwave", () => {
+    const weather = [{ time: at(19).toISOString(), code: 95, cape: 1500, lightningPotential: 3 }];
+    const run = (khz: number, hour: number) =>
+      predictPath({
+        khz,
+        tx: destinationPoint(rx, 0, 1500),
+        rx,
+        at: at(hour),
+        conditions: { ...cond, kp: 5, weather },
+      }).reasons;
+    expect(
+      run(6000, 20)
+        .filter((r) => r.code === "thunderstorm")
+        .map((r) => r.effect),
+    ).toEqual([-15]);
+    expect(run(10000, 20).find((r) => r.code === "thunderstorm")?.effect).toBe(-5);
+    expect(run(6000, 23).some((r) => r.code === "thunderstorm")).toBe(false);
+    expect(run(6000, 20).find((r) => r.code === "space-weather")?.effect).toBe(-15);
+    expect(run(1000, 20).some((r) => r.code === "space-weather")).toBe(false);
+  });
+});

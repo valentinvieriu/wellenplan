@@ -143,8 +143,8 @@ const scoreNow = (slot: Slot, at: Date): number | undefined =>
   onAirAt(slot, at) ? focusSample(slot.samples, at)?.prediction.score : undefined;
 
 export const candidateRow = (slot: Slot, ctx: AssistantContext): CandidateRow => {
-  const b = slot.broadcast;
   const best = bestSample(slot);
+  const b = best?.broadcast ?? slot.broadcast;
   const now = scoreNow(slot, lookedAt(ctx));
   const target = codeName(ctx.schedule.labels.target, b.target.key);
   const days = scheduleText(b);
@@ -152,7 +152,7 @@ export const candidateRow = (slot: Slot, ctx: AssistantContext): CandidateRow =>
   const beamed = (best?.prediction.reasons ?? []).some((r) => r.code === "target-match");
   const power = powerText(b, ctx.schedule);
   return {
-    id: b.id,
+    id: slot.broadcast.id,
     kHz: b.khz,
     band: slot.band.label,
     station: b.station,
@@ -165,7 +165,7 @@ export const candidateRow = (slot: Slot, ctx: AssistantContext): CandidateRow =>
     ...(best?.prediction.distanceKm === undefined
       ? {}
       : { km: round(best.prediction.distanceKm, -1) }),
-    ...(power ? { power } : {}),
+    ...(power ? { power: b.powerFromSite ? `Estimated from site: ${power}` : power } : {}),
     why: topReasons(best?.prediction.reasons ?? [], (r) =>
       reasonText(r, b.target, ctx.schedule.labels),
     ),
@@ -324,13 +324,12 @@ export const getBroadcast = (input: { id: string }, ctx: AssistantContext) => {
       error: `No broadcast with id ${input.id} in this window. Use ids from list_candidates.`,
     };
   }
-  const b = slot.broadcast;
-  const first = slot.samples[0]?.prediction;
   const best = bestSample(slot);
+  const b = best?.broadcast ?? slot.broadcast;
   const others = ctx.slots
     .filter(
       (s) =>
-        s.broadcast.id !== b.id &&
+        s.broadcast.id !== slot.broadcast.id &&
         Math.abs(s.broadcast.khz - b.khz) < 1 &&
         s.from < slot.to &&
         s.to > slot.from,
@@ -346,7 +345,7 @@ export const getBroadcast = (input: { id: string }, ctx: AssistantContext) => {
   const neighbours = ctx.slots
     .filter(
       (s) =>
-        s.broadcast.id !== b.id &&
+        s.broadcast.id !== slot.broadcast.id &&
         s.broadcast.khz !== b.khz &&
         Math.abs(s.broadcast.khz - b.khz) <= 5 &&
         s.from < slot.to &&
@@ -367,7 +366,11 @@ export const getBroadcast = (input: { id: string }, ctx: AssistantContext) => {
         lat: round(site.lat, 2),
         lon: round(site.lon, 2),
         ...(b.siteGuessed ? { guessed: true } : {}),
-        ...(power ? { registeredPower: power } : {}),
+        ...(b.powerFromSite
+          ? { estimatedSitePower: power }
+          : power
+            ? { registeredPower: power }
+            : {}),
         ...(b.beam !== undefined && hasPlace ? { beam: beamText(aimAt(b.beam, site, place)) } : {}),
         ...(hasPlace
           ? (() => {
@@ -426,7 +429,8 @@ export const getBroadcast = (input: { id: string }, ctx: AssistantContext) => {
       ...(b.beam === undefined ? ["beam direction"] : []),
       ...NOT_IN_DATA,
     ],
-    mufMHz: first?.mufKhz === undefined ? undefined : round(first.mufKhz / 1000, 1),
+    mufMHz:
+      best?.prediction.mufKhz === undefined ? undefined : round(best.prediction.mufKhz / 1000, 1),
     mode: slot.band.mode,
     stepKhz: slot.band.stepKhz,
     timeline: slot.samples.map((s) => ({

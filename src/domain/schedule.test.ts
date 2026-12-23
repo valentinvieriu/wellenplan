@@ -8,6 +8,8 @@ import {
   statusText,
 } from "./schedule.ts";
 import type { Band, NormalizedBroadcast, RuntimeSchedule } from "./types.ts";
+import { decodeSchedule, encodeSchedule } from "./schedule-codec.ts";
+import { predictPath } from "./propagation.ts";
 
 function bc(p: Partial<NormalizedBroadcast>): NormalizedBroadcast {
   return {
@@ -130,6 +132,74 @@ describe("buildSlots", () => {
   it("keeps separate transmissions apart", () => {
     const s = schedule({ startUtc: 1140, endUtc: 1170 }, { startUtc: 1200, endUtc: 1230 });
     expect(slotsOf(s, "2026-11-27T18:00:00Z", "2026-11-27T22:00:00Z")).toHaveLength(2);
+  });
+  it("uses the active entry at the exact handover, preserving a single airing", () => {
+    const s = schedule(
+      { startUtc: 1140, endUtc: 1152, beam: 90, powerKw: 250 },
+      { startUtc: 1152, endUtc: 1200, beam: 270, powerKw: 100 },
+    );
+    const slots = slotsOf(s, "2026-11-27T19:00Z", "2026-11-27T20:00Z");
+    expect(slots).toHaveLength(1);
+    const [start, change] = slots[0].samples;
+    expect(start.broadcast?.beam).toBe(90);
+    expect(change.at).toEqual(new Date("2026-11-27T19:12Z"));
+    expect(change.broadcast).toMatchObject({ id: "t:1", beam: 270, powerKw: 100 });
+  });
+  it("uses the registration's UTC start day across midnight and falls back outside it", () => {
+    const s = schedule({
+      powerKw: 10,
+      powerFromSite: true,
+      transmitterHours: [
+        {
+          startUtc: 1380,
+          endUtc: 15,
+          utcWeekdays: FR,
+          valid: { from: "2026-11-27", to: "2026-11-27" },
+          powerKw: 250,
+          beam: 90,
+        },
+      ],
+    });
+    const [slot] = slotsOf(s, "2026-11-28T00:00Z", "2026-11-28T00:30Z");
+    expect(slot.samples[0].broadcast).toMatchObject({ beam: 90, powerKw: 250 });
+    expect(slot.samples[0].broadcast?.powerFromSite).toBeUndefined();
+    expect(slot.samples[1].at).toEqual(new Date("2026-11-28T00:15Z"));
+    expect(slot.samples[1].broadcast).toMatchObject({ powerFromSite: true, powerKw: 10 });
+    expect(slot.samples[1].broadcast?.beam).toBeUndefined();
+    const [expired] = slotsOf(s, "2026-12-05T00:00Z", "2026-12-05T00:30Z");
+    expect(expired.samples[0].broadcast?.beam).toBeUndefined();
+  });
+  it("scores only intended areas while keeping parent tags and multiple real audiences", () => {
+    const data = decodeSchedule(
+      encodeSchedule(
+        "t",
+        schedule(
+          { siteKey: "test", target: { key: "ROU", tags: ["ROU", "Eu"], areas: ["ROU"] } },
+          { siteKey: "test", target: { key: "Both", tags: ["SAm", "CEu"] } },
+        ),
+      ),
+    );
+    const slots = buildSlots(
+      {
+        ...data,
+        sites: { test: { key: "test", name: "Test", country: "X", lat: 45, lon: 26 } },
+        broadcasts: data.broadcasts.map((b, i) => ({ ...b, id: String(i) })),
+      },
+      { lat: 48, lon: 11, label: "", source: "default" },
+      { from: new Date("2026-11-27T19:00Z"), to: new Date("2026-11-27T20:00Z") },
+      (q) => predictPath({ ...q, conditions: { fetched: "", errors: [] } }),
+      () => sw,
+    );
+    expect(
+      slots.map((s) => [
+        s.broadcast.target.key,
+        s.samples[0].prediction.reasons.find((r) => r.code?.startsWith("target"))?.effect,
+      ]),
+    ).toEqual([
+      ["Both", 15],
+      ["ROU", -8],
+    ]);
+    expect(slots[1].broadcast.target.tags).toContain("Eu");
   });
 });
 

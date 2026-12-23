@@ -9,7 +9,7 @@ The [Planner](/planner/) estimates which scheduled broadcasts can reach your pla
 3. Click the first row in the list. The best signal stands at the top.
 4. Set your radio to what the panel on the right shows: frequency, band, mode, step and bandwidth.
 
-![The Planner at 20:00 with five numbered parts: the bar at the top, the bands and filters on the left, the find box, the list of stations with the best first, and the details of the selected station on the right.](./img/using-the-planner-screen.png)
+![The Planner at 20:00 with the time and conditions at the top, bands and filters on the left, a search box above the list of stations and the selected station's details on the right.](./img/using-the-planner-screen.png)
 
 _The whole screen: SW2 at 20:00, with 6160 kHz selected._
 
@@ -35,24 +35,25 @@ The radio's bands overlap, so a frequency can be in more than one of them. Meter
 
 The score is an estimate from the sun, the path, the frequency and the schedule. It does not know the noise in your room or your antenna, and it is not a signal strength. Treat 63 and 65 as the same answer. The rules are in [How we calculate](./how-we-calculate.md).
 
-- **+2** beside a name means two more stations share the frequency.
-- **close call** means the two strongest stations there are both audible and within 10 points. The language you hear tells you which one it is.
+- **+2** beside a name means two other programmes or noise sources are rated possible or likely on this frequency.
+- **close call** means the two strongest signals are both possible or likely and within 10 points. Listen for the language or station name to tell them apart.
 - The bar at the end of a row shows the next hours in the same colours. The red line is the selected time.
 - Under **Activity, not a schedule** are amateur and utility frequencies where you may or may not find someone.
 - FM has no score. Teal marks a mast up to 30 km away, light teal up to 80 km, grey further away.
 
 ## See why a station is listed {#drawer}
 
-Click a row. **Details** opens on the right.
+Click a row. **Details** opens on the right, or below the list on narrow screens.
 
-![The details of Radio Romania International on 6160 kHz: what to set on the radio, then the reasons with their points.](./img/using-the-planner-reasons.png){width=400}
+![Radio Romania International on 6160 kHz scores 74 at 20:00. The chart shows the forecast over time. China Radio International shares the frequency with a score of 63.](./img/using-the-planner-reasons.png){width=384}
 
-_What to set, then every reason with its points, largest first._
+_At 20:00 the beam adds 15 points and the frequency adds 9. With the starting 50 that makes 74, likely._
 
-- At the top is what to set on the radio. **Nearest audible** jumps to the next frequency below or above.
-- **Why likely** lists the reasons behind the score.
+- The score at the top follows the selected time. When the forecast changes, drag the chart or focus it and use the arrow keys to change the Planner's clock. Height shows the score and colour shows the level. A link can take you to a better time or a stronger frequency in the same language.
+- **Reception factors** shows the largest effects first. Open **Why this score** for the sample time, starting points, the [rules](./how-we-calculate.md) that applied and any limit on the total.
+- **Power unknown** means the model assumes a small transmitter. This can underrate a strong station. **Est.** marks power inferred from other transmissions near the mast.
 - **Transmitter** shows [where the station is and where it points](#transmitter).
-- **On 6160 in these hours** lists everyone on the frequency. "expect interference" marks a clash.
+- **On 6160 in these hours** puts current signals first with their scores. A warning at the top names the strongest competing signal rated possible or likely. **Nearest audible** jumps to a nearby frequency.
 - **Full schedule** has the times in UTC, the language, the target and every other frequency of the station.
 - **Antenna** gives [the size to set](#antenna).
 - **Export lines** has the lines for `user.txt` and `mem.txt` with **Copy**.
@@ -96,7 +97,7 @@ _One station, its frequencies at this moment._
 
 If a band looks empty, look at the filters on the left:
 
-- **Show** picks the kinds of station and says how many of each are on air. **Only beamed here** keeps programmes aimed at Bavaria and its surroundings.
+- **Show** picks the kinds of station and says how many of each are on air. **Only beamed here** checks whether the antenna points your way or the target area covers you. A registered direction takes priority.
 - The menu under it sets the weakest signal to show. The default hides unlikely ones.
 - **Language** keeps the languages you choose.
 - **Reset filters** undoes all of it.

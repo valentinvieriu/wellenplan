@@ -195,7 +195,9 @@ const searching = computed(() => !!filters.value.text.trim());
 const minRank = computed(() => ({ all: 0, possible: 1, likely: 2 })[filters.value.level]);
 const through = (f: Filters) =>
   schedule.value
-    ? slots.value.filter((s) => passes(s, f, labels.value, config.region.targetTags))
+    ? slots.value.filter((s) =>
+        passes(s, f, labels.value, config.region.targetTags, f.beamed ? at.value : undefined),
+      )
     : [];
 /** What the filters let through, at any level; for the bands, whatever the search. */
 const browse = computed(() => through({ ...filters.value, text: "" }));
@@ -401,11 +403,14 @@ const assistant = ref<{ focusInput?(): void; openSettings?(): void }>();
 let pending: { khz: number; station: string; lang: string } | undefined;
 
 function select(sel: Selection) {
-  if (view.value === "map" && detailsPane.value) detailsPane.value.scrollTop = 0;
+  if (detailsPane.value) detailsPane.value.scrollTop = 0;
   selection.value = sel;
   tab.value = "details";
   reveal(sel);
   if (follow.value) followTo(sel);
+  // On narrow screens the panel sits below the entire band list.
+  if (view.value !== "map" && window.matchMedia("(max-width: 700px)").matches)
+    void nextTick(() => detailsPane.value?.parentElement?.scrollIntoView({ block: "start" }));
 }
 /** The band list follows a selection made elsewhere (find box, panel, assistant). */
 function reveal(sel: Selection) {
@@ -1095,7 +1100,7 @@ watch(full, (v) => store.set("full", v));
           :at="at"
           :place="place"
           :rows="onlyPicks && picks.length ? pickRows : rows"
-          :by-khz="searching ? poolByKhz : allByKhz"
+          :by-khz="poolByKhz"
           :min-rank="onlyPicks && picks.length ? 0 : minRank"
           :sort="sort"
           :activities="onlyPicks ? [] : shownActivities"
@@ -1196,6 +1201,7 @@ watch(full, (v) => store.set("full", v));
             :all-slots="slots"
             :schedule="schedule"
             :fm="fm"
+            :conditions="conditions"
             :lanes="lanes"
             :window="win"
             :at="at"
@@ -1681,6 +1687,9 @@ kbd {
   }
   .panes {
     display: block;
+  }
+  .planner:not(.full) .right {
+    scroll-margin-top: var(--vp-nav-height, 64px);
   }
   .left,
   .right {

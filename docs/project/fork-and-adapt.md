@@ -242,7 +242,7 @@ export function mySchedule(): ScheduleSource {
 Each broadcast has:
 
 - `khz`, `startUtc`, `endUtc`, `station`, `lang`, `country`,
-- `target` with `key` and `tags`,
+- `target` with `key` and `tags`, plus `target.areas` when grouping tags include parent regions beyond the intended audience,
 - `utcWeekdays`, a bit mask from Monday = 1 to Sunday = 64, or explicit `dates`,
 - optionally `valid`, `status`, `siteKey`, `siteGuessed`, `lastHeard` (`YYYY-MM`) and `service`: `"utility"`, `"digital"` or `"jammer"` for what is not an ordinary broadcast. The Planner hides those until the listener ticks them.
 
@@ -258,7 +258,9 @@ export default defineIngest({
 });
 ```
 
-Leave `powerKw` out unless your source knows it: `vp run ingest` adds it to every schedule from the `transmitters` list. A `TransmitterSource` returns `{ transmitters, rawHash }`; `src/adapters/ingest/hfcc/` is the example. Without one, power plays no part in the score.
+Leave `powerKw` out unless your source knows it. `vp run ingest` joins schedules to the `transmitters` list. A `TransmitterSource` returns `{ transmitters, rawHash }`. See `src/adapters/ingest/hfcc/` for an example. Without a register or a power value the model skips the power rule.
+
+Transmitter records use the same UTC hours, weekday mask and optional validity dates as broadcasts. A continuous match sets `powerKw` and, when available, `beam`. Partial matches are stored in `transmitterHours`. A fallback power inferred from a nearby mast has `powerFromSite` set. Read `sample.broadcast` for the settings in effect at a particular time. The slot keeps the first entry for identification.
 
 ## 5. Add a station source {#add-a-station-source}
 

@@ -26,6 +26,18 @@ export function parseSites(text: string): Map<string, HfccSite> {
 
 const minutes = (hhmm: string): number => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(2));
 
+/** HFCC numbers Sunday as 1, the planner's first bit is Monday. */
+function weekdays(days: string): number {
+  let mask = 0;
+  for (const digit of days) {
+    if (/[1-7]/u.test(digit)) mask |= 1 << ((Number(digit) + 5) % 7);
+  }
+  return mask;
+}
+
+const iso = (s: string) =>
+  /^\d{6}$/u.test(s) ? `20${s.slice(4)}-${s.slice(2, 4)}-${s.slice(0, 2)}` : undefined;
+
 /**
  * An azimuth of 0 stands for "no main direction" with the simple dipoles
  * (700 to 799), the omnidirectional quadrants (925 to 949) and the vertical
@@ -42,6 +54,7 @@ function beamOf(azimuth: string, antenna: string): Beam | undefined {
 export function parseSchedule(
   text: string,
   sites: ReadonlyMap<string, HfccSite>,
+  season?: TransmitterRecord["valid"],
 ): { records: TransmitterRecord[]; skipped: number } {
   const lines = text.split(/\r?\n/);
   const head = lines.find((l) => l.startsWith(";FREQ"));
@@ -64,6 +77,9 @@ export function parseSchedule(
     "AZIMUTH",
     "ANT",
   ].map(column);
+  const days = names.indexOf("DAYS");
+  const first = names.indexOf("FDATE");
+  const last = names.indexOf("TDATE");
 
   const records: TransmitterRecord[] = [];
   let skipped = 0;
@@ -77,10 +93,16 @@ export function parseSchedule(
       continue;
     }
     const beam = beamOf(c[azimuth], c[antenna]);
+    const mask = weekdays(c[days] ?? "");
+    const from = iso(c[first] ?? "");
+    const to = iso(c[last] ?? "");
+    const limited = from && to && (!season || from > season.from || to < season.to);
     records.push({
       khz: Number(c[freq]),
       startUtc: minutes(c[start]) % 1440,
       endUtc: minutes(c[stop]) || 1440,
+      ...(mask && mask !== 127 ? { utcWeekdays: mask } : {}),
+      ...(limited ? { valid: { from, to } } : {}),
       ...site,
       powerKw,
       ...(beam === undefined ? {} : { beam }),

@@ -204,8 +204,9 @@ export function levelGradient(
   const n = samples.length;
   for (let i = 0; i < n; i++) {
     const t = samples[i].at.getTime();
-    const prev = i === 0 ? from.getTime() : (samples[i - 1].at.getTime() + t) / 2;
-    const next = i === n - 1 ? to.getTime() : (samples[i + 1].at.getTime() + t) / 2;
+    // A sample takes effect at its timestamp, just as on the dial.
+    const prev = i === 0 ? from.getTime() : t;
+    const next = i === n - 1 ? to.getTime() : samples[i + 1].at.getTime();
     const level = samples[i].prediction.level;
     const start = Math.max(0, Math.min(100, ((prev - from.getTime()) / span) * 100));
     const end = Math.max(0, Math.min(100, ((next - from.getTime()) / span) * 100));
@@ -261,15 +262,19 @@ export function langShort(labels: Readonly<Record<string, string>>, code: string
 
 // -------------------------------------------------------------------- beam
 
-/**
- * True when the broadcast is aimed at the listener's region: its target tags
- * overlap the region's tags, or the best sample has a "target-match" reason.
- */
-export function isBeamedHere(slot: Slot, regionTags: readonly string[]): boolean {
-  if (slot.broadcast.target.tags.some((t) => regionTags.includes(t))) return true;
-  let best: PredictionSample | undefined;
-  for (const s of slot.samples) if (!best || s.prediction.score > best.prediction.score) best = s;
-  return !!best?.prediction.reasons.some((r) => r.code === "target-match");
+/** Use the model's verdict for this time, including a registered beam that
+ * misses the listener. Only fall back to region tags without a verdict. */
+export function isBeamedHere(slot: Slot, regionTags: readonly string[], at?: Date): boolean {
+  const sample =
+    at && slot.from <= at && at < slot.to
+      ? focusSample(slot.samples, at)
+      : slot.samples.find((s) => s.prediction.score === slot.best);
+  const target = sample?.prediction.reasons.find(
+    (r) => r.code === "target-match" || r.code === "target-elsewhere",
+  );
+  return target
+    ? target.code === "target-match"
+    : slot.broadcast.target.tags.some((t) => regionTags.includes(t));
 }
 
 export async function copyText(text: string): Promise<boolean> {

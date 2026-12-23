@@ -1,9 +1,10 @@
 <script setup lang="ts">
 // The Details tab: how to tune the selection, why it should or should not be
 // audible, what else is on its frequency, and where else the station is.
-import { computed } from "vue";
+import { computed, ref, watch } from "vue";
 import { withBase } from "vitepress";
 import type {
+  Conditions,
   FmStation,
   ListItem,
   Place,
@@ -18,7 +19,6 @@ import {
   codeName,
   lastHeardText,
   listenMode,
-  reasonText,
   scheduleText,
   statusText,
   yearsSince,
@@ -36,7 +36,8 @@ import {
   sameChannelAs,
   sameProgramme,
 } from "../../app/fm.ts";
-import { candidatesAt } from "../dial.ts";
+import { nearestWeather } from "../../domain/propagation.ts";
+import { candidatesAt, isCloseCall, sampleAt } from "../dial.ts";
 import { nearestAudible, type Near } from "../find.ts";
 import {
   compass,
@@ -44,7 +45,6 @@ import {
   fmtKhz,
   fmtLocal,
   fmtMinutes,
-  fmtUtc,
   focusSample,
   LEVEL_LABEL,
   plural,
@@ -52,7 +52,15 @@ import {
   type Selection,
 } from "../helpers.ts";
 import type { Lanes } from "../lanes.ts";
-import { currentOrNext, isOnAir, listItemOf, untilText } from "../rows.ts";
+import {
+  audibleRivals,
+  byFrequency,
+  currentOrNext,
+  isOnAir,
+  listItemOf,
+  noiseTag,
+  untilText,
+} from "../rows.ts";
 import { dialKey } from "../../app/radio-tune.ts";
 import type { AntennaSetup } from "../composables/use-antenna.ts";
 import type { RadioSession } from "../composables/use-radio.ts";
@@ -60,6 +68,8 @@ import { isFmKhz } from "../find.ts";
 import { isFresh, targetOf } from "../on-radio.ts";
 import { useExports } from "../composables/use-exports.ts";
 import AntennaAdvice from "./antenna-advice.vue";
+import ReceptionForecast from "./reception-forecast.vue";
+import ReceptionFactors from "./reception-factors.vue";
 import StationOverview from "./station-overview.vue";
 import { useSignalMap } from "../composables/use-signal-map.ts";
 import PathActions from "./path-actions.vue";
@@ -71,6 +81,7 @@ const props = defineProps<{
   selection: Selection;
   allSlots: readonly Slot[];
   schedule: RuntimeSchedule;
+  conditions: Conditions;
   /** Every FM station for the place: the same programme and the same channel elsewhere. */
   fm: readonly FmStation[];
   lanes: Lanes;
@@ -118,7 +129,8 @@ const title = computed(
     fm.value?.name ??
     (isFmKhz(khz.value) ? "No station known here" : `Nothing on air at ${fmtLocal(props.at)}`),
 );
-const { station: mapStation, open: mapOpen, signal, channel } = useSignalMap();
+const { station: mapStation, open: mapOpen, signal } = useSignalMap();
+const broadcast = computed(() => mapStation.value?.sample?.broadcast ?? slot.value?.broadcast);
 const onAir = computed(() => !!mapStation.value?.onAir);
 const item = computed<ListItem | undefined>(() => listItemOf(props.selection));
 
@@ -142,17 +154,6 @@ const hint = computed(() =>
     band: band.value,
   }),
 );
-const notes = computed(() => {
-  const b = slot.value?.broadcast;
-  const out: string[] = [];
-  if (b?.service === "digital")
-    out.push("A digital signal: an analogue radio hears it as steady noise.");
-  if (b?.service === "jammer")
-    out.push("A jammer: it is there to cover other stations, so expect noise, not a programme.");
-  if (b?.service === "utility" && listenMode(b) === "USB")
-    out.push("A single-sideband service: use USB; in AM the voice sounds garbled.");
-  return [...out, ...hint.value.notes];
-});
 
 // ------------------------------------------------------------- the radio
 const target = computed(() => targetOf(props.selection));
@@ -174,46 +175,62 @@ const sample = computed<PredictionSample | undefined>(() => {
   return s ? focusSample(s, props.at) : undefined;
 });
 const level = computed(() => sample.value?.prediction.level ?? "unlikely");
-const reasons = computed(() =>
-  (sample.value?.prediction.reasons ?? [])
-    // A distance too short to cost a point is no reason.
-    .filter((r) => r.code !== "distance" || Math.round(r.effect) !== 0)
-    .map((r) => {
-      const b = slot.value?.broadcast;
-      return b ? { ...r, text: reasonText(r, b.target, props.schedule.labels) } : r;
-    })
-    .toSorted((a, b) => Math.abs(b.effect) - Math.abs(a.effect)),
-);
-const signed = (n: number) => {
-  const r = Math.round(n);
-  return r > 0 ? `+${r}` : r < 0 ? `−${-r}` : "0";
-};
+const missing = computed(() => {
+  const x = sample.value;
+  if (!x || x.prediction.reasons.some((r) => r.code === "site-unknown")) return "";
+  const c = props.conditions;
+  const gaps: string[] = [];
+  if (x.prediction.mufKhz !== undefined) {
+    if (c.sfi === undefined) gaps.push("solar flux assumed at 100");
+    if (c.kp === undefined) gaps.push("Kp unavailable");
+  }
+  if (!nearestWeather(c, x.at)) gaps.push("no local weather for this hour");
+  return gaps.join(" · ");
+});
 
 // --------------------------------------------------- frequency, elsewhere
 const t = computed(() => props.at.getTime());
-const here = computed(() =>
-  props.allSlots
-    .filter((s) => s.broadcast.khz === khz.value)
-    .toSorted((a, b) => a.from.getTime() - b.from.getTime() || b.best - a.best),
+const here = computed(() => props.allSlots.filter((s) => s.broadcast.khz === khz.value));
+const current = computed(() => candidatesAt(here.value, t.value));
+const rival = computed(() => {
+  if (!slot.value || !onAir.value) return;
+  return audibleRivals(current.value, slot.value)[0];
+});
+const close = computed(() => isCloseCall(current.value, slot.value));
+const onFrequency = computed(() =>
+  here.value
+    .map((s) => {
+      const now = isOnAir(s, props.at) ? sampleAt(s.samples, t.value)?.prediction : undefined;
+      return { s, now };
+    })
+    .toSorted(
+      (a, b) =>
+        Number(!!b.now) - Number(!!a.now) ||
+        (b.now?.score ?? 0) - (a.now?.score ?? 0) ||
+        a.s.from.getTime() - b.s.from.getTime(),
+    ),
 );
-/** Others on the air together with the selection. */
-const rivals = computed(() => {
-  return slot.value && onAir.value ? Math.max(0, channel.value.length - 1) : 0;
+const showAll = ref(false);
+watch(khz, () => {
+  showAll.value = false;
 });
 const elsewhere = computed(() => {
-  const name = slot.value?.broadcast.station;
+  const name = broadcast.value?.station;
   if (!name) return [];
-  return candidatesAtEach(
+  const by = byFrequency(
     props.allSlots.filter((s) => s.broadcast.station === name && s.broadcast.khz !== khz.value),
-  ).slice(0, 5);
-});
-function candidatesAtEach(slots: readonly Slot[]) {
-  const by = new Map<number, Slot[]>();
-  for (const s of slots) by.set(s.broadcast.khz, [...(by.get(s.broadcast.khz) ?? []), s]);
+  );
   return [...by.values()]
     .flatMap((l) => candidatesAt(l, t.value).slice(0, 1))
     .toSorted((a, b) => b.score - a.score);
-}
+});
+const alternative = computed(() => {
+  const b = broadcast.value;
+  if (!b || b.service || !onAir.value || level.value === "likely") return;
+  return elsewhere.value.find(
+    (c) => c.level === "likely" && c.slot.broadcast.lang === b.lang && !c.slot.broadcast.service,
+  );
+});
 const startText = (s: Slot) =>
   s.from <= props.window.from ? `before ${fmtLocal(props.window.from)}` : fmtLocal(s.from);
 const next = computed(() => {
@@ -231,9 +248,9 @@ const next = computed(() => {
 // ----------------------------------------------------------------- facts
 const labels = computed(() => props.schedule.labels);
 const siteName = (key: string | undefined) => (key ? props.schedule.sites[key]?.name : undefined);
-const unusual = computed(() => (slot.value ? statusText(slot.value.broadcast) : undefined));
+const unusual = computed(() => broadcast.value && statusText(broadcast.value));
 const heard = computed(() => {
-  const ym = slot.value?.broadcast.lastHeard;
+  const ym = broadcast.value?.lastHeard;
   return ym ? { text: lastHeardText(ym), old: yearsSince(ym, props.at) >= 2 } : undefined;
 });
 const station = computed(() => {
@@ -308,15 +325,30 @@ const lines = computed(() =>
           :aria-pressed="inList"
           @click="emit('star')"
         >
+          <svg
+            width="15"
+            height="15"
+            viewBox="0 0 16 16"
+            :fill="inList ? 'currentColor' : 'none'"
+            stroke="currentColor"
+            stroke-width="1.4"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path
+              d="M8 1 10.1 5.4 15 6.1 11.5 9.5 12.3 14.5 8 12.1 3.7 14.5 4.5 9.5 1 6.1 5.9 5.4Z"
+            />
+          </svg>
           {{ inList ? "In my list" : "Add to list" }}
         </button>
       </div>
       <h2>{{ title }}</h2>
       <p v-if="slot" class="pl-muted">
         {{ langName(slot.broadcast.lang)
-        }}<template v-if="slot.broadcast.target.key"
-          >, to {{ targetName(slot.broadcast.target.key) }}</template
-        >,
+        }}<template v-if="slot.broadcast.target.key">
+          · {{ targetName(slot.broadcast.target.key) }}</template
+        >
+        ·
         <template v-if="onAir">{{ untilText(slot) }}</template>
         <template v-else>{{ startText(slot) }} to {{ fmtLocal(slot.end ?? slot.to) }}</template>
       </p>
@@ -331,27 +363,6 @@ const lines = computed(() =>
           }}, </span
         >on air around the clock
       </p>
-      <div v-if="near.below || near.above" class="near">
-        <span class="pl-muted">Nearest audible</span>
-        <button
-          v-if="near.below"
-          type="button"
-          class="pl-btn chip"
-          :title="near.below.top.slot.broadcast.station"
-          @click="pick(near.below.top.slot)"
-        >
-          <span aria-hidden="true">←</span> {{ near.below.khz }}
-        </button>
-        <button
-          v-if="near.above"
-          type="button"
-          class="pl-btn chip"
-          :title="near.above.top.slot.broadcast.station"
-          @click="pick(near.above.top.slot)"
-        >
-          {{ near.above.khz }} <span aria-hidden="true">→</span>
-        </button>
-      </div>
     </header>
 
     <div v-if="slot && !onAir" class="off">
@@ -365,6 +376,54 @@ const lines = computed(() =>
         Go to {{ fmtLocal(next.from) }}
       </button>
     </div>
+
+    <ReceptionForecast
+      v-if="sample"
+      :sample="sample"
+      :slot="slot"
+      :at="at"
+      @at="emit('at', $event)"
+    >
+      <p v-if="broadcast && noiseTag(broadcast.service)">
+        {{ broadcast.service === "digital" ? "Digital signal" : "Jammer" }} · Expect noise on an
+        analogue radio.
+      </p>
+      <p v-if="rival" class="clash">
+        <b>{{
+          close
+            ? "Close call"
+            : rival.score > sample.prediction.score
+              ? "May be stronger"
+              : "May interfere"
+        }}</b>
+        ·
+        <button class="pl-link" type="button" @click="pick(rival.slot)">
+          {{ rival.slot.broadcast.station }}
+        </button>
+        ({{ noiseTag(rival.slot.broadcast.service) || langName(rival.slot.broadcast.lang) }},
+        {{ Math.round(rival.score) }})
+      </p>
+      <p v-if="alternative">
+        Also in {{ langName(alternative.slot.broadcast.lang) }} ·
+        <button type="button" class="pl-link" @click="pick(alternative.slot)">
+          Try {{ alternative.slot.broadcast.khz }} kHz (likely) →
+        </button>
+      </p>
+      <p v-if="slot && !signal">No known site. Only the schedule and reception reports count.</p>
+      <p v-else-if="signal?.station.rough">The transmitter location is approximate.</p>
+      <p
+        v-if="
+          broadcast &&
+          sample.prediction.reasons.some((r) => r.code === 'power') &&
+          broadcast.powerKw === undefined
+        "
+      >
+        Power unknown. The forecast assumes a small transmitter.
+      </p>
+      <p v-if="missing" class="pl-muted pl-small">{{ missing }}</p>
+      <p v-if="unusual">{{ unusual }}. This broadcast may be off air.</p>
+      <p v-if="heard?.old">Last heard in {{ heard.text }}. It may have left the air since.</p>
+    </ReceptionForecast>
 
     <section aria-label="Settings on the radio">
       <dl class="tune">
@@ -400,29 +459,21 @@ const lines = computed(() =>
         <b>SNR {{ reading.snr }} dB</b
         ><template v-if="!reading.snr">, nothing above the noise</template>.
       </p>
-      <ul v-if="notes.length" class="notes">
-        <li v-for="n in notes" :key="n">{{ n }}</li>
-      </ul>
+      <p v-if="broadcast?.service === 'utility' && listenMode(broadcast) === 'USB'" class="pl-note">
+        Use USB for this single-sideband service. In AM the voice sounds garbled.
+      </p>
+      <p v-if="hint.notes.length" class="pl-muted pl-small">{{ hint.notes.join(" · ") }}</p>
     </section>
 
-    <section v-if="sample">
-      <h3>
-        Why {{ LEVEL_LABEL[level].toLowerCase() }}
-        <span class="pl-pill" :class="level">{{ Math.round(sample.prediction.score) }} of 100</span>
-      </h3>
-      <ul class="why">
-        <li><b>50</b><span>{{ act ? "Every signal" : "Every broadcast" }} starts here.</span></li>
-        <li
-          v-for="(r, i) in reasons"
-          :key="i"
-          :class="{ pos: Math.round(r.effect) > 0, neg: Math.round(r.effect) < 0 }"
-        >
-          <b>{{ signed(r.effect) }}</b><span>{{ r.text }}</span>
-        </li>
-      </ul>
-      <p v-if="unusual" class="pl-note">{{ unusual }}</p>
-      <p v-if="heard?.old" class="pl-note">{{ heard.text }}: it may have left the air since.</p>
-    </section>
+    <ReceptionFactors
+      v-if="sample"
+      :prediction="sample.prediction"
+      :sampled-at="sample.at"
+      :broadcast="broadcast"
+      :aim="signal?.aim"
+      :schedule="schedule"
+      :conditions="conditions"
+    />
 
     <TransmitterPath
       v-if="slot"
@@ -434,32 +485,69 @@ const lines = computed(() =>
 
     <p v-if="act">{{ act.note }}</p>
 
+    <div v-if="near.below || near.above" class="near">
+      <span class="pl-muted">Nearest audible</span>
+      <button
+        v-if="near.below"
+        type="button"
+        class="pl-btn chip"
+        :title="near.below.top.slot.broadcast.station"
+        @click="pick(near.below.top.slot)"
+      >
+        <span aria-hidden="true">←</span> {{ near.below.khz }}
+      </button>
+      <button
+        v-if="near.above"
+        type="button"
+        class="pl-btn chip"
+        :title="near.above.top.slot.broadcast.station"
+        @click="pick(near.above.top.slot)"
+      >
+        {{ near.above.khz }} <span aria-hidden="true">→</span>
+      </button>
+    </div>
+
     <template v-if="slot || selection.kind === 'khz'">
       <section v-if="here.length">
         <h3>On {{ khz }} in these hours</h3>
         <ul class="rows">
-          <li v-for="s in here.slice(0, 8)" :key="s.broadcast.id + s.from.getTime()">
+          <li
+            v-for="{ s, now: forecast } in showAll ? onFrequency : onFrequency.slice(0, 8)"
+            :key="s.broadcast.id + s.from.getTime()"
+          >
             <button
               type="button"
               :class="{ cur: s === slot }"
               :aria-current="s === slot || undefined"
               @click="pick(s)"
             >
-              <i class="pl-lvl" :class="s.bestLevel" :title="s.bestLevel" />
-              <span class="k">{{ fmtLocal(s.from) }}</span>
+              <i
+                class="pl-lvl"
+                :class="forecast?.level ?? s.bestLevel"
+                :title="forecast?.level ?? 'Best during airing: ' + s.bestLevel"
+              />
+              <span class="k">{{ forecast ? fmtLocal(at) : fmtLocal(s.from) }}</span>
               <span class="n">
                 {{ s.broadcast.station }}
                 <span class="pl-muted">{{ langName(s.broadcast.lang) }}</span>
               </span>
-              <span class="pl-muted">{{ untilText(s) }}</span>
+              <span v-if="forecast" class="pl-pill" :class="forecast.level"
+                >{{ Math.round(forecast.score)
+                }}<span class="sr"> {{ forecast.level }}, {{ untilText(s) }}</span></span
+              >
+              <span v-else class="pl-muted">{{ untilText(s) }}</span>
             </button>
           </li>
         </ul>
-        <p v-if="here.length > 8" class="pl-muted">and {{ here.length - 8 }} more</p>
-        <p v-if="rivals" class="pl-muted">
-          {{ plural(rivals, "other") }} at the same time: expect interference, and listen for the
-          language.
-        </p>
+        <button
+          v-if="here.length > 8"
+          type="button"
+          class="pl-link"
+          :aria-expanded="showAll"
+          @click="showAll = !showAll"
+        >
+          {{ showAll ? "Show fewer" : "Show all " + here.length + " broadcasts" }}
+        </button>
       </section>
       <p v-else>
         <template v-if="isFmKhz(khz)">
@@ -476,7 +564,7 @@ const lines = computed(() =>
     <section v-if="elsewhere.length">
       <h3>{{ title }} elsewhere at {{ fmtLocal(at) }}</h3>
       <ul class="rows">
-        <li v-for="c in elsewhere" :key="c.slot.broadcast.id">
+        <li v-for="c in elsewhere.slice(0, 5)" :key="c.slot.broadcast.id">
           <button type="button" @click="pick(c.slot)">
             <i class="pl-lvl" :class="c.level" :title="c.level" />
             <span class="k">{{ c.slot.broadcast.khz }}</span>
@@ -584,7 +672,7 @@ const lines = computed(() =>
     </button>
 
     <div class="folds">
-      <details v-if="slot" class="pl-fold">
+      <details v-if="slot && broadcast" class="pl-fold">
         <summary>
           <span
             >Full schedule
@@ -598,22 +686,22 @@ const lines = computed(() =>
         <dl class="facts">
           <dt>Days, times</dt>
           <dd>
-            {{ fmtMinutes(slot.broadcast.startUtc) }} to {{ fmtMinutes(slot.broadcast.endUtc) }} UTC
-            <small>{{ scheduleText(slot.broadcast) }}</small>
+            {{ fmtMinutes(broadcast.startUtc) }} to {{ fmtMinutes(broadcast.endUtc) }} UTC
+            <small>{{ scheduleText(broadcast) }}</small>
           </dd>
           <dt>Language</dt>
           <dd>
             {{
-              slot.broadcast.lang
+              broadcast.lang
                 .split(",")
                 .map((c) => codeName(labels.lang, c.trim()))
                 .join("; ")
             }}
           </dd>
           <dt>Target</dt>
-          <dd>{{ codeName(labels.target, slot.broadcast.target.key) }}</dd>
+          <dd>{{ codeName(labels.target, broadcast.target.key) }}</dd>
           <dt>Country</dt>
-          <dd>{{ codeName(labels.country, slot.broadcast.country) }}</dd>
+          <dd>{{ codeName(labels.country, broadcast.country) }}</dd>
           <template v-if="heard && !heard.old">
             <dt>Last heard</dt>
             <dd>{{ heard.text }}</dd>
@@ -690,11 +778,12 @@ const lines = computed(() =>
 .dp {
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  padding: 14px 18px 18px;
+  gap: 14px;
+  padding: 16px 18px 20px;
 }
 /* Put the globe in sight beside the map, including on short screens. */
 .mapped > header,
+.mapped > .forecast,
 .mapped > .off {
   order: -2;
 }
@@ -708,6 +797,7 @@ const lines = computed(() =>
 }
 .big {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
@@ -715,6 +805,7 @@ const lines = computed(() =>
 .khz {
   font-size: 16px;
   font-weight: 600;
+  white-space: nowrap;
 }
 .khz .pl-mono {
   font-size: 30px;
@@ -722,6 +813,7 @@ const lines = computed(() =>
   letter-spacing: -0.5px;
 }
 h2 {
+  margin: 4px 0 2px;
   font-size: 17px;
   font-weight: 600;
   line-height: 1.3;
@@ -741,11 +833,22 @@ section {
   flex-direction: column;
   gap: 7px;
 }
+.dp .forecast {
+  gap: 6px;
+}
+.clash b {
+  font-weight: 600;
+}
+.factors,
+.tp {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
 .near {
   display: flex;
   align-items: center;
   gap: 6px;
-  margin-top: 8px;
+  flex-wrap: wrap;
 }
 .near .pl-btn {
   font-variant-numeric: tabular-nums;
@@ -762,7 +865,8 @@ section {
 }
 .tune {
   display: flex;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 10px;
   margin: 0;
   padding: 9px 12px;
   border-radius: 6px;
@@ -796,29 +900,6 @@ section {
 .notes b {
   font-weight: 600;
 }
-.why {
-  display: grid;
-  gap: 4px;
-  padding: 0;
-  list-style: none;
-}
-.why li {
-  display: flex;
-  gap: 10px;
-}
-.why b {
-  flex: 0 0 28px;
-  text-align: right;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  color: var(--vp-c-text-2);
-}
-.why .pos b {
-  color: var(--ex-likely-text);
-}
-.why .neg b {
-  color: var(--ex-error-text);
-}
 .rows {
   padding: 0;
   list-style: none;
@@ -828,7 +909,7 @@ section {
   align-items: center;
   gap: 8px;
   width: calc(100% + 12px);
-  min-height: 26px;
+  min-height: 32px;
   margin: 0 -6px;
   padding: 1px 6px;
   border-radius: 5px;

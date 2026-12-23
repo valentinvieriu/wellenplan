@@ -43,7 +43,7 @@ describe("eibi adapter", () => {
     const monFri = by(6070)!;
     expect(monFri.utcWeekdays).toBe(1 | 2 | 4 | 8 | 16);
     expect(monFri.lastHeard).toBe("2025-05");
-    expect(monFri.target).toEqual({ key: "CEu", tags: ["CEu", "Eu"] });
+    expect(monFri.target).toEqual({ key: "CEu", tags: ["CEu", "Eu"], areas: ["CEu"] });
     expect(monFri.lang).toBe("G");
     expect(monFri.siteKey).toBe("D-b");
     // Digits: 1245 = Mon, Tue, Thu, Fri.

@@ -88,7 +88,15 @@ const byLanguage = computed(() => {
           from: ss[0].from,
           to: ss[0].to,
           current: ss[0].from.getTime() <= t && t < ss[0].to.getTime(),
-          slots: [...ss].sort((a, b) => b.best - a.best),
+          slots: ss
+            .map((s) => {
+              const p =
+                s.from.getTime() <= t && t < s.to.getTime()
+                  ? sampleAt(s.samples, t)?.prediction
+                  : undefined;
+              return { slot: s, level: p?.level ?? s.bestLevel, score: p?.score ?? s.best };
+            })
+            .sort((a, b) => b.score - a.score),
         }))
         .sort((a, b) => a.from.getTime() - b.from.getTime());
       return { code, name: props.langName(code) || "–", first: rows[0].from.getTime(), rows };
@@ -174,11 +182,11 @@ const cur = computed(() => `${Math.min(100, Math.max(0, pct(props.at.getTime()))
           >
             <span class="tm">{{ fmtLocal(r.from) }}–{{ endText(r.to) }}</span>
             <button
-              v-for="s in r.slots"
+              v-for="{ slot: s, level, score } in r.slots"
               :key="slotKey(s)"
               class="kf"
-              :class="[s.bestLevel, { here: here === slotKey(s) }]"
-              :title="`${s.bestLevel} (${Math.round(s.best)})`"
+              :class="[level, { here: here === slotKey(s) }]"
+              :title="`${r.current ? fmtLocal(at) : 'At best'} · ${level} (${Math.round(score)})`"
               @click="emit('select', s)"
             >
               <i class="dot" />{{ s.broadcast.khz }}

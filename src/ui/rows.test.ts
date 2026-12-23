@@ -11,6 +11,7 @@ import {
   passes,
   rowsAt,
   sortRows,
+  stretchesOf,
   untilOf,
   untilText,
 } from "./rows.ts";
@@ -67,6 +68,32 @@ describe("passes", () => {
 });
 
 describe("rowsAt", () => {
+  it("draws the list strip at the same minutes as the selected forecast", () => {
+    const first = slot(6000, "One", 2, 27, 68);
+    const change = slot(6000, "One", 12, 27, 38);
+    const line = { ...first, samples: [...first.samples, ...change.samples] };
+    const spans = stretchesOf([line], { from: at(0), to: at(60) });
+    expect(spans.map((s) => [(s.from - T0) / MIN, (s.to - T0) / MIN, s.top.level])).toEqual([
+      [2, 12, "likely"],
+      [12, 27, "unlikely"],
+    ]);
+  });
+  it("excludes unlikely signals and relays but counts audible rivals hidden by filters", () => {
+    const top = slot(6000, "One", 0, 60, 68);
+    const weak = slot(6000, "Two", 0, 60, 0);
+    const relay = slot(6000, "One", 0, 60, 61, { siteKey: "other" });
+    const rival = slot(6000, "Three", 0, 60, 60, { service: "digital" });
+    const shown = byFrequency([top]);
+    expect(rowsAt(byFrequency([weak]), byFrequency([top, weak, rival]), T0)[0].close).toBe(false);
+    expect(rowsAt(shown, byFrequency([top, weak, relay]), T0)[0]).toMatchObject({
+      others: 0,
+      close: false,
+    });
+    expect(rowsAt(shown, byFrequency([top, weak, relay, rival]), T0)[0]).toMatchObject({
+      others: 1,
+      close: true,
+    });
+  });
   it("gives one row per frequency, best first or in dial order", () => {
     const slots = [
       slot(6160, "Weak", 0, 60, 45),

@@ -11,6 +11,8 @@ export interface StoredSchedule {
   readonly broadcasts: readonly Record<string, unknown>[];
   /** target key → region tags. */
   readonly targets: Readonly<Record<string, readonly string[]>>;
+  /** Intended audiences, only for keys whose grouping tags are broader. */
+  readonly areas?: Readonly<Record<string, readonly string[]>>;
   readonly sites: NormalizedSchedule["sites"];
   readonly labels: NormalizedSchedule["labels"];
   readonly powerListed?: true;
@@ -18,8 +20,10 @@ export interface StoredSchedule {
 
 export function encodeSchedule(id: string, s: NormalizedSchedule): StoredSchedule {
   const targets: Record<string, readonly string[]> = {};
+  const areas: Record<string, readonly string[]> = {};
   const broadcasts = s.broadcasts.map((b) => {
     if (b.target.key) targets[b.target.key] ??= b.target.tags;
+    if (b.target.areas) areas[b.target.key] ??= b.target.areas;
     return { ...b, target: b.target.key };
   });
   return {
@@ -27,6 +31,7 @@ export function encodeSchedule(id: string, s: NormalizedSchedule): StoredSchedul
     ...(s.powerListed ? { powerListed: s.powerListed } : {}),
     broadcasts,
     targets,
+    ...(Object.keys(areas).length ? { areas } : {}),
     sites: s.sites,
     labels: s.labels,
   };
@@ -46,7 +51,7 @@ export function decodeSchedule(raw: StoredSchedule): NormalizedSchedule & { id: 
       lang: "",
       country: "",
       ...r,
-      target: { key, tags: raw.targets[key] ?? noTags },
+      target: { key, tags: raw.targets[key] ?? noTags, areas: raw.areas?.[key] },
     } as unknown as NormalizedBroadcast;
   });
   return {

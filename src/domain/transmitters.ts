@@ -5,7 +5,13 @@
 // they share is the frequency, the hours and where the mast stands.
 
 import { distanceKm } from "./geo.ts";
-import type { NormalizedBroadcast, NormalizedSchedule, Site, TransmitterRecord } from "./types.ts";
+import type {
+  NormalizedBroadcast,
+  NormalizedSchedule,
+  Site,
+  TransmitterHours,
+  TransmitterRecord,
+} from "./types.ts";
 
 /** Same frequency and hours: this far apart is still the same transmitter (sites are rough). */
 const SAME_ENTRY_KM = 150;
@@ -55,10 +61,12 @@ export function addPower(
   };
 
   /** The beam belongs to one transmission; only the power may come from another one at the mast. */
-  const found = (b: NormalizedBroadcast): Pick<NormalizedBroadcast, "powerKw" | "beam"> => {
+  const found = (
+    b: NormalizedBroadcast,
+  ): Pick<NormalizedBroadcast, "powerKw" | "beam" | "powerFromSite" | "transmitterHours"> => {
     const site = b.siteKey ? schedule.sites[b.siteKey] : undefined;
     if (!site || b.khz < SW_FROM_KHZ) return {};
-    const match = (byKhz.get(Math.round(b.khz)) ?? [])
+    const matches = (byKhz.get(Math.round(b.khz)) ?? [])
       .map((r) => ({
         r,
         km: distanceKm(site.lat, site.lon, r.lat, r.lon),
@@ -69,13 +77,39 @@ export function addPower(
           m.min > 0 &&
           (m.km <= SAME_ENTRY_KM || (b.siteGuessed === true && m.r.country === site.country)),
       )
-      .toSorted((x, y) => y.min - x.min || x.km - y.km)[0];
-    if (match) {
-      const { powerKw, beam } = match.r;
-      return beam === undefined ? { powerKw } : { powerKw, beam };
+      .toSorted((x, y) => y.min - x.min || x.km - y.km);
+    const hours: TransmitterHours[] = [];
+    const duration = (b.endUtc > b.startUtc ? b.endUtc : b.endUtc + 1440) - b.startUtc;
+    for (const { r, km, min } of matches) {
+      const { startUtc, endUtc, utcWeekdays, dates, valid, beam } = r;
+      // Do not pick a beam by file order if equally good registrations
+      // at this site disagree. Let the scheduled target area count instead.
+      const tied = matches.filter(
+        (m) =>
+          m.min === min &&
+          m.km === km &&
+          m.r.startUtc === startUtc &&
+          m.r.endUtc === endUtc &&
+          m.r.utcWeekdays === utcWeekdays &&
+          m.r.valid?.from === valid?.from &&
+          m.r.valid?.to === valid?.to &&
+          m.r.dates?.join() === dates?.join(),
+      );
+      if (tied[0].r !== r) continue;
+      const setting = {
+        powerKw: Math.min(...tied.map((m) => m.r.powerKw)),
+        ...(beam !== undefined && tied.every((m) => m.r.beam === beam) ? { beam } : {}),
+      };
+      // The usual case still costs just a power and a direction on disk.
+      if (!hours.length && min === duration && utcWeekdays === undefined && !dates && !valid)
+        return setting;
+      hours.push({ startUtc, endUtc, utcWeekdays, dates, valid, ...setting });
     }
-    const powerKw = b.siteGuessed ? undefined : siteLowest(site);
-    return powerKw === undefined ? {} : { powerKw };
+    const kw = b.siteGuessed ? undefined : siteLowest(site);
+    return {
+      ...(kw === undefined ? {} : { powerKw: kw, powerFromSite: true }),
+      ...(hours.length ? { transmitterHours: hours } : {}),
+    };
   };
 
   return {

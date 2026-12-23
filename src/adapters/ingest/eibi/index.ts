@@ -59,7 +59,7 @@ export function eibi(opts: EibiOptions = {}): ScheduleSource {
       licence: "Free to copy and distribute",
       attribution: "Shortwave and mediumwave schedule by Eike Bierwirth (eibispace.de).",
     },
-    version: 2,
+    version: 3,
 
     async ingest(io) {
       const candidates = requested ? [requested] : [seasonFor(new Date())];
@@ -103,6 +103,7 @@ export function eibi(opts: EibiOptions = {}): ScheduleSource {
         }
         const heard = lastHeard(r.lastHeard);
         const service = serviceOf(r.station, r.persistence);
+        const tags = targetTags(r.target);
         broadcasts.push({
           khz: r.khz,
           startUtc: r.startUtc,
@@ -112,7 +113,9 @@ export function eibi(opts: EibiOptions = {}): ScheduleSource {
           ...(service ? { service } : {}),
           lang: r.language,
           country: r.country,
-          target: { key: r.target, tags: targetTags(r.target) },
+          // A domestic service belongs to its continent for browsing, but
+          // is only aimed at the country itself.
+          target: { key: r.target, tags, ...(tags.length > 1 ? { areas: [r.target] } : {}) },
           ...(r.siteKey ? { siteKey: r.siteKey } : {}),
           ...(r.siteGuessed ? { siteGuessed: true } : {}),
           ...(heard ? { lastHeard: heard } : {}),

@@ -8,7 +8,7 @@
 // Browser-safe on purpose: no node:* imports; all file work goes through IngestIO.
 
 import type { IngestIO, TransmitterSource } from "../../../ports/index.ts";
-import { previousSeason, seasonFor } from "../season.ts";
+import { previousSeason, seasonFor, seasonRange } from "../season.ts";
 import { parseSchedule, parseSites } from "./parse.ts";
 import { unzip } from "./zip.ts";
 
@@ -54,7 +54,7 @@ export function hfcc(opts: HfccOptions = {}): TransmitterSource {
       licence: "Public data files, © HFCC",
       attribution: "Transmitter power from the public schedule files of the HFCC (hfcc.org).",
     },
-    version: 1,
+    version: 2,
 
     async ingest(io) {
       const now = requested ?? seasonFor(new Date());
@@ -71,7 +71,11 @@ export function hfcc(opts: HfccOptions = {}): TransmitterSource {
           if (!hit) throw new Error(`HFCC ${season}: ${re.source} is not in the ZIP`);
           return new TextDecoder("latin1").decode(hit[1]);
         };
-        const { records, skipped } = parseSchedule(text(/all/i), parseSites(text(/^site/i)));
+        const { records, skipped } = parseSchedule(
+          text(/all/i),
+          parseSites(text(/^site/i)),
+          seasonRange(season),
+        );
         if (!records.length) throw new Error(`HFCC ${season}: no usable rows`);
         io.log(`season ${season}: ${records.length} transmissions, ${skipped} skipped`);
         // Hash what is used: the file carries a new time stamp every day.

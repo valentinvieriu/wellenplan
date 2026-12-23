@@ -39,4 +39,10 @@ describe("ionosphere", () => {
     expect(sunspots(100)).toBeCloseTo(47.2, 0);
     expect(sunspots(150)).toBeCloseTo(105, 0);
   });
+  it("stops at the horizon instead of counting below-ground rays", () => {
+    const max = hopFactor(4000);
+    expect(max).toBeGreaterThanOrEqual(hopFactor(3800));
+    expect(hopKm(max)).toBeCloseTo(3836, 0);
+    expect(hopKm(max + 0.0001)).toBe(Infinity);
+  });
 });

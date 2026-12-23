@@ -84,6 +84,9 @@ export function parseSkedCsv(text: string): EibiRow[] {
     let endUtc = hhmm(tm[2]);
     if (startUtc === undefined || endUtc === undefined || startUtc > 1439) continue;
     if (endUtc === 0) endUtc = 1440;
+    // EiBi gives all-day services as 0000-2400. An identical non-midnight
+    // start and end provides no usable interval.
+    if (startUtc === endUtc) continue;
     const persistence = Number(f[8]);
     const p10 = f[9] ?? "";
     const p11 = f[10] ?? "";

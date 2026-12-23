@@ -9,8 +9,11 @@ const R_KM = 6371;
 const clamp = (v: number, low: number, high: number) => Math.min(high, Math.max(low, v));
 /** Height of the reflection, one value for all hours. */
 const F2_KM = 300;
-/** One hop reaches no farther: the ray would have to leave below the horizon. */
+/** Nominal hop for long-path control points and the schematic map. */
 export const HOP_KM = 4000;
+/** A ray leaves horizontally here. Continuing the triangle beyond this
+ * distance would send it through the ground and make the MUF fall again. */
+const HORIZON_KM = 2 * R_KM * Math.acos(R_KM / (R_KM + F2_KM));
 
 const LATS = 15;
 const HOURS = 12;
@@ -57,15 +60,19 @@ export function foF2At(p: LatLon, at: Date, spots: number): number {
  * km. A flat ray meets the layer at a slant, and the layer bends it more easily.
  */
 export function hopFactor(km: number): number {
-  const half = Math.min(km, HOP_KM) / 2 / R_KM;
+  const half = Math.min(km, HORIZON_KM) / 2 / R_KM;
   const slant = Math.atan2(Math.sin(half), 1 + F2_KM / R_KM - Math.cos(half));
   return 1 / Math.cos(slant);
 }
 
+const MAX_HOP_FACTOR = hopFactor(HORIZON_KM);
+
 /** The shortest hop that returns `factor` times foF2, km: hopFactor the other way round. */
 export function hopKm(factor: number): number {
   if (factor <= 1) return 0;
+  if (factor > MAX_HOP_FACTOR) return Infinity;
+  if (factor === MAX_HOP_FACTOR) return HORIZON_KM;
   const slant = Math.acos(1 / factor);
   const s = (1 + F2_KM / R_KM) * Math.sin(slant);
-  return s >= 1 ? Infinity : 2 * R_KM * (Math.asin(s) - slant);
+  return 2 * R_KM * (Math.asin(Math.min(1, s)) - slant);
 }

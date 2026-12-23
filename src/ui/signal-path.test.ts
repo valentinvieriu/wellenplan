@@ -1,3 +1,7 @@
+import { addPower } from "../domain/transmitters.ts";
+import { decodeSchedule, encodeSchedule } from "../domain/schedule-codec.ts";
+import { buildSlots } from "../domain/schedule.ts";
+import { isBeamedHere } from "./helpers.ts";
 import { describe, expect, it } from "vite-plus/test";
 import { bandFor } from "../domain/bands.ts";
 import { destinationPoint } from "../domain/geo.ts";
@@ -100,7 +104,7 @@ describe("the signal on the map and globe", () => {
     const weak = path(airing(6000, 6200, night, 1));
     expect(weak.way).toBe("bounce");
     expect(weak.outcome?.fade).toBe(true);
-    expect(weak.outcome?.why).toContain("1 kW");
+    expect(weak.outcome?.why).toContain("under 20 kW");
     expect(flatMap(rx).at(weak.track.at(-1)!).x).toBeCloseTo(0);
   });
 
@@ -108,7 +112,49 @@ describe("the signal on the map and globe", () => {
     const slot = airing(6000, 1500);
     const off = station(slot, slot.to);
     expect(off.sample).toBeUndefined();
+    expect(signalFor(off, rx, slot.to)?.aim).toBeUndefined();
     expect(signalFor(off, rx, slot.to)).toMatchObject({ way: "off", track: [], outlines: [] });
     expect(signalFor(station(airing(6000, 999)), rx, night)).toBeUndefined();
   });
+});
+
+it("changes the beam, map and score together mid-programme, even between half hours", () => {
+  const b = airing(6000, 1500).broadcast;
+  const entry = {
+    ...b,
+    target: { key: "Eu", tags: ["Eu"] },
+    startUtc: 20 * 60,
+    endUtc: 21 * 60,
+    beam: undefined,
+    powerKw: undefined,
+  };
+  const tx = schedule.sites["1500"];
+  const record = {
+    ...tx,
+    khz: 6000,
+    startUtc: 20 * 60,
+    endUtc: 20 * 60 + 12,
+    beam: 90,
+    powerKw: 10,
+  };
+  const change = { ...record, startUtc: record.endUtc, endUtc: 21 * 60, beam: 270, powerKw: 250 };
+  const registered = addPower({ ...schedule, broadcasts: [entry] }, [record, change]);
+  const data = decodeSchedule(encodeSchedule("test", registered));
+  const [slot] = buildSlots(
+    { ...data, broadcasts: data.broadcasts.map((row) => ({ ...row, id: "test:1" })) },
+    { ...rx, label: "", source: "default" },
+    { from: night, to: new Date(+night + 3600000) },
+    (q) => predictPath({ ...q, conditions: { fetched: "", errors: [] } }),
+    bandFor,
+  );
+  const switchAt = new Date(+night + 12 * 60_000);
+  const old = station(slot, new Date(+switchAt - 1));
+  const next = station(slot, switchAt);
+  expect(old.sample?.broadcast).toMatchObject({ beam: 90, powerKw: 10 });
+  expect(next.sample?.broadcast).toMatchObject({ beam: 270, powerKw: 250 });
+  expect(next.sample?.prediction.score).toBeGreaterThan(old.sample!.prediction.score);
+  expect(signalFor(old, rx, night)?.aim?.hits).toBe("away");
+  expect(signalFor(next, rx, switchAt)?.aim?.hits).toBe("at");
+  expect(isBeamedHere(slot, ["Eu"], night)).toBe(false);
+  expect(isBeamedHere(slot, [], switchAt)).toBe(true);
 });

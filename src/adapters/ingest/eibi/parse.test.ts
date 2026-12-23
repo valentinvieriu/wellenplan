@@ -12,6 +12,23 @@ describe("parseCoord", () => {
   });
 });
 
+it("ignores an empty interval without losing all-day or overnight services", () => {
+  const rows = parseSkedCsv(
+    [
+      "header",
+      "6000;1600-1600;;X;Test;E;Eu;;1;;",
+      "6000;1601-1720;;X;Test;E;Eu;;1;;",
+      "7000;0000-2400;;X;All day;E;Eu;;1;;",
+      "8000;2330-0000;;X;Late;E;Eu;;1;;",
+    ].join("\n"),
+  );
+  expect(rows.map((r) => [r.startUtc, r.endUtc])).toEqual([
+    [961, 1040],
+    [0, 1440],
+    [1410, 1440],
+  ]);
+});
+
 const README = [
   "x",
   "   IV) Transmitter site codes.",

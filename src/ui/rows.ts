@@ -60,12 +60,13 @@ export function passes(
   f: Filters,
   labels: RuntimeSchedule["labels"],
   regionTags: readonly string[],
+  at?: Date,
 ): boolean {
   const b = s.broadcast;
   const q = f.text.trim().toLowerCase();
   if (q ? !haystack(b, labels).includes(q) : !f.show[showKind(b.service)]) return false;
   if (f.langs.length && !langCodes(b.lang).some((c) => f.langs.includes(c))) return false;
-  return !f.beamed || isBeamedHere(s, regionTags);
+  return !f.beamed || isBeamedHere(s, regionTags, at);
 }
 
 // ------------------------------------------------------------------ rows
@@ -104,14 +105,21 @@ export function rowsAt(
     const top = candidatesAt(slots, t)[0];
     if (!top) continue;
     const everyone = candidatesAt(all.get(khz) ?? slots, t);
-    const audible = everyone.filter((c) => LEVEL_RANK[c.level] >= 1 && !sameStation(c, top));
-    out.push({ khz, top, others: audible.length, close: isCloseCall(everyone) });
+    const audible = audibleRivals(everyone, top.slot);
+    out.push({ khz, top, others: audible.length, close: isCloseCall(everyone, top.slot) });
   }
   return out;
 }
-const sameStation = (a: Candidate, b: Candidate) =>
-  a.slot.broadcast.station === b.slot.broadcast.station &&
-  a.slot.broadcast.lang === b.slot.broadcast.lang;
+/** Other programmes worth listening for, including any hidden by filters.
+ * The map also shows weak transmitters and relays of the same programme. */
+export function audibleRivals(everyone: readonly Candidate[], selected: Slot): Candidate[] {
+  const b = selected.broadcast;
+  return everyone.filter(
+    ({ level, slot }) =>
+      LEVEL_RANK[level] >= 1 &&
+      (slot.broadcast.station !== b.station || slot.broadcast.lang !== b.lang),
+  );
+}
 
 /** For a search: the next entry of every frequency that is silent at `t`, soonest first. */
 export function laterRows(shown: ReadonlyMap<number, readonly Slot[]>, at: Date): Slot[] {
@@ -167,16 +175,24 @@ export interface Stretch {
   readonly top: Candidate;
 }
 
-/** Who leads on a frequency through the window, in steps of five minutes. */
+/** The leader can only change at a sample or at the end of an airing. */
 export function stretchesOf(slots: readonly Slot[], window: Window): Stretch[] {
-  const step = 5 * 60_000;
+  const start = window.from.getTime();
   const end = window.to.getTime();
+  const times = new Set([start, end]);
+  for (const s of slots) {
+    times.add(s.from.getTime());
+    times.add(s.to.getTime());
+    for (const x of s.samples) times.add(x.at.getTime());
+  }
+  const edges = [...times].filter((t) => t >= start && t <= end).toSorted((a, b) => a - b);
   const out: { from: number; to: number; top: Candidate }[] = [];
-  for (let t = window.from.getTime(); t < end; t += step) {
+  for (let i = 0; i + 1 < edges.length; i++) {
+    const t = edges[i];
     const top = candidatesAt(slots, t)[0];
     if (!top) continue;
     const last = out[out.length - 1];
-    const to = Math.min(t + step, end);
+    const to = edges[i + 1];
     if (last?.to === t && last.top.slot === top.slot && last.top.level === top.level) last.to = to;
     else out.push({ from: t, to, top });
   }

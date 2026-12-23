@@ -92,8 +92,10 @@ for (const source of config.sources) {
   const schedule = transmitters.length ? addPower(plain, transmitters) : plain;
   if (schedule.powerListed) {
     const sw = schedule.broadcasts.filter((b) => b.khz >= 1710);
-    const known = sw.filter((b) => b.powerKw !== undefined).length;
-    console.log(`  power known for ${known} of ${sw.length} shortwave broadcasts`);
+    const known = sw.filter((b) => b.powerKw !== undefined || b.transmitterHours?.length).length;
+    console.log(
+      `  power available for some or all hours of ${known} of ${sw.length} shortwave broadcasts`,
+    );
   }
   const file = `${source.id}.json`;
   const text = stringifyStored(encodeSchedule(source.id, schedule));

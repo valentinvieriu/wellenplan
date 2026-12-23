@@ -17,13 +17,14 @@ const props = defineProps<{
   webReceivers?: RegionConfig["webReceivers"];
 }>();
 const { signal, compact, open } = useSignalMap();
-const b = computed(() => props.slot.broadcast);
+const b = computed(() => signal.value?.station.sample?.broadcast ?? props.slot.broadcast);
 const site = computed(() => signal.value?.tx);
 const aim = computed(() => signal.value?.aim);
 const power = computed(() => powerText(b.value, props.schedule));
 const strength = computed(() => {
   const kw = b.value.powerKw;
-  if (kw === undefined) return "Often a small station, so the signal may be too weak.";
+  if (kw === undefined) return "The forecast assumes a small transmitter.";
+  if (b.value.powerFromSite) return "Estimated from the lowest power registered near this site.";
   return kw >= 100 ? "A strong transmitter." : kw >= 20 ? "Medium strength." : "A small station.";
 });
 
@@ -70,7 +71,7 @@ const windowUrl = computed(() =>
             The schedule does not name the site: this is a best guess.
           </small>
         </dd>
-        <template v-if="power">
+        <template v-if="power && signal.station.onAir">
           <dt>Power</dt>
           <dd>
             {{ power === "power not registered" ? "not registered" : power }}

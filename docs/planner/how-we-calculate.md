@@ -1,6 +1,8 @@
 # How we calculate
 
-Every broadcast gets a score from 0 to 100 for each half hour it is on air. The score starts at 50, and simple rules add or subtract points. You can read the rules that applied in the detail view of each broadcast.
+The score ranks broadcasts to try on a scale from 0 to 100. A score of 80 does **not** mean an 80 percent chance of reception. Open **Details → Why this score** to see how the points add up for the time you chose.
+
+The Planner samples each airing at the start of its visible interval, every half hour, at schedule and transmitter changes, and near the end. Each estimate applies until the next sample. Two consecutive entries for the same service can appear as one airing even when the beam changes.
 
 ::: warning The code is the source of truth
 The numbers live in `src/domain/propagation.ts`. If this page and the code ever disagree, trust the code and fix the page.
@@ -23,7 +25,7 @@ A broadcast uses step 2 or step 3, never both. FM is not scored: [that list](./s
 | 40 to 64   | Possible |
 | Below 40   | Unlikely |
 
-The sum is rounded and kept between 0 and 100.
+With a known site the score starts at 50. Add the signed points, round the sum and keep it between 0 and 100.
 
 ![The same Romanian broadcast scored twice, starting at 50. At 20:00 UTC, plus 15 for being under the MUF and plus 15 for being aimed at Europe give 80, likely. At 12:00 UTC the D layer takes 21 away and leaves 59, possible.](./img/how-we-calculate-levels.svg)
 
@@ -99,7 +101,7 @@ A signal that arrives at a flat angle is returned up to a higher frequency. This
 
 `MUF = foF2 × hop × margin`
 
-- **hop** is the geometry of one bounce off a layer 300 km up, on a round Earth: 1 straight up, 1.3 at 500 km, 1.9 at 1,000 km, 2.4 at 1,500 km, 2.8 at 2,000 km and 3.4 from 4,000 km.
+- **hop** describes one bounce off a layer 300 km up on a round Earth. It is 1 straight up, 1.3 at 500 km, 1.9 at 1,000 km, 2.4 at 1,500 km and 2.8 at 2,000 km. A ray leaving horizontally gives the largest factor, about 3.4 at 3,836 km. Longer paths use this maximum. The 4,000 km spacing above is still used for picking control points.
 - **margin** is 1.15 by day, 1.25 at night and 1.2 in twilight, at the middle of the path. Signals get through somewhat above the plain MUF; these are the ITU's factors (Recommendation P.1240) between summer and winter.
 
 ### Frequency against MUF {#frequency-against-muf}
@@ -116,10 +118,10 @@ _6 MHz works day and night on this path of 1,171 km. 15 MHz only works by day._
 
 It is a slope and not a step, because the MUF of a single day lies well above or below the usual one.
 
-Above the MUF there are two cases, with the same points:
+Above the MUF the same slope gives the points in both cases. There is no extra skip penalty.
 
-- **Skip zone.** A longer hop would return the frequency, so the signal flies over your head and lands beyond you. The reason says how far from the transmitter it first comes down.
-- **Escaped.** Not even a hop of 4,000 km returns it: the signal goes into space.
+- **Skip zone.** A longer hop could return the frequency. The model works backwards through the same hop geometry to estimate the first landing beyond you.
+- **Above the limit for any hop.** Even a horizontal ray exceeds the estimated limit. The signal may pass through the ionosphere.
 
 Example: a 6 MHz transmitter 500 km away, on a November night. The MUF of this short path is 5.0 MHz, so the broadcast loses **45**. The signal first comes down about 750 km from the transmitter.
 
@@ -163,7 +165,7 @@ An open path is not enough: the signal must also be strong enough to stand out o
 
 These are classes, because small stations register their power loosely: a transmitter of 0.4 kW appears as 4. The step is large on purpose. 1 kW arrives 24 dB weaker than 250 kW, which can be the whole distance between a clear station and an empty channel. So a small station farther than 30 km away is **possible** at best.
 
-A strong station that is missing from the register, such as the Voice of Korea, is rated too low. Its details then say "power not registered".
+The [register match](./sources.md#hfcc) can change during an airing. **Est.** means the model used the lowest power registered near the transmitter site. **Power unknown** means the model applied the small-station penalty. This can underrate a strong station such as the Voice of Korea. If no register was loaded at all, this rule is omitted.
 
 ::: details Checked on a radio, once
 On 23 December 2026, shortly after 14:00 in Munich, an ATS Mini with a 1 m rod at a window measured 24 channels that the model without this rule called likely. Three had an SNR above 0: 9570 kHz from Romania, 15270 and 15350 kHz from Turkey, all with 100 kW or more. The 20 small stations among the rest read the same as empty channels. With the rule, four of the 24 stay likely: those three, and 11640 kHz from Kashgar, which was silent. The [skip zone](#frequency-against-muf) and the [beam](#beam) explain the silent strong stations: 15120, 15170 and 15460 kHz from Romania, 300 kW each, are now unlikely. The radio was connected to a laptop by USB, which adds noise, so on battery some small stations may come through.
@@ -178,13 +180,7 @@ On 23 December 2026, shortly after 14:00 in Munich, an ATS Mini with a 1 m rod a
 | Kp 5 or more             | −15 if the path passes 55 degrees latitude, else −6 |
 | Kp from 4 to below 5     | −5                                                  |
 
-The **skip zone** applies when the frequency f is above foF2 at the middle of the path, and the distance is more than 150 km but less than:
-
-`600 × sqrt((f / foF2)² − 1)` km
-
-The latitude rule looks at the 7 points: one beyond 55 degrees north or south is enough.
-
-Example: a 6 MHz transmitter 500 km away at night. The skip zone reaches to 820 km, so it loses **20**. The MUF of this shorter path is only 6.5 MHz, so it loses another **5**.
+The latitude rule looks at the 7 points. One beyond 55 degrees north or south is enough.
 
 ## Step 4: for every band {#step-4-for-every-band}
 
@@ -217,7 +213,9 @@ The schedule says which region a broadcast is aimed at: EiBi target codes such a
 
 Example: the box of `Eu` spans 30 to 72 degrees north and 12 west to 50 east. Munich is inside. A broadcast for `ROU` only is domestic, so in Munich it loses 8.
 
-The filter **Only beamed here** keeps a broadcast when one of its codes is in the region's `targetTags` (`regions/<name>/region.ts`), or when its best score in the window includes +15 points for the beam or the target area.
+Only the named audience counts. Grouping Romania under Europe for browsing does not make the entire continent a target.
+
+The **Only beamed here** filter uses the beam or target verdict at the selected time. Outside the airing it uses the best sample. If the model has no verdict, the filter checks the region's `targetTags` in `regions/<name>/region.ts`.
 
 ### Local weather and flags {#local-weather-and-flags}
 
@@ -290,7 +288,7 @@ The weather teletype of the German weather service (DWD) on 4583, 7646 and 10100
 
 ## Stations that share a frequency {#stations-that-share-a-frequency}
 
-Each broadcast is scored on its own; the model does not know about the other station on the channel. The Planner only sorts them. When the two strongest are both possible or likely and at most **10 points** apart, it says **close call** instead of naming a winner (`CLOSE_CALL` in `src/ui/dial.ts`).
+Each broadcast gets its own score. The list and Details flag competing signals only when they are **possible** or **likely** at the selected time. They include signals hidden by filters, even digital noise, and group relays with the same station and language. When the two strongest are both possible or likely and at most **10 points** apart, the Planner says **close call** (`CLOSE_CALL` in `src/ui/dial.ts`). This warning leaves the scores unchanged.
 
 ## The antenna's size {#antenna-size}
 

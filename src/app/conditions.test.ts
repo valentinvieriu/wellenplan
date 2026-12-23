@@ -25,4 +25,10 @@ describe("conditionNotes", () => {
     const c = { sfi: 91, fetched: "", errors: [] };
     expect(summarizeConditions(c, window)).toEqual(["Solar flux 91: good conditions"]);
   });
+  it("does not say 'No storms' when lightning potential alone affects reception", () => {
+    const weather = [{ time: "2026-01-01T22:00:00Z", code: 3, lightningPotential: 1 }];
+    const [note] = conditionNotes({ weather, fetched: "", errors: [] }, window);
+    expect(note.warn).toBe(true);
+    expect(note.text).toContain("22:00–23:00");
+  });
 });

@@ -3,6 +3,7 @@
 import type { PathPredictor } from "../ports/index.ts";
 import { decodeSchedule, type StoredSchedule } from "./schedule-codec.ts";
 import type {
+  AirTime,
   Band,
   Level,
   Mode,
@@ -182,12 +183,11 @@ export function isActiveOn(b: NormalizedTiming, utcDay: Date): boolean {
 }
 
 type NormalizedTiming = Pick<RuntimeBroadcast, "utcWeekdays" | "dates" | "valid">;
-type Timed = NormalizedTiming & Pick<RuntimeBroadcast, "startUtc" | "endUtc">;
 
 // ----------------------------------------------------------------- occurrences
 
 /** Every on-air interval of `b` that intersects `window`, clipped to it. */
-export function occurrences(b: Timed, window: Window): Window[] {
+export function occurrences(b: AirTime, window: Window): Window[] {
   const out: Window[] = [];
   const w0 = window.from.getTime();
   const w1 = window.to.getTime();
@@ -211,6 +211,23 @@ interface Part {
   readonly broadcast: RuntimeBroadcast;
   readonly from: number;
   to: number;
+}
+
+/** Split only the forecast, never the programme, at changes in the register.
+ * The broadcast and each registration can start on different UTC days. */
+function registeredParts(part: Part): Part[] {
+  const b = part.broadcast;
+  if (!b.transmitterHours) return [part];
+  const window = { from: new Date(part.from), to: new Date(part.to) };
+  const hits = b.transmitterHours.flatMap((h) =>
+    occurrences(h, window).map(({ from, to }) => ({
+      from: from.getTime(),
+      to: to.getTime(),
+      broadcast: { ...b, powerKw: h.powerKw, beam: h.beam, powerFromSite: undefined },
+    })),
+  );
+  // The first matching entry wins. Fill any gaps with the site estimate.
+  return [...hits, part];
 }
 
 /** One stretch on air: the entries of one station that follow each other without a gap. */
@@ -266,7 +283,7 @@ const LEVEL_RANK: Record<Level, number> = { unlikely: 0, possible: 1, likely: 2 
 
 /**
  * One Slot per transmission inside the window, sampled at the start,
- * every `stepMin` minutes, and just before the end. Sorted by best score.
+ * every `stepMin` minutes, at entry changes and just before the end. Sorted by best score.
  * `predictor` comes from IonospherePort.prepare(); `bandFor` from the region's band plan.
  */
 export function buildSlots(
@@ -292,35 +309,41 @@ export function buildSlots(
     const site = b.siteKey ? schedule.sites[b.siteKey] : undefined;
     const t0 = parts[0].from;
     const t1 = Math.min(to, w1);
-    const times: number[] = [];
-    for (let t = t0; t < t1; t += step) times.push(t);
-    const lastT = Math.max(t0, t1 - MIN);
-    if (times[times.length - 1] !== lastT && lastT - times[times.length - 1] >= 5 * MIN)
-      times.push(lastT);
+    const entries = parts.flatMap(registeredParts);
+    const times = new Set<number>();
+    for (let t = t0; t < t1; t += step) times.add(t);
+    // A beam can turn between regular samples. For overlapping rows the
+    // next entry can take over at the end of the earlier one.
+    for (const part of entries) {
+      if (part.from < t1) times.add(part.from);
+      if (part.to < t1) times.add(part.to);
+    }
+    const ordered = [...times].toSorted((x, y) => x - y);
+    const lastT = t1 - MIN;
+    if (lastT - ordered[ordered.length - 1] >= 5 * MIN) ordered.push(lastT);
     const samples: PredictionSample[] = [];
     let best = -1;
     let bestLevel: Level = "unlikely";
-    for (const t of times) {
+    for (const t of ordered) {
       const at = new Date(t);
-      // Joined entries may differ in status and last report: use the one on air at `t`.
-      const on = parts.find((p) => p.from <= t && t < p.to)?.broadcast ?? b;
+      const on = entries.find((p) => p.from <= t && t < p.to)?.broadcast ?? b;
       const prediction = predictor({
         tx: site,
         rx,
         khz: b.khz,
         at,
-        targetTags: b.target.tags,
+        targetTags: on.target.areas ?? on.target.tags,
         status: on.status,
         lastHeard: on.lastHeard,
         beam: on.beam,
         powerKw: on.powerKw ?? (schedule.powerListed ? "unlisted" : undefined),
       });
-      samples.push({ at, prediction });
+      samples.push({ at, prediction, broadcast: on });
       if (prediction.score > best) best = prediction.score;
       if (LEVEL_RANK[prediction.level] > LEVEL_RANK[bestLevel]) bestLevel = prediction.level;
     }
     slots.push({
-      broadcast: b,
+      broadcast: samples[0]?.broadcast ?? b,
       band,
       from: new Date(t0),
       to: new Date(t1),

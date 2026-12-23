@@ -2,6 +2,7 @@
 // failures become strings in `errors`, never exceptions.
 
 import type { Conditions, Window, WeatherHour, Place } from "../domain/types.ts";
+import { stormRisk } from "../domain/propagation.ts";
 
 import type { SpaceWeatherPort, WeatherPort } from "../ports/index.ts";
 import { errorText } from "../adapters/live/http.ts";
@@ -99,7 +100,7 @@ export function conditionNotes(c: Conditions, window: Window, clock?: Clock): Co
     notes.push({ id: "kp", short: `Kp ${k.toFixed(1)}`, text: `Kp ${k}: ${word}`, warn: k >= 4 });
   }
   if (c.weather?.length) {
-    const storm = ranges(c.weather, window, (w) => w.code >= 95 && w.code <= 99, clock);
+    const storm = ranges(c.weather, window, stormRisk, clock);
     if (storm) {
       const text = `Thunderstorm risk ${storm}`;
       notes.push({ id: "weather", short: text, text, warn: true });

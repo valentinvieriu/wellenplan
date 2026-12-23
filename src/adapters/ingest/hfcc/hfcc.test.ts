@@ -1,6 +1,7 @@
 import { expect, test } from "vite-plus/test";
 import type { IngestIO } from "../../../ports/index.ts";
 import { hfcc } from "./index.ts";
+import { parseSchedule, parseSites } from "./parse.ts";
 
 // Synthetic rows in the layout of the real files.
 const SITES = `;Co Site Name                      ADM Lati  Longi
@@ -14,6 +15,26 @@ const SCHEDULE = `;----+----+----+----------+---+----+-------+---+
  9500 2300 0100 27         DB     1 0       750
  9600 0000 2400 27         ZZZ  100 0       146
 `;
+
+test("reads HFCC weekdays from Sunday and only keeps restrictions within the season", () => {
+  const rows = `;----+----+----+---+----+-------+---+-------+------+------+
+;FREQ STRT STOP LOC POWR AZIMUTH ANT DAYS    FDATE  TDATE
+ 6000 2300 0100 AAA  250 310     146 12      291126 070127
+ 6000 0100 0300 AAA  100 90      146 1234567 251026 280327
+`;
+  const { records } = parseSchedule(rows, parseSites(SITES), {
+    from: "2026-10-25",
+    to: "2027-03-28",
+  });
+  expect(records[0]).toMatchObject({
+    utcWeekdays: 64 | 1,
+    startUtc: 1380,
+    endUtc: 60,
+    valid: { from: "2026-11-29", to: "2027-01-07" },
+  });
+  expect(records[1].utcWeekdays).toBeUndefined();
+  expect(records[1].valid).toBeUndefined();
+});
 
 /** A ZIP with one deflated and otherwise stored entries; no checksums, as the reader ignores them. */
 async function zip(files: Record<string, string>): Promise<Uint8Array> {

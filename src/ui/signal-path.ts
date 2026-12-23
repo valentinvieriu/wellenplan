@@ -37,11 +37,11 @@ export function stationAt(sel: StationSelection, schedule: RuntimeSchedule, at: 
       color: fmColor(station),
     };
   }
-  const b = sel.slot.broadcast;
-  const tx = b.siteKey ? schedule.sites[b.siteKey] : undefined;
-  const rough = !!b.siteGuessed || /centroid/u.test(tx?.name ?? "");
   const onAir = isOnAir(sel.slot, at);
   const sample = onAir ? sampleAt(sel.slot.samples, at.getTime()) : undefined;
+  const b = sample?.broadcast ?? sel.slot.broadcast;
+  const tx = b.siteKey ? schedule.sites[b.siteKey] : undefined;
+  const rough = !!b.siteGuessed || /centroid/u.test(tx?.name ?? "");
   return {
     key,
     sel,
@@ -135,7 +135,7 @@ export function routeFor(
     way === "off" ? [] : Array.from({ length: steps + 1 }, (_, i) => along((i * end) / steps));
   const touches =
     way === "skip" ? [steps] : Array.from({ length: hops - 1 }, (_, i) => ((i + 1) * steps) / hops);
-  const aim = beam === undefined ? undefined : aimAt(beam, tx, rx);
+  const aim = beam === undefined || way === "off" ? undefined : aimAt(beam, tx, rx);
   const outlines = beam === undefined || way === "off" ? [] : beamOutlines(tx, beam, km);
   return { tx, rx, khz, way, km, deg, along, reach, hops, track, touches, aim, outlines };
 }
@@ -165,7 +165,7 @@ function describeWay(r: Route): string {
     case "direct":
       return "Direct path to the FM mast.";
     case "escape":
-      return "The ray passes through the ionosphere into space.";
+      return "The signal may pass through the ionosphere into space.";
     case "absorbed":
       return "Daylight absorption stops the sky wave.";
     case "skip":
@@ -190,8 +190,8 @@ function outcomeFor(r: Route, p: Prediction | undefined, power?: number): Outcom
   const limit = p.mufKhz ? `about ${(p.mufKhz / 1000).toFixed(1)} MHz` : undefined;
   if (r.way === "escape")
     return {
-      label: "Escapes into space",
-      why: `This frequency is too high for the ionosphere to return the ray.${limit ? " The limit here is " + limit + "." : ""}`,
+      label: "May escape into space",
+      why: `The frequency is above the estimated limit${limit ? " of " + limit : ""}. The ionosphere may let the signal through.`,
     };
   if (r.way === "skip")
     return {
@@ -199,7 +199,7 @@ function outcomeFor(r: Route, p: Prediction | undefined, power?: number): Outcom
       why:
         r.reach - r.km < 1
           ? "The first bounce lands just beyond you."
-          : `The ray passes overhead and lands about ${Math.round(r.reach - r.km).toLocaleString("en")} km beyond you.`,
+          : `The first hop may land about ${Math.round(r.reach - r.km).toLocaleString("en")} km beyond you.`,
     };
   if (r.way === "absorbed")
     return {
@@ -221,7 +221,7 @@ function outcomeFor(r: Route, p: Prediction | undefined, power?: number): Outcom
       return weak(
         power === undefined
           ? "Power is unlisted. A small transmitter may be hard to hear."
-          : `At ${power} kW the signal may be too faint to hear here.`,
+          : `At ${power < 20 ? "under 20" : power} kW the signal may be too faint to hear here.`,
       );
     case "distance":
       return weak("The signal loses strength over this long path and may be too faint to hear.");
@@ -250,7 +250,7 @@ export function stationRoute(station: Station, rx: LatLon) {
   if (!tx) return undefined;
   const p = sample?.prediction;
   const way = sel.kind === "fm" ? "direct" : p ? wayFor(p) : "off";
-  const b = sel.kind === "slot" ? sel.slot.broadcast : undefined;
+  const b = sel.kind === "slot" ? (sample?.broadcast ?? sel.slot.broadcast) : undefined;
   const r = routeFor(tx, rx, khz, way, p?.skipKm, b?.beam);
   return { ...r, station, outcome: outcomeFor(r, p, b?.powerKw) };
 }
