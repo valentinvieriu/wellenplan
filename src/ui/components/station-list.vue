@@ -664,12 +664,21 @@ thead th {
   overflow: hidden;
   white-space: nowrap;
 }
-.name b {
-  font-weight: 600;
+/* Short of room, the language gives way first, then the station; labels stay whole. */
+.name > * {
+  flex: none;
 }
-.name > :last-child:not(b) {
+.name > b,
+.name > b + span {
   overflow: hidden;
   text-overflow: ellipsis;
+}
+.name > b {
+  flex: 0 1 auto;
+  font-weight: 600;
+}
+.name > b + span {
+  flex: 0 9 auto;
 }
 .soon {
   font-weight: 600;

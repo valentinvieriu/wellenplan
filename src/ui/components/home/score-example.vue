@@ -3,13 +3,16 @@
 // itself: one broadcast, scored at night and at noon. The inputs are fixed, so
 // the server and the browser render the same numbers.
 import { predictPath } from "../../../domain/propagation.ts";
+import { reasonText } from "../../../domain/schedule.ts";
 import { MOON, SUN } from "./glyphs.ts";
 
+const TARGET = { key: "Eu", tags: ["Eu"] };
+const LABELS = { lang: {}, country: {}, target: { Eu: "Europe" } };
 const base = {
   khz: 6000,
   tx: { lat: 44.75, lon: 26.08 },
   rx: { lat: 48.137, lon: 11.576 },
-  targetTags: ["Eu"],
+  targetTags: [TARGET.key],
   // No live values: the model takes a solar flux of 100 and applies no Kp rule.
   conditions: { fetched: "", errors: [] },
 };
@@ -59,7 +62,7 @@ const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : "0");
               :class="{ pos: reason.effect > 0, neg: reason.effect < 0 }"
             >
               <b>{{ signed(reason.effect) }}</b>
-              <span>{{ reason.text }}</span>
+              <span>{{ reasonText(reason, TARGET, LABELS) }}</span>
             </li>
           </ul>
           <p class="total">

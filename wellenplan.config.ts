@@ -16,7 +16,7 @@ export default defineConfig({
     name: "Wellenplan",
     title: "Wellenplan",
     description:
-      "What can I hear on my radio right now? Shortwave, mediumwave and FM for Bavaria, ranked for your place, time and conditions.",
+      "What can I hear on my radio right now? Shortwave, mediumwave and FM for Bavaria, ranked for your place, time and conditions, with an optional AI assistant.",
   },
   region: bavaria,
   receiver: atsMiniBerndt(),

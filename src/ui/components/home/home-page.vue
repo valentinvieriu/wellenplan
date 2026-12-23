@@ -2,8 +2,8 @@
 // The home page: what Wellenplan is, told as one story in the order a newcomer
 // needs it. The question (hero, with the setup line), four ways in (Learn, the
 // receiver handbook, the Planner, Radio Control: one card each), why it is
-// hard, how it is answered, the tool, the receiver's screen, three curated
-// places to start reading, then listen. Region, receiver and sources come from
+// hard, how it is answered, the tool, its AI assistant, the receiver's screen,
+// three curated places to start reading, then listen. Region, receiver and sources come from
 // the config; the titles of the pages listed come from the sidebars.
 import { computed } from "vue";
 import { useData, withBase } from "vitepress";
@@ -12,6 +12,7 @@ import config from "../../../../wellenplan.config.ts";
 import BandOutlook from "./band-outlook.vue";
 import DayNight from "./day-night.vue";
 import ScoreExample from "./score-example.vue";
+import AskAssistant from "./ask-assistant.vue";
 import PlannerTour from "./planner-tour.vue";
 import ScreenToRadio from "./screen-to-radio.vue";
 import { data as homeData } from "../../../../docs/home.data.ts";
@@ -24,6 +25,7 @@ const props = defineProps<{
 const { theme } = useData();
 const { region, receiver } = config;
 const PLANNER = "/planner/";
+const ASSISTANT = "/planner/#assistant";
 
 const num = (n: number) => n.toLocaleString("en-US");
 const schedule = computed(() => props.schedules[0]);
@@ -49,7 +51,6 @@ const sidebarPages = (prefix: string) => flat(sidebarGroups(prefix));
 
 const handbookTitle = receiver.shortLabel ?? receiver.label;
 const handbookPath = receiver.docsPath;
-const hasHandbook = computed(() => !!handbookPath && sidebarPages(handbookPath).length > 0);
 interface Door {
   id: string;
   kicker: string;
@@ -85,7 +86,7 @@ const tools: Door[] = [
     id: "planner",
     kicker: "Planner",
     question: "What can I hear now?",
-    text: "Every scheduled broadcast, ranked for your place and the hour, with the reasons.",
+    text: "Every broadcast ranked for your place and the hour, with the reasons and an AI assistant.",
     href: PLANNER,
   },
   {
@@ -161,14 +162,13 @@ const starts = computed<StartColumn[]>(() => [
         <h1>What can I hear <em>right now?</em></h1>
         <p class="lede">
           A schedule lists what is on the air. {{ config.site.name }} ranks it for your place and
-          the hour, by day and by night, and tells you why. Learn how signals travel<template
-            v-if="hasHandbook"
-            >, and get more out of your {{ handbookTitle }}</template
-          >.
+          the hour, by day and by night, and tells you why. Browse the list yourself, or ask the
+          <b>AI assistant</b> what to try first.
         </p>
         <div class="actions">
           <VPButton theme="brand" size="big" text="Open the Planner" :href="PLANNER" />
-          <VPButton theme="alt" size="big" text="Start learning" href="/learn/radio-basics" />
+          <VPButton class="ask" theme="alt" size="big" text="Ask the assistant" :href="ASSISTANT" />
+          <a class="more" :href="withBase('/learn/radio-basics')">Start learning</a>
         </div>
         <p class="setup">Set up for {{ region.label }} and the {{ handbookTitle }}.</p>
       </div>
@@ -293,6 +293,13 @@ const starts = computed<StartColumn[]>(() => [
         <PlannerTour class="block" />
 
         <ul class="extras">
+          <li>
+            <h3>Find a station</h3>
+            <p>
+              Type a name, a language or the number on your radio's display, and see what should be
+              there.
+            </p>
+          </li>
           <li v-if="receiver.exporters.length">
             <h3>My list</h3>
             <p>Collect what you want to hear, then export it as the files your radio reads.</p>
@@ -304,14 +311,6 @@ const starts = computed<StartColumn[]>(() => [
               never leaves your browser.
             </p>
           </li>
-          <li class="ai">
-            <h3>Ask the assistant</h3>
-            <p>
-              Optional, with your own model, local or hosted. It reads the conditions and the
-              candidate list and says what to try. It reports only stations from the Planner's
-              candidate list.
-            </p>
-          </li>
         </ul>
         <div class="actions">
           <VPButton theme="brand" size="medium" text="Open the Planner" :href="PLANNER" />
@@ -319,6 +318,9 @@ const starts = computed<StartColumn[]>(() => [
         </div>
       </div>
     </section>
+
+    <!-- The assistant -->
+    <AskAssistant :href="ASSISTANT" />
 
     <!-- From the screen to your radio: only when the receiver profile has a showcase -->
     <ScreenToRadio :station="homeData.showcaseStation" />
@@ -517,8 +519,16 @@ h3 {
   line-height: 1.5;
   color: var(--vp-c-text-2);
 }
+.lede b {
+  font-weight: 600;
+  color: var(--ex-ai-text);
+}
 .pitch .actions {
   margin-top: 32px;
+}
+.pitch .ask {
+  border-color: var(--ex-ai);
+  color: var(--ex-ai-text);
 }
 .setup {
   margin-top: 20px;
@@ -534,7 +544,9 @@ h3 {
   transition: box-shadow 0.15s;
 }
 .figure:hover {
-  box-shadow: 0 0 0 2px var(--vp-c-brand-1);
+  box-shadow:
+    0 0 0 14px var(--vp-c-bg),
+    0 0 0 16px var(--vp-c-brand-1);
 }
 .figure:focus-visible {
   outline: 2px solid var(--vp-c-brand-1);
@@ -721,13 +733,6 @@ h3 {
   border: 1px solid var(--vp-c-divider);
   border-radius: 10px;
   background: var(--vp-c-bg);
-}
-.extras .ai {
-  border-color: var(--ex-ai);
-  box-shadow: inset 3px 0 0 var(--ex-ai);
-}
-.extras .ai h3 {
-  color: var(--ex-ai);
 }
 .band .actions {
   margin-top: 32px;

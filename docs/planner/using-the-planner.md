@@ -175,7 +175,7 @@ Set **Reasoning** to **Off** or **Low**. On one computer the same question took 
 
 Stations the assistant recommends come as cards, and the list marks them with **pick**. Click a card for the station's details, or **+** to add it to My list. **Show only these in the list** hides everything else until you click **Show all**.
 
-![An answer with four stations as cards, each with frequency, language, end time and score.](./img/using-the-planner-answer.png){width=400}
+![An answer with stations as cards, each with frequency, language, end time and score.](./img/using-the-planner-answer.png){width=400}
 
 **Ask the assistant about this** in the details asks about that broadcast. **Stop** interrupts an answer and **New chat** starts over. **Show steps** lists what the assistant looked up.
 

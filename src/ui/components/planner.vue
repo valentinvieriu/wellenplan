@@ -601,6 +601,8 @@ onMounted(() => {
   document.addEventListener("visibilitychange", onVisible);
   window.addEventListener("keydown", onKey);
   window.addEventListener("keydown", onSlash, { capture: true });
+  // The home page and the README link here.
+  if (location.hash === "#assistant") void openAssistant();
 });
 onBeforeUnmount(() => {
   clearInterval(tick);
