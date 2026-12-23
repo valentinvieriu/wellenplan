@@ -97,7 +97,7 @@ Nothing but noise? Hold the radio in your hand, go closer to the window, and mov
 
 ## A first try at SSB {#ssb}
 
-Radio amateurs talk in [SSB](/learn/radio-basics#modes). In AM they only mumble. In the right mode, and tuned with care, they turn into a voice.
+Radio amateurs talk in [SSB](/learn/modes-and-filters#ssb). In AM they only mumble. In the right mode, and tuned with care, they turn into a voice.
 
 1. Choose **BAND**, then **80M** in the evening or **40M** by day.
 2. Choose **Mode**, then **LSB**.

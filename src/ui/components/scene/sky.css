@@ -1,0 +1,180 @@
+/*
+ * The sky and what stands under it, shared by the home page and the figures of
+ * the Learn lessons: day is pale blue, twilight is warm and night is navy, in
+ * every picture. A picture is an element with the class "sky" and one of "day",
+ * "dusk" and "night", inside .home or .learn.
+ */
+@property --sky-top {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #c9e1f4;
+}
+@property --sky-low {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #f1f8fc;
+}
+
+:is(.home, .learn) {
+  --day-top: #c9e1f4;
+  --day-low: #f1f8fc;
+  --dusk-top: #aab4d8;
+  --dusk-low: #fbdcc4;
+  --night-top: #0f1830;
+  --night-low: #2a3a5e;
+  /* The strip of 24 hours, behind the Planner's green and amber. */
+  --strip-day: #eef5fb;
+  --strip-night: #1b2747;
+}
+.dark :is(.home, .learn) {
+  --day-top: #1f4460;
+  --day-low: #2d5368;
+  --dusk-top: #2b3157;
+  --dusk-low: #6b4a45;
+  --night-top: #0b1020;
+  --night-low: #182340;
+  --strip-day: #24465c;
+  --strip-night: #0e1526;
+}
+
+/* ------------------------------------------------------------- the sky */
+:is(.home, .learn) .sky {
+  background-image: linear-gradient(to bottom, var(--sky-top), var(--sky-low));
+  color: var(--sky-ink);
+  transition:
+    --sky-top 0.5s,
+    --sky-low 0.5s;
+}
+:is(.home, .learn) .sky.day {
+  --sky-top: var(--day-top);
+  --sky-low: var(--day-low);
+  --sky-ink: #1f2937;
+  --sky-ink-2: #46556a;
+  --earth: #cddbd3;
+  --earth-line: #8ea396;
+  --layer-f2: #6fa6d6;
+  --layer-d: #8494a8;
+  --likely: #15803d;
+  --possible: #a16207;
+  --lost: #64748b;
+}
+:is(.home, .learn) .sky.dusk {
+  --sky-top: var(--dusk-top);
+  --sky-low: var(--dusk-low);
+  --sky-ink: #1f2937;
+  --sky-ink-2: #3b4657;
+  --earth: #c3b6b4;
+  --earth-line: #8d7f82;
+  --layer-f2: #7288c4;
+  --layer-d: #8b8194;
+  --likely: #166534;
+  --possible: #854d0e;
+  --lost: #565f73;
+}
+:is(.home, .learn) .sky.night,
+.dark :is(.home, .learn) .sky {
+  --sky-ink: #eef2f9;
+  --sky-ink-2: #b9c5da;
+  --layer-f2: #7f9ad6;
+  --layer-d: #94a3b8;
+  --likely: #4ade80;
+  --possible: #facc15;
+  --lost: #9fb0c8;
+}
+:is(.home, .learn) .sky.night {
+  --sky-top: var(--night-top);
+  --sky-low: var(--night-low);
+  --earth: #0a1122;
+  --earth-line: #55678f;
+}
+.dark :is(.home, .learn) .sky.day {
+  --sky-ink-2: #cbd7e2;
+  --earth: #17303a;
+  --earth-line: #5c8291;
+  --layer-f2: #4a80ab;
+  --layer-d: #75859b;
+}
+.dark :is(.home, .learn) .sky.dusk {
+  --sky-ink-2: #dcd3d8;
+  --earth: #2a2229;
+  --earth-line: #8b7079;
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.home, .learn) .sky {
+    transition: none;
+  }
+}
+
+/* The parts every picture of a path is made of. */
+:where(:is(.home, .learn) .sky) svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  font-family: var(--vp-font-family-base);
+}
+:where(:is(.home, .learn) .sky) text {
+  fill: var(--sky-ink-2);
+}
+:is(.home, .learn) .earth {
+  fill: var(--earth);
+  stroke: var(--earth-line);
+  transition: fill 0.5s;
+}
+:is(.home, .learn) .layer-f2 {
+  fill: var(--layer-f2);
+}
+:is(.home, .learn) .layer-d {
+  fill: var(--layer-d);
+}
+:is(.home, .learn) .ray {
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+:is(.home, .learn) .ray.likely {
+  stroke: var(--likely);
+  stroke-width: 3;
+}
+:is(.home, .learn) .ray.possible {
+  stroke: var(--possible);
+}
+:is(.home, .learn) .ray.absorbed,
+:is(.home, .learn) .ray.escapes {
+  stroke: var(--lost);
+}
+:is(.home, .learn) .mast {
+  fill: none;
+  stroke: var(--sky-ink);
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+:is(.home, .learn) .mast .dot {
+  fill: var(--sky-ink);
+  stroke: none;
+}
+/* "You": the radio of the site's logo. */
+:is(.home, .learn) .set-body {
+  fill: var(--set, #0f766e);
+}
+:is(.home, .learn) .set-rod {
+  fill: none;
+  stroke: var(--set, #0f766e);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+:is(.home, .learn) .set-face {
+  fill: none;
+  stroke: var(--set-face, #fff);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+:is(.home, .learn) .sky.night,
+.dark :is(.home, .learn) {
+  --set: #2dd4bf;
+  --set-face: #0f1830;
+}
+:is(.home, .learn) .star {
+  fill: #fff;
+}

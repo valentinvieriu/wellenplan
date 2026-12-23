@@ -1,6 +1,6 @@
 # Antenna design rules
 
-The formulas and rules of thumb for a receiving antenna, each with a worked example. The ideas are on [Antenna basics](./index.md), finished designs on [Build sheets](./build-sheets.md).
+The formulas and rules of thumb for a receiving antenna, each with a worked example.
 
 ## Decide in this order {#order}
 
@@ -12,11 +12,11 @@ The formulas and rules of thumb for a receiving antenna, each with a worked exam
 
 ## Big enough? {#enough}
 
-Measure by how many dB the noise on an empty channel rises when you connect the antenna ([the test](./measuring.md#enough-antenna)). A still bigger antenna can add at most
+Measure by how many dB the noise on an empty channel rises when you connect the antenna ([the test](./index.md#enough)). A still bigger antenna can add at most
 
 `SNR to gain in dB = −10 × log10(1 − 10^(−rise / 10))`
 
-**Example.** The noise rises by 6 dB: `−10 × log10(1 − 0.25) = 1.3 dB`. The antenna is big enough ([why](./index.md#enough)).
+**Example.** The noise rises by 6 dB: `−10 × log10(1 − 0.25) = 1.3 dB`. The antenna is big enough.
 
 ## Lengths {#lengths}
 
@@ -38,7 +38,7 @@ When these lengths matter:
 
 - **A dipole on a cable, or a rod on a 50 ohm socket:** build to the table.
 - **A rod or wire straight on a portable's [high-impedance](./telescopic.md#divider) socket:** the quarter wave is not its best length. Up to about `60 / frequency in MHz` metres, longer is better: 61 cm at 98 MHz, 9.8 m at 6.1 MHz. Beyond that the best length depends on the radio and its ground, so compare lengths by SNR ([the Planner's rule](/planner/how-we-calculate#antenna-size)).
-- **A shortwave wire for listening on coax:** any length will do. The [noise test](#enough) decides.
+- **A shortwave wire for listening on coax:** any length will do. The noise test decides.
 
 ## Short antennas {#short-antennas}
 
@@ -46,7 +46,7 @@ A rod or wire shorter than a tenth of the wave (`30 / frequency in MHz` metres) 
 
 `C in pF = 55.6 × h / (ln(2 × h / d) − 1)`, roughly 10 pF per metre
 
-The input and any cable have capacitance too, and the input gets only its share of the voltage ([why](./telescopic.md#divider)):
+The input and any cable have capacitance too, and the input gets only its share of the voltage:
 
 `share = C antenna / (C antenna + C input + C cable)`
 
@@ -109,7 +109,7 @@ A loop of inductance `L` with a capacitor `C` is tuned to
 
 ## Matching the receiver {#matching}
 
-- **50 ohm socket** (communications receivers, SDRs): coax straight in. A short rod alone will not work.
+- **50 ohm socket** (communications receivers, SDRs): coax straight in.
 - **High-impedance socket** (portables with a rod): rod or short wire straight in. Coax needs a **termination** at the radio, or the level swings with frequency. Fit a step-up transformer, which also raises the voltage, or a resistor of the cable's impedance (50 or 75 ohms) across the input, or an attenuator.
 
 For the reference radio see [Connecting coax](/receivers/ats-mini-berndt/antennas#coax).

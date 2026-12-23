@@ -36,7 +36,7 @@ Each preset remembers its own frequency, step and bandwidth.
 
 ## Find a broadcast band {#broadcast}
 
-Schedules name a **metre band**, such as 49 m. That is an international range for broadcasters and not a setting of the radio ([what a band is](/learn/radio-basics#bands)). The chart shows which preset it lies in.
+Schedules name a **metre band**, such as 49 m. That is an international range for broadcasters and not a setting of the radio ([what a band is](/learn/frequency-and-bands#bands)). The chart shows which preset it lies in.
 
 ![Two strips of a frequency axis from 0 to 30 MHz. Blue boxes are the presets, green blocks below them the broadcast bands. 49 m lies in SW2, 41 m in 40M and SW3, 31 m in SW4, 25 m in SW5, 22 m in SW6, 19 m in SW7, 16 m in SW8 and 13 m in SW9. Two dashed boxes at 18 to 20 and 22.8 to 26 MHz are marked only ALL. They hold 15 m and most of 11 m.](./img/bands-presets.svg)
 

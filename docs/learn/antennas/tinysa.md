@@ -1,6 +1,6 @@
 # Measuring with a tinySA
 
-A tinySA is a pocket spectrum analyser: it draws the strength of everything on a whole band at once. Use it to compare the noise of two antennas or places, to find a noise source, to spot a station that overloads the radio, and as a test signal. Do the [tests with the radio alone](./measuring.md) first. The steps come from the tinySA wiki and were not tried on an instrument for this page, so menu names may differ on yours.
+A tinySA is a pocket spectrum analyser: it draws the strength of everything on a whole band at once. Use it to compare the noise of two antennas or places, to find a noise source, to spot a station that overloads the radio, and as a test signal. Do the tests with the radio alone first. The steps come from the tinySA wiki and were not tried on an instrument for this page, so menu names may differ on yours.
 
 ::: warning Protect the input
 
@@ -89,7 +89,7 @@ Use the lowest level that the radio still shows, on a frequency where nobody tra
 
 ## One antenna for the radio and the tinySA {#together}
 
-With a T adapter one antenna feeds both, and you see the band while you listen. Use an antenna made for a coax cable, not a rod: the tinySA's 50 ohms would take most of a rod's signal. For a radio with a high-impedance input, those 50 ohms are also the termination that the cable needs. Set the attenuator to 10 dB or more for that.
+With a T adapter one antenna feeds both, and you see the band while you listen. Use an antenna made for a coax cable, not a rod. For a radio with a high-impedance input, the tinySA's 50 ohms are also the termination that the cable needs. Set the attenuator to 10 dB or more for that.
 
 The ATS Mini and a tinySA Basic can also [tune each other](/receivers/ats-mini-berndt/tinysa).
 

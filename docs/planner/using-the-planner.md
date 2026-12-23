@@ -122,7 +122,7 @@ The answer for one station is under **Antenna** in its details, where you can ch
 
 _A dipole for 94.5 MHz: 76 cm on each side._
 
-For a rod below FM the answer is "fully out". For a rod or wire longer than a fifth of the wave the best length cannot be calculated: start fully out and try shorter. The rules are in [The antenna's size](./how-we-calculate.md#antenna-size), and [Antennas](/learn/antennas/) explains the kinds.
+For a rod below FM the answer is "fully out". For a rod or wire longer than a fifth of the wave the best length cannot be calculated: start fully out and try shorter. The rules are in [The antenna's size](./how-we-calculate.md#antenna-size), and [Antenna types](/learn/antennas/types) explains the kinds.
 
 ## Take favourites to the radio {#my-list}
 

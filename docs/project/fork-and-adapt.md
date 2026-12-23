@@ -177,7 +177,8 @@ export function myRadio(): ReceiverProfile {
 
 1. Register it in `wellenplan.config.ts`: `receiver: myRadio()`.
 2. Put its handbook in `docs/receivers/my-radio/` and add its sidebar to `receivers` in `.vitepress/sidebars.ts`, under the profile's `id`.
-3. Add a unit test with a **synthetic** fixture, never your real radio files.
+3. Rewrite the "At your radio" section at the end of each of the six lessons in `docs/learn/`: it holds the menus and screens of the ATS Mini. The rest of a lesson is true for any radio. Its example, a station heard in Munich, can stay.
+4. Add a unit test with a **synthetic** fixture, never your real radio files.
 
 [Receiver profiles](/project/receiver-profiles) lists every part and where it shows, including `link` for [Radio Control](/project/receiver-profiles#usb-link) and `showcase` for the home page. Receiver adapters run in the browser: no `node:*`.
 

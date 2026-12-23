@@ -1,30 +1,30 @@
 # Antenna types
 
-The antennas a listener on shortwave, mediumwave and FM is likely to use: which one to try in your situation, then what each is good for and where it stops. The ideas behind them are on [Antenna basics](./index.md).
+The antennas a listener on shortwave, mediumwave and FM is likely to use: which one to try in your situation, then what each is good for and where it stops.
 
 ![Six antennas side by side. A rod on a radio, 0.5 to 1 m. A wire from a radio to a support, 2 to 20 m. A small loop on a radio, 0.5 to 1 m. A square loop flat on the ground, 4.6 m a side. An active whip, 10 cm long, on a mast. An FM dipole, two rods in one line, 1.5 m.](./img/types-kinds.svg)
 
 ## Which one first {#choose}
 
-Do the free steps first: battery instead of charger, rod fully out, a ground, the window ([what to try first](./index.md#first)). Then take the smallest antenna that passes the [noise test](./measuring.md#enough-antenna).
+Do the free steps first: battery instead of charger, rod fully out, a ground, the window. Then take the smallest antenna that passes the [noise test](./index.md#enough).
 
-- **Flat without a balcony.** A [counterpoise wire](./build-sheets.md#counterpoise), then a [window wire](./build-sheets.md#window-wire), then a [small loop](./build-sheets.md#broadband-loop) turned against the worst noise source.
-- **Balcony.** A [window wire](./build-sheets.md#window-wire) along the railing or out to a pole, or a [small loop](./build-sheets.md#broadband-loop).
-- **Garden.** An [outdoor wire on coax](./build-sheets.md#wire-coax). Without supports, a [loop on the ground](./build-sheets.md#loop-on-ground). With only one mast, an [active whip](#active-whip).
-- **Trips, a park, a field.** The rod, with the radio in your hand. A [reel with a few metres of wire](./reel-wire.md) for the weak stations.
+- **Flat without a balcony.** A [counterpoise wire](./build-sheets.md#counterpoise), then a [window wire](#wire), then a [small loop](#loop) turned against the worst noise source.
+- **Balcony.** A window wire along the railing or out to a pole, or a small loop.
+- **Garden.** An [outdoor wire on coax](#wire-coax). Without supports, a [loop on the ground](#loop-on-ground). With only one mast, an [active whip](#active-whip).
+- **Trips, a park, a field.** The rod, with the radio in your hand. A reel with a few metres of wire for the weak stations.
 - **Mediumwave in the evening.** A [tuned loop](#tuned-loop).
-- **FM.** The rod, flat and turned. Then an [FM dipole](./build-sheets.md#fm-dipole).
+- **FM.** The rod, flat and turned. Then an [FM dipole](#fm-dipole).
 
 How each one connects to the reference radio: [Antennas on the ATS Mini](/receivers/ats-mini-berndt/antennas#types).
 
 ## Telescopic rod {#whip}
 
-The antenna you already have, and the one every other has to beat. It is two antennas in one ([why](./telescopic.md#two-antennas)):
+The antenna you already have, and the one every other has to beat. It is two antennas in one:
 
-- **On FM** it is close to a quarter of the wave, which is 82 cm at the low end of the band and 66 cm at the high end. Its direction counts. Lay it flat and sideways to the transmitter, and move the radio in steps of 10 to 30 cm.
-- **On shortwave, mediumwave and longwave** it is a short probe. Keep it upright, give the radio a ground and get away from noise. Which way the radio faces hardly matters.
+- **On FM** it is close to a quarter of the wave, which is 82 cm at the low end of the band and 66 cm at the high end, so its direction counts.
+- **On shortwave, mediumwave and longwave** it is a short probe, and which way the radio faces hardly matters.
 
-**How far out?** Fully, on every band. On FM, a rod longer than about 60 cm may do better a little shorter, depending on the radio and on how you hold it: compare a few lengths by SNR ([length on FM](./telescopic.md#fm-length)). The other reason to push it in is overload, when a very strong station distorts or turns up where it should not.
+How to hold and set it for each is under [Set it for the station](./index.md#station). Pull it out fully on every band. On FM, a rod longer than about 60 cm may do better a little shorter ([length on FM](./telescopic.md#fm-length)). Push it in when a very strong station distorts or turns up where it should not (overload).
 
 **A longer rod** with the same plug is the simplest upgrade if yours is short. Indoors, more than about 1 m gains little on a portable.
 
@@ -34,10 +34,10 @@ Before you build anything else, note what the rod does today: [the baseline](./b
 
 ## Wire on the radio {#wire}
 
-Two to five metres of insulated wire, clipped to the rod or plugged into the antenna socket. It delivers more station and more noise in about the same proportion. The gain comes from its far end, which hangs out of the window or runs along the balcony, outside the noise of the room ([build sheet](./build-sheets.md#window-wire)).
+Two to five metres of insulated wire, clipped to the rod or plugged into the antenna socket. The gain comes from its far end, which hangs out of the window or runs along the balcony, outside the noise of the room ([build sheet](./build-sheets.md#window-wire)).
 
 - **Limits.** The part inside the room picks up the room's noise. It needs a ground, like the rod. It can overload a small radio on strong evenings. Watch out for static and thunderstorms ([safety](./index.md#safety)).
-- **Ready-made:** [a reel wire](./reel-wire.md).
+- **Ready-made:** [a reel wire](./reel-wire.md), for trips too.
 
 ## Outdoor wire on coax {#wire-coax}
 
@@ -54,7 +54,7 @@ One to a few turns of wire, half a metre to a metre across, on a transformer. Br
 _Turn the loop against the noise, not towards the station._
 
 - **Good for** rooms and balconies where one noise source dominates: put that source into a null. It does not help against noise from everywhere. Signals from far away come down from above at changing angles, so the nulls hardly affect them.
-- **Limits.** It is weak, most of all on the low bands ([why](./design-rules.md#loops)).
+- **Limits.** It is weak, most of all on the low bands. It does not ignore electrical noise, although this is often claimed.
 - **For a radio with a [high-impedance input](./telescopic.md#divider),** such as the ATS Mini, Peter Neufeld's loop has a transformer that steps the voltage up ([build sheet](./build-sheets.md#broadband-loop)).
 - **For very sensitive receivers** there is the [YouLoop](https://airspy.com/youloop/), a passive loop of two 1 m pieces of coax for 10 kHz to 30 MHz. Airspy warns that other radios are probably not sensitive enough for it.
 - **Amplified loops,** with the amplifier at the loop, are sold ready-made.
@@ -91,7 +91,7 @@ A few centimetres of metal with an amplifier directly behind it, on a mast, fed 
 Two rods or wires of about 73 cm each in one line, with the cable connected in the middle. It is tuned to the FM band ([build sheet](./build-sheets.md#fm-dipole)).
 
 - **Good for** weak or distorted FM stations indoors. The dipole goes where reception is best, at the window or in the loft, and the radio stays where you sit.
-- **Direction.** It hears best at right angles to the wire and nothing off its ends. Mount it flat and sideways to the transmitter: almost all German FM transmitters are horizontally polarised. The [Planner](/planner/) shows the bearing to the transmitter when you open an FM station.
+- **Direction.** It hears best at right angles to the wire and nothing off its ends. Mount it flat and sideways to the transmitter: almost all German FM transmitters are horizontally polarised.
 
 ## Sources {#sources}
 

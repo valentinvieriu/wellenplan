@@ -21,4 +21,4 @@ The Planner gives you a short list of broadcasts worth trying. It does not tell 
 Try the green ones first, then listen. If you note what you hear, you can [calibrate the model](./how-we-calculate.md#how-to-calibrate-it-yourself) for your place.
 :::
 
-[What decides what you hear](/learn/what-decides-what-you-hear) explains the reasons behind these limits.
+[Nothing there?](/learn/finding-a-station#nothing-there) turns these limits into five questions to ask at the radio.

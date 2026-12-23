@@ -248,7 +248,7 @@ The date `01.01.1970` means that the [clock](#clock) was not set. Names are ofte
 
 ## eibi.txt and README.txt: the schedule {#eibi}
 
-EiBi is a free list of shortwave and mediumwave broadcasts: frequency, times in [UTC](/learn/radio-basics#time), station, language, target. With `eibi.txt` on the drive, the radio shows the entry for the frequency you are on. `README.txt` adds the transmitter site and the distance.
+EiBi is a free list of shortwave and mediumwave broadcasts: frequency, times in [UTC](/learn/finding-a-station#time), station, language, target. With `eibi.txt` on the drive, the radio shows the entry for the frequency you are on. `README.txt` adds the transmitter site and the distance.
 
 ### Get the files {#eibi-download}
 

@@ -5,44 +5,37 @@
 // your own copy) is not in the menu; the home page and the Planner's manual
 // link to it.
 import type { DefaultTheme } from "vitepress";
+import { LESSONS } from "../src/ui/lessons.ts";
 
 type Sidebar = DefaultTheme.SidebarItem[];
 
 export const learn: Sidebar = [
   {
-    text: "Start here",
+    text: "The Six Lessons",
     items: [
-      { text: "Radio Basics", link: "/learn/radio-basics" },
-      { text: "Reading a Schedule", link: "/learn/reading-a-schedule" },
+      { text: "Overview", link: "/learn/" },
+      ...LESSONS.map((l, i) => ({ text: `${i + 1}. ${l.title}`, link: l.link })),
     ],
   },
   {
-    text: "How Reception Works",
+    text: "Better Reception",
     items: [
-      { text: "Day, Night and the Sun", link: "/learn/day-night-and-the-sun" },
-      { text: "What Decides What You Hear", link: "/learn/what-decides-what-you-hear" },
-      { text: "Signal and Noise", link: "/learn/signal-and-noise" },
-    ],
-  },
-  {
-    text: "Antennas",
-    items: [
-      { text: "Antenna Basics", link: "/learn/antennas/" },
-      { text: "The Telescopic Antenna", link: "/learn/antennas/telescopic" },
-      { text: "A Reel Wire (AN-80)", link: "/learn/antennas/reel-wire" },
       { text: "Better FM Reception", link: "/learn/antennas/fm" },
       { text: "Better AM Reception", link: "/learn/antennas/am" },
+      { text: "The Telescopic Antenna", link: "/learn/antennas/telescopic" },
+      { text: "A Reel Wire (AN-80)", link: "/learn/antennas/reel-wire" },
+      { text: "Comparing Antennas", link: "/learn/antennas/measuring" },
     ],
   },
   {
-    text: "Measure and Build",
+    text: "Antenna Workshop",
+    collapsed: true,
     items: [
-      { text: "Measuring Antennas", link: "/learn/antennas/measuring" },
-      { text: "Measuring with a tinySA", link: "/learn/antennas/tinysa" },
-      { text: "Measuring with a NanoVNA", link: "/learn/antennas/nanovna" },
-      { text: "Design Rules", link: "/learn/antennas/design-rules" },
       { text: "Antenna Types", link: "/learn/antennas/types" },
       { text: "Build Sheets", link: "/learn/antennas/build-sheets" },
+      { text: "Design Rules", link: "/learn/antennas/design-rules" },
+      { text: "Measuring with a tinySA", link: "/learn/antennas/tinysa" },
+      { text: "Measuring with a NanoVNA", link: "/learn/antennas/nanovna" },
     ],
   },
 ];

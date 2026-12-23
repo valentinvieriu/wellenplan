@@ -134,3 +134,25 @@
   background-color: var(--vp-c-bg-soft);
   font-weight: 500;
 }
+
+/* The overview of the lessons: its pictures take the full column, its text does not. */
+.course-page .vp-doc > div > :is(p, ul) {
+  max-width: 44em;
+}
+
+/* A glossary (<dl class="glossary-list">): the word beside its meaning. */
+.vp-doc .glossary-list {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  gap: 10px 16px;
+  max-width: 44em;
+  font-size: 15px;
+  line-height: 24px;
+}
+.vp-doc .glossary-list dt {
+  font-weight: 600;
+}
+.vp-doc .glossary-list dd {
+  margin: 0;
+  color: var(--vp-c-text-2);
+}

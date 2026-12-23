@@ -1,6 +1,6 @@
 # Antenna build sheets
 
-Antennas you can build at home, each with parts, dimensions, steps and a check. [Which one first](./types.md#choose) helps you choose, and the reasons behind the numbers are on [Design rules](./design-rules.md).
+Antennas you can build at home, each with parts, dimensions, steps and a check.
 
 | Sheet                                     | For                                     | Effort       |
 | ----------------------------------------- | --------------------------------------- | ------------ |
@@ -21,18 +21,18 @@ Nothing to build. Write down what the supplied rod does, because every other ant
 1. Pull the rod out fully and measure it from the socket to the tip.
 2. Choose two or three stations you can find again: a steady one by day and one or two shortwave broadcasters in the evening ([test signals](./measuring.md#test-signals)).
 3. Choose a place, for example one window, and a set-up: on battery, nothing plugged in, radio in the hand.
-4. On an empty channel in each band you care about, note the signal strength with the rod in and with the rod out ([noise test](./measuring.md#enough-antenna)).
+4. On an empty channel in each band you care about, note the signal strength with the rod in and with the rod out ([noise test](./index.md#enough)).
 5. Note signal strength and SNR of each station. Repeat on two or three days ([keeping a log](./measuring.md#log)).
 
-Compare a new antenna with the rod at the same place, in the same hour, on the same stations. A reading from another evening proves nothing. On the ATS Mini, use the steps of the [antenna session](/receivers/ats-mini-berndt/signal#antenna-session).
+Compare a new antenna with the rod at the same place, in the same hour, on the same stations. A reading from another evening proves nothing ([A against B](./measuring.md#a-b)). On the ATS Mini, use the steps of the [antenna session](/receivers/ats-mini-berndt/signal#antenna-session).
 
 ## Counterpoise wire {#counterpoise}
 
-A loose wire that replaces your hand as the radio's ground, for a radio that stands on a table or a windowsill. The [window wire drawing](#window-wire) shows it.
+A loose wire that replaces your hand as the radio's ground, for a radio that stands on a table or a windowsill. The drawing under Window wire shows it.
 
 **Parts**
 
-- Thin insulated wire: 1 to 5 m for a rod, about 7 m for the 7 m [reel wire](./reel-wire.md). A little more or less does not matter.
+- Thin insulated wire: 1 to 5 m for a rod, about 7 m for the 7 m reel wire. A little more or less does not matter.
 - One of these to connect it: a crocodile clip, a spare USB cable, an old headphone plug.
 
 **Steps**
@@ -41,7 +41,7 @@ A loose wire that replaces your hand as the radio's ground, for a radio that sta
 2. Let the wire hang down or lay it out on the floor, away from the antenna, chargers and screens.
 3. Leave the far end unconnected. A USB cable that ends in a charger or a computer brings in that device's noise.
 
-**Check.** Compare the radio alone on the table, with the wire, and in the hand ([A against B](./measuring.md#a-b)). The SNR with the wire should come close to that in the hand.
+**Check.** Compare the radio alone on the table, with the wire, and in the hand. The SNR with the wire should come close to that in the hand.
 
 ## Window wire {#window-wire}
 
@@ -54,7 +54,7 @@ A wire whose far end hangs outside the noise of the room, for a portable at a wi
 - 2 to 5 m of thin insulated wire.
 - A crocodile clip, or a plug for the antenna socket with the wire on its centre pin.
 - A piece of cord as an insulator at the far end.
-- A [counterpoise wire](#counterpoise).
+- A counterpoise wire.
 
 **Steps**
 
@@ -63,7 +63,7 @@ A wire whose far end hangs outside the noise of the room, for a portable at a wi
 3. Tie the far end off with the cord. Bare wire must not touch metal.
 4. Connect the counterpoise wire and lay it out inside.
 
-**Check.** Compare with the rod alone at the same window ([A against B](./measuring.md#a-b)). Keep the wire only if the SNR rises, not just the signal strength. If the SNR falls, turn the radio's gain down a few steps. If it comes back, the radio was overloaded: use less wire or leave the gain lower.
+**Check.** Compare with the rod alone at the same window. Keep the wire only if the SNR rises, not just the signal strength. If the SNR falls, turn the radio's gain down a few steps. If it comes back, the radio was overloaded: use less wire or leave the gain lower.
 
 **Watch out.** Take the wire in when you are not listening. Static on a wire can destroy an input without protection diodes ([protection](./design-rules.md#protection), [which ATS Mini has them](/receivers/ats-mini-berndt/antennas#hardware)). Keep away from power lines.
 
@@ -71,7 +71,7 @@ A [reel wire](./reel-wire.md) such as the XHDATA AN-80 is the same thing ready-m
 
 ## Outdoor wire on coax {#wire-coax}
 
-John Doty's antenna for longwave to shortwave: the wire and its ground stand in the garden, and only shielded cable enters the house.
+John Doty's antenna for longwave to shortwave.
 
 ![Side view of a garden and a house. A wire, 10 to 20 m in all, runs level between two supports and then down to a box with a 3 to 1 transformer on ground stake 1. Coax, buried or on the ground, leads to a second box on ground stake 2 at the house wall, then through a choke to the radio. The wire stands as far from the house as the garden allows.](./img/build-sheets-wire-coax.svg)
 
@@ -97,13 +97,13 @@ John Doty's antenna for longwave to shortwave: the wire and its ground stand in 
 
 **At the radio.** Centre pin to the antenna, shield to ground. A portable needs a termination at the end of the coax ([matching](./design-rules.md#matching), [on the ATS Mini](/receivers/ats-mini-berndt/antennas#coax)).
 
-**Check.** On an empty channel, the noise should rise clearly when you plug the coax in ([noise test](./measuring.md#enough-antenna)). Then compare with the rod at the window ([A against B](./measuring.md#a-b)).
+**Check.** On an empty channel, the noise should rise clearly when you plug the coax in. Then compare with the rod at the window.
 
 **Watch out.** Unplug the coax at the grounding block every time you stop listening, and in any case before a thunderstorm comes near. Once it is near, do not touch the cable. Keep the wire away from power lines.
 
 ## Loop on a wooden cross {#broadband-loop}
 
-Peter Neufeld's loop for the ATS Mini and other radios with a [**high-impedance** input](./telescopic.md#divider). It needs no ground, and you can turn it so that one noise source falls into its null. He gives about 500 kHz to 20 MHz as its range.
+Peter Neufeld's loop for the ATS Mini and other radios with a [**high-impedance** input](./telescopic.md#divider). He gives about 500 kHz to 20 MHz as its range.
 
 ![A diamond-shaped loop, 50 cm wide and 70 cm high, of two turns of 1 mm copper wire on a wooden cross, about 3.5 m of wire in all. A 9 to 1 board with its centre tap separated from ground sits at the bottom tip and plugs into the radio through a short SMA adapter.](./img/build-sheets-loop.svg)
 
@@ -124,13 +124,13 @@ Peter Neufeld's loop for the ATS Mini and other radios with a [**high-impedance*
 
 **Use.** Stand the loop upright. Turn it on an empty channel until the worst noise is weakest ([finding nulls](./measuring.md#nulls)), then tune to a station.
 
-**Check.** Compare with the rod at the same spot on mediumwave, 49 m and 19 m ([A against B](./measuring.md#a-b)). On an antenna analyser the loop shows about 5.6 µH ([NanoVNA](./nanovna.md#lc)).
+**Check.** Compare with the rod at the same spot on mediumwave, 49 m and 19 m. On an antenna analyser the loop shows about 5.6 µH ([NanoVNA](./nanovna.md#lc)).
 
-**Variants.** Three turns are better below about 5 MHz and a little worse on the high bands. One turn is enough from the 15 m band up. With several metres of 50 ohm coax between board and radio, the radio end needs a [termination](./design-rules.md#matching).
+**Variants.** Three turns are better below about 5 MHz and a little worse on the high bands. One turn is enough from the 15 m band up. With several metres of 50 ohm coax between board and radio, the radio end needs a termination.
 
 ## Loop on the ground {#loop-on-ground}
 
-Matt Roberts' (KK5JY) receiving loop for about 1.8 to 14 MHz. It lies flat on the lawn, with nothing in the air.
+Matt Roberts' (KK5JY) receiving loop for about 1.8 to 14 MHz.
 
 ![Seen from above: a square of insulated wire, 4.6 m on each side, 18.3 m in all, on the grass. At one corner sits a box with a transformer, 5 turns on the loop side and 2 turns on the coax side. 75 ohm coax leads to the radio in the house, and its shield is connected to ground where it enters.](./img/build-sheets-loop-on-ground.svg)
 
@@ -147,12 +147,12 @@ Matt Roberts' (KK5JY) receiving loop for about 1.8 to 14 MHz. It lies flat on th
 1. Wind the transformer: 5 turns for the loop, 2 turns for the coax, not connected to each other. Mount it in the box.
 2. Lay out a square with sides of 4.6 m and connect both ends of the wire to the box at one corner. A circle of the same wire length works as well.
 3. Pin the wire down every 45 to 60 cm so that it lies flat.
-4. Run the coax to the house and connect its shield to the stake where it enters. The [earthing rules](#wire-coax) for outdoor antennas apply here too.
+4. Run the coax to the house and connect its shield to the stake where it enters. The earthing rules of the outdoor wire on coax apply here too.
 5. Seal the box against water.
 
 **Other sizes.** The wire must stay shorter than one wavelength on the highest band you use. For 1.8 MHz in a quiet rural place, KK5JY suggests sides of 9 m.
 
-**Check.** The noise on an empty channel should rise when you connect the loop. If it does, you need no amplifier ([noise test](./measuring.md#enough-antenna)). It is a weak antenna, and whether it is enough for a small portable is not known. A portable needs a [termination](./design-rules.md#matching) at the end of the coax.
+**Check.** The noise on an empty channel should rise when you connect the loop. If it does, you need no amplifier. It is a weak antenna, and whether it is enough for a small portable is not known. A portable needs a termination at the end of the coax.
 
 ## FM dipole {#fm-dipole}
 
@@ -174,7 +174,7 @@ For FM stations that are weak or distorted with the rod, and a radio with a sock
 3. Clip the ferrites onto the coax directly below the connection. Lead the cable away at a right angle for the first half metre.
 4. Mount the dipole flat, high up and close to a window, sideways to the transmitter. The [Planner](/planner/) shows the bearing when you open an FM station.
 
-**Check.** Compare with the rod ([A against B](./measuring.md#a-b)). Move the dipole in steps of 10 to 30 cm and wait a few seconds after each move. The calculated length is close enough. With an antenna analyser you can trim it to your station ([NanoVNA](./nanovna.md#dipole)).
+**Check.** Compare with the rod. Move the dipole in steps of 10 to 30 cm and wait a few seconds after each move. The calculated length is close enough. With an antenna analyser you can trim it to your station ([NanoVNA](./nanovna.md#dipole)).
 
 **Watch out.** A very strong local transmitter can overload a small radio through a good antenna. Turn the dipole so that one end points at that transmitter.
 

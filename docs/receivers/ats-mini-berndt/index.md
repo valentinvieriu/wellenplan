@@ -34,7 +34,7 @@ Open the **[Web Flasher](https://ats-mini-berndt-web-flasher.netlify.app/)** in 
 
 ## What it can do {#what-the-radio-offers}
 
-- Receive FM with station names, and long wave to shortwave (150 to 30000 kHz) in AM and [SSB](/learn/radio-basics#modes), the mode of amateur radio.
+- Receive FM with station names, and long wave to shortwave (150 to 30000 kHz) in AM and [SSB](/learn/modes-and-filters#ssb), the mode of amateur radio.
 - [Scan a band](./scanning.md#etm) in under a minute, then step from station to station.
 - Keep [64 memories](./concepts.md#lists), and show names for more than 500 AM frequencies.
 - Look up who is on a frequency in the [EiBi schedule](./concepts.md#eibi), once you copy it to the radio.

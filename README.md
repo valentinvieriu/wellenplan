@@ -39,7 +39,7 @@ How to set it up: [the assistant in the manual](https://valentinvieriu.github.io
 
 ## What else is here
 
-- **Learn** (`docs/learn/`): how radio reaches you, noise, antennas. True for any radio.
+- **Learn** (`docs/learn/`): radio in six short lessons, from the dial to a station you can name, then guides to better reception and an antenna workshop.
 - **ATS Mini handbook** (`docs/receivers/`): one radio, from installing the firmware to the files it reads and writes.
 - **Radio Control** (`docs/radio-control/`): read, edit and write the radio's settings, memories and stations over USB, on a local copy of the site.
 - **Project** (`docs/project/`): how to fork it and how to keep it current ([Maintenance](docs/project/maintenance.md): dependencies, new firmware builds, FM rescans).

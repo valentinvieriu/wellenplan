@@ -43,7 +43,7 @@ The table is made from `docs/public/data/manifest.json`. The date moves only whe
 
 [EiBi](http://www.eibispace.de/) by Eike Bierwirth lists the shortwave and mediumwave broadcasts of a season and is free to copy and distribute. Summer (A) starts on the last Sunday of March, winter (B) on the last Sunday of October. Wellenplan downloads two files from `http://www.eibispace.de/dx/`:
 
-- `sked-<season>.csv`, for example `sked-b26.csv`: one line per broadcast ([how to read one](/learn/reading-a-schedule#schedule-line)).
+- `sked-<season>.csv`, for example `sked-b26.csv`: one line per broadcast ([how to read one](/learn/finding-a-station#schedule-line)).
 - `README.TXT`: the codes for languages, countries and target areas, and the transmitter sites with coordinates.
 
 The download happens before the site is built, because eibispace.de does not let other websites read its files from a browser (it sends no CORS headers). The season is the one in force today, UTC. If its file does not exist yet, the previous season is used.

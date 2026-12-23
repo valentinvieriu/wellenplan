@@ -10,15 +10,17 @@ import { computed } from "vue";
 import { useData, withBase } from "vitepress";
 import { VPButton } from "vitepress/theme";
 import config from "../../../../wellenplan.config.ts";
-import BandOutlook from "./band-outlook.vue";
+import { LESSONS } from "../../lessons.ts";
+import BandOutlook from "../scene/band-outlook.vue";
 import DoorDrawing from "./door-drawing.vue";
 import WhyDrawings from "./why-drawings.vue";
-import RadioSet from "./radio-set.vue";
+import RadioSet from "../scene/radio-set.vue";
 import ScoreExample from "./score-example.vue";
 import AskAssistant from "./ask-assistant.vue";
 import PlannerTour from "./planner-tour.vue";
 import ScreenToRadio from "./screen-to-radio.vue";
 import { data as homeData } from "../../../../docs/home.data.ts";
+import "../scene/sky.css";
 import "./home.css";
 
 const props = defineProps<{
@@ -82,8 +84,8 @@ const knowledge = computed<Door[]>(() => [
     id: "learn",
     name: "Learn",
     question: "How does radio reach me?",
-    text: "Bands, the ionosphere, noise and antennas, for any radio.",
-    href: "/learn/radio-basics",
+    text: "Six short lessons, from the dial to a station you can name.",
+    href: "/learn/",
   },
   ...(handbookPath && sidebarPages(handbookPath).length
     ? [
@@ -117,12 +119,12 @@ const doors = computed(() => [...knowledge.value, ...tools]);
 
 // ------------------------------------------------------------ read on
 
-/** A page's title from the Learn sidebar, by link, so a renamed page stays right. */
+/** A page's title from the Learn sidebar, by link and without its number, so a renamed page stays right. */
 const learnPages = computed(() => sidebarPages("/learn/"));
 const learnLinks = (links: string[]) =>
   links.flatMap((link) => {
     const p = learnPages.value.find((i) => i.link === link);
-    return p ? [{ link, text: p.text ?? link }] : [];
+    return p ? [{ link, text: (p.text ?? link).replace(/^\d+\. /, "") }] : [];
   });
 
 interface StartColumn {
@@ -135,13 +137,9 @@ interface StartColumn {
 const starts = computed<StartColumn[]>(() => [
   {
     id: "fundamentals",
-    heading: "Radio fundamentals",
-    pages: learnLinks([
-      "/learn/radio-basics",
-      "/learn/day-night-and-the-sun",
-      "/learn/signal-and-noise",
-    ]),
-    all: "/learn/radio-basics",
+    heading: "Radio in six lessons",
+    pages: learnLinks(LESSONS.slice(0, 3).map((l) => l.link)),
+    all: "/learn/",
   },
   {
     id: "antennas",
@@ -216,8 +214,8 @@ const starts = computed<StartColumn[]>(() => [
       <WhyDrawings />
       <p class="links">
         <a class="more" :href="withBase('/learn/day-night-and-the-sun')">Day, night and the sun</a>
-        <a class="more" :href="withBase('/learn/what-decides-what-you-hear')"
-          >What decides what you hear</a
+        <a class="more" :href="withBase('/learn/finding-a-station#nothing-there')"
+          >Nothing there? Five questions</a
         >
       </p>
     </section>

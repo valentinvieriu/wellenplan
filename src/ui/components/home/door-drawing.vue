@@ -2,7 +2,7 @@
 // One small drawing for each of the site's four sections. They stand on one
 // ground line that runs through the row: a wave that reaches a rod, a pocket
 // receiver, the Planner's timeline, and a radio on a USB cable.
-import RadioSet from "./radio-set.vue";
+import RadioSet from "../scene/radio-set.vue";
 
 defineProps<{ id: string }>();
 

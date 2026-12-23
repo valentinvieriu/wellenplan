@@ -1,6 +1,6 @@
 # Antennas on the ATS Mini
 
-What to connect to this radio, where, and what to keep away from it. How antennas work, on any radio, is in Learn: [Antenna basics](/learn/antennas/).
+What to connect to this radio, where, and what to keep away from it. How antennas work, on any radio, is in Learn: [Your antenna](/learn/antennas/).
 
 ## What to connect {#types}
 

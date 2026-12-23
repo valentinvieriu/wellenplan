@@ -1,72 +1,105 @@
+---
+description: Read SIGNAL 39/07 as strength and clearness, steer by the second number, and find and remove the noise in your home.
+---
+
+<script setup>
+import LessonPath from "../../src/ui/components/learn/lesson-path.vue";
+import Spotlight from "../../src/ui/components/learn/spotlight.vue";
+import SignalStrongClear from "../../src/ui/components/learn/signal-strong-clear.vue";
+import SignalDecibels from "../../src/ui/components/learn/signal-decibels.vue";
+import NoiseKinds from "../../src/ui/components/learn/noise-kinds.vue";
+import NoiseRoom from "../../src/ui/components/learn/noise-room.vue";
+</script>
+
+<LessonPath lesson="noise" />
+
 # Signal and noise
 
-How to make a station clearer: lower the noise first, then ask for more signal. This works with any radio that shows a signal strength, and with your ears alone.
+After this lesson you can tell a strong station from a clear one, find what is buzzing at home, and check with the radio itself whether a change helped.
 
-## The goal {#goal}
+<Spotlight :on="['signal', 'plot']">
 
-Two numbers describe reception:
+**39 is the strength** of everything that arrives, station and noise together. Its name is RSSI.
 
-- **RSSI** is the strength of everything that arrives, station and noise together.
-- **SNR** (signal-to-noise ratio) is how far the station stands above the noise, in decibels (dB). This is what you hear as clarity.
+**07 is the clearness:** how far the station stands above the noise. Its name is SNR, signal-to-noise ratio.
 
-![Three pairs of bars for station and noise. At the desk the station is 10 dB above the noise. With a longer wire both bars are higher, and the gap is still 10 dB: louder, not clearer. At the window the station is as strong as at the desk but the noise is much lower, and the gap is 24 dB: clearer.](./img/signal-noise-snr.svg)
+The plot shows the last minute of both, strength in green and clearness in yellow.
 
-_More wire raises station and noise together. Less noise widens the gap. The numbers are examples._
+</Spotlight>
 
-**Go for the highest SNR and ignore the RSSI.** Once noise is mixed into the signal, nothing separates them again: an amplifier or a longer wire makes both louder.
+## Strong is not clear {#goal}
 
-**What to do:**
+Three minutes after that picture the same station had faded to `31/00`, with the same antenna in the same place. The local FM station shows it even better: the weaker reading is the one to keep.
 
-1. Run the radio on battery, with the charger and other cables unplugged.
-2. Take it to a window, away from lamps, screens and chargers.
-3. Move and turn it slowly, and stay where the SNR is highest and steady. A steady 15 beats a 25 that keeps dropping to 3.
-4. If the best place still gives less than about 10, the band is probably the limit and not your room. Try another time or another frequency of the same station ([Planner](/planner/)).
+<SignalStrongClear />
 
-## Where the noise comes from {#noise-floor}
+**What to do:** steer by the second number. As a rule of thumb for shortwave, 4 gives you words that come and go, 10 a programme you can follow, 20 comfort. A steady 15 beats a 25 that keeps dropping to 3.
 
-What is left when no station is there is your **noise floor**. It has three parts, and each needs a different answer:
+Once noise is mixed into a signal, nothing separates them again. An amplifier makes both louder.
 
-| Noise          | Sounds like                                                                                    | What helps                                                         |
-| -------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| From your home | Buzz, hash, regular ticks. Weaker when you walk away.                                          | Distance, battery, switching it off                                |
-| From nature    | Even hiss, and crackle from lightning. Also outdoors.                                          | Another band or another hour                                       |
-| From the radio | Even hiss that stays the same with the antenna in or out. Steady whistles on fixed frequencies | More antenna against the hiss, another frequency against a whistle |
+## Decibels in one minute {#decibels}
 
-Noise from your home is the one you can change, and indoors it is usually the strongest. Common sources are chargers and USB power supplies, LED lamps and dimmers, screens, routers, solar inverters and DSL lines.
+Both numbers are in **decibels** (dB). Decibels multiply: each 10 more is ten times the power.
 
-Natural noise is strongest below 10 MHz. A thunderstorm within a few hundred kilometres adds crackle there.
+<SignalDecibels />
 
-### Finding a household source {#noise-hunt}
+6 dB is also twice the voltage, and one step on an S-meter, for example from S8 to S9. The strength counts from one microvolt (dBµV), the clearness from the noise.
 
-1. Tune to an **empty** channel between stations. The signal strength now shows only noise, and lower is better.
-2. Switch suspects off one at a time and watch the reading. When it drops, you have found one.
-3. Or carry the radio through the rooms. The noise rises as you come closer to the source.
-4. Go back to a station and check that its SNR has gone up.
+A change of 1 or 2 dB tells you nothing, because fading moves the numbers by more than that while you look. Trust 3 dB or more.
 
-Cables count too. One radio showed 8 dB more SNR on the same FM station with a different [USB cable](/receivers/ats-mini-berndt/signal#usb-cable). Readings also drift on their own, so compare more than once.
+## What is left without a station {#noise-floor}
 
-## Is more antenna worth it? {#antenna-test}
+On a frequency where nobody transmits, the radio still shows a strength. That reading is your **noise floor**, and a station has to stand out above it. Lower is better there. Read it on such an empty frequency, and do not work it out by subtracting one number from the other.
 
-Tune to an empty channel, push the telescopic antenna in, then pull it out fully, and compare the noise:
+The noise comes from three places, and each needs its own answer:
 
-- **It rises clearly:** the radio already hears the noise of its surroundings. A bigger antenna would raise station and noise alike. Look for a quieter **place**.
-- **It hardly changes:** the radio's own noise is the limit. More **antenna** helps: a connection to ground, more height, more length.
+<NoiseKinds />
 
-The answer can differ from band to band. The steps, and how many dB count as "clearly": [Is the antenna big enough?](/learn/antennas/measuring#enough-antenna)
+## Make your room quiet {#noise-hunt}
 
-## Comparing two setups {#compare}
+The station in this picture never changes. Remove the noise around the radio and watch the station come out. Then put everything back and try the wire instead.
 
-Reception goes up and down by itself, so a quick look proves nothing. Change **one** thing at a time, watch each setup for a full minute on the same station, and go back to the first one to confirm.
+<NoiseRoom />
 
-Judge by the SNR. A gain of 3 dB or more is real, 1 or 2 dB is flicker. If the RSSI goes up and the SNR does not, you added noise, or the signal is now too strong for the radio (overload): undo the change. The steps and a table of all cases: [A against B](/learn/antennas/measuring#a-b).
+The loudest source hides the others, so go on when the first step does little. Wire lifts the station and the noise together. That is why the quiet room comes first and the antenna second.
 
-Slow swings on a shortwave station are [fading](./day-night-and-the-sun.md#propagation), not noise.
+**What to do:** hunt in your own room.
 
-::: tip On the ATS Mini
-Where the two numbers are, and how to use its signal plotter: [Signal and noise on the ATS Mini](/receivers/ats-mini-berndt/signal).
-:::
+1. Run the radio on its battery, with every cable unplugged.
+2. Tune to an **empty** frequency near your station, where you hear no station and the schedule lists none. The first number now shows only noise.
+3. Switch things off one at a time: chargers, LED lamps and dimmers, screens, the router, a solar inverter. When the number drops, you have found one.
+4. Carry the radio through the rooms. The number rises near a source and falls in a good place, often at a window.
+5. Go back to the station. Its second number should be higher now.
+
+## Did it help? {#compare}
+
+Reception goes up and down by itself, so one look proves nothing.
+
+1. **A:** stay on one station for a full minute. Note where the second number sits most of the time.
+2. **B:** change **one** thing, and watch for another minute.
+3. **A again:** undo the change. If the number goes back, and B was better by 3 dB or more, the gain is real.
+
+If only the first number rises, you have added noise, or the signal is now too strong for the radio. Undo it. Good test stations and all the cases are in the [full method](/learn/antennas/measuring#a-b).
+
+<span id="antenna-test"></span>Whether a longer antenna is worth it has a test of its own, in the [next lesson](/learn/antennas/#enough).
+
+## At your radio {#at-your-radio}
+
+<RadioSteps
+  :steps="[
+    { src: '/receivers/ats-mini-berndt/screens/fm-backlight.png', alt: 'The menu item Backlight set to 90, with the word Plotter below it.', do: 'Set Backlight to 90', text: 'This turns the plot on. On this firmware some brightness values are also switches.' },
+    { src: '/receivers/ats-mini-berndt/screens/learn-17490.png', alt: 'Shortwave, 17490 kHz in AM, SIGNAL:39/07 with a green dot. In the plot the green and the yellow curve go up and down.', do: 'Read the second number', text: 'The green dot says that the radio accepts this as a station. The curves swing: fading.' },
+    { src: '/receivers/ats-mini-berndt/screens/learn-17490-faded.png', alt: 'The same station three minutes later: SIGNAL:31/00, the dot is grey, and the yellow curve stays near the bottom.', do: 'Wait a minute before you judge', text: 'Three minutes later: 31/00, and the dot is grey. A distant station swings that much by itself.' },
+    { src: '/receivers/ats-mini-berndt/screens/learn-15690.png', alt: 'Shortwave, 15690 kHz: SIGNAL:13/00, the dot is grey, and the plot is flat. The orange line reads 0800-0830 CHN China Radio Int.DIGITAL M Oc.', do: 'Learn what nothing looks like', text: '15690 kHz, two minutes after the first picture: nothing to hear, 13/00, a flat plot. The frequency is not empty, though: the orange line lists a digital broadcast for Oceania.' },
+  ]"
+/>
+
+What the bars, the arrows and the curves mean in detail: [Signal and noise on the display](/receivers/ats-mini-berndt/signal). On another radio, look for an S-meter or signal bars for the strength, and judge the clearness by ear.
+
+If your quietest place still gives less than about 10, the band is probably the limit and not your room. Take another hour or another frequency from the [Planner](/planner/).
 
 ## Sources {#sources}
 
 - Peter Neufeld: [A little antenna story](https://peterneufeld.wordpress.com/2025/12/22/a-little-antenna-story-or-how-your-miniradio-listens-to-the-world/), on why noise cannot be removed afterwards.
 - Günter Fred Mandel, DL4ZAO: [Whip-Tipps](http://www.sonic.net/~n6gn/OSHW/BB/Whip-Tipps-EN.pdf), on when more antenna stops helping.
+- ITU-R: [Recommendation P.372, Radio noise](https://www.itu.int/rec/R-REC-P.372), on noise from homes and from the sky.

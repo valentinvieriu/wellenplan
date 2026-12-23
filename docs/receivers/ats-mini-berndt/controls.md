@@ -107,7 +107,7 @@ SSB has nine steps, from 10 Hz to 10 kHz ([SSB tuning](#ssb-tuning)). Each band 
   ]"
 />
 
-What the modes are: [Radio basics](/learn/radio-basics#modes). To get from shortwave to FM and back, change the band (menu 10): in FM the mode is fixed. The list also shows FM, but turning goes from AM on to LSB. Changing the mode sets TUNE to FREQ.
+What the modes are: [Modes and filters](/learn/modes-and-filters#modes). To get from shortwave to FM and back, change the band (menu 10): in FM the mode is fixed. The list also shows FM, but turning goes from AM on to LSB. Changing the mode sets TUNE to FREQ.
 
 ### Bandwidth {#bandwidth}
 
@@ -163,7 +163,7 @@ FM stations set the clock for you, so do this only where you receive none. Use t
 - **Time:** `21.30`, or `21.30.15` with seconds.
 - **Date:** `23.12.2026`, exactly in this form. The clock appears once the time is set.
 
-Enter **UTC**, not local time, if you use the [EiBi line](./concepts.md#eibi): without RDS the radio takes the typed time as UTC ([UTC and local time](/learn/radio-basics#time)).
+Enter **UTC**, not local time, if you use the [EiBi line](./concepts.md#eibi): without RDS the radio takes the typed time as UTC ([UTC and local time](/learn/finding-a-station#time)).
 
 ### Seek {#seek}
 

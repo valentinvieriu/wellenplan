@@ -41,7 +41,7 @@ In AM, on shortwave and mediumwave:
 
 In FM the station's name and text (RDS) work from about 12, and stereo is complete from 27.
 
-The AM figures are rules of thumb. A change of 3 is worth keeping, 1 or 2 is flicker ([decibels](/learn/antennas/measuring#decibels)).
+The AM figures are rules of thumb. A change of 3 is worth keeping, 1 or 2 is flicker ([decibels](/learn/signal-and-noise#decibels)).
 
 ### The bars {#bars}
 

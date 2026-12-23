@@ -1,0 +1,109 @@
+/*
+ * What the figures of the Learn lessons share. A figure is <LearnFigure>
+ * (learn-figure.vue): an optional top row (the answer, a switch), a stage, and
+ * a caption. The sky is in ../scene/sky.css. Everything is scoped under .learn.
+ */
+.learn {
+  --mono: var(--vp-font-family-mono, ui-monospace, Menlo, monospace);
+  color: var(--vp-c-text-1);
+}
+
+/* A stage without a sky: the room at home, a dial, a filter. */
+.learn .room {
+  background: var(--vp-c-bg-soft);
+}
+/* The receiver's display, black in both modes, as on the photographs. */
+.learn .display {
+  --display-ink: #ffffff;
+  --display-dim: #9aa4b2;
+  --display-green: #22e02b;
+  --display-yellow: #f5e611;
+  --display-orange: #ffa51f;
+  --display-red: #ff2a2a;
+  background: #000;
+  color: var(--display-ink);
+}
+
+/* Line drawings: things in the ink of the text, noise in red. */
+.learn .line {
+  fill: none;
+  stroke: var(--vp-c-text-1);
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.learn .thing {
+  fill: var(--vp-c-bg);
+  stroke: var(--vp-c-text-1);
+  stroke-width: 1.75;
+  stroke-linejoin: round;
+}
+.learn .noise-arc {
+  fill: none;
+  stroke: var(--dw-bad);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+/* Text in a picture. */
+.learn svg {
+  font-family: var(--vp-font-family-base);
+}
+.learn svg .label {
+  font-size: 13px;
+}
+.learn svg .label.strong {
+  font-weight: 600;
+}
+.learn .room svg .label {
+  fill: var(--vp-c-text-2);
+}
+.learn .room svg .label.strong {
+  fill: var(--vp-c-text-1);
+}
+
+/* The answer above a stage: what the picture says for the current choice. */
+.learn .answer {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+  color: var(--vp-c-text-2);
+}
+.learn .answer strong {
+  font-weight: 650;
+  color: var(--vp-c-text-1);
+}
+
+.learn figcaption {
+  margin-top: 10px;
+  font-size: 14px;
+  line-height: 22px;
+  color: var(--vp-c-text-2);
+}
+/* Below a stage, or beside each other: facts for the current choice. */
+.learn .facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr));
+  gap: 12px 24px;
+  margin: 14px 0 0;
+}
+.learn .facts dt {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 20px;
+  color: var(--vp-c-text-2);
+}
+.learn .facts dd {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
+  font-variant-numeric: tabular-nums;
+}
+
+.learn :focus-visible {
+  outline: 2px solid var(--vp-c-brand-1);
+  outline-offset: 2px;
+}

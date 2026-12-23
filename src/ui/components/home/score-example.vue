@@ -4,7 +4,7 @@
 // the server and the browser render the same numbers.
 import { predictPath } from "../../../domain/propagation.ts";
 import { reasonText } from "../../../domain/schedule.ts";
-import { MOON, SUN } from "./glyphs.ts";
+import { MOON, SUN } from "../scene/glyphs.ts";
 
 const TARGET = { key: "Eu", tags: ["Eu"] };
 const LABELS = { lang: {}, country: {}, target: { Eu: "Europe" } };

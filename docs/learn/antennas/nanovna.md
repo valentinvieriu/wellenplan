@@ -1,6 +1,6 @@
 # Measuring with a NanoVNA
 
-A NanoVNA is a pocket antenna analyser. It sends a small signal of its own and measures what comes back or passes through. Use it to see where an antenna is tuned, and to check coils, transformers, chokes and cables. It says nothing about noise or reception: that takes the [radio](./measuring.md) or a [tinySA](./tinysa.md). The steps come from the user guide and were not tried on an instrument for this page.
+A NanoVNA is a pocket antenna analyser. It sends a small signal of its own and measures what comes back or passes through. Use it to see where an antenna is tuned, and to check coils, transformers, chokes and cables. It says nothing about noise or reception: that takes the radio or a tinySA. The steps come from the user guide and were not tried on an instrument for this page.
 
 ::: warning Protect the ports
 Static destroys them. Touch a wire's end to ground before you connect it, and never connect an outdoor antenna with a thunderstorm near.
@@ -26,7 +26,7 @@ Calibration tells the instrument where its cable ends. Without it the readings m
 | SMITH   | CH0  | Resistance, and inductance or capacitance, at the marker | Coils, rods, capacitors  |
 | LOGMAG  | CH1  | What gets through, in dB. 0 dB is everything.            | Chokes                   |
 
-**Do not chase a low SWR.** It costs station and noise alike: 0.5 dB at an SWR of 2, 1.2 dB at 3, 3 dB at 6. Even at 3 the loss is less than you can hear. For listening, SWR only shows where an antenna is tuned. On a short rod or a random wire it means nothing.
+**Do not chase a low SWR.** It costs station and noise alike: 0.5 dB at an SWR of 2, 1.2 dB at 3, 3 dB at 6. Even at 3 the loss is less than you can hear, so for listening SWR only shows [where an antenna is tuned](./measuring.md#swr). On a short rod or a random wire it means nothing.
 
 **Your hand, the table and the cable are part of the measurement.** Measure an antenna where it will be used, and step back. If the trace moves when you touch the cable, put a [choke](./design-rules.md#feed) on it. Strong stations show as small spikes: ignore them.
 
@@ -107,7 +107,7 @@ More is better. [K9YC's guide](http://audiosystemsgroup.com/RFI-Ham.pdf) says wh
 
 ## With the ATS Mini {#ats-mini}
 
-Worth measuring: the coil of a [loop](./build-sheets.md#broadband-loop) you build, its transformer, and any choke or cable you add. Not worth measuring: the SWR of the telescopic antenna, which is a short probe on a [high-impedance input](/receivers/ats-mini-berndt/antennas#input). Leave the radio's own antenna socket alone: the NanoVNA's test signal is very strong for a receiver.
+Worth measuring: the coil of a loop you build, its transformer, and any choke or cable you add. Not worth measuring: the SWR of the telescopic antenna, which is a short probe on a [high-impedance input](/receivers/ats-mini-berndt/antennas#input). Leave the radio's own antenna socket alone: the NanoVNA's test signal is very strong for a receiver.
 
 ## Save the curves {#usb}
 

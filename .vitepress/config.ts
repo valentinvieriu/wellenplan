@@ -63,7 +63,7 @@ export default defineConfig({
     // Knowledge first (Learn, the receiver's handbook), then the tools. The
     // divider before the tools is drawn in theme/style.css.
     nav: [
-      { text: "Learn", link: "/learn/radio-basics", activeMatch: "^/learn/" },
+      { text: "Learn", link: "/learn/", activeMatch: "^/learn/" },
       ...(receiver.docsPath && handbook
         ? [
             {

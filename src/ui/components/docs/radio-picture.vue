@@ -71,11 +71,11 @@ withDefaults(
 /* On a phone the picture is half as wide: smaller discs keep clear of the text. */
 @media (max-width: 639px) {
   .pin {
-    width: 17px;
-    height: 17px;
-    margin: -8.5px 0 0 -8.5px;
+    width: 18px;
+    height: 18px;
+    margin: -9px 0 0 -9px;
     border-width: 1.5px;
-    font-size: 10px;
+    font-size: 11px;
   }
 }
 </style>

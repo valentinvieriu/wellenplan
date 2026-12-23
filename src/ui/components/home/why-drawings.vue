@@ -3,13 +3,10 @@
 // high band by day and by night, and the noise at home. The first two pair a
 // day half with a night half; everything that differs is data.
 import { useId } from "vue";
-import RadioSet from "./radio-set.vue";
-import TxMast from "./tx-mast.vue";
+import LayerPanel from "../scene/layer-panel.vue";
+import RadioSet from "../scene/radio-set.vue";
 
 const id = useId();
-const BOUNCE = "M24 113L68.5 50Q82 31 95.5 50L133 107";
-const ABSORBED = "M24 113L74 79";
-const ESCAPES = "M24 113L82 8";
 const BANDS = [
   {
     id: "low",
@@ -17,8 +14,8 @@ const BANDS = [
     text: "Below about 10 MHz the D layer absorbs much of the signal while the sun is up. After sunset it fades, and the low bands come alive.",
     alt: "Two side views. By day a 49 metre signal fades out in the D layer. At night the D layer is gone, and the signal bounces off the F2 layer to the radio.",
     halves: [
-      { phase: "day", ray: ABSORBED, fate: "absorbed", says: "49 m at noon" },
-      { phase: "night", ray: BOUNCE, fate: "likely", says: "49 m at night" },
+      { phase: "day", fate: "absorbed", says: "49 m at noon" },
+      { phase: "night", fate: "likely", says: "49 m at night" },
     ],
   },
   {
@@ -27,8 +24,8 @@ const BANDS = [
     text: "The F2 layer sends signals back. By day it is dense enough for the high bands. At night it thins out, and they pass through into space.",
     alt: "Two side views. By day a 19 metre signal bounces off the dense F2 layer to the radio. At night it passes through the thin layer and escapes.",
     halves: [
-      { phase: "day", ray: BOUNCE, fate: "likely", says: "19 m at noon" },
-      { phase: "night", ray: ESCAPES, fate: "escapes", says: "19 m at night" },
+      { phase: "day", fate: "likely", says: "19 m at noon" },
+      { phase: "night", fate: "escapes", says: "19 m at night" },
     ],
   },
 ] as const;
@@ -37,52 +34,13 @@ const BANDS = [
 <template>
   <ul class="why">
     <li v-for="b in BANDS" :key="b.id">
-      <div class="panel" role="img" :aria-label="b.alt">
-        <div v-for="h in b.halves" :key="h.phase" class="half sky" :class="h.phase">
-          <svg viewBox="0 0 168 168" aria-hidden="true">
-            <defs>
-              <linearGradient
-                :id="`${id}-${b.id}`"
-                gradientUnits="userSpaceOnUse"
-                x1="24"
-                y1="113"
-                x2="74"
-                y2="79"
-              >
-                <stop offset="0.45" stop-color="var(--lost)" />
-                <stop offset="1" stop-color="var(--lost)" stop-opacity="0" />
-              </linearGradient>
-            </defs>
-            <g v-if="h.phase === 'night'">
-              <circle class="star" cx="22" cy="16" r="1" />
-              <circle class="star" cx="118" cy="12" r="0.8" />
-              <circle class="star" cx="150" cy="70" r="0.8" />
-              <circle class="star" cx="44" cy="66" r="0.7" />
-            </g>
-            <path class="layer-f2" :class="h.phase" d="M-2 38Q84 20 170 38V56Q84 38 -2 56Z" />
-            <path class="layer-d" :class="h.phase" d="M-2 91Q84 73 170 91V103Q84 85 -2 103Z" />
-            <path
-              class="ray"
-              :class="h.fate"
-              :d="h.ray"
-              :style="h.fate === 'absorbed' ? { stroke: `url(#${id}-${b.id})` } : undefined"
-            />
-            <path v-if="h.fate === 'escapes'" class="ray escapes" d="M74.5 14L82 8L82.5 17.5" />
-            <path class="earth" d="M-4 141Q84 131 172 141V172H-4Z" />
-            <TxMast :x="24" :y="138" :scale="1" />
-            <RadioSet :x="142" :y="138.5" :scale="1.12" />
-            <text class="layer" x="162" y="52" text-anchor="end">F2</text>
-            <text v-if="h.phase === 'day'" class="layer" x="162" y="99" text-anchor="end">D</text>
-            <text class="when" x="84" y="160" text-anchor="middle">{{ h.says }}</text>
-          </svg>
-        </div>
-      </div>
+      <LayerPanel class="picture" :halves="b.halves" :alt="b.alt" />
       <h3>{{ b.title }}</h3>
       <p class="small">{{ b.text }}</p>
     </li>
 
     <li class="home-noise">
-      <div class="panel room">
+      <div class="picture room">
         <svg
           viewBox="0 0 336 168"
           role="img"
@@ -155,36 +113,11 @@ const BANDS = [
     display: block;
   }
 }
-.panel {
-  display: flex;
+.picture {
   overflow: hidden;
   margin-bottom: 16px;
   border-radius: 10px;
 }
-.half {
-  flex: 1 1 0;
-}
-.layer-f2.day {
-  opacity: 0.6;
-}
-.layer-f2.night {
-  opacity: 0.22;
-}
-.layer-d.day {
-  opacity: 0.5;
-}
-.layer-d.night {
-  opacity: 0;
-}
-.when {
-  font-size: 12px;
-  font-weight: 600;
-  fill: var(--sky-ink);
-}
-.layer {
-  font-size: 11px;
-}
-
 .room {
   background: var(--vp-c-bg-soft);
 }
@@ -207,7 +140,7 @@ const BANDS = [
   stroke-width: 1.75;
 }
 .lamp {
-  fill: var(--vp-c-bg);
+  fill: #facc15;
   stroke: var(--vp-c-text-1);
   stroke-width: 1.75;
   stroke-linejoin: round;
