@@ -69,7 +69,7 @@ The globe shows the way of the signal, from the transmitter (the mast) to you, w
 
 **Check** asks other services about this very station:
 
-- **Usable frequencies on this path** opens [KC2G](./sources.md#links), which works with measured data. Read the chart at the current hour, in UTC: a frequency between the two lines can reach you. Close to the upper line is best, above it is too high.
+- **Usable frequencies on this path** opens [KC2G](./sources.md#links), which works with measured data. The chart runs over the next 24 hours in your local time, in MHz. A frequency between the two lines can reach you, best a little below the orange one (`muf_sp`). Above it the signal gets lost in the sky; below the blue one (`luf_sp`) the daytime layer swallows it. Up to about a fifth above the orange line there is still a chance, and the Planner's own MUF includes that margin. The chart knows nothing of power, beam or schedule.
 - **Listen in …** tunes a public receiver near Munich to the frequency. It has the same sky above it as you, so it is a fair comparison. Silent there too? Then the station is off the air or does not reach the region. Loud there and silent here points to your antenna or your noise. The receiver may ask for a name first (any will do), and it only takes a few listeners at a time: if one is full, try the other.
 
 An FM station shows its own transmitter: site, distance, power, position and polarization, with a drawing of how to hold the whip. **Where this comes from** lists the evidence, and **Same programme on other frequencies** starts with the nearest mast.
